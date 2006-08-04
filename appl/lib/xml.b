@@ -236,7 +236,7 @@ getparcel(x: ref Parser): ref Parcel
 			p = ref Parcel.EOF;
 		return p;
 	}
-	exception e{
+	exception{
 		"sax:*" =>
 			return ref Parcel.Error(x.loc, x.errormsg);
 	}

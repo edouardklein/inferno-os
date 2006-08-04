@@ -364,7 +364,7 @@ setscrollregion(b: ref Browser)
 #	h := int cmd(b.top, b.w+".c.f cget -actheight");
 	if (w > 0 && h > 0)
 		cmd(b.top, b.w + ".c configure -scrollregion {0 0 " + string w + " " + string h + "}");
-	(start, end) := xview(b.top, b.w+".c");
+	(nil, end) := xview(b.top, b.w+".c");
 	if (end > 1.0)
 		cmd(b.top, b.w+".c xview scroll left 0 units");
 }
@@ -484,7 +484,6 @@ makepats(pats: list of string): (list of string, string)
 		for (i := 0; i < len p; i++)
 			if (p[i] == ' ')
 				break;
-		pat := p[0:i];
 		if (p != "*") {
 			np = p[0:i] :: np;
 			s += hd np;

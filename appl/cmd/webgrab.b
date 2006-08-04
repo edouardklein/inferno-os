@@ -174,7 +174,7 @@ grab(u: ref ParsedUrl, stem: string, rawflag: int)
 		(fname, suburl) := hd l;
 		subu := U->makeurl(suburl);
 		subu.makeabsolute(actual);
-		(suberr, subcontents, subfd, subactual) := httpget(subu);
+		(suberr, subcontents, subfd, nil) := httpget(subu);
 		if(suberr != "") {
 			sys->fprint(stderr, "webgrab: can't fetch subordinate %s from %s: %s\n", fname, subu.tostring(), suberr);
 			continue;

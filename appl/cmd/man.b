@@ -21,7 +21,7 @@ usage()
 	raise "fail:usage";
 }
 
-init(nil: ref Draw->Context, argv: list of string)
+init(ctxt: ref Draw->Context, argv: list of string)
 {
 	sys = load Sys Sys->PATH;
 	stderr := sys->fildes(2);
@@ -68,7 +68,7 @@ init(nil: ref Draw->Context, argv: list of string)
 		}
 		paths = sortuniq(paths);
 	}
-	man2txt->init(nil, "man2txt" :: paths);
+	man2txt->init(ctxt, "man2txt" :: paths);
 }
 
 loadsections(scanlist: list of string): string
@@ -98,7 +98,7 @@ loadsections(scanlist: list of string): string
 	sections: list of string;
 	for (; indexpaths != nil; indexpaths = tl indexpaths) {
 		path := hd indexpaths;
-		(n, toks) := sys->tokenize(path, "/");
+		(nil, toks) := sys->tokenize(path, "/");
 		for (d := 0; d < PATHDEPTH; d++)
 			toks = tl toks;
 		sections = hd toks :: sections;

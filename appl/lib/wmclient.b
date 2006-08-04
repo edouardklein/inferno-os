@@ -89,7 +89,7 @@ window(ctxt: ref Draw->Context, title: string, buts: int): ref Window
 	if(ctxt.wm == nil)
 		buts &= ~(Resize|Hide);
 
-	w.bd = 1;
+	w.bd = 5;
 	w.titlebar = tk->toplevel(ctxt.display, nil);
 	top := w.titlebar;
 	top.wreq = nil;
@@ -107,7 +107,7 @@ Window.pointer(w: self ref Window, p: Draw->Pointer): int
 		return 0;
 
 	if(p.buttons && (w.ptrfocus == Focusnone || w.buttons == 0)){
-		if(p.xy.in(w.tbrect))
+		if(inborder(w, p.xy))
 			w.ptrfocus = Focustitle;
 		else
 			w.ptrfocus = Focusimage;
@@ -118,6 +118,14 @@ Window.pointer(w: self ref Window, p: Draw->Pointer): int
 		return 1;
 	}
 	return 0;
+}
+inborder(w: ref Window, p: Point): int
+{
+	r := w.screen.image.r;
+	return (Rect(r.min, (r.min.x+w.bd, r.max.y))).contains(p) ||
+		(Rect((r.min.x+w.bd, r.min.y), (r.max.x, r.min.y+w.bd))).contains(p) ||
+		(Rect((r.max.x-w.bd, r.min.y+w.bd), r.max)).contains(p) ||
+		(Rect((r.min.x+w.bd, r.max.y-w.bd), (r.max.x-w.bd, r.max.y))).contains(p);
 }
 
 # titlebar requested size might have changed:
@@ -143,22 +151,21 @@ putimage(w: ref Window, i: ref Image)
 {
 	if(w.screen != nil && i == w.screen.image)
 		return;
-	w.screen = Screen.allocate(i, w.display.color(Draw->White), 0);
-	ir := i.r.inset(w.bd);
+	w.screen = Screen.allocate(i, w.display.color(Draw->Transparent), 0);
+	if(w.titlebar != nil)
+		ir := i.r.inset(w.bd);
+	else 
+		ir = i.r;
 	if(ir.dx() < 0)
 		ir.max.x = ir.min.x;
 	if(ir.dy() < 0)
 		ir.max.y = ir.min.y;
 	if(w.titlebar != nil){
-		w.tbrect = Rect(ir.min, (ir.max.x, ir.min.y + w.tbsize.y));
+		w.tbrect = i.r;
 		tbimage := w.screen.newwindow(w.tbrect, Draw->Refnone, Draw->Nofill);
 		tk->putimage(w.titlebar, ".", tbimage, nil);
-		ir.min.y = w.tbrect.max.y;
 	}
-	if(ir.dy() < 0)
-		ir.max.y = ir.min.y;
 	w.image = w.screen.newwindow(ir, Draw->Refnone, Draw->Nofill);
-	drawborder(w);
 	w.r = i.r;
 }
 
@@ -166,12 +173,9 @@ putimage(w: ref Window, i: ref Image)
 # titlebar and border are included.
 Window.screenr(w: self ref Window, r: Rect): Rect
 {
-	if(w.titlebar != nil){
-		if(r.dx() < w.tbsize.x)
-			r.max.x = r.min.x + w.tbsize.x;
-		r.min.y -= w.tbsize.y;
-	}
-	return r.inset(-w.bd);
+	if(w.titlebar != nil)
+		return r.inset(-w.bd);
+	return r;
 }
 
 # return the available space inside r when space for
@@ -261,7 +265,7 @@ Window.wmctl(w: self ref Window, req: string): string
 			tk->cmd(w.titlebar, "focus -global " + string w.focused);
 			tk->cmd(w.titlebar, "update");
 		}
-		drawborder(w);
+	#	drawborder(w);
 	"task" =>
 		title := "";
 		if(w.titlebar != nil)

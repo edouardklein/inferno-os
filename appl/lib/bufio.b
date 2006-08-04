@@ -295,7 +295,7 @@ Iobuf.ungetc(b: self ref Iobuf): int
 		stop = 0;
 	buf := b.buffer[0:b.size];
 	for(i := b.index-1; i >= stop; i--){
-		(r, n, s) := sys->byte2char(buf, i);
+		(nil, n, s) := sys->byte2char(buf, i);
 		if(s && i + n == b.index){
 			b.index = i;
 			return 1;

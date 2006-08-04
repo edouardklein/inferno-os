@@ -219,12 +219,14 @@ Xfid.open(x : self ref Xfid)
 			#
 			if(w.rdselfd != nil){
 				w.unlock();
+				row.qlock.unlock();
 				respond(x, fc, Einuse);
 				return;
 			}
 			w.rdselfd = diskm->tempfile();
 			if(w.rdselfd == nil){
 				w.unlock();
+				row.qlock.unlock();
 				respond(x, fc, "can't create temp file");
 				return;
 			}
@@ -257,6 +259,7 @@ Xfid.open(x : self ref Xfid)
 		QWeditout =>
 			if(editm->editing == FALSE){
 				w.unlock();
+				row.qlock.unlock();
 				respond(x, fc, "permission denied");
 				return;
 			}
@@ -279,15 +282,15 @@ Xfid.close(x : self ref Xfid)
 	q : int;
 
 	w = x.f.w;
-	# BUG in C version ? fsysclunk() has just set busy, open to FALSE
-	# x.f.busy = FALSE;
-	# if(!x.f.open){
-	#	if(w != nil)
-	#		w.close();
-	#	respond(x, fc, nil);
-	#	return;
-	# }
-	# x.f.open = FALSE;
+	x.f.busy = FALSE;
+	if(x.f.open == FALSE){
+		if(w != nil)
+			w.close();
+		x.f.w = nil;
+		respond(x, fc, nil);
+		return;
+	}
+	x.f.open = FALSE;
 	if(w != nil){
 		row.qlock.lock();	# tasks->procs now 
 		w.lock('E');
@@ -330,6 +333,7 @@ Xfid.close(x : self ref Xfid)
 		w.unlock();
 		row.qlock.unlock();
 	}
+	x.f.w = nil;
 	respond(x, fc, nil);
 }
  

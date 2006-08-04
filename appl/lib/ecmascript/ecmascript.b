@@ -1088,14 +1088,14 @@ stmt(p: ref Parser)
 		mustbe(p, '}');
 	Lthrow =>
 		lexemit(p);
-		nextop := look(p);
+		look(p);
 		if(!p.lastnl)
 			exp(p);
 		mustbe(p, ';');
 		emit(p, ';');
 	Lprint =>
 		lexemit(p);
-		nextop := look(p);
+		look(p);
 		if(!p.lastnl)
 			exp(p);
 		mustbe(p, ';');

@@ -98,7 +98,7 @@ shellit(ctxt: ref Draw->Context, arg: string, interactive, update: int)
 	spawn grab_lines(ps1, ps2, lines, sync);
 	output := chan of string;
 	tk->namechan(Wwsh, output, "stdout");
-	pid := <-sync;
+	<-sync;
 Loop:
 	for(;;) alt {
 	c := <-wm.kbd =>

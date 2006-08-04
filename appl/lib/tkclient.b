@@ -50,7 +50,7 @@ toplevel(ctxt: ref Draw->Context, topconfig: string, title: string, buts: int): 
 	wm := wmlib->connect(ctxt);
 	opts := "";
 	if((buts & Plain) == 0)
-		opts = "-borderwidth 1 -relief raised ";
+		opts = "-borderwidth 0 -relief flat ";
 	top := tk->toplevel(wm.ctxt.display, opts+topconfig);
 	if (top == nil) {
 		sys->fprint(sys->fildes(2), "wmlib: window creation failed (top %ux, i %ux)\n", top, top.image);

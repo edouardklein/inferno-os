@@ -1,34 +1,11 @@
-<../../../../mkconfig
+</mkconfig
+SRC=`{ls *.b}
+TARG=${SRC:%.b=%.dis}
 
-BIN=$ROOT/acme/mail
-
-DIRS=\
-	src\
-
-TARG=\
-	guide\
-	readme\
-	mkbox.dis\
-
-MODULES=\
+MODULES=`{ls *.m >[2] /dev/null}
 
 SYSMODULES=\
-	sys.m\
-	draw.m\
 
-BINTARG=${TARG:%=$BIN/%}
-
-DISBIN=$ROOT/acme/mail
-
-all:V:		$TARG
-
-install:V:	$BINTARG
-
-$BIN/guide : guide
-	rm -f $BIN/guide && cp guide $BIN/guide
-
-$BIN/readme : readme
-	rm -f $BIN/readme && cp readme $BIN/readme
-
+DISBIN=/acme/dis
 <$ROOT/mkfiles/mkdis
-<$ROOT/mkfiles/mksubdirs
+

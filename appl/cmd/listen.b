@@ -209,7 +209,7 @@ authenticator(authch: chan of (string, Sys->Connection),
 		c: Sys->Connection, algs: list of string, addr: string)
 {
 	err: string;
-	(c.dfd, err) = auth->server(algs, serverkey, c.dfd, 0);
+	(c.dfd, err) = auth->server(algs, serverkey, c.dfd, 1);
 	if (c.dfd == nil) {
 		sys->fprint(stderr(), "listen: auth on %s failed: %s\n", addr, err);
 		return;

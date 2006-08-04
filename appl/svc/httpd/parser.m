@@ -13,4 +13,7 @@ Parser: module {
 	httpheaders: fn(g: ref Httpd->Private_info, vers: string);
 	urlconv: fn(url : string): string;
 	okheaders: fn(g: ref Httpd->Private_info);
+	http11: fn(g: ref Httpd->Private_info): int;
+	mimeboundary: fn(nil: ref Private_info): string;
+	clf: fn(g: ref Private_info, status, length: int);
 };

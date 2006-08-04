@@ -23,7 +23,7 @@ open(file: string): (ref RD, string)
 	r.ptr = 0;
 	r.nbyte = 0;
 
-	(hdr, l) := r.gethdr();
+	(hdr, nil) := r.gethdr();
 	if(hdr != "RIFF")
 		return (nil, "not a RIFF file");
 
@@ -53,7 +53,7 @@ RD.check4(r: self ref RD, code: string): string
 
 RD.avihdr(r: self ref RD): (ref AVIhdr, string)
 {
-	(s, l) := r.gethdr();
+	(s, nil) := r.gethdr();
 	if(s == nil || s != "avih")
 		return (nil, "missing/malformed avih");
 
@@ -78,7 +78,7 @@ RD.avihdr(r: self ref RD): (ref AVIhdr, string)
 
 RD.streaminfo(r: self ref RD): (ref AVIstream, string)
 {
-	(h, l) := r.gethdr();
+	(h, nil) := r.gethdr();
 	if(h != "LIST")
 		return (nil, "streaminfo expected LIST");
 

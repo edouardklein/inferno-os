@@ -924,7 +924,7 @@ fullresult(name: string, attr: string, l: list of string): list of string
 
 arpa2addr(a: string): string
 {
-	(nf, flds) := sys->tokenize(a, ".");
+	(nil, flds) := sys->tokenize(a, ".");
 	rl: list of string;
 	for(; flds != nil && lower(s := hd flds) != "in-addr"; flds = tl flds)
 		rl = s :: rl;

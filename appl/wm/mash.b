@@ -321,7 +321,7 @@ init(ctxt: ref Context, argv: list of string)
 		append(rdrpc);
 		sendinput(t);
 
-	(off, data, fid, wc) := <-file.write =>
+	(nil, data, nil, wc) := <-file.write =>
 		if(wc == nil) {
 			(ok, nil) := sys->stat(consfile);
 			if (ok < 0)
@@ -561,6 +561,7 @@ newsh(ctxt: ref Context, t: ref Tk->Toplevel, ioc: chan of (int, ref FileIO, ref
 	fd2 := sys->open("/dev/cons", sys->OWRITE);
 
 	sh->tkinit(ctxt, t, "mash" :: args);
+	fd0 = fd1 = fd2 = nil;
 }
 
 kill(pid: int)

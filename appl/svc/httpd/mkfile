@@ -1,17 +1,7 @@
-<../../../mkconfig
+</mkconfig
 
-TARG=	cache.dis\
-	contents.dis\
-	date.dis\
-	echo.dis\
-	httpd.dis\
-	imagemap.dis\
-	parser.dis\
-	redirect.dis\
-	stats.dis\
-	alarms.dis\
-	cgiparse.dis\
-
+SRC=`{ls *.b}
+TARG=${SRC:%.b=%.dis}
 
 MODULES=\
 	cache.m\
@@ -34,16 +24,10 @@ DISBIN=$ROOT/dis/svc/httpd
 
 <$ROOT/mkfiles/mkdis
 
-install:V: 	install-logs-$SHELLTYPE
-
-install-logs-rc install-logs-nt:V:
-	for (i in $LOGS)
-		rm -f $ROOT/services/httpd/$i && cp $i $ROOT/services/httpd/$i
-	# chmod 644 $ROOT/services/httpd/httpd.log
+install:V: 
 
 install-logs-sh:V:
-	for i in $LOGS
-	do
+	for (i in $LOGS) {
 		rm -f $ROOT/services/httpd/$i && cp $i $ROOT/services/httpd/$i
-	done
+	}
 	# chmod 644 $ROOT/services/httpd/httpd.log

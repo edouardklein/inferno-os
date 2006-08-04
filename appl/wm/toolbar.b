@@ -184,8 +184,7 @@ wmctl(top: ref Tk->Toplevel, c: string)
 		if(n < 3)
 			return;
 		args = tl args;
-		clientid := hd args;
-		args = tl args;
+		clientid := hd args; args = tl args;
 		err := handlerequest(clientid, args);
 		if(err != nil)
 			sys->fprint(sys->fildes(2), "toolbar: bad wmctl request %#q: %s\n", c, err);
@@ -249,7 +248,7 @@ layout(top: ref Tk->Toplevel)
 		h = tk->rect(top, ".b", Tk->Border|Tk->Required).dy();
 	cmd(top, ". configure -x " + string r.min.x +
 			" -y " + string (r.max.y - h) +
-			" -width " + string r.dx() +
+#			" -width " + string r.dx() +
 			" -height " + string h);
 	cmd(top, "update");
 	tkclient->onscreen(tbtop, "exact");
@@ -262,16 +261,16 @@ toolbar(ctxt: ref Draw->Context, startmenu: int,
 	screenr = tbtop.screenr;
 
 	cmd(tbtop, "button .b -text {XXX}");
-	cmd(tbtop, "pack propagate . 0");
+	cmd(tbtop, "pack propagate . 1");
 
 	tk->namechan(tbtop, exec, "exec");
 	tk->namechan(tbtop, task, "task");
-	cmd(tbtop, "frame .toolbar");
+	cmd(tbtop, "frame .toolbar -bg #777777FF");
 	if (startmenu) {
 		cmd(tbtop, "menubutton .toolbar.start -menu .m -borderwidth 0 -bitmap vitasmall.bit");
 		cmd(tbtop, "pack .toolbar.start -side left");
 	}
-	cmd(tbtop, "pack .toolbar -fill x");
+	cmd(tbtop, "pack .toolbar ");
 	cmd(tbtop, "menu .m");
 	return tbtop;
 }

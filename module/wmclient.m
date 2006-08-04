@@ -15,7 +15,6 @@ Wmclient: module
 	window:		fn(ctxt: ref Draw->Context, title: string, buts: int): ref Window;
 	snarfput:		fn(buf: string);
 	snarfget:		fn(): string;
-	cursorspec:	fn(img: ref Draw->Image): string;
 
 	Window: adt{
 		display:	ref Draw->Display;

@@ -182,7 +182,7 @@ verify(seq: list of ref Seqel): (ref Speaksfor, list of ref Seqel, string)
 	return (nil, nil, nil);
 }
 
-checkcert(c: ref Cert): string
+checkcert(nil: ref Cert): string
 {
 	return nil;
 }

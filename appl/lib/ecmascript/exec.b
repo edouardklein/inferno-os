@@ -774,7 +774,7 @@ out:	while(pc < epc){
 					{
 						a1 = escall(fnex, v.obj, th, args, 0);
 					}
-					exception e{
+					exception{
 						"throw" =>
 							# copy up error so as it gets reported properly
 							ex.error = fnex.error;

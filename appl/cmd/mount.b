@@ -22,7 +22,6 @@ do9 := 0;
 oldstyx := 0;
 persist := 0;
 showstyx := 0;
-quiet := 0;
 
 alg := "none";
 keyfile: string;
@@ -48,7 +47,7 @@ init(ctxt: ref Draw->Context, args: list of string)
 		nomod(Arg->PATH);
 
 	arg->init(args);
-	arg->setusage("mount [-a|-b] [-coA9] [-C cryptoalg] [-k keyfile] [-q] net!addr|file|{command} mountpoint [spec]");
+	arg->setusage("mount [-a|-b] [-coA9] [-C cryptoalg] [-k keyfile] net!addr|file|{command} mountpoint [spec]");
 	flags := 0;
 	while((o := arg->opt()) != 0){
 		case o {
@@ -76,8 +75,6 @@ init(ctxt: ref Draw->Context, args: list of string)
 			persist = 1;
 		'S' =>
 			showstyx = 1;
-		'q' =>
-			quiet = 1;
 		*   =>
 			arg->usage();
 		}
@@ -114,7 +111,7 @@ init(ctxt: ref Draw->Context, args: list of string)
 		fd = styxlog(fd);
 		ok = sys->mount(fd, nil, mountpoint, flags, spec);
 	}
-	if(ok < 0 && !quiet)
+	if(ok < 0)
 		fail("mount failed", sys->sprint("mount failed: %r"));
 }
 
@@ -144,7 +141,7 @@ connect(ctxt: ref Draw->Context, dest: string): ref Sys->FD
 	if(persist){
 		styxpersist := load Styxpersist Styxpersist->PATH;
 		if(styxpersist == nil)
-			fail("load", sys->sprint("cannot load %s: %r", Styxpersist->PATH));
+			fail("bad module", sys->sprint("cannot load %s: %r", Styxpersist->PATH));
 		sys->pipe(p := array[2] of ref Sys->FD);
 		(c, err) := styxpersist->init(p[0], do9, nil);
 		if(c == nil)

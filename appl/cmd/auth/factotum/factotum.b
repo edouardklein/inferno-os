@@ -33,7 +33,7 @@ Files: adt {
 	needkey:	ref Sys->FileIO;
 };
 
-Debug: con 0;
+Debug: con 1;
 debug := Debug;
 
 files: Files;

@@ -100,12 +100,19 @@ init(ctxt: ref Draw->Context, cu: CharonUtils): ref Draw->Context
 	if(tkclient == nil)
 		CU->raisex(sys->sprint("EXInternal: can't load module Tkclient: %r"));
 	tkclient->init();
+	if (ctxt == nil)
+		ctxt = tkclient->makedrawcontext();
+	if(ctxt == nil)
+		CU->raisex(sys->sprint("charon: no window context\n"));
 
 	wmctl: chan of string;
 	buttons := parsebuttons((CU->config).buttons);
 	winopts := parsewinopts((CU->config).framework);
 
-	(tktop, wmctl) = tkclient->toplevel(ctxt, "", (CU->config).wintitle, buttons);
+	if((CU->config).doacme)
+		(tktop, wmctl) = tkclient->toplevel(ctxt, "", (CU->config).wintitle, tkclient->Plain);
+	else
+		(tktop, wmctl) = tkclient->toplevel(ctxt, "", (CU->config).wintitle, buttons);
 
 	ctxt = tktop.ctxt.ctxt;
 	drawctxt = ctxt;
@@ -118,10 +125,17 @@ init(ctxt: ref Draw->Context, cu: CharonUtils): ref Draw->Context
 	tkcmds(tktop, framebinds);
 	w := (CU->config).defaultwidth;
 	h := (CU->config).defaultheight;
-	tk->cmd(tktop, ". configure -width " + string w + " -height " + string h);
-	tk->cmd(tktop, "update");
-	tkclient->onscreen(tktop, nil);
-	tkclient->startinput(tktop, "kbd"::"ptr"::nil);
+	if((CU->config).doacme){
+		tk->cmd(tktop, ". configure -width " + string w + " -height " + string h);
+		tkupdate();
+#		tkclient->onscreen(tktop, "exact");
+#		tkclient->startinput(tktop, "ptr" :: nil);
+	}else{
+		tk->cmd(tktop, ". configure -width " + string w + " -height " + string h);
+		tk->cmd(tktop, "update");
+		tkclient->onscreen(tktop, nil);
+		tkclient->startinput(tktop, "kbd"::"ptr"::nil);
+	}
 	makewins();
 	mask = display.opaque;
 	progress = chan of Progressmsg;
@@ -297,7 +311,7 @@ evhandle(t: ref Tk->Toplevel, wmctl: chan of string, evchan: chan of ref Event)
 				url := tk->quote(tkclient->snarfget());
 				tk->cmd(tktop, ".ctlf.url delete 0 end");
 				tk->cmd(tktop, ".ctlf.url insert end " + url);
-				tk->cmd(tktop, "update");
+				tkupdate();
 			"snarfstatus" =>
 				url := tk->cmd(tktop, ".status.status cget -text");
 				tkclient->snarfput(url);
@@ -378,6 +392,12 @@ s2mtype(s: string): int
 
 makewins()
 {
+	if((CU->config).doacme){
+		mainwin = display.newimage(display.image.r, display.image.chans, 0, D->White);
+		return;
+	if(mainwin == nil)
+		CU->raisex(sys->sprint("EXFatal: can't initialize windows: %r"));
+	}
 	if(tktop.image == nil)
 		return;
 	screen := Screen.allocate(tktop.image, display.transparent, 0);
@@ -406,14 +426,14 @@ snarfput(s: string)
 setstatus(s: string)
 {
 	tk->cmd(tktop, ".status.status configure -text " + tk->quote(s));
-	tk->cmd(tktop, "update");
+	tkupdate();
 }
 
 seturl(s: string)
 {
 	tk->cmd(tktop, ".ctlf.url delete 0 end");
 	tk->cmd(tktop, ".ctlf.url insert 0 " + tk->quote(s));
-	tk->cmd(tktop, "update");
+	tkupdate();
 }
 
 auth(realm: string): (int, string, string)
@@ -437,7 +457,7 @@ sys->print("CONFIRM:%s\n", msg);
 	return -1;
 }
 
-prompt(msg, dflt: string): (int, string)
+prompt(msg, nil: string): (int, string)
 {
 	if(dialog == nil){
 		dialog = load Dialog Dialog->PATH;
@@ -457,7 +477,8 @@ stopbutton(enable: int)
 		tk->cmd(tktop, ".ctlf.stop configure -bg #dddddd");
 		state = "disabled";
 	}
-	tk->cmd(tktop, ".ctlf.stop configure -state " + state + ";update");
+	tk->cmd(tktop, ".ctlf.stop configure -state " + state );
+	tkupdate();
 }
 
 backbutton(enable: int)
@@ -470,7 +491,8 @@ backbutton(enable: int)
 		tk->cmd(tktop, ".ctlf.back configure -bg #dddddd");
 		state = "disabled";
 	}
-	tk->cmd(tktop, ".ctlf.back configure -state " + state + ";update");
+	tk->cmd(tktop, ".ctlf.back configure -state " + state);
+	tkupdate();
 }
 
 fwdbutton(enable: int)
@@ -483,7 +505,8 @@ fwdbutton(enable: int)
 		tk->cmd(tktop, ".ctlf.fwd configure -bg #dddddd");
 		state = "disabled";
 	}
-	tk->cmd(tktop, ".ctlf.fwd configure -state " + state + ";update");
+	tk->cmd(tktop, ".ctlf.fwd configure -state " + state);
+	tkupdate();
 }
 
 flush(r: Rect)
@@ -491,7 +514,8 @@ flush(r: Rect)
 	if(realwin != nil) {
 		oclipr := mainwin.clipr;
 		mainwin.clipr = r;
-		realwin.draw(r, mainwin, nil, r.min);
+		if(!(CU->config).doacme)
+			realwin.draw(r, mainwin, nil, r.min);
 		mainwin.clipr = oclipr;
 	}
 }
@@ -499,7 +523,7 @@ flush(r: Rect)
 clientfocus()
 {
 	tk->cmd(tktop, "focus .f");
-	tk->cmd(tktop, "update");
+	tkupdate();
 }
 
 exitcharon()
@@ -508,7 +532,14 @@ exitcharon()
 	E->evchan <-= ref Event.Equit(0);
 }
 
-getpopup(r: Rect): ref Popup
+tkupdate()
+{
+
+	if(!(CU->config).doacme)
+		tk->cmd(tktop, "update");
+}
+
+getpopup(nil: Rect): ref Popup
 {
 	return nil;
 #	cancelpopup();

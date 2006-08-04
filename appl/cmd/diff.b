@@ -203,7 +203,6 @@ init(nil: ref Draw->Context, args: list of string)
 sort(a : array of line, n : int)
 {
 	w : line;
-	j1:=0;
 	m := 0;
 	for (i := 1; i <= n; i *= 2)
 		m = 2*i - 1;

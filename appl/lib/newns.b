@@ -90,43 +90,17 @@ nsfile(b: ref Iobuf, facfd: ref Sys->FD): string
 		(n, slist) := sys->tokenize(l, " \t\n\r");	# should use str->unquote?
 		if(n <= 0)
 			continue;
-		e = nsop(expand(slist), facfd);
+		e = nsop(slist, facfd);
 		if(e != "")
 			break;
    	}
 	return e;
 }
 
-expand(l: list of string): list of string
-{
-	nl: list of string;
-	for(; l != nil; l = tl l){
-		s := hd l;
-		for(i := 0; i < len s; i++)
-			if(s[i] == '$'){
-				for(j := i+1; j < len s; j++)
-					if((c := s[j]) == '.' || c == '/' || c == '$')
-						break;
-				if(j > i+1){
-					(ok, v) := getenv(s[i+1:j]);
-					if(!ok)
-						return nil;
-					s = s[0:i] + v + s[j:];
-					i = i + len v;
-				}
-			}
-		nl = s :: nl;
-	}
-	l = nil;
-	for(; nl != nil; nl = tl nl)
-		l = hd nl :: l;
-	return l;
-}
-
 nsop(argv: list of string, facfd: ref Sys->FD): string
 {
 	# ignore comments 
-	if(argv == nil || (hd argv)[0] == '#')
+	if((hd argv)[0] == '#')
 		return nil;
  
 	e := "";
@@ -264,7 +238,7 @@ mount(argv: list of string, facfd: ref Sys->FD): string
 			return ig(r, sys->sprint("cannot load %s: %r", Factotum->PATH));
 		factotum->init();
 		afd := sys->fauth(fd, spec);
-		ai := factotum->proxy(afd, facfd, "proto=p9any role=client");
+		factotum->proxy(afd, facfd, "proto=p9any role=client");
 		if(sys->mount(fd, afd, dir, r.flags, spec) < 0)
 			return ig(r, sys->sprint("mount %q %q: %r", addr, dir));
 		return nil;
@@ -343,7 +317,7 @@ import9(argv: list of string, facfd: ref Sys->FD): string
 	}
 	# TO DO: new style: impo aan|nofilter clear|ssl|tls\n
 	afd := sys->fauth(fd, "");
-	ai := factotum->proxy(afd, facfd, "proto=p9any role=client");
+	factotum->proxy(afd, facfd, "proto=p9any role=client");
 	if(sys->mount(fd, afd, dir, r.flags, "") < 0)
 		return ig(r, sys->sprint("import %q %q: %r", addr, dir));
 	return nil;
@@ -405,10 +379,9 @@ getenv(name: string): (int, string)
 	n := sys->read(fd, b, len b);
 	if(n <= 0)
 		return (1, "");
-	for(i := 0; i < n; i++)
-		if(b[i] == byte 0 || b[i] == byte '\n')
-			break;
-	return (1, string b[0:i]);
+	while(n > 0 && b[n-1] == byte '\n')
+		n--;
+	return (1, string b[0:n]);
 }
 	
 setenv(name: string, val: string)

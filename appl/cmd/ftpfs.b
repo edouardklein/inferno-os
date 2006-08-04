@@ -700,7 +700,7 @@ getfullreply(echo: int): (int, int, string)
 
 getreply(echo: int): (int, string)
 {
-	(c, code, s) := getfullreply(echo);
+	(c, nil, s) := getfullreply(echo);
 	return (c, s);
 }
 
@@ -926,7 +926,7 @@ activate(cmd: string): ref FD
 	if (r < 0)
 		return nil;
 	(x1, x2)  := getnet(listenport.dir);
-	(x3, x4) := sys->tokenize(x1, ".");
+	(nil, x4) := sys->tokenize(x1, ".");
 	t := sys->sprint("PORT %s,%d,%d", commas(x4), int x2 / 256, int x2&255);
 	acquire();
 	r = sendrequest(t, 0);

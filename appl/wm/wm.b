@@ -105,10 +105,9 @@ init(ctxt: ref Draw->Context, argv: list of string)
 	fakekbd = chan of string;
 	for(;;) alt {
 	wmsz := <-wmsize =>
-#		sys->fprint(sys->fildes(2), "wmsize %s\n", r2s(wmsz));
-		wmclient->win.wmctl(sys->sprint("!reshape . -1 %s", r2s(wmsz)));
-#		if(win.image != screen.image)
-			reshaped(win, wmsz);
+		sys->fprint(sys->fildes(2), "wmsize %s\n", r2s(wmsz));
+		win.image = win.screen.newwindow(wmsz, Draw->Refnone, Draw->Nofill);
+		reshaped(win);
 	c := <-win.ctl or
 	c = <-wmctxt.ctl =>
 		# XXX could implement "pleaseexit" in order that
@@ -120,7 +119,7 @@ init(ctxt: ref Draw->Context, argv: list of string)
 
 		wmclient->win.wmctl(c);
 		if(win.image != screen.image)
-			reshaped(win, win.image.r);
+			reshaped(win);
 	c := <-wmctxt.kbd or
 	c = int <-fakekbd =>
 		if(kbdfocus != nil)
@@ -362,10 +361,10 @@ handlerequest(win: ref Wmclient->Window, wmctxt: ref Wmcontext, c: ref Client, r
 Fix: con 1000;
 # the window manager window has been reshaped;
 # allocate a new screen, and move all the 
-reshaped(win: ref Wmclient->Window, newr: Rect)
+reshaped(win: ref Wmclient->Window)
 {
 	oldr := screen.image.r;
-#	newr := win.image.r;
+	newr := win.image.r;
 	mx := Fix;
 	if(oldr.dx() > 0)
 		mx = newr.dx() * Fix / oldr.dx();
@@ -380,8 +379,13 @@ reshaped(win: ref Wmclient->Window, newr: Rect)
 			nr := w.r.subpt(oldr.min);
 			nr.min.x = nr.min.x * mx / Fix;
 			nr.min.y = nr.min.y * my / Fix;
-			nr.max.x = nr.max.x * mx / Fix;
-			nr.max.y = nr.max.y * my / Fix;
+			rounding := 1;
+			nr.max.x = nr.max.x * mx / Fix + rounding;
+			if(nr.max.x > newr.max.x)
+				nr.max.x = newr.max.x;
+			nr.max.y = nr.max.y * my / Fix + rounding;
+			if(nr.max.y > newr.max.y)
+				nr.max.y = newr.max.y;
 			nr = nr.addpt(newr.min);
 			w.img = screen.newwindow(nr, Draw->Refbackup, Draw->Nofill);
 			# XXX check for creation failure
@@ -562,7 +566,7 @@ setkbdfocus(new: ref Client)
 
 makescreen(img: ref Image): ref Screen
 {
-	screen = Screen.allocate(img, img.display.colormix(Draw->Paleyellow, Draw->Grey), 0);
+	screen = Screen.allocate(img,display.colormix(Draw->Paleyellow, Draw->Grey), 0);
 	img.draw(img.r, screen.fill, nil, screen.fill.r.min);
 	return screen;
 }
@@ -676,7 +680,7 @@ command(ctxt: ref Draw->Context, args: list of string, sync: chan of string)
 startwmsize(): chan of Rect
 {
 	rchan := chan of Rect;
-	fd := sys->open("/dev/wmsize", Sys->OREAD);
+	fd := sys->open("#w/wmsize", Sys->OREAD);
 	if(fd == nil)
 		return rchan;
 	sync := chan of int;

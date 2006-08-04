@@ -107,9 +107,27 @@ mouseproc()
 
 # consctlfd : ref Sys->FD;
 
-setcursor(p: Point)
+cursorset(p: Point)
 {
 	wmclient->win.wmctl("ptr " + string p.x + " " + string p.y);
+}
+
+cursorswitch(cur: ref Dat->Cursor)
+{
+	s: string;
+	if(cur == nil)
+		s = "cursor";
+	else{
+		Hex: con "0123456789abcdef";
+		s = sys->sprint("cursor %d %d %d %d ", cur.hot.x, cur.hot.y, cur.size.x, cur.size.y);
+		buf := cur.bits;
+		for(i := 0; i < len buf; i++){
+			c := int buf[i];
+			s[len s] = Hex[c >> 4];
+			s[len s] = Hex[c & 16rf];
+	 	}
+	}
+	wmclient->win.wmctl(s);
 }
 
 killwins()
@@ -149,7 +167,7 @@ bytes2rect(b: array of byte): ref Rect
 		return nil;
 	x := int string b[1:13];
 	y := int string b[13:25];
-	but := int string b[25:37];
-	msec := int string b[37:49];
+#	but := int string b[25:37];
+#	msec := int string b[37:49];
 	return ref Rect((0,0), (x, y));
 }

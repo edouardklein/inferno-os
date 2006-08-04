@@ -91,8 +91,6 @@ realinit(ctxt: ref Draw->Context)
 	pid = <-tick =>
 		update(mfd);
 		for(i := 0; i < n; i++) {
-			if(a[i].limit <= 0)
-				continue;
 			x := int ((big a[i].size * big (230-maxx)) / big a[i].limit);
 			s := sys->sprint(".c coords %s %d %d %d %d",
 				a[i].tag,

@@ -14,7 +14,7 @@ include "regex.m";
 include "string.m";
 	str: String;
 
-include "../lib/plumbing.m";
+include "plumbing.m";
 	plumbing: Plumbing;
 	Pattern, Rule: import plumbing;
 
@@ -578,8 +578,8 @@ matchpattern(in: ref Inmesg, p: ref Pattern): int
 			return p0==in.match[0].p0 && p1==in.match[0].p1;
 		in.match = matches;
 		setvars(in, text);
-		in.clearclick = 1;
-		in.set = 1;
+#		in.clearclick = 1;
+#		in.set = 1;
 		return 1;
 	"set" =>
 		text = p.arg;

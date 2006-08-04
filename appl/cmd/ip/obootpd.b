@@ -642,7 +642,7 @@ ppkt(bootp: ref BootpPKT)
 	sys->fprint(stderr, "\tfile == %s\n", bootp.file);
 	sys->fprint(stderr, "\tmagic == %s\n", magic(bootp.vend[0:4]));
 	if(magic(bootp.vend[0:4]) == "plan9") {
-		(n, strs) := sys->tokenize(string bootp.vend[4:], " \r\n");
+		(nil, strs) := sys->tokenize(string bootp.vend[4:], " \r\n");
 		if(strs != nil) {
 			sys->fprint(stderr, "\t\tsm == %s\n", hd strs);
 			strs = tl strs;

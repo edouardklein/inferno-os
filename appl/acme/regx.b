@@ -190,7 +190,7 @@ address(md: ref Dat->Mntdir, t : ref Text, lim : Range, ar : Range, a0 : ref Tex
 			return (eval, q, r);
 		'+'  or '-' =>
 			if(eval && (prevc=='+' || prevc=='-')){
-				if((nc := xgetc(a0, a1, q)) != '#' && nc != '/' && nc != '?')
+				if ((nc := xgetc(a0, a1, q)) != '#' && nc != '/' && nc != '?')
 					(eval, r) = number(md, t, r, 1, prevc, Line);	# do previous one
 			}
 			dir = c;

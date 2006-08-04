@@ -20,7 +20,7 @@ fsys : Fsys;
 editm: Edit;
 
 Dir, OREAD, OWRITE : import Sys;
-EVENTSIZE, QWaddr, QWdata, QWevent, Astring : import dat;
+EVENTSIZE, QWaddr, QWdata, QWevent, Astring, CHAPPEND : import dat;
 Lock, Reffont, Ref, seltext, seq, row : import dat;
 warning, error, skipbl, findbl, stralloc, strfree, exec : import utils;
 dirname : import lookx;
@@ -553,7 +553,7 @@ putfile(f: ref File, q0: int, q1: int, name: string)
 		
 		{
 			(ok, d) = sys->fstat(fd);
-			if(ok>=0 && (d.mode&Sys->DMAPPEND) && d.length>big 0){
+			if(ok>=0 && (d.mode&CHAPPEND) && d.length>big 0){
 				warning(nil, sprint("%s not written; file is append only\n", name));
 				raise "e";
 			}
@@ -1119,11 +1119,14 @@ runfeed(p : array of ref Sys->FD, c : chan of int)
 	s : string;
 
 	sys->pctl(Sys->FORKFD, nil);
+	sys->dup(p[0].fd, 0);
+	p[0] = nil;
+	sys->pctl(Sys->NEWFD, 0 :: nil);
 	c <-= 1;
 	# p[1] = nil;
 	buf = array[256] of byte;
 	for(;;){
-		if((n = sys->read(p[0], buf, 256)) <= 0)
+		if((n = sys->read(sys->fildes(0), buf, 256)) <= 0)
 			break;
 		s = string buf[0:n];
 		dat->cerr <-= s;
@@ -1206,7 +1209,6 @@ run(win : ref Window, s : string, rdir : string, ndir : int, newns : int, argadd
 			utils->setenv("%", filename);
 		c.md = fsys->fsysmount(rdir, ndir, incl, nincl);
 		if(c.md == nil){
-			# error("child: can't mount /mnt/acme");
 			warning(nil, "can't mount /mnt/acme");
 			exit;
 		}
@@ -1216,6 +1218,8 @@ run(win : ref Window, s : string, rdir : string, ndir : int, newns : int, argadd
 		}
 		else
 			tfd = sys->open("/dev/null", OREAD);
+		if(tfd == nil)
+			exit;
 		sys->dup(tfd.fd, 0);
 		tfd = nil;
 		if((winid > 0 || iseditcmd) && (pipechar=='|' || pipechar=='<')){
@@ -1233,6 +1237,8 @@ run(win : ref Window, s : string, rdir : string, ndir : int, newns : int, argadd
 		}
 		else
 			tfd = sys->open("/dev/cons", OWRITE);
+		if(tfd == nil)
+			exit;
 		sys->dup(tfd.fd, 1);
 		tfd = nil;
 		if(winid > 0 && (pipechar=='|' || pipechar=='<')){
@@ -1285,7 +1291,7 @@ run(win : ref Window, s : string, rdir : string, ndir : int, newns : int, argadd
 				hard = 1;
 				break;
 			}
-			if(utils->strchr("#;&|^$=`'{}()<>[]*?^~`", r) >= 0) {
+			if(utils->strchr("#;&|^$=`'{}()<>[]*?^~`", r) >= 0) {# did include #
 				hard = 1;
 				break;
 			}
@@ -1314,9 +1320,10 @@ run(win : ref Window, s : string, rdir : string, ndir : int, newns : int, argadd
 				av = arg :: av;
 			av = utils->reverse(av);
 			c.av = av;
-			exec(hd av, av);
-			dat->cwait <-= string c.pid + " \"Exec\":";
-			exit;
+			err := exec(hd av, av);
+			if(err == nil) {
+				exit;
+			} # else fall through and let the shell have a go
 		}
 	}
 
@@ -1326,10 +1333,13 @@ run(win : ref Window, s : string, rdir : string, ndir : int, newns : int, argadd
 	}
 	av = nil;
 	av = s :: av;
-	av = "-c" :: av;
+	av = "-n" :: "-c" :: av;
 	av = "/dis/sh" :: av;
-	exec(hd av, av);
-	dat->cwait <-= string c.pid + " \"Exec\":";
+	err := exec(hd av, av);
+	if(err != nil)
+		sys->fprint(sys->fildes(2), "%s: %s\n", hd av, err);
+		
+#	dat->cwait <-= string c.pid + " \"Exec\":";
 	exit;
 }
 

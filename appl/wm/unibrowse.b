@@ -205,7 +205,7 @@ init(drawctxt: ref Draw->Context, nil: list of string)
 			keywordsearch(c);
 		}
 
-	c := <-elements[BYNUMBER].cmd =>
+	<-elements[BYNUMBER].cmd =>
 		txt := cmd(top, ".numfield.f get");
 		(n, nil) := str->toint(txt, 16);
 
@@ -215,7 +215,7 @@ init(drawctxt: ref Draw->Context, nil: list of string)
 		currpos = filltable(n);
 		update(top);
 
-	c := <-elements[BYCATEGORY].cmd =>
+	<-elements[BYCATEGORY].cmd =>
 		sel := cmd(top, ".cat.menu curselection");
 		(currpos, nil) = str->toint(cmd(top, ".cat.menu get "+sel), 16);
 		pop(BYCATEGORY);
@@ -237,7 +237,7 @@ init(drawctxt: ref Draw->Context, nil: list of string)
 						+ int hd tl tl args * Tablecols);
 		}
 
-	c := <-elements[BYSEARCH].cmd =>
+	<-elements[BYSEARCH].cmd =>
 		sel := cmd(top, ".srch.menu curselection");
 		(n, nil) := str->toint(cmd(top, ".srch.menu get "+sel), 16);
 
@@ -247,7 +247,7 @@ init(drawctxt: ref Draw->Context, nil: list of string)
 		currpos = filltable(n);
 		update(top);
 
-	c := <-elements[BYFONT].cmd =>
+	<-elements[BYFONT].cmd =>
 		sel := cmd(top, ".font.menu curselection");
 		(currpos, nil) = str->toint(cmd(top, ".font.menu get "+sel), 16);
 		pop(BYFONT);

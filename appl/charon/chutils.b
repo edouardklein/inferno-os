@@ -392,7 +392,7 @@ netget()
 	msg, n, i: int;
 	bsl : list of ref ByteSource;
 	nc: ref Netconn;
-	waitix := 0;
+
 	c : chan of ref ByteSource;
 	waitpending : list of (list of ref ByteSource, chan of ref ByteSource);
 	maxconn := config.nthreads;
@@ -662,7 +662,7 @@ runnetconn(nc: ref Netconn, t: Transport)
 	ach := chan of ref ByteSource;
 	retry := 4;
 #	retry := 0;
-	err := "";
+
 
 	assert(nc.ngcur < nc.qlen);
 	bs := nc.queue[nc.ngcur];
@@ -1633,6 +1633,8 @@ setopt(key: string, val: string) : int
 		config.imagecachemem = v;
 	"docookies" =>
 		config.docookies = v;
+	"doacme" =>
+		config.doacme = v;
 	"doscripts" =>
 		config.doscripts = v;
 	"http" =>

@@ -6,31 +6,30 @@ include "draw.m";
 
 Echo: module
 {
-	init:	fn(nil: ref Draw->Context, nil: list of string);
+	init:	fn(nil: ref Draw->Context, argv: list of string);
 };
 
-init(nil: ref Draw->Context, args: list of string)
+init(nil: ref Draw->Context, argv: list of string)
 {
 	sys = load Sys Sys->PATH;
-	if(args != nil)
-		args = tl args;
-	addnl := 1;
-	if(args != nil && (hd args == "-n" || hd args == "--")) {
-		if(hd args == "-n")
-			addnl = 0;
-		args = tl args;
+	if(argv != nil)
+		argv = tl argv;
+	nonewline := 0;
+	if (argv != nil && (hd argv == "-n" || hd argv == "--")) {
+		nonewline = (hd argv == "-n");
+		argv = tl argv;
 	}
 	s := "";
-	if(args != nil) {
-		s = hd args;
-		while((args = tl args) != nil)
-			s += " " + hd args;
+	if (argv != nil) {
+		s = hd argv;
+		for (argv = tl argv; argv != nil; argv = tl argv)
+			s += " " + hd argv;
 	}
-	if(addnl)
+	if (nonewline == 0) 
 		s[len s] = '\n';
 	a := array of byte s;
-	if(sys->write(sys->fildes(1), a, len a) < 0){
+	if (sys->write(sys->fildes(1), a, len a) != len a) {
 		sys->fprint(sys->fildes(2), "echo: write error: %r\n");
-		raise "fail:write error";
+		raise "fail: write error";
 	}
 }

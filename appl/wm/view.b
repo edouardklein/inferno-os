@@ -254,6 +254,8 @@ view(ctxt: ref Context, ims, masks: array of ref Image, file: string)
 	s := <-t.ctxt.ctl or
 	s = <-t.wreq or
 	s = <-titlechan =>
+		if(s == "exit")
+			plumbmsg->shutdown();
 		tkclient->wmctl(t, s);
 
 	<-ticks =>
@@ -295,11 +297,9 @@ view(ctxt: ref Context, ims, masks: array of ref Image, file: string)
 					"; grab set .m; update");
 			}
 		}
-	s := <- but1 =>
+	<- but1 =>
 			if(grabbing) {
-				(nil, l) := sys->tokenize(s, " ");
-				xx := int hd l;
-				yy := int hd tl l;
+#				(nil, l) := sys->tokenize(s, " ");
 #				grabtop := tk->intop(ctxt.screen, xx, yy);
 #				if(grabtop != nil) {
 #					cim := grabtop.image;

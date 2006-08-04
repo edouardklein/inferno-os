@@ -98,7 +98,7 @@ dbopen(fd: ref Sys->FD, username, password, dbname: string): (ref DB_Handle, lis
 DB_Handle.SQLOpen(oldh: self ref DB_Handle): (int, ref DB_Handle)
 {
 	dbh := ref *oldh;
-	(mtype, strm, rc, data) := sendReq(dbh, 'O', array of byte string dbh.sqlconn);
+	(mtype, nil, nil, data) := sendReq(dbh, 'O', array of byte string dbh.sqlconn);
 	if(mtype == 'h')
 		return (-1, nil);
 	dbh.sqlstream = int string data;
@@ -107,7 +107,7 @@ DB_Handle.SQLOpen(oldh: self ref DB_Handle): (int, ref DB_Handle)
 
 DB_Handle.SQLClose(dbh: self ref DB_Handle): int
 {
-	(mtype, strm, rc, data) := sendReq(dbh, 'K', array[0] of byte);
+	(mtype, nil, nil, nil) := sendReq(dbh, 'K', array[0] of byte);
 	if(mtype == 'h')
 		return -1;
 	dbh.sqlstream = -1;
@@ -116,7 +116,7 @@ DB_Handle.SQLClose(dbh: self ref DB_Handle): int
 
 DB_Handle.SQL(dbh: self ref DB_Handle, command: string): (int, list of string)
 {
-	(mtype, strm, rc, data) := sendReq(dbh, 'W', array of byte command);
+	(mtype, nil, nil, data) := sendReq(dbh, 'W', array of byte command);
 	if(mtype == 'h')
 		return (-1, "Probable SQL format error" :: string data :: nil);
 	return (0, nil);
@@ -124,7 +124,7 @@ DB_Handle.SQL(dbh: self ref DB_Handle, command: string): (int, list of string)
 
 DB_Handle.columns(dbh: self ref DB_Handle): int
 {
-	(mtype, strm, rc, data) := sendReq(dbh, 'C', array[0] of byte);
+	(mtype, nil, nil, data) := sendReq(dbh, 'C', array[0] of byte);
 	if(mtype == 'h')
 		return 0;
 	return int string data;
@@ -132,7 +132,7 @@ DB_Handle.columns(dbh: self ref DB_Handle): int
 
 DB_Handle.nextRow(dbh: self ref DB_Handle): int
 {
-	(mtype, strm, rc, data) := sendReq(dbh, 'N', array[0] of byte);
+	(mtype, nil, nil, data) := sendReq(dbh, 'N', array[0] of byte);
 	if(mtype == 'h')
 		return 0;
 	return int string data;
@@ -140,7 +140,7 @@ DB_Handle.nextRow(dbh: self ref DB_Handle): int
 
 DB_Handle.read(dbh: self ref DB_Handle, columnI: int): (int, array of byte)
 {
-	(mtype, strm, rc, data) := sendReq(dbh, 'R', array of byte string columnI);
+	(mtype, nil, nil, data) := sendReq(dbh, 'R', array of byte string columnI);
 	if(mtype == 'h')
 		return (-1, data);
 	return (len data, data);
@@ -155,7 +155,7 @@ DB_Handle.write(dbh: self ref DB_Handle, paramI: int, val: array of byte)
 	for(i := 0; i < 4; i++)
 		outbuf[i] = param[i];
 	outbuf[4:] = val;
-	(mtype, strm, rc, data) := sendReq(dbh, 'P', outbuf);
+	(mtype, nil, nil, nil) := sendReq(dbh, 'P', outbuf);
 	if(mtype == 'h')
 		return -1;
 	return len val;
@@ -163,7 +163,7 @@ DB_Handle.write(dbh: self ref DB_Handle, paramI: int, val: array of byte)
  
 DB_Handle.columnTitle(handle: self ref DB_Handle, columnI: int): string
 {
-	(mtype, strm, rc, data) := sendReq(handle, 'T', array of byte string columnI);
+	(mtype, nil, nil, data) := sendReq(handle, 'T', array of byte string columnI);
 	if(mtype == 'h')
 		return nil;
 	return string data;
@@ -171,7 +171,7 @@ DB_Handle.columnTitle(handle: self ref DB_Handle, columnI: int): string
 
 DB_Handle.errmsg(dbh: self ref DB_Handle): string
 {
-	(mtype, strm, rc, data) := sendReq(dbh, 'H', array[0] of byte);
+	(nil, nil, nil, data) := sendReq(dbh, 'H', array[0] of byte);
 	return string data;
 }
 
@@ -196,7 +196,7 @@ sendReq(dbh: ref DB_Handle, mtype: int, data: array of byte) : (int, int, int, a
 								RES_HEADER_SIZE) {
 		#  Is this an error?  Try another read.
 		if(n < 0 ||
-			(m := sys->read(dbh.datafd, hbuf[n:], RES_HEADER_SIZE-n)) !=
+			(sys->read(dbh.datafd, hbuf[n:], RES_HEADER_SIZE-n)) !=
 								RES_HEADER_SIZE-n) {
 		    unlock(dbh);
 		    return ('h', dbh.sqlstream, 0, array of byte "read error");

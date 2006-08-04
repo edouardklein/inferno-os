@@ -59,14 +59,14 @@ shwin_cfg := array[] of {
 	".m add command -text paste -command {send edit paste}",
 	".m add command -text snarf -command {send edit snarf}",
 	".m add command -text send -command {send edit send}",
-	"frame .b -bd 1 -relief ridge",
+	"frame .b -bd 1 -relief flat",
 	"frame .ft -bd 0",
-	"scrollbar .ft.scroll -command {send scroll t}",
-	"text .ft.t -bd 1 -relief flat -yscrollcommand {send scroll s} -bg white -selectforeground black -selectbackground #CCCCCC",
+	"scrollbar .ft.scroll  -relief flat -width 14  -command {send scroll t}",
+	"text .ft.t -bd 1 -relief flat -yscrollcommand {send scroll s} -bg #dddddd -selectforeground black -selectbackground #CCCCCC",
 	".ft.t tag configure sel -relief flat",
 	"pack .ft.scroll -side left -fill y",
 	"pack .ft.t -fill both -expand 1",
-	"pack .Wm_t -fill x",
+#	"pack .Wm_t -fill x",
 	"pack .b -anchor w -fill x",
 	"pack .ft -fill both -expand 1",
 	"focus .ft.t",
@@ -99,6 +99,8 @@ scrolling := 1;
 partialread: array of byte;
 cwd := "";
 width, height, font: string;
+history := array[1024] of byte;
+nhistory := 0;
 
 events: list of string;
 evrdreq: list of Rdreq;
@@ -171,7 +173,7 @@ init(ctxt: ref Context, argv: list of string)
 	for (; shargs != nil; shargs = tl shargs)
 		argv = hd shargs :: argv;
 
-	winname = Name + " " + cwd;
+	winname = Name; # + " " + cwd;
 
 	spawn main(ctxt, argv);
 }
@@ -236,10 +238,10 @@ main(ctxt: ref Draw->Context, argv: list of string)
 	tkclient->onscreen(t, nil);
 	tkclient->startinput(t, "ptr" :: "kbd" :: nil);
 
-	ioc := chan of (int, ref FileIO, ref FileIO, string, ref FileIO);
+	ioc := chan of (int, ref FileIO, ref FileIO, string, ref FileIO, ref FileIO);
 	spawn newsh(ctxt, ioc, argv);
 
-	(nil, file, filectl, consfile, shctl) := <-ioc;
+	(nil, file, filectl, consfile, shctl, hist) := <-ioc;
 	if(file == nil || filectl == nil || shctl == nil) {
 		sys->print("newsh: shell cons creation failed\n");
 		return;
@@ -270,18 +272,15 @@ main(ctxt: ref Draw->Context, argv: list of string)
 		char := c[1];
 		if(char == '\\')
 			char = c[2];
-		if(rawon){
-			if(int cmd(t, ".ft.t compare insert >= outpoint")){
-				rawinput[len rawinput] = char;
-				sendinput(t);
-				break;
-			}
+		if(rawon) {
+			rawinput[len rawinput] = char;
+			rawinput = sendraw(rawinput);
+			break;
 		}
 		case char {
 		* =>
 			cmd(t, ".ft.t insert insert "+c);
-		'\n' or
-		EOT =>
+		'\n' or EOT =>
 			cmd(t, ".ft.t insert insert "+c);
 			sendinput(t);
 		'\b' =>
@@ -291,7 +290,15 @@ main(ctxt: ref Draw->Context, argv: list of string)
 		BSW =>
 			cmd(t, ".ft.t tkTextDelIns -w");
 		ESC =>
-			setholding(t, !holding);
+			holding ^= 1;
+			color := "blue";
+			if(!holding){
+				color = "black";
+				tkclient->settitle(t, winname);
+				sendinput(t);
+			}else
+				tkclient->settitle(t, winname+" (holding)");
+			cmd(t, ".ft.t configure -foreground "+color);
 		}
 		cmd(t, ".ft.t see insert;update");
 
@@ -317,7 +324,6 @@ main(ctxt: ref Draw->Context, argv: list of string)
 			button3 = 1;
 			if(button1){
 				paste(t);
-				sendinput(t);
 				cmd(t, "update");
 			}
 			break;
@@ -392,6 +398,17 @@ main(ctxt: ref Draw->Context, argv: list of string)
 			wc <-= (0, err);
 		else
 			wc <-= (len data, nil);
+	(off, nbytes, nil, rc) := <-hist.read =>
+		if (rc == nil)
+			break;
+		if (off > nhistory)
+			off = nhistory;
+		if (off + nbytes > nhistory)
+			nbytes = nhistory - off;
+		rc <-= (history[off:off + nbytes], nil);
+	(nil, nil, nil, wc) := <-hist.write =>
+		if (wc != nil)
+			wc <-= (0, "cannot write");
 	rdrpc = <-filectl.read =>
 		if(rdrpc.rc == nil)
 			continue;
@@ -416,12 +433,6 @@ main(ctxt: ref Draw->Context, argv: list of string)
 			"rawoff" =>
 				rawon = 0;
 				partialread = nil;
-			"holdon" =>
-				setholding(t, 1);
-				cmd(t, "update");
-			"holdoff" =>
-				setholding(t, 0);
-				cmd(t, "update");
 			* =>
 				wc <-= (0, "unknown consctl request");
 				continue;
@@ -465,6 +476,7 @@ main(ctxt: ref Draw->Context, argv: list of string)
 		needscroll := atend(t, ".ft.t");
 		cdata := cursorcontrol(t, string data);
 		ncdata := string len cdata + "chars;";
+		moveins := insat(t, "outpoint");
 		cmd(t, ".ft.t insert outpoint '"+ cdata);
 		wc <-= (len data, nil);
 		data = nil;
@@ -473,6 +485,8 @@ main(ctxt: ref Draw->Context, argv: list of string)
 			fwrite = dummyfwrite;
 		else if(needscroll)
 			s += ".ft.t see outpoint;";
+		if(moveins)
+			s += ".ft.t mark set insert insert+" + ncdata;
 		s += "update";
 		cmd(t, s);
 		nlines := int cmd(t, ".ft.t index end");
@@ -481,21 +495,6 @@ main(ctxt: ref Draw->Context, argv: list of string)
 			cmd(t, s);
 		}
 	}
-}
-
-setholding(t: ref Tk->Toplevel, hold: int)
-{
-	if(hold == holding)
-		return;
-	holding = hold;
-	color := "blue";
-	if(!holding){
-		color = "black";
-		tkclient->settitle(t, winname);
-		sendinput(t);
-	}else
-		tkclient->settitle(t, winname+" (holding)");
-	cmd(t, ".ft.t configure -foreground "+color);
 }
 
 tkunquote(s: string): string
@@ -532,7 +531,6 @@ shctlcmd(win: ref Tk->Toplevel, c: string): string
 		cmd(win, "pack " + id + " -side left");
 		cmd(win, "pack propagate .b 0");
 	"clear" =>
-		cmd(win, "pack propagate .b 1");
 		for (i := 0; i < buttonid; i++)
 			cmd(win, "destroy .b.b" + string i);
 		buttonid = 0;
@@ -540,7 +538,7 @@ shctlcmd(win: ref Tk->Toplevel, c: string): string
 		if (n != 2)
 			return "bad usage";
 		cwd = hd tl toks;
-		winname = Name + " " + cwd;
+		winname = Name; # + " " + cwd;
 		tkclient->settitle(win, winname);
 	* =>
 		return "bad command";
@@ -675,13 +673,10 @@ editor(t: ref Tk->Toplevel, ecmd: string)
 
 simulatetype(t: ref Tk->Toplevel, s: string)
 {
-	if(rawon){
-		rawinput += s;
-	}else{
-		cmd(t, ".ft.t see end; .ft.t insert end '"+s);
-		cmd(t, ".ft.t mark set insert end");
-		tk->cmd(t, ".ft.t tag remove sel sel.first sel.last");
-	}
+	appendhist(s);
+	cmd(t, ".ft.t see end; .ft.t insert end '"+s);
+	cmd(t, ".ft.t mark set insert end");
+	tk->cmd(t, ".ft.t tag remove sel sel.first sel.last");
 }
 
 cut(t: ref Tk->Toplevel, snarfit: int)
@@ -699,26 +694,21 @@ paste(t: ref Tk->Toplevel)
 	if(snarf == "")
 		return;
 	cut(t, 0);
-	if(rawon && int cmd(t, ".ft.t compare insert >= outpoint")){
-		rawinput += snarf;
-	}else{
-		cmd(t, ".ft.t insert insert '"+snarf);
-		cmd(t, ".ft.t tag add sel insert-"+string len snarf+"chars insert");
-	}
+	cmd(t, ".ft.t insert insert '"+snarf);
+	cmd(t, ".ft.t tag add sel insert-"+string len snarf+"chars insert");
+	sendinput(t);
 }
 
 sendinput(t: ref Tk->Toplevel)
 {
-	input: string;
-	if(rawon)
-		input = rawinput;
-	else
-		input = tk->cmd(t, ".ft.t get outpoint end");
-	if(rdreq == nil || (input == nil && len partialread == 0))
+	if(holding || rdreq == nil)
+		return;
+	input := tk->cmd(t, ".ft.t get outpoint end");
+	if(input == nil)
 		return;
 	r := hd rdreq;
-	(chars, bytes, partial) := triminput(r.nbytes, input, partialread);
-	if(bytes == nil)
+	(chars, bytes, partial) := triminput(r.nbytes, input, partialread, 0);
+	if(chars == nil)
 		return;	# no terminator yet
 	rdreq = tl rdreq;
 
@@ -727,84 +717,103 @@ sendinput(t: ref Tk->Toplevel)
 		# check that it really was sent
 		alt {
 		r.rc <-= (nil, nil) =>
-			;
-		* =>
+			cmd(t, ".ft.t mark set outpoint outpoint+" + string len chars + "chars");
+			appendhist(chars);
+			partialread = partial;
 			return;
+		* =>
+			;
 		}
 	* =>
-		return;	# requester has disappeared; ignore his request and try another
+		# requester has disappeared; ignore his request and try another
+		;
 	}
-	if(rawon)
-		rawinput = rawinput[chars:];
-	else
-		cmd(t, ".ft.t mark set outpoint outpoint+" + string chars + "chars");
-	partialread = partial;
+	sendinput(t);
 }
 
-# read at most nr bytes from the input string, returning the number of characters
-# consumed, the bytes to be read, and any remaining bytes from a partially
-# read multibyte UTF character.
-triminput(nr: int, input: string, partial: array of byte): (int, array of byte, array of byte)
+sendraw(input : string): string
 {
-	if(nr <= len partial)
-		return (0, partial[0:nr], partial[nr:]);
-	if(holding)
-		return (0, nil, partial);
+	if(rdreq == nil)
+		return input;
 
-	# keep the array bounds within sensible limits
-	if(nr > len input*Sys->UTFmax)
-		nr = len input*Sys->UTFmax;
-	buf := array[nr+Sys->UTFmax] of byte;
-	t := len partial;
-	buf[0:] = partial;
+	r := hd rdreq;
+	rdreq = tl rdreq;
 
-	hold := !rawon;
-	i := 0;
-	while(i < len input){
-		c := input[i++];
-		# special case for ^D - don't read the actual ^D character
-		if(!rawon && c == EOT){
-			hold = 0;
-			break;
-		}
+	(chars, bytes, partial) := triminput(r.nbytes, input, partialread, 1);
 
-		t += sys->char2byte(c, buf, t);
-		if(c == '\n' && !rawon){
-			hold = 0;
-			break;
+	alt {
+	r.rc <-= (bytes, nil) =>
+		# check that it really was sent
+		alt {
+		r.rc <-= (nil, nil) =>
+			input = input[len chars:];
+			partialread = partial;
+		* =>
+			;
 		}
-		if(t >= nr)
-			break;
+	* =>
+		;	# requester has disappeared; ignore his request and try another
 	}
-	if(hold){
-		for(j := i; j < len input; j++){
-			c := input[j];
-			if(c == '\n' || c == EOT)
-				break;
-		}
-		if(j == len input)
-			return (0, nil, partial);
-		# strip ^D when next read would read it, otherwise
-		# we'll give premature EOF.
-		if(i == j && input[i] == EOT)
-			i++;
-	}
-	partial = nil;
-	if(t > nr){
-		partial = buf[nr:t];
-		t = nr;
-	}
-	return (i, buf[0:t], partial);
+	return input;
 }
 
-newsh(ctxt: ref Context, ioc: chan of (int, ref FileIO, ref FileIO, string, ref FileIO),
+#
+# read at most nr bytes from the input string, returning the result as both
+# characters and as the bytes for full and partial characters within that count
+#
+triminput(nr: int, input: string, partial: array of byte, raw: int): (string, array of byte, array of byte)
+{
+	slen := len input;
+	if(nr > slen*Sys->UTFmax)
+		nr = slen*Sys->UTFmax;		# keep the array bounds within sensible limits
+	a := array[nr+Sys->UTFmax] of byte;
+	i := 0;
+	if(partial != nil){
+		a[0:] = partial;
+		i = len partial;
+		partial = nil;
+	}
+	nc := 0;
+	while(i < nr) {
+		if(nc >= len input){
+			if(!raw)
+				return (nil, nil, nil);	# no terminator yet
+			break;
+		}
+		c := input[nc++];
+		if(!raw && c == EOT)
+			break;
+		i += sys->char2byte(c, a, i);
+		if(!raw && c == '\n')
+			break;
+	}
+	if(i > nr){
+		partial = a[nr:i];
+		i = nr;
+	}
+	return (input[0:nc], a[0:i], partial);
+}
+
+appendhist(s: string)
+{
+	d := array of byte s;
+	if (len d + nhistory > len history) {
+		newhistory := array[(len d + nhistory) * 3 / 2] of byte;
+		newhistory[0:] = history[0:nhistory];
+		history = newhistory;
+	}
+	history[nhistory:] = d;
+	nhistory += len d;
+}
+
+newsh(ctxt: ref Context, ioc: chan of (int, ref FileIO, ref FileIO, string, ref FileIO, ref FileIO),
 			args: list of string)
 {
 	pid := sys->pctl(sys->NEWFD, nil);
 
 	sh := load Command "/dis/sh.dis";
 	if(sh == nil) {
-		ioc <-= (0, nil, nil, nil, nil);
+		ioc <-= (0, nil, nil, nil, nil, nil);
 		return;
 	}
 
@@ -814,7 +823,8 @@ newsh(ctxt: ref Context, ioc: chan of (int, ref FileIO, ref FileIO, string, ref 
 	fio := sys->file2chan("/chan", tty);
 	fioctl := sys->file2chan("/chan", tty + "ctl");
 	shctl := sys->file2chan("/chan", "shctl");
-	ioc <-= (pid, fio, fioctl, "/chan/"+tty, shctl);
+	hist := sys->file2chan("/chan", "history");
+	ioc <-= (pid, fio, fioctl, "/chan/"+tty, shctl, hist);
 	if(fio == nil || fioctl == nil || shctl == nil)
 		return;
 
@@ -831,6 +841,7 @@ newsh(ctxt: ref Context, ioc: chan of (int, ref FileIO, ref FileIO, string, ref 
 	"fail:*" =>
 		exit;
 	}
+	fd0 = fd1 = fd2 = nil; # quiet the compiler
 }
 
 cmd(top: ref Tk->Toplevel, c: string): string

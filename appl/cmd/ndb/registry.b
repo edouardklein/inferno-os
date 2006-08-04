@@ -170,7 +170,7 @@ Serve:
 			error(sys->sprint("fatal read error: %s\n", m.error));
 			break Serve;
 		Open =>
-			(fid, mode, d, e) := srv.canopen(m);
+			(fid, nil, nil, e) := srv.canopen(m);
 			if((err = e) != nil)
 				break;
 			if(fid.qtype & Sys->QTDIR)
@@ -267,7 +267,7 @@ write(m: ref Tmsg.Write, fid: ref Fid): string
 			return "bad syntax";
 		# first write names the service (possibly with attributes)
 		if(svc.name == nil){
-			if((e := svcnameok(hd toks)) != nil)
+			if(svcnameok(hd toks) != nil)
 				return "bad service name";
 			svc.name = hd toks;
 			toks = tl toks;

@@ -281,7 +281,7 @@ parsecompound(e: ref Sexp): ref Name
 {
 	if(e == nil)
 		return nil;
-	case t := e.op() {
+	case e.op() {
 	"name" =>
 		return parsename(e);
 	"public-key" or "hash" =>
@@ -341,10 +341,10 @@ parsekey(e: ref Sexp): ref Key
 	if(nf < 1)
 		return nil;
 	alg := hd fld;
-	if(nf > 1)
-		enc := hd tl fld;		# signature hash encoding
-	if(nf > 2)
-		mha := hd tl tl fld;	# signature hash algorithm
+#	if(nf > 1)
+#		enc := hd tl fld;		# signature hash encoding
+#	if(nf > 2)
+#		mha := hd tl tl fld;	# signature hash algorithm
 	kha := "md5";	# could be sha1
 	kl := (hd l).args();
 	if(kl == nil)

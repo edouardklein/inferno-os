@@ -256,7 +256,7 @@ save2file(dir, file: string)
 	infodata := array[0] of byte;
 
 	for(;;) alt {
-	(off, nbytes, fid, rc) := <-fileio.read =>
+	(off, nbytes, nil, rc) := <-fileio.read =>
 		if(rc == nil)
 			break;
 		if(off > len infodata){
@@ -267,7 +267,7 @@ save2file(dir, file: string)
 			rc <-= (infodata[off:off+nbytes], nil);
 		}
 
-	(off, data, fid, wc) := <-fileio.write =>
+	(off, data, nil, wc) := <-fileio.write =>
 		if(wc == nil)
 			break;
 

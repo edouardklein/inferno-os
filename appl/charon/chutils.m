@@ -156,6 +156,7 @@ CharonUtils: module
 		imagecachenum: int;	# imcache.nlimit
 		imagecachemem: int;	# imcache.memlimit
 		docookies:	int;		# allow cookie storage/sending?
+		doacme:		int;
 		doscripts:		int;		# allow scripts to execute?
 		httpminor:	int;		# use HTTP 1.httpminor
 		agentname:	string;	# what to send in HTTP header

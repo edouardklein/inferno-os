@@ -49,14 +49,11 @@ display: ref Display;
 wsysseq := 0;
 screenr := Rect((0, 0), (640, 480));	# no way of getting this reliably from rio
 
-Minwinsize: con Point(100, 42);
-
 init(nil: ref Draw->Context, argv: list of string)
 {
 	sys = load Sys Sys->PATH;
 	draw = load Draw Draw->PATH;
 	sh = load Sh Sh->PATH;
-	sh->initialise();
 	str = load String String->PATH;
 	wmsrv = load Wmsrv Wmsrv->PATH;
 
@@ -68,14 +65,6 @@ init(nil: ref Draw->Context, argv: list of string)
 		raise "fail:no display";
 	}
 	sh->run(ctxt, tl argv);
-}
-
-ebind(a, b: string, flag: int)
-{
-	if(sys->bind(a, b, flag) == -1){
-		sys->fprint(sys->fildes(2), "rioimport: cannot bind %q onto %q: %r\n", a, b);
-		raise "fail:error";
-	}
 }
 
 rioproxy(wc: chan of (ref Draw->Context, string))
@@ -90,13 +79,11 @@ rioproxy(wc: chan of (ref Draw->Context, string))
 
 rioproxy1(wc: chan of (ref Draw->Context, string))
 {
-	sys->pctl(Sys->NEWFD, 0 :: 1 :: 2 :: nil);
-
-	ebind("#U*", P9PATH, Sys->MREPL);
 	display = Display.allocate(P9PATH + "/dev");
 	if(display == nil)
 		raise sys->sprint("fail:cannot allocate display: %r");
 
+	sys->pctl(Sys->NEWPGRP|Sys->NEWFD, 1 :: 2 :: nil);
 
 	(wm, join, req) := wmsrv->init();
 	if(wm == nil){
@@ -104,13 +91,8 @@ rioproxy1(wc: chan of (ref Draw->Context, string))
 		return;
 	}
 	readscreenr();
-	wc <-= (ref Draw->Context(display, nil, wm), nil);
-
 	sys->pctl(Sys->FORKNS, nil);
-	ebind("#₪", "/srv", Sys->MREPL|Sys->MCREATE);
-	if(sys->bind(P9PATH+"/dev/draw", "/dev/draw", Sys->MREPL) == -1)
-		ebind(P9PATH+"/dev", "/dev", Sys->MAFTER);
-	sh->run(nil, "mount" :: "{mntgen}" :: "/mnt" :: nil);
+	wc <-= (ref Draw->Context(display, nil, wm), nil);
 
 	clients: array of ref Client;
 	nc := 0;
@@ -249,10 +231,6 @@ handlerequest(c: ref Client, data: array of byte): string
 		r.min.y = int hd args; args = tl args;
 		r.max.x = int hd args; args = tl args;
 		r.max.y = int hd args; args = tl args;
-		if(r.dx() < Minwinsize.x)
-			r.max.x = r.min.x + Minwinsize.x;
-		if(r.dy() < Minwinsize.y)
-			r.max.y = r.min.y + Minwinsize.y;
 
 		spec := "";
 		if(args != nil){
@@ -298,14 +276,11 @@ handlerequest(c: ref Client, data: array of byte): string
 		for(w := c.wins; w != nil; w = tl w)
 			setlabel(hd w, hd tl args);
 	"raise" =>
-		for(w := c.wins; w != nil; w = tl w){
-			rioctl(hd w, "top");
-			if(tl w == nil)
-				rioctl(hd w, "current");
-		}
+		;
+#		top(c);
 	"lower" =>
-		for(w := c.wins; w != nil; w = tl w)
-			rioctl(hd w, "bottom");
+		;
+#		bottom(c);
 	"task" =>
 		if(n != 2)
 			return "bad arg count";
@@ -387,10 +362,8 @@ reshape(c: ref Client, tag: string, spec: string): string
 			break;
 	if(wl == nil){
 		(w, e) := newwin(c, tag, spec);
-		if(w == nil){
-sys->print("can't make new win (spec %q): %s\n", spec, e);
+		if(w == nil)
 			return e;
-		}
 		c.wins = w :: c.wins;
 		wmsrv->c.sc.setimage(tag, w.img);
 		sync := chan of int;
@@ -399,7 +372,7 @@ sys->print("can't make new win (spec %q): %s\n", spec, e);
 			w.kbdpid = <-sync;
 		}
 		if(c.ptrstarted){
-			spawn ptrproc(w, c.ptr, c.resize, sync);
+			spawn ptrproc(w, c.sc.ptr, c.resize, sync);
 			w.ptrpid = <-sync;
 		}
 		return nil;
@@ -428,7 +401,6 @@ newwin(c: ref Client, tag, spec: string): (ref Riowin, string)
 	fd := sys->open(wsys, Sys->ORDWR);
 	if(fd == nil)
 		return (nil, sys->sprint("cannot open %q: %r\n", wsys));
-	# XXX this won't multiplex properly - srv9 should export attach files (actually that's what plan 9 should do)
 	if(sys->mount(fd, nil, d, Sys->MREPL, "new "+spec) == -1)
 		return (nil, sys->sprint("mount %q failed: %r", wsys));
 	(ok, nil) := sys->stat(d + "/winname");

@@ -173,7 +173,6 @@ keyboard(t: ref Tk->Toplevel)
 	if(dfd == nil)
 		return;
 
-	b:= array[1] of byte;
 	buf := array[10] of byte;
 	i := 0;
 	for(;;) {

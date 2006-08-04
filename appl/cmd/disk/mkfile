@@ -1,13 +1,10 @@
 <../../../mkconfig
 
-DIRS=\
-	prep\
-
 TARG=\
 	kfs.dis\
-	mbr.dis\
 	mkext.dis\
 	mkfs.dis\
+	part.dis\
 	kfscmd.dis\
 	format.dis\
 	ftl.dis\
@@ -22,4 +19,3 @@ SYSMODULES=\
 DISBIN=$ROOT/dis/disk
 
 <$ROOT/mkfiles/mkdis
-<$ROOT/mkfiles/mksubdirs

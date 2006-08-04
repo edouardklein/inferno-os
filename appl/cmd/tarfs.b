@@ -357,8 +357,6 @@ readtar(fd: ref Sys->FD): int
 		f.length = big octal(buf[Osize:Omtime]);
 		if(f.length < big 0)
 			error(sys->sprint("tar file size is negative: %s", f.name));
-		if(mode & Sys->DMDIR)
-			f.length = big 0;
 		f.mtime = octal(buf[Omtime:Ochksum]);
 		sum := octal(buf[Ochksum:Olinkflag]);
 		if(sum != checksum(buf))

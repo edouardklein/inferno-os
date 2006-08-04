@@ -3,9 +3,14 @@ implement Man2txt;
 include "sys.m";
 	sys: Sys;
 include "draw.m";
+	draw : Draw;
+	Font: import draw;
 include "bufio.m";
 	bufio: Bufio;
 	Iobuf: import bufio;
+include "env.m";
+	env: Env;
+	getenv: import env;
 include "man.m";
 
 Man2txt: module {
@@ -16,11 +21,19 @@ W: adt {
 	textwidth: fn(w: self ref W, text: Parseman->Text): int;
 };
 
-output: ref Iobuf;
+R: adt {
+	textwidth: fn(w: self ref R, text: Parseman->Text): int;
+};
 
-init(nil: ref Draw->Context, argv: list of string)
+output: ref Iobuf;
+ROMAN: con "/fonts/lucidasans/euro.8.font";
+rfont : ref Font;
+
+init(ctxt: ref Draw->Context, argv: list of string)
 {
 	sys = load Sys Sys->PATH;
+	draw = load Draw Draw->PATH;
+	env = load Env Env->PATH;
 	bufio = load Bufio Bufio->PATH;
 	if (bufio == nil) {
 		sys->print("cannot load Bufio module: %r\n");
@@ -41,16 +54,29 @@ init(nil: ref Draw->Context, argv: list of string)
 			sys->print("cannot open %s: %r\n", fname);
 			continue;
 		}
-		m := Parseman->Metrics(65, 1, 1, 1, 1, 5, 2);
-		
+		font := getenv("font");
+		if(font == nil)
+			font = ROMAN;
+		m: Parseman->Metrics;
 		datachan := chan of list of (int, Parseman->Text);
-		w: ref W;
-		spawn parser->parseman(fd, m, 1, w, datachan);
+		if(ctxt != nil){
+			rfont = Font.open(ctxt.display, font);
+			em := rfont.width("m");
+			en := rfont.width("n");
+			m = Parseman->Metrics(490, 80, em, en, 14, 40, 20);
+			spawn parser->parseman(fd, m, 1, ref W, datachan);
+		}else{
+			m = Parseman->Metrics(65, 1, 1, 1, 1, 5, 2);
+			spawn parser->parseman(fd, m, 1, ref R, datachan);
+		}
 		for (;;) {
 			line := <- datachan;
 			if (line == nil)
 				break;
-			setline(line);
+			if(ctxt!=nil)
+				setline(line);
+			else
+				osetline(line);
 		}
 		output.flush();
 	}
@@ -59,10 +85,33 @@ init(nil: ref Draw->Context, argv: list of string)
 
 W.textwidth(nil: self ref W, text: Parseman->Text): int
 {
+	return rfont.width(text.text);
+}
+
+R.textwidth(nil: self ref R, text: Parseman->Text): int
+{
 	return len text.text;
 }
 
 setline(line: list of (int, Parseman->Text))
+{
+#return;
+	offset := 0;
+	for (; line != nil; line = tl line) {
+		(indent, txt) := hd line;
+		# indent is in dots
+		indent = indent / rfont.width(" ");
+		while (offset < indent) {
+			output.putc(' ');
+			offset++;
+		}
+		output.puts(txt.text);
+		offset += (rfont.width(txt.text) / rfont.width(" "));
+	}
+	output.putc('\n');
+}
+
+osetline(line: list of (int, Parseman->Text))
 {
 #return;
 	offset := 0;

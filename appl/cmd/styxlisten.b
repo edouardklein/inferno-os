@@ -192,12 +192,10 @@ runcmd(ctxt: ref Draw->Context, argv: list of string, stdin: ref Sys->FD,
 	sync <-= 0;
 	sh := load Sh Sh->PATH;
 	e := sh->run(ctxt, argv);
-	kill(<-lsync, "kill");		# kill listener, as command has exited
-	if(verbose){
-		if(e != nil)
-			sys->fprint(stderr(), "styxlisten: command exited with error: %s\n", e);
-		else
-			sys->fprint(stderr(), "styxlisten: command exited\n");
+	if(e != nil){
+		sys->fprint(stderr(), 
+			"styxlisten: command exited with error: %s\n", e);
+		kill(<-lsync, "kill");		# kill listener, as command has exited
 	}
 }
 
@@ -250,7 +248,7 @@ netmkaddr(addr, net, svc: string): string
 {
 	if(net == nil)
 		net = "net";
-	(n, l) := sys->tokenize(addr, "!");
+	(n, nil) := sys->tokenize(addr, "!");
 	if(n <= 1){
 		if(svc== nil)
 			return sys->sprint("%s!%s", net, addr);

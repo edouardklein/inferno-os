@@ -120,7 +120,7 @@ benchmark(n: int): (real,real)
 	printmat("a",a,lda,n,n);
 	printmat("b",b,lda,n,1);
 	t1 := second();
-	dgefa(a,lda,n,ipvt);
+	# info := dgefa(a,lda,n,ipvt);
 	time[0] = second() - t1;
 	printmat("a",a,lda,n,n);
 	t1 = second();

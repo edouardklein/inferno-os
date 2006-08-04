@@ -39,7 +39,6 @@ qopt := 0;
 sopt := 0;
 topt := 0;
 uopt := 0;
-Topt := 0;
 now:	int;
 sortby:	int;
 
@@ -110,10 +109,8 @@ init(nil: ref Context, argv: list of string)
 			compact = Readdir->COMPACT;
 		'r' =>
 			rev = Readdir->DESCENDING;
-		'T' =>
-			Topt++;
 		* =>
-			sys->fprint(stderr, "usage: ls [-delmnpqrstucT] [files]\n");
+			sys->fprint(stderr, "usage: ls [-delmnpqrstuc] [files]\n");
 			raise "fail:usage";
 		}
 	}
@@ -250,12 +247,6 @@ lslineprint(dirname, name: string, dir: ref Dir, w: ref Widths)
 	}
 	if(qopt)
 		out.puts(sys->sprint("(%.16bux %*ud %.2ux) ", dir.qid.path, w.vers, dir.qid.vers, dir.qid.qtype));
-	if(Topt){
-		if(dir.mode & Sys->DMTMP)
-			out.puts("t ");
-		else
-			out.puts("- ");
-	}
 
 	file := name;
 	pf := dir.dev & PREFIX;

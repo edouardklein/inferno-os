@@ -195,7 +195,7 @@ dossrv(rfd: ref Sys->FD)
 {
 	sys->pctl(Sys->NEWFD, rfd.fd :: 2 :: nil);
 	rfd = sys->fildes(rfd.fd);
-	data := array[Styx->MAXRPC] of byte;
+
 	while((t := Tmsg.read(rfd, 0)) != nil){
 		if(debug & STYX_MESS)
 			chat(sys->sprint("%s...", t.text()));
@@ -967,7 +967,7 @@ rwstat(t: ref Tmsg.Wstat): ref Rmsg
 		oaddr := dp.addr;
 		ooffset := dp.offset;
 		d := dpd;
-		od := *d;
+
 		# start := getstart(f.xf, d);
 		start := d.start;
 		length := d.length;
@@ -1395,7 +1395,7 @@ putstart(nil: ref Xfs, d: ref Dosdir, start: int)
 fileclust(f: ref Xfile, iclust: int, cflag: int): int
 {
 
-	bp := f.xf.ptr;
+#	bp := f.xf.ptr;
 	dp := f.ptr;
 	if(isroot(dp.addr))
 		return -1;		# root directory for old FAT format does not start on a cluster boundary
@@ -2067,7 +2067,6 @@ writefile(f: ref Xfile, buf: array of byte, offset,count: int): int
 truncfile(f: ref Xfile): int
 {
 	xf := f.xf;
-	bp := xf.ptr;
 	dp := f.ptr;
 	d := Dosdir.arr2Dd(dp.p.iobuf[dp.offset:dp.offset+DOSDIRSIZE]);
 
@@ -3254,16 +3253,18 @@ getxfs(name: string): (ref Xfs, string)
 	 # of a boot manager programm at the beginning of the disc.
 	
 	offset := 0;
-	for(i := 0;i < len name; i++)
-		if(name[i]==':')
+	for(i := 0;i < len name; i++) {
+		if (name[i]==':') {
+			i++;
 			break;
+		}
+	}
 
 	if(i < len name) {
-		offset = int name[i+1:];
+		offset = int name[i:];
 		if(offset < 0)
 			return (nil, "invalid device offset to file system");
 		offset *= Sectorsize;
-		name = name[0:i];
 	}
 
 	fd := sys->open(name, Sys->ORDWR);

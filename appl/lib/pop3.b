@@ -5,6 +5,9 @@ include "sys.m";
 include "draw.m";
 include "bufio.m";
 	bufio : Bufio;
+include "timers.m";
+	timers: Timers;
+	Timer: import timers;
 include "pop3.m";
 
 FD, Connection: import sys;
@@ -26,6 +29,8 @@ open(user, password, server : string): (int, string)
 	if (!inited) {
 		sys = load Sys Sys->PATH;
 		bufio = load Bufio Bufio->PATH;
+		timers = load Timers Timers->PATH;
+		timers->init(100);
 		inited = 1;
 	}
 	if (conn)
@@ -192,15 +197,13 @@ MAXSLPTIME : con 10000;
 
 mread() : (int, string)
 {
-	t := 0;
-	while (t < MAXSLPTIME) {
-		alt {
-			(ok, s) := <- cread =>
-				return (ok, s);
-			* =>
-				t += SLPTIME;
-				sys->sleep(SLPTIME);
-		}
+	timer := Timer.start(MAXSLPTIME);
+	alt {
+		(ok, s) := <- cread =>
+			timer.stop();
+			return (ok, s);
+		<-timer.timeout =>
+			sys->print("pop3 timer fired\n");
 	}
 	kill(rpid);
 	return (-1, "smtp timed out\n");	

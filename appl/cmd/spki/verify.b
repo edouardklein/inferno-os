@@ -41,7 +41,7 @@ Verify: module
 
 debug := 0;
 
-init(nil: ref Draw->Context, args: list of string)
+init(nil: ref Draw->Context, nil: list of string)
 {
 	sys = load Sys Sys->PATH;
 	kr = load Keyring Keyring->PATH;
@@ -69,7 +69,7 @@ init(nil: ref Draw->Context, args: list of string)
 		C =>
 			if(debug)
 				sys->print("cert: %s\n", t.v.text());
-			a := spki->hashexp(e, "md5");
+#			a := spki->hashexp(e, "md5");
 		Sig =>
 			sys->print("got signature %q\n", t.v.text());
 		K =>

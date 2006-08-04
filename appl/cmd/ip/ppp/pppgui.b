@@ -232,13 +232,13 @@ Work:
 	s = <-iconctl =>
 		tkclient->wmctl(ticon, s);
 
-	(off, data, fid, wc) := <-iocmd.write =>	# remote io control
+	(nil, data, nil, wc) := <-iocmd.write =>	# remote io control
 		if (wc == nil)
 			break;
 		spawn send(cmd, string data[0:len data]);
 		wc <-= (len data, nil);
 
-	(nil, nbytes, fid, rc) := <-iocmd.read =>
+	(nil, nil, nil, rc) := <-iocmd.read =>
 		if (rc != nil)
 			rc <-= (nil, "not readable");
 

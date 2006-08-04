@@ -322,7 +322,6 @@ layout(f: ref Frame, bsmain: ref ByteSource, linkclick: int) : array of byte
 				if(error != "" && dbg)
 					sys->print("subordinate error: %s\n", error);
 				if(newurl != nil) {
-					s := ref *src;
 					freeit = 1;
 					pick ps := src {
 					Shtml or Srequired =>
@@ -2138,7 +2137,6 @@ drawline(f : ref Frame, layorigin : Point, l: ref Line, lay: ref Lay)
 		Itable =>
 			# don't check inview - table can contain images
 			drawtable(f, lay, Point(x,y), i.table);
-			t := i.table;
 		Ifloat =>
 			xx := layorigin.x + lay.margin;
 			if(i.side == Aright) {
@@ -2220,7 +2218,7 @@ drawtable(f : ref Frame, parentlay: ref Lay, torigin: Point, tab: ref Table)
 	if(tab.ncol == 0 || tab.nrow == 0)
 		return;
 	im := f.cim;
-	(hsp, vsp, pad, bd, cbd, hsep, vsep) := tableparams(tab);
+	(nil, vsp, pad, bd, nil, hsep, vsep) := tableparams(tab);
 	x := torigin.x;
 	y := torigin.y;
 	capy := y;
@@ -2803,7 +2801,6 @@ linefind(loc: ref Loc, f: ref Frame, l: ref Line, o, p: Point, it: ref Item) : r
 	loc.le[loc.n-1].line = l;
 	x := o.x;
 	y := o.y;
-	inside := 0;
 	for(i := l.items; i != nil; i = i.next) {
 		if(it != nil || (x <= p.x && p.x < x+i.width)) {
 			yy := y;
@@ -2872,7 +2869,7 @@ tablefind(loc: ref Loc, f: ref Frame, ti: ref Item.Itable, torigin: Point, p: Po
 	loc.add(LEitem, torigin);
 	loc.le[loc.n-1].item = ti;
 	t := ti.table;
-	(hsp, vsp, pad, bd, cbd, hsep, vsep) := tableparams(t);
+	(nil, vsp, nil, nil, nil, hsep, vsep) := tableparams(t);
 	if(t.caption_lay >= 0) {
 		caplay := f.sublays[t.caption_lay];
 		capy := torigin.y;
@@ -2958,7 +2955,7 @@ Frame.focus(f : self ref Frame, focus, raisex : int)
 		if (!focus)
 			kind = E->SEonblur;
 		if(di.evmask & kind)
-			se := ref E->ScriptEvent(kind, f.id, -1, -1, -1, -1, -1, -1, 0, nil, nil, 0);
+			; #se := ref E->ScriptEvent(kind, f.id, -1, -1, -1, -1, -1, -1, 0, nil, nil, 0);
 	}
 }
 
@@ -3205,7 +3202,6 @@ Control.newlabel(f: ref Frame, s: string) : ref Control
 Control.disable(c: self ref Control)
 {
 	if(c.flags & CFenabled) {
-		win := c.f.cim;
 		c.flags &= ~CFenabled;
 		if(c.f.cim != nil)
 			c.draw(1);
@@ -3489,7 +3485,7 @@ Control.domouse(ctl: self ref Control, p: Point, mtype: int, oldgrab : ref Contr
 			i := 0;
 			iend := len s - 1;
 			if(c.linewrap) {
-				(lines, linestarts, topline, cursline) := entrywrapcalc(c);
+				(lines, linestarts, topline, nil) := entrywrapcalc(c);
 				if(len lines > 1) {
 					lineno := topline + (p.y - (c.r.min.y+ENTVMARGIN)) / ctllinespace;
 					lineno = min(lineno, len lines -1);
@@ -3719,7 +3715,6 @@ Control.domouse(ctl: self ref Control, p: Point, mtype: int, oldgrab : ref Contr
 		}
 		c.flags = (c.flags & ~CFscrallact) | actflags;
 		if(ans != CAnone) {
-			ftoscroll := c.f;
 			if(c.ctl != nil) {
 				pick cff := c.ctl {
 				Centry =>
@@ -4408,7 +4403,7 @@ Control.entryset(c: self ref Control, s: string)
 entryupdown(e: ref Control.Centry, cur : int, delta : int) : int
 {
 	e.sel = (cur, cur);
-	(lines, linestarts, topline, cursline) := entrywrapcalc(e);
+	(lines, linestarts, nil, cursline) := entrywrapcalc(e);
 	newl := cursline + delta;
 	if (newl < 0 || newl >= len lines)
 		return cur;
@@ -4527,7 +4522,7 @@ entryscroll(e: ref Control.Centry)
 		# at the beginning of the topmost visible line,
 		# and we just want to scroll to make sure that
 		# the line with the cursor is visible
-		(lines, linestarts, topline, cursline) := entrywrapcalc(e);
+		(nil, linestarts, topline, cursline) := entrywrapcalc(e);
 		vislines := (e.r.dy()-2*ENTVMARGIN) / ctllinespace;
 		nlines := len linestarts;
 		if(cursline < topline)
@@ -4799,7 +4794,6 @@ animproc(f: ref Frame)
 		tot = tot + big del;
 		newdel := 10000000;
 		for(al := aits; al != nil; al = tl al) {
-			it := hd al;
 			pick i := hd al {
 			Iimage =>
 				ms := i.ci.mims;

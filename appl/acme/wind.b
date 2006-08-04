@@ -189,17 +189,18 @@ Window.lock(w : self ref Window, owner : int)
 
 Window.unlock(w : self ref Window)
 {
-	f := w.body.file;
-	#
-	# subtle: loop runs backwards to avoid tripping over
-	# winclose indirectly editing f.text and freeing f
-	# on the last iteration of the loop
-	#
-	for(i:=f.ntext-1; i>=0; i--){
+	i : int;
+	f : ref File;
+
+	f = w.body.file;
+	for(i=0; i<f.ntext; i++){
 		w = f.text[i].w;
 		w.owner = 0;
 		w.qlock.unlock();
 		w.close();
+		# w.close() can change up f.text; beware 
+		if(f.ntext>0 && w != f.text[i].w)
+			--i;	# w.close() deleted window 
 	}
 }
 

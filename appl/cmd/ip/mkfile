@@ -6,23 +6,20 @@ DIRS=\
 
 TARG=\
 	bootpd.dis\
-	dhcp.dis\
 	ping.dis\
 	rip.dis\
 	tftpd.dis\
 	virgild.dis\
 	obootpd.dis\
-	sntp.dis\
 
 SYSMODULES=\
-	attrdb.m\
-	bufio.m\
-	dhcp.m\
+	sys.m\
 	draw.m\
-	ether.m\
+	bufio.m\
+	attrdb.m\
 	ip.m\
 	ipattr.m\
-	sys.m\
+	ether.m\
 
 DISBIN=$ROOT/dis/ip
 

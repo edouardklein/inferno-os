@@ -5,6 +5,8 @@ include "sys.m";
 include "draw.m";
 include "bufio.m";
 include "daytime.m";
+	daytime: Daytime;
+	Tm: import daytime;
 include "smtp.m";
 include "env.m";
 
@@ -31,7 +33,7 @@ init(nil : ref Draw->Context, args : list of string) {
 	smtp := load Smtp Smtp->PATH;
   	if (smtp == nil)
     		error(sprint("cannot load %s", Smtp->PATH), 1);
-	daytime := load Daytime Daytime->PATH;
+	daytime = load Daytime Daytime->PATH;
 	if (daytime == nil)
 		error(sprint("cannot load %s", Daytime->PATH), 1);
 	msgl := readin();
@@ -72,9 +74,9 @@ init(nil : ref Draw->Context, args : list of string) {
 		smtp->close();
     		error(sprint("smtp open failed: %s", err), 1);
 	}
+	msgl = "From: " + from + "\n" :: msgl;
+	msgl = "Date: " + datetxt() + "\n" :: msgl;
 	dump(from, tos, cc, msgl);
-	msgl = "From " + from + "\t" + daytime->time() + "\n" :: msgl;
-	# msgl = "From: " + from + "\n" + "Date: " + daytime->time() + "\n" :: msgl;
 	(ok, err) = smtp->sendmail(from, tos, cc, msgl);
 	if (ok < 0) {
 		smtp->close();
@@ -141,7 +143,7 @@ lmatch(s : string, pat : string) : list of string
 {
 	r := match(s, pat);
 	if (r != nil) {
-		(ok, lr) := sys->tokenize(r, " ,\t");
+		(nil, lr) := sys->tokenize(r, " ,\t");
 		return lr;
 	}
 	return nil;
@@ -249,4 +251,30 @@ error(s : string, ex : int)
 	fprint(sys->fildes(2), "sendmail: %s\n", s);
 	if (ex)
 		exit;
+}
+
+wkday := array[] of {
+	"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"
+};
+
+month := array[] of {
+	"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+	"Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+};
+
+datetxt(): string
+{
+	now := daytime->now();
+	t := daytime->local(now);
+	year := 1900+t.year;
+
+	return sys->sprint("%s, %d %s %d %.2d:%.2d:%.2d %s",
+		wkday[t.wday],
+		t.mday,
+		month[t.mon],
+		year,
+		t.hour,
+		t.min,
+		t.sec,
+		t.zone);
 }
