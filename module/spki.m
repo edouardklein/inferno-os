@@ -40,10 +40,12 @@ SPKI: module
 		pk:	ref Keyring->PK;	# either pk/sk or hash might be nil
 		sk:	ref Keyring->SK;
 		nbits:	int;
-		halg:	string;
-		hash:	ref Hash;
+		halg:	string;	# basic signature hash algorithm
+		henc:	string;	# pre-signature encoding
+		hash:	list of ref Hash;
 
 		hashed:	fn(k: self ref Key, alg: string): array of byte;
+		hashexp:	fn(k: self ref Key, alg: string): ref Hash;
 		sigalg:	fn(k: self ref Key): string;
 		text:	fn(k: self ref Key): string;
 		sexp:	fn(k: self ref Key): ref Sexprs->Sexp;
@@ -149,6 +151,7 @@ SPKI: module
 			exp:	ref Sexprs->Sexp;
 		}
 
+		sexp:	fn(se: self ref Seqel): ref Sexprs->Sexp;
 		text:	fn(se: self ref Seqel): string;
 	};
 
@@ -172,6 +175,9 @@ SPKI: module
 		Seq =>
 			v:	list of ref Seqel;
 		}
+
+		sexp:	fn(t: self ref Toplev): ref Sexprs->Sexp;
+		text:	fn(t: self ref Toplev): string;
 	};
 
 	init:	fn();
@@ -190,6 +196,10 @@ SPKI: module
 	# signature checking
 	checksig:	fn(c: ref Cert, sig: ref Signature): string;
 	sig2icert:	fn(sig: ref Signature, signer: string, exp: int): ref Keyring->Certificate;
+
+	# signature making
+	signcert:	fn(c: ref Cert, sigalg: string, key: ref Key): (ref Signature, string);
+	signbytes:	fn(a: array of byte, sigalg: string, key: ref Key): (ref Signature, string);
 
 	# tags
 	maketag:	fn(e: ref Sexprs->Sexp): ref Sexprs->Sexp;
