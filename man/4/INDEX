@@ -26,6 +26,7 @@ palmsrv palmsrv
 ramfile ramfile
 registry registry
 regquery registry
+spki-keyfs spki-keyfs
 spree spree
 tarfs tarfs
 trfs trfs
