@@ -17,6 +17,7 @@ dev
 	draw
 	pointer
 	snarf
+	wmsz
 
 	ip	ipif ipaux
 	eia
@@ -25,8 +26,8 @@ dev
 
 lib
 	interp
-	tk
-	freetype
+#	tk
+#	freetype
 	math
 	draw
 
@@ -44,12 +45,12 @@ mod
 	sys
 	draw
 
-	tk
+#	tk
 	math
 	srv	srv
 	keyring
-	loader
-	freetype
+#	loader
+#	freetype
 
 port
 	alloc
