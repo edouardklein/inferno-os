@@ -1,0 +1,35 @@
+TARG=\
+	live.dis\
+	gui.dis\
+	wpanel.dis\
+	wtree.dis\
+	layout.dis\
+	owprowcol.dis\
+	owpimage.dis\
+	owpgauge.dis\
+	owptext.dis\
+		tundo.dis\
+		tframe.dis\
+	owpdraw.dis\
+	menus.dis\
+	livedat.dis\
+
+MODULES=\
+	livedat.m\
+	gui.m\
+	wpanel.m\
+	wtree.m\
+	layout.m\
+	menus.m\
+	mods.m\
+	tundo.m\
+	tframe.m\
+
+SYSMODULES=\
+	error.m\
+	tblks.m\
+	io.m\
+
+DISBIN=/dis/o
+
+<../mkdis

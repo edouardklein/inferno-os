@@ -1,0 +1,22 @@
+#!/dis/sh.dis -n
+load std
+o/mero -dm /mnt/ui
+ls -ld /mnt/ui
+ls -l /mnt/ui
+mkdir /mnt/ui/s0
+cd /mnt/ui
+mkdir appl/image:logo
+echo copyto s0/row:stats >appl/image:logo/ctl
+echo tag >appl/image:logo/ctl
+cp /usr/nemo/lib/images/octopuslogo appl/image:logo/data
+; mkdir appl/row:x
+; mkdir appl/row:x/button:A
+; echo copyto s0/row:wins/col:2 >appl/row:x/ctl
+; echo copyto s0/row:wins/col:1 >appl/row:x/ctl
+cat appl/row:x/button:A/ctl
+cat appl/row:x/ctl
+cat s0/row:wins/col:2/row:x/button:A/ctl
+cat s0/row:wins/col:2/row:x/ctl
+rm appl/row:x/button:A
+rm appl/image:logo
+

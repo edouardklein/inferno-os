@@ -1,0 +1,46 @@
+o/mero: /s0/row:wins/col:2/col:ox.5c5e/text:file.468c update
+o/mero: /s0/row:wins/col:2/col:ox.5c5e/text:file.468c update
+o/live: new /mnt/ui/s0/row:wins/col:2/col:ox.5c5e
+o/live: new /mnt/ui/s0/row:wins/col:2/col:ox.5c5e/text:file.468c
+o/live: new /mnt/ui/s0/row:wins/col:2/col:ox.5c5e/tag:file.ffffecca
+o/live: /mnt/ui/s0/row:wins/col:2/col:ox.5c5e/text:file.468c: updatedata [This Infer...] q v2
+o/live: /mnt/ui/s0/row:wins/col:2/col:ox.5c5e/tag:file.ffffecca: updatedata [/NOTICE Do...] q v2
+o/mero: /appl/col:ox.9936/col:tree.ffff25c8/tag:file.ffffde3d exec Done
+o/mero: /appl/col:ox.9936/col:tree.ffff25c8/tag:file.ffffde3d exec Done
+o/mero: /appl/col:ox.9936/col:tree.ffff25c8/tag:file.ffffde3d exec Done
+o/mero: /appl/col:ox.9936/col:tree.ffff25c8/tag:file.ffffde3d exec Done
+s0 row=2, flags -l-t--------- 2 childs 2 shown
+  row:stats row=1, flags -l-t--------- 1 childs 1 shown
+    row:cmds row=1, flags -l-t--------- 3 childs 3 shown
+      button:Ox row=0, flags -------1----- 0 childs 0 shown
+      button:New row=0, flags -------1----- 0 childs 0 shown
+      button:Exit row=0, flags -------1----- 0 childs 0 shown
+  row:wins row=1, flags -l-t--------- 2 childs 2 shown
+    col:1 row=2, flags -l-t--------- 1 childs 1 shown
+      col:tree.ffff25c8 row=2, flags ---t--------- 7 childs 7 shown
+o/mero: /s0/row:wins/col:2/col:ox.5c5e update
+o/mero: /s0/row:wins/col:2/col:ox.5c5e update
+o/mero: /appl/col:ox.9936/col:ox.5c5e/text:file.468c close
+o/mero: /appl/col:ox.9936/col:ox.5c5e/text:file.468c close
+o/mero: /s0/row:wins/col:2/col:ox.5c5e update
+o/mero: /s0/row:wins/col:2/col:ox.5c5e update
+o/mero: /appl/col:ox.9936/col:ox.5c5e/tag:file.ffffecca close
+o/mero: /appl/col:ox.9936/col:ox.5c5e/tag:file.ffffecca close
+o/mero: /s0/row:wins/col:2 update
+o/mero: /s0/row:wins/col:2 update
+o/mero: /appl/col:ox.9936/col:ox.5c5e close
+o/mero: /appl/col:ox.9936/col:ox.5c5e close
+        tag:tree.ffffbf8d row=0, flags --e----1----- 0 childs 0 shown
+        tag:file.ffffde3d row=0, flags --e----1----- 0 childs 0 shown
+        tbl:body.ffff99fa row=0, flags --e-----t---- 0 childs 0 shown
+        tag:file.ffff23a7 row=0, flags --e----1----- 0 childs 0 shown
+        tbl:body.7cc4 row=0, flags --e-----t---- 0 childs 0 shown
+        tag:file.fb39 row=0, flags --e----1----- 0 childs 0 shown
+        tbl:body.3cf3 row=0, flags --e-----t---- 0 childs 0 shown
+    col:2 row=2, flags -l-t--------- 1 childs 1 shown
+      col:ox.5c5e row=2, flags ---t--------- 2 childs 2 shown
+        tag:file.ffffecca row=0, flags --e----1----- 0 childs 0 shown
+        text:file.468c row=0, flags --e---------- 0 childs 0 shown
+o/live: updatetree: /mnt/ui/s0/row:wins/col:2/col:ox.5c5e: '/mnt/ui/s0/row:wins/col:2/col:ox.5c5e' does not exist
+o/live: updatetree: /mnt/ui/s0/row:wins/col:2/col:ox.5c5e: '/mnt/ui/s0/row:wins/col:2/col:ox.5c5e' does not exist
+o/live: gone /mnt/ui/s0/row:wins/col:2/col:ox.5c5e

@@ -1,0 +1,15 @@
+TARG=\
+	mvoice.dis\
+	print.dis\
+
+MODULES=\
+
+SYSMODULES=\
+	error.m\
+	mvoice.m\
+	spooler.m\
+	os.m\
+
+DISBIN=/dis/o/MacOSX
+
+<../port/mkdis

@@ -1,0 +1,28 @@
+TARG=\
+	regx.dis\
+	sam.dis\
+	samcmd.dis\
+	samlog.dis\
+	x.dis\
+	xdat.dis\
+	xedit.dis\
+	xex.dis\
+
+MODULES=\
+	mods.m\
+	regx.m\
+	sam.m\
+	samcmd.m\
+	samlog.m\
+	xdat.m\
+	xedit.m\
+	xex.m\
+
+
+SYSMODULES=\
+	error.m\
+	panel.m\
+
+DISBIN=/dis/o
+
+<../mkdis

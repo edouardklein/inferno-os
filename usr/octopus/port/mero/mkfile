@@ -1,0 +1,25 @@
+TARG=\
+	mero.dis\
+	merotree.dis\
+	mpanel.dis\
+	omprowcol.dis\
+	omptext.dis\
+	ompimage.dis\
+	ompgauge.dis\
+	ompdraw.dis\
+
+#	meroox.dis\
+
+MODULES=\
+	dat.m\
+	merotree.m\
+	mpanel.m\
+
+#	meroox.m\
+
+SYSMODULES=\
+	error.m\
+
+DISBIN=/dis/o
+
+<../mkdis

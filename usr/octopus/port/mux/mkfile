@@ -1,0 +1,17 @@
+TARG=\
+	mux.dis\
+	muxdat.dis\
+
+MODULES=\
+	muxdat.m\
+
+SYSMODULES=\
+	error.m\
+	netget.m\
+	netutil.m\
+	query.m\
+	tbl.m\
+
+DISBIN=/dis/o
+
+<../mkdis

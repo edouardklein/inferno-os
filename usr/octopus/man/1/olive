@@ -1,0 +1,14 @@
+.TH OLIVE 1
+.SH NAME
+olive \- octopus user interface and omero viewer
+.SH SYNOPSIS
+.B o/live
+.SH DESCRIPTION
+Buggy program.
+.SH SOURCE
+.B /usr/octopus/port/mero
+.SH SEE ALSO
+.IR panels (2),
+.IR omero (4).
+.SH BUGS
+All of them.

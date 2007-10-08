@@ -1,0 +1,15 @@
+.TH OMERO 4
+.SH NAME
+omero \- octopus user interface file system
+.SH SYNOPSIS
+.B o/mero
+.SH DESCRIPTION
+Buggy program.
+.SH SOURCE
+.B /usr/octopus/port/mero
+.SH SEE ALSO
+.IR panels (2)
+and
+.IR olive (1).
+.SH BUGS
+All of them.

@@ -1,0 +1,23 @@
+TARG=\
+	ofs.dis\
+	ofsstyx.dis\
+	stop.dis\
+	ofstree.dis\
+	ofsnotify.dis\
+
+MODULES=\
+	stop.m\
+	ofstree.m\
+	ofsnotify.m\
+
+SYSMODULES=\
+	op.m\
+	opmux.m\
+	query.m\
+	netget.m\
+	netutil.m\
+	tbl.m\
+
+DISBIN=/dis/o
+
+<../mkdis
