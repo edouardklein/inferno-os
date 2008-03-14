@@ -44,6 +44,13 @@ dhcp dhcpclient
 dhcpclient dhcpclient
 lease dhcpclient
 removecfg dhcpclient
+accept dial
+announce dial
+dial dial
+listen dial
+netinfo dial
+netmkaddr dial
+reject dial
 dialog dialog
 getstring dialog
 prompt dialog
@@ -87,10 +94,25 @@ encoding encoding
 env env
 ether ether
 exception exception
+attrtext factotum
+challenge factotum
+copyattrs factotum
+delattr factotum
 factotum factotum
+factotum factotum factotum
+findattr factotum
+findattrval factotum
+getuserpassd factotum
 mount factotum
-proxy factotum
+open factotum
+parseattrs factotum
+proxy
+publicattrs factotum
+respond factotum
+response factotum
 rpc factotum
+rpcattrs factotum
+takeattrs factotum
 expand filepat
 filepat filepat
 match filepat
@@ -260,6 +282,15 @@ norm1 math-linalg
 norm2 math-linalg
 sort math-linalg
 mpeg mpeg
+getbytearray msgio
+getmsg msgio
+getstring msgio
+msgio msgio
+putbytearray msgio
+puterror msgio
+putstring msgio
+senderrmsg msgio
+sendmsg msgio
 basename names
 cleanname names
 dirname names
@@ -270,6 +301,7 @@ pathname names
 relative names
 rooted names
 newns newns
+newuser newns
 categories palmfile
 dbinfo palmfile
 doc palmfile
@@ -387,6 +419,7 @@ styx styx
 tmsg styx
 unpackdir styx
 styxconv styxconv
+styxflush styxflush
 styxpersist styxpersist
 styxservers styxservers
 nametree styxservers-nametree

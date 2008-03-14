@@ -21,13 +21,13 @@ checkload[T](x: T, p: string): T
 
 error(e: string)
 {
-	sys->fprint(stderr, "%s\n", e);
+	sys->fprint(sys->fildes(2), "%s\n", e);
 	raise "fail:error";
 }
 
 panic(e: string)
 {
-	sys->fprint(stderr, "panic: %s\n", e);
+	sys->fprint(sys->fildes(2), "panic: %s\n", e);
 	raise "abort";
 }
 

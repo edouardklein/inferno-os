@@ -2,7 +2,7 @@
 # and disk cache
 
 Ofstree: module {
-	PATH: con "/dis/o/ofstree.dis";
+	PATH: con "/dis/o/ofs/ofstree.dis";
 
 	Cfile: adt {
 		oprdfd:	int;					# Op fd in Tgets.

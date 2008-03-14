@@ -2,7 +2,7 @@
 .SH NAME
 ofs \- mount a file server speaking Op using Styx
 .SH SYNOPSIS
-.B ofs
+.B o/ofs
 [
 .B \-Adv
 ] 
@@ -136,7 +136,7 @@ disk, should the connection to the server fail.
 Import (using Op) a remote file tree and mount it at
 .BR /n/pc .
 .IP
-.B "o/ofs  tcp!opserver.org!10000 /n/pc
+.B "o/ofs  -m /n/pc tcp!opserver.org!10000
 .PP
 Import a locally-served file tree using
 .I mount
@@ -164,8 +164,3 @@ is given by the export program at the other end.
 .IR intro (O)
 and
 .IR oxport (4).
-.SH BUGS
-May be dangerous. Wait for some time to give us time
-to do more testing.
-.PP
-It does not maintain (yet) a persistent cache of files.

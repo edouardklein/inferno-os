@@ -2,7 +2,7 @@
 # made through ofs.
 
 Ofsnotify: module {
-	PATH: con "/dis/o/ofsnotify.dis";
+	PATH: con "/dis/o/ofs/ofsnotify.dis";
 
 	init:	fn(what: string);
 	arrived:	fn();

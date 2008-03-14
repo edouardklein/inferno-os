@@ -30,7 +30,7 @@ init()
 {
 	sys = load Sys Sys->PATH;
 	io = load Io Io->PATH;
-	if (io == nil)
+	if(io == nil)
 		fprint(fildes(2), "op: can't load %s: %r\n", Io->PATH);
 }
 
@@ -214,7 +214,7 @@ gqid(f: array of byte, i: int): Sys->Qid
 g32(f: array of byte, i: int): int
 {
 	r := (((((int f[i+3] << 8) | int f[i+2]) << 8) | int f[i+1]) << 8) | int f[i];
-	if (r == int 16rFFFFFFFF)
+	if(r == int 16rFFFFFFFF)
 		r = ~0;
 	return r;
 }
@@ -222,7 +222,7 @@ g32(f: array of byte, i: int): int
 g16(f: array of byte, i: int): int
 {
 	r := (( int f[i+1]) << 8) | int f[i];
-	if (r == int 16rFFFF)
+	if(r == int 16rFFFF)
 		r = ~0;
 	return r;
 }
@@ -275,7 +275,7 @@ Tmsg.packedsize(t: self ref Tmsg): int
 		ml += STR + utflen(m.path);
 		ml += BIT16SZ;
 		ml += BIT16SZ;
-		if (m.mode & OSTAT)
+		if(m.mode & OSTAT)
 			ml += packdirsize(m.stat);
 		ml += OFFSET;
 		ml += COUNT;
@@ -320,7 +320,7 @@ Tmsg.pack(t: self ref Tmsg): array of byte
 		o := pstring(d, H, m.path);
 		p16(d, o, m.fd); o += BIT16SZ;
 		p16(d, o, m.mode); o += BIT16SZ;
-		if (m.mode&OSTAT){
+		if(m.mode&OSTAT){
 			stat := packdir(m.stat);
 			n := len stat;
 			d[o:] = stat;
@@ -377,7 +377,7 @@ Tmsg.unpack(f: array of byte): (int, ref Tmsg)
 		(path, o) := gstring(f, H); 
 		fd := g16(f, o); o+= BIT16SZ;
 		mode := g16(f, o); o+= BIT16SZ;
-		if (mode&OSTAT){
+		if(mode&OSTAT){
 			o1 : int;
 			(o1, stat) = unpackdir(f[o:]); o += o1;
 		}
@@ -424,13 +424,13 @@ Tmsg.text(t: self ref Tmsg): string
 		return s + sys->sprint(" %ud", m.oldtag);
 	Put =>
 		s += sys->sprint("\"%s\" fd=%d %s", m.path, m.fd, mode2text(m.mode));
-		if (m.mode&OSTAT)
+		if(m.mode&OSTAT)
 			s += sys->sprint(" %s",  dir2text(m.stat));
 		n := len m.data;
 		s += sys->sprint("  o=%bd  c=%ud", m.offset, n);
-		if (n > 0){
+		if(n > 0){
 			x := "";
-			if (n > 10) {
+			if(n > 10) {
 				x= "..."; n = 10;
 			}
 			s += sys->sprint(" \"%s%s\"", string m.data[0:n], x);
@@ -490,7 +490,7 @@ Rmsg.packedsize(r: self ref Rmsg): int
 	Get =>
 		ml += BIT16SZ;
 		ml += BIT16SZ;
-		if (m.mode&OSTAT)
+		if(m.mode&OSTAT)
 			ml += packdirsize(m.stat);
 		ml += BIT32SZ;
 		ml += len m.data;
@@ -527,7 +527,7 @@ Rmsg.pack(r: self ref Rmsg): array of byte
 	Get =>
 		p16(d, o, m.fd); o += BIT16SZ;
 		p16(d, o, m.mode); o += BIT16SZ;
-		if (m.mode&OSTAT){
+		if(m.mode&OSTAT){
 			stat := packdir(m.stat);
 			n := len stat;
 			d[o:] = stat;
@@ -564,7 +564,7 @@ Rmsg.unpack(f: array of byte): (int, ref Rmsg)
 	* =>
 		fprint(fildes(2), "op: unpack: bad type %d\n", mtype);
 	Rerror =>
-		if (len f < H + STR)
+		if(len f < H + STR)
 			return (H, ref Rmsg.Readerror(-1, "short Rerror msg"));
 		(ename, o1) := gstring(f, H);
 		return (o1, ref Rmsg.Error(tag, ename));
@@ -573,7 +573,7 @@ Rmsg.unpack(f: array of byte): (int, ref Rmsg)
 	Rflush =>
 		return (H, ref Rmsg.Flush(tag));
 	Rput =>
-		if (len f < H + BIT16SZ + COUNT + QID + BIT32SZ)
+		if(len f < H + BIT16SZ + COUNT + QID + BIT32SZ)
 			return (H, ref Rmsg.Readerror(-1, "short Rput msg"));
 		o := H;
 		fd := g16(f, o); o +=  BIT16SZ;
@@ -582,22 +582,22 @@ Rmsg.unpack(f: array of byte): (int, ref Rmsg)
 		mtime := g32(f, o); o += BIT32SZ;
 		return (o, ref Rmsg.Put(tag, fd, count, qid, mtime));
 	Rget =>
-		if (len f < H + BIT16SZ + BIT16SZ)
+		if(len f < H + BIT16SZ + BIT16SZ)
 			return (H, ref Rmsg.Readerror(-1, "short Rget msg"));
 		o := H;
 		stat: Sys->Dir;
 		fd := g16(f, o); o += BIT16SZ;
 		mode := g16(f, o); o+= BIT16SZ;
-		if (mode&OSTAT){
+		if(mode&OSTAT){
 			o1 : int;
-			if (len f < o + BIT32SZ)
+			if(len f < o + BIT32SZ)
 				return (H, ref Rmsg.Readerror(-1, "short Rget msg"));
 			(o1, stat) = unpackdir(f[o:]); o+= o1;
 		}
-		if (len f < o + COUNT)
+		if(len f < o + COUNT)
 			return (H, ref Rmsg.Readerror(-1, "short Rget msg"));
 		count := g32(f, o); o+= COUNT;
-		if (len f < o + count)
+		if(len f < o + count)
 			return (H, ref Rmsg.Readerror(-1, "short Rget msg"));
 		data := f[o:o+count]; o+= count;
 		return (o, ref Rmsg.Get(tag, fd, mode, stat, data));
@@ -635,15 +635,15 @@ Rmsg.text(r: self ref Rmsg): string
 		s += sys->sprint("  fd=%d %d  %s %d", m.fd, m.count, qid2text(m.qid), m.mtime);
 		return s ;
 	Get =>
-		if (m.mode&OSTAT)
+		if(m.mode&OSTAT)
 			s += sys->sprint(" fd=%d %s  %s", m.fd, mode2text(m.mode), dir2text(m.stat));
 		else
 			s += sys->sprint(" fd=%d %s", m.fd, mode2text(m.mode));
 		n := len m.data;
 		s += sys->sprint("  %ud", n);
-		if (n > 0){
+		if(n > 0){
 			x := "";
-			if (n > 10) {
+			if(n > 10) {
 				x= "..."; n = 10;
 			}
 			s += sys->sprint(" \"%s%s\"", string m.data[0:n], x);
@@ -681,13 +681,13 @@ qid2text(q: Sys->Qid): string
 mode2text(m: int) : string
 {
 	td := ts := tc := tm := "-";
-	if (m&ODATA)
+	if(m&ODATA)
 		td = "d";
-	if (m&OSTAT)
+	if(m&OSTAT)
 		ts = "s";
-	if (m&OCREATE)
+	if(m&OCREATE)
 		tc = "c";
-	if (m&OMORE)
+	if(m&OMORE)
 		tm = "m";
 	return td+ts+tc+tm;
 }

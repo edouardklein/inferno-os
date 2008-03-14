@@ -201,7 +201,7 @@ Styxserver.walk(srv: self ref Styxserver, m: ref Tmsg.Walk): ref Fid
 	# Later, we ask a, b, and c to the nav, which would now work
 	# on cached entries. Kludge, for sure.
 	err := ofswalkall(srv.t, c.path, m.names, m.tag);
-	if (err != nil){
+	if(err != nil){
 		c.path = oldpath;	# restore c
 		c.qtype = oldqtype;
 		if(m.newfid != m.fid)
@@ -211,7 +211,7 @@ Styxserver.walk(srv: self ref Styxserver, m: ref Tmsg.Walk): ref Fid
 	}
 	d : ref Sys->Dir;
 	for(i := 0; i < len m.names; i++){
-		if (err == nil)			
+		if(err == nil)			
 			(d, err) = walk1(srv.t, c, m.names[i], m.tag);
 		if(d == nil){
 			c.path = oldpath;	# restore c
@@ -234,7 +234,7 @@ Styxserver.walk(srv: self ref Styxserver, m: ref Tmsg.Walk): ref Fid
 ofswalkall(n: ref Navigator, q: big, names: array of string, tag: int): string
 {
 	s := "";
-	for (i := 0; i < len names; i++)
+	for(i := 0; i < len names; i++)
 		s = s + "/" + names[i];
 	(nil, err) := n.walk(q, s, tag);
 	return err;
@@ -594,7 +594,7 @@ Navigator.new(c: chan of ref Navop): ref Navigator
 wchans: list of chan of (ref Sys->Dir, string);
 getwchan(): chan of (ref Sys->Dir, string)
 {
-	if (wchans == nil)
+	if(wchans == nil)
 		return chan of (ref Sys->Dir, string);
 	else {
 		wc := hd wchans;

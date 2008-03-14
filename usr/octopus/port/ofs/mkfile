@@ -5,19 +5,19 @@ TARG=\
 	ofstree.dis\
 	ofsnotify.dis\
 
+MAIN=ofs
+
 MODULES=\
 	stop.m\
 	ofstree.m\
 	ofsnotify.m\
 
 SYSMODULES=\
-	op.m\
-	opmux.m\
-	query.m\
-	netget.m\
-	netutil.m\
-	tbl.m\
+	../../module/op.m\
+	../../module/opmux.m\
+	../../module/netutil.m\
 
-DISBIN=/dis/o
+DISBIN=/dis/o/ofs
 
 <../mkdis
+<../mkdismain

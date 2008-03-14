@@ -17,7 +17,7 @@ $DISBIN/%.dis:	%.dis
 	cp $stem.dis $DISBIN/$stem.dis
 	cp $stem.sbl $DISBIN/$stem.sbl
 
-%.dis:		$MODULES $SYS_MODULE
+%.dis:		$MODULES $SYSMODULES
 
 %.dis:		%.b
 	limbo $LIMBOFLAGS -gw $stem.b

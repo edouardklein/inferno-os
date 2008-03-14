@@ -27,6 +27,10 @@
 # in the server. However, this does not make any distinction between different
 # client processes updating the same file in the server (which is reasonable, because
 # in that case there would be races in any case).
+#
+# Regarding tags, the client sends its own tags (styx)
+# and we invent Op tags as needed.
+
 implement Stop;
 
 include "sys.m";
@@ -45,7 +49,7 @@ include "styx.m";
 include "styxservers.m";
 	Enotfound, Eexists: import Styxservers;
 include "op.m";
-	OSTAT, NOFD, MAXDATA, OCREATE, ODATA, OMORE, Tmsg, Rmsg: import Op;
+	OSTAT, NOTAG, NOFD, MAXDATA, OCREATE, ODATA, OMORE, Tmsg, Rmsg: import Op;
 include "opmux.m";
 	opmux: Opmux;
 include "error.m";
@@ -58,11 +62,14 @@ include "ofstree.m";
 
 # To put a limit on the number of processes that we might spawn
 # mainly because of Tputs for huge files.
+# This module has Xfids built-in, in the future, it should use xproc(2)
+# instead.
+
 Nprocs: con 30;
 
 Xop: adt {
 	fun:	ref fn(x: Xop);
-	tag:	int;
+	tag:	int;		# styx tag for client; op tag for xproc
 	f:	ref Cfile;
 	path:	string;
 	d:	ref Dir;
@@ -75,6 +82,7 @@ Xop: adt {
 cfsreqc: chan of (ref Creq, chan of ref Crep);
 xcfsreqc: chan of Xop;
 xcfsendc: chan of int;
+xcfsflushc: chan of (int, int, chan of ref Crep);
 donec: chan of ref Cfile;
 coherencylag := 0;
 
@@ -90,17 +98,18 @@ init(s: Styx, m: Opmux, dir: string, lag: int): string
 	str = load String String->PATH;
 	opmux = m;
 	ofstree = load Ofstree Ofstree->PATH;
-	if (sys == nil || names == nil || str == nil || opmux == nil || ofstree == nil)
+	if(sys == nil || names == nil || str == nil || opmux == nil || ofstree == nil)
 		return "load failed in cache";
 		styx = s;
 	coherencylag = lag;
 	cfsreqc = chan of (ref Creq, chan of ref Crep);
 	xcfsreqc = chan[5] of Xop;
 	xcfsendc= chan of int;
+	xcfsflushc= chan of (int, int, chan of ref Crep);
 	donec = chan[5] of ref Cfile;
 	e := ofstree->init(sys, str, styx, err, names, dir);
 	ofstree->debug = debug;
-	if (e != nil)
+	if(e != nil)
 		return e;
 	spawn cfsproc();
 	spawn xcfsproc();
@@ -152,17 +161,17 @@ Crep.text(r: self ref Crep): string
 		s += " remove";
 	Stat =>
 		s += " stat";
-		if (rr.d != nil)
+		if(rr.d != nil)
 			s += sprint(" [%s] q%bx:%d", rr.d.name, rr.d.qid.path, rr.d.qid.vers);
 	Sync =>
 		s += " sync";
 	Validate =>
 		s += " validate";
-		if (rr.d != nil)
+		if(rr.d != nil)
 			s += sprint(" [%s] q%bx:%d", rr.d.name, rr.d.qid.path, rr.d.qid.vers);
 	Walk1 =>
 		s += " walk1";
-		if (rr.d != nil)
+		if(rr.d != nil)
 			s += sprint(" [%s] q%bx:%d", rr.d.name, rr.d.qid.path, rr.d.qid.vers);
 	Readdir =>
 		s += sprint(" readdir n%d", len rr.sons);
@@ -172,16 +181,16 @@ Crep.text(r: self ref Crep): string
 		s += sprint(" pwrite c%d", rr.count);
 	Wstat =>
 		s += " wstat";
-		if (rr.d != nil)
+		if(rr.d != nil)
 			s += sprint(" [%s] q%bx:%d", rr.d.name, rr.d.qid.path, rr.d.qid.vers);
 	Create =>
 		s += " create";
-		if (rr.d != nil)
+		if(rr.d != nil)
 			s += sprint(" [%s] q%bx:%d", rr.d.name, rr.d.qid.path, rr.d.qid.vers);
 	Flush =>
 		s += sprint(" flush");
 	}
-	if (r.err != nil)
+	if(r.err != nil)
 		s += " errstr=" + r.err;
 	return s;
 }
@@ -189,7 +198,7 @@ Crep.text(r: self ref Crep): string
 crepcs: list of chan of ref Crep;
 getcrepc(): chan of ref Crep
 {
-	if (crepcs == nil)
+	if(crepcs == nil)
 		return chan of ref Crep;
 	else {
 		c := hd crepcs;
@@ -205,12 +214,12 @@ putcrepc(c: chan of ref Crep)
 cacherpc(r: ref Creq) : ref Crep
 {
 	c := getcrepc();
-	if (debug)
+	if(debug)
 		fprint(stderr, "<c %d\t%s\n", millisec(), r.text());
 	cfsreqc <-= (r, c);
 	rep := <-c;
 	putcrepc(c);
-	if (debug)
+	if(debug)
 		fprint(stderr, "c> %d\tt%d %s\n", millisec(), r.tag, rep.text());
 	return rep;
 }
@@ -234,7 +243,7 @@ validate(tag: int, qid: big, name: string): (ref Dir, string)
 create(tag: int, qid: big, d: ref Sys->Dir): (ref Sys->Dir, string)
 {
 	r := cacherpc(ref Creq.Create(tag, qid, ref *d));
-	if (r.err == "invalid"){
+	if(r.err == "invalid"){
 		cacherpc(ref Creq.Validate(tag, qid, ""));
 		r = cacherpc(ref Creq.Create(tag, qid, ref *d));
 	}
@@ -260,7 +269,7 @@ remove(tag: int, qid: big) : string
 walk1(tag: int, qid: big, elem: string): (ref Sys->Dir, string)
 {
 	r := cacherpc(ref Creq.Walk1(tag, qid, elem));
-	if (r.err == "invalid"){
+	if(r.err == "invalid"){
 		cacherpc(ref Creq.Validate(tag, qid, elem));
 		r = cacherpc(ref Creq.Walk1(tag, qid, elem));
 	}
@@ -275,7 +284,7 @@ walk1(tag: int, qid: big, elem: string): (ref Sys->Dir, string)
 readdir(tag: int, qid: big, cnt: int, off: int): (list of Sys->Dir, string)
 {
 	r := cacherpc(ref Creq.Readdir(tag, qid, cnt, big off));
-	if (r.err == "invalid"){
+	if(r.err == "invalid"){
 		cacherpc(ref Creq.Validate(tag, qid, ""));
 		r = cacherpc(ref Creq.Readdir(tag, qid, cnt, big off));
 	}
@@ -290,7 +299,7 @@ readdir(tag: int, qid: big, cnt: int, off: int): (list of Sys->Dir, string)
 pread(tag: int, qid: big, cnt: int, off: big): (array of byte, string)
 {
 	r := cacherpc(ref Creq.Pread(tag, qid, cnt, off));
-	if (r.err == "invalid"){
+	if(r.err == "invalid"){
 		cacherpc(ref Creq.Validate(tag, qid, ""));
 		r = cacherpc(ref Creq.Pread(tag, qid, cnt, off));
 	}
@@ -305,7 +314,7 @@ pread(tag: int, qid: big, cnt: int, off: big): (array of byte, string)
 pwrite(tag: int, qid: big, data: array of byte, off: big) : (int, string)
 {
 	r := cacherpc(ref Creq.Pwrite(tag, qid, data, off));
-	if (r.err == "invalid"){
+	if(r.err == "invalid"){
 		cacherpc(ref Creq.Validate(tag, qid, ""));
 		r = cacherpc(ref Creq.Pwrite(tag, qid, data, off));
 	}
@@ -320,7 +329,7 @@ pwrite(tag: int, qid: big, data: array of byte, off: big) : (int, string)
 stat(tag: int, qid: big): (ref Sys->Dir, string)
 {
 	r := cacherpc(ref Creq.Stat(tag, qid));
-	if (r.err == "invalid"){
+	if(r.err == "invalid"){
 		cacherpc(ref Creq.Validate(tag, qid, ""));
 		r = cacherpc(ref Creq.Stat(tag, qid));
 	}
@@ -335,7 +344,7 @@ stat(tag: int, qid: big): (ref Sys->Dir, string)
 wstat(tag: int, qid: big, d: ref Sys->Dir): (ref Sys->Dir, string)
 {
 	r := cacherpc(ref Creq.Wstat(tag, qid, ref *d));
-	if (r.err == "invalid"){
+	if(r.err == "invalid"){
 		cacherpc(ref Creq.Validate(tag, qid, ""));
 		r = cacherpc(ref Creq.Wstat(tag, qid, ref *d));
 	}
@@ -351,7 +360,7 @@ flush(tag: int, old: int): string
 {
 	r := cacherpc(ref Creq.Flush(tag, big 0, old));
 	pick rr := r {
-	Sync =>
+	Flush =>
 		return rr.err;
 	}
 	panic("flushbug");
@@ -372,9 +381,9 @@ sync(tag: int, qid: big): string
 opfname(d, n: string) : string
 {
 	path: string;
-	if (n == "" || n == "/")
+	if(n == "" || n == "/")
 		path = d;
-	else if (d == "/")
+	else if(d == "/")
 		path = n;
 	else
 		path = d + "/" + n;
@@ -393,7 +402,7 @@ waitingop(l: Wlist, rf: ref Cfile): (Wlist, ref Creq, chan of ref Crep)
 	rl : Wlist;
 	for(; l != nil; l = tl l){
 		(f, r, rc) := hd l;
-		if (f == rf && rr == nil)
+		if(f == rf && rr == nil)
 			(rr, rrc) = (r, rc);
 		else
 			rl = (f, r, rc) :: rl;
@@ -413,7 +422,7 @@ dumpwaiting(l: Wlist)
 # Main cache mux
 # Requests are either being processed here, or spawned in auxiliary
 # processes speaking op (and going through the opmux),
-# or waiting for other requests to clear a file from being busy
+# or waiting for other requests to clear a file from being busy.
 
 cfsproc()
 {
@@ -424,28 +433,27 @@ cfsproc()
 	rootd.uid = rootd.gid = rootd.muid = "sys";
 	rootd.qid = Qid(big 0, 0, QTDIR);
 	root := Cfile.create(nil, rootd);
-	if (root == nil)
+	if(root == nil)
 		panic("cache: can't create root");
-	if (debug)
+	if(debug)
 		fprint(stderr, "cache: new: %s\n", root.text());
 	readyfile: ref Cfile;
-	taggen := 0;
 Loop:
-	for (;;){
+	for(;;){
 		r: ref Creq;
 		rc: chan of ref Crep;
 		r = nil; rc = nil;
 		# Attend first pending ops on a file that was busy.
-		if (len waiting > maxwaiting)
+		if(len waiting > maxwaiting)
 			maxwaiting  = len waiting;
-		if (readyfile != nil){
+		if(readyfile != nil){
 			(waiting, r, rc) = waitingop(waiting, readyfile);
-			if (r != nil && debug)
+			if(r != nil && debug)
 				fprint(stderr, "\tcache: readyop: %s\n", r.text());
 		}
-		if (debug)
+		if(debug)
 			dumpwaiting(waiting);
-		if (r == nil){
+		if(r == nil){
 			readyfile = nil;
 			alt {
 			(r, rc) = <-cfsreqc =>
@@ -453,27 +461,29 @@ Loop:
 			f := <-donec =>
 				f.busy = 0;
 				readyfile = f;
-				if (debug)
+				if(debug)
 					fprint(stderr, "\tcache: %s ready\n", f.d.name);
 				continue Loop;
 			}
 		}
-		if (r == nil){
-			if (debug) fprint(stderr, "mcache: stop\n");
+		if(r == nil){
+			if(debug) fprint(stderr, "mcache: stop\n");
 			break;
 		}
 		f := Cfile.find(r.qid);
-		if (f != nil && f.d == nil)
+		if(f != nil && f.d == nil)
 			panic(sprint("cache: nil dir for file 16r%bx", r.qid));
 		pick rr := r {
 		Flush =>
-			xcfsreqc <-= Xop(xopflush, taggen++,nil,nil,nil,nil,rr.oldtag,big 0,rc);
+			# If the request was not async, it's already "flushed".
+			# But it's the Xproc the one who knows if it was or not.
+			xcfsflushc <-= (r.tag, rr.oldtag, rc);
 		Validate =>
-			if (f == nil){
+			if(f == nil){
 				rc <-= ref Crep.Validate("invalid", nil);
 				continue;
-			} else if (f.busy) {
-				if (debug) fprint(stderr, "\tcache: busy\n");
+			} else if(f.busy) {
+				if(debug) fprint(stderr, "\tcache: busy\n");
 				waiting = (f, r, rc) :: waiting;
 				continue;
 			}
@@ -481,10 +491,10 @@ Loop:
 			# 1. Create a fake dir hierarchy for all but the last component.
 			(nels, els) := tokenize(rr.path, "/");
 			wf := f;
-			for (i := 0 ; i < nels -1; i++){	# find or create a fake entry
+			for(i := 0 ; i < nels -1; i++){	# find or create a fake entry
 				(wf, nil) = wf.walkorcreate(hd els, nil);
-				if (wf != nil && wf.busy){
-					if (debug) fprint(stderr, "\tcache: busy\n");
+				if(wf != nil && wf.busy){
+					if(debug) fprint(stderr, "\tcache: busy\n");
 					waiting = (wf, r, rc) :: waiting;
 					continue Loop;
 				}
@@ -495,33 +505,33 @@ Loop:
 			# 2. try to validate the last component.
 			# els could be nil (e.g., for "/"), or for a pure clone
 			sf: ref Cfile;
-			if (els == nil)
+			if(els == nil)
 				sf = f;
 			else {
-				if (f == nil)
+				if(f == nil)
 					panic("mcache validate bug");
 				sf = f.walk(hd els);
 			}
 			# sf is either nil, or points to the file (and maybe sf == f)
-			if (sf  != nil && sf.busy){
-				if (debug) fprint(stderr, "\tcache: busy\n");
+			if(sf  != nil && sf.busy){
+				if(debug) fprint(stderr, "\tcache: busy\n");
 				waiting = (sf, r, rc) :: waiting;
 				continue;
 			}
 			now := millisec();
 			# This optimization does not seem to work in some cases
-			if (0)
-			if (sf == nil && f != sf && f.dirreaded && now - f.time < coherencylag){
+			if(0)
+			if(sf == nil && f != sf && f.dirreaded && now - f.time < coherencylag){
 				rc <-= ref Crep.Validate("file does not exist", nil);
 				continue;
 			}
-			if (sf != nil && now - sf.time < coherencylag){
+			if(sf != nil && now - sf.time < coherencylag){
 				rc <-= ref Crep.Validate(nil, ref *sf.d);
 				continue;
 			}
 			# don't know. Ask the caller for help. Put the file on hold.
 			isnew := 0;
-			if (sf == nil){
+			if(sf == nil){
 				# BUG: This is a problem. The cache should create the file
 				# only when necessary to keep cached data. Otherwise, we
 				# create the file here as a directory and it might later be a file,
@@ -529,116 +539,120 @@ Loop:
 				# it would be better to make it right from the start.
 				(sf, isnew) = f.walkorcreate(hd els, nil);
 			}
-			if (sf.busy){
-				if (debug) fprint(stderr, "\tcache: busy\n");
+			if(sf.busy){
+				if(debug) fprint(stderr, "\tcache: busy\n");
 				waiting = (sf, r, rc) :: waiting;
 				continue;
 			}
 			sf.busy = 1;
 			path := sf.getpath();
-			xcfsreqc <-= Xop(xgetandvalidate, taggen++, sf, path, nil, nil, isnew, big 0, rc);
+			xcfsreqc <-= Xop(xgetandvalidate, r.tag, sf, path,
+				nil, nil, isnew, big 0, rc);
 		Create =>
-			if (f == nil){
+			if(f == nil){
 				rc <-= ref Crep.Create("invalid", nil);
 				continue;
-			} else if (f.busy) {
-				if (debug) fprint(stderr, "\tcache: busy\n");
+			} else if(f.busy) {
+				if(debug) fprint(stderr, "\tcache: busy\n");
 				waiting = (f, r, rc) :: waiting;
 				continue;
 			}
 			(f,nil) = f.walkorcreate(rr.d.name, rr.d);
-			if (f.busy){
-				if (debug) fprint(stderr, "\tcache: busy\n");
+			if(f.busy){
+				if(debug) fprint(stderr, "\tcache: busy\n");
 				waiting = (f, r, rc) :: waiting;
 				continue;
 			}
 			f.data = array[0] of byte;
 			f.created = f.dirtyd = 1;
-			if (f.d.qid.qtype&QTDIR){
+			if(f.d.qid.qtype&QTDIR){
 				f.busy = 1;
 				path := f.getpath();
-				xcfsreqc <-= Xop(xputandcreate, taggen++, f, path, rr.d, nil, 0, big 0, rc);
+				xcfsreqc <-= Xop(xputandcreate, r.tag, f, path,
+					rr.d, nil, 0, big 0, rc);
 			} else
 				rc <-= ref Crep.Create(nil, ref *f.d);
 		Remove =>
-			if (f == nil){
+			if(f == nil){
 				rc <-= ref Crep.Remove("invalid");
 				continue;
-			} else if (f.busy) {
-				if (debug) fprint(stderr, "\tcache: busy\n");
+			} else if(f.busy) {
+				if(debug) fprint(stderr, "\tcache: busy\n");
 				waiting = (f, r, rc) :: waiting;
 				continue;
 			}
 			f.busy = 1;
 			path := f.getpath();
-			xcfsreqc <-= Xop(xdelandremove, taggen++, f, path, nil, nil, 0, big 0, rc);
+			xcfsreqc <-= Xop(xdelandremove, r.tag, f, path,
+				nil, nil, 0, big 0, rc);
 		Walk1 =>
-			if (f == nil){
+			if(f == nil){
 				rc <-= ref Crep.Walk1("invalid", nil);
 				continue;
-			} else if (f.busy) {
-				if (debug) fprint(stderr, "\tcache: busy\n");
+			} else if(f.busy) {
+				if(debug) fprint(stderr, "\tcache: busy\n");
 				waiting = (f, r, rc) :: waiting;
 				continue;
 			}
 			f = f.walk(rr.name);
-			if (f != nil && f.busy){
-				if (debug) fprint(stderr, "\tcache: busy\n");
+			if(f != nil && f.busy){
+				if(debug) fprint(stderr, "\tcache: busy\n");
 				waiting = (f, r, rc) :: waiting;
 				continue;
 			}
-			if (f == nil){
+			if(f == nil){
 				# if this error ever happens, try to (re)validate this file
 				rc <-= ref Crep.Walk1("invalid", nil);
 			} else
 				rc <-= ref Crep.Walk1(nil, ref *f.d);
 		Readdir =>
-			if (f == nil){
+			if(f == nil){
 				rc <-= ref Crep.Readdir("invalid", nil);
 				continue;
-			} else if (f.busy) {
-				if (debug) fprint(stderr, "\tcache: busy\n");
+			} else if(f.busy) {
+				if(debug) fprint(stderr, "\tcache: busy\n");
 				waiting = (f, r, rc) :: waiting;
 				continue;
 			}
 			rc <-= ref Crep.Readdir(nil, f.children(rr.cnt, int rr.off));
 		Pread =>
-			if (f == nil){
+			if(f == nil){
 				rc <-= ref Crep.Pread("invalid", nil);
 				continue;
-			} else if (f.busy) {
-				if (debug) fprint(stderr, "\tcache: busy\n");
+			} else if(f.busy) {
+				if(debug) fprint(stderr, "\tcache: busy\n");
 				waiting = (f, r, rc) :: waiting;
 				continue;
 			}
 			# we cache prefixes only, and don't believe that files
 			# reporting zero length are indeed empty.
-			if (rr.off >= f.d.length && f.d.length > big 0)
+			if(rr.off >= f.d.length && f.d.length > big 0)
 				rc <-= ref Crep.Pread(nil, array[0] of byte);
-			else if (rr.off < big len f.data){
+			else if(rr.off < big len f.data){
 				n := int rr.off + rr.cnt;
-				if (n >  len f.data)
+				if(n >  len f.data)
 					n = len f.data;
 				rc <-= ref Crep.Pread(nil, f.data[int rr.off:n]);
-			} else if (!(f.d.qid.qtype&QTDIR) && (cdata := f.pread(rr.cnt, rr.off)) != nil)
+			} else if(!(f.d.qid.qtype&QTDIR) && (cdata := f.pread(rr.cnt, rr.off)) != nil)
 				rc <-= ref Crep.Pread(nil, cdata);
 			else {
 				path := f.getpath();
 				f.busy = 1;
-				xcfsreqc <-= Xop(xgetandread, taggen++, f, path, nil, nil, rr.cnt, rr.off, rc);
+				xcfsreqc <-= Xop(xgetandread, r.tag, f, path,
+					nil, nil, rr.cnt, rr.off, rc);
 			}
 		Pwrite =>
 			# This is write-through (perhaps asynchronously)
-			if (f == nil){
+			if(f == nil){
 				rc <-= ref Crep.Pwrite("invalid", -1);
 				continue;
-			} else if (f.busy) {
-				if (debug) fprint(stderr, "\tcache: busy\n");
+			} else if(f.busy) {
+				if(debug) fprint(stderr, "\tcache: busy\n");
 				waiting = (f, r, rc) :: waiting;
 				continue;
 			}
-			if (rr.off <= big len f.data){
-				if (int rr.off + len rr.data > MAXCACHED){
+			if(rr.off <= big len f.data){
+				if(int rr.off + len rr.data > MAXCACHED){
 					f.data = f.data[0:int rr.off];
 				} else {
 					off := int rr.off;
@@ -646,7 +660,7 @@ Loop:
 					ndata[0:] = f.data[0:off];
 					ndata[off:] = rr.data;
 					f.data = ndata;
-					if (f.d.length < big len f.data)
+					if(f.d.length < big len f.data)
 						f.d.length = big len f.data;
 				}
 			}
@@ -655,97 +669,161 @@ Loop:
 			f.busy = 1;
 			# keep this condition in sync with async in putandwrite()
 			l := len f.d.name;
-			if ((rr.off != big 0 && (l > 4 && (f.d.name[l-4:l] == ".dis" || f.d.name[l-4:l] == ".sbl"))) ||
+			if((rr.off != big 0 && (l > 4 && (f.d.name[l-4:l] == ".dis" || f.d.name[l-4:l] == ".sbl"))) ||
 			   (len rr.data == 8192 && !f.created &&  rr.off != big 0))
 				rc <-= ref Crep.Pwrite(nil, len rr.data);
-			xcfsreqc <-= Xop(xputandwrite, taggen++, f, path, nil, rr.data, 0, rr.off, rc);
+			xcfsreqc <-= Xop(xputandwrite, r.tag, f, path,
+				nil, rr.data, 0, rr.off, rc);
 		Stat =>
-			if (f == nil){
+			if(f == nil){
 				rc <-= ref Crep.Stat("invalid", nil);
 				continue;
-			} else if (f.busy) {
-				if (debug) fprint(stderr, "\tcache: busy\n");
+			} else if(f.busy) {
+				if(debug) fprint(stderr, "\tcache: busy\n");
 				waiting = (f, r, rc) :: waiting;
 				continue;
 			}
 			rc <-= ref Crep.Stat(nil, ref *f.d);
 		Wstat =>
-			if (f == nil){
+			if(f == nil){
 				rc <-= ref Crep.Wstat("invalid", nil);
 				continue;
-			} else if (f.busy) {
-				if (debug) fprint(stderr, "\tcache: busy\n");
+			} else if(f.busy) {
+				if(debug) fprint(stderr, "\tcache: busy\n");
 				waiting = (f, r, rc) :: waiting;
 				continue;
 			}
 			truncate := (f.d.length != big 0 && rr.d.length == big 0);
-			if (truncate){
+			if(truncate){
 				f.data = array[0] of byte;
 				f.created = 1;			# to truncate it
 			}
 			f.dirtyd  = 1;
 			f.busy = 1;
 			path := f.getpath();
-			xcfsreqc <-= Xop(xputandwstat, taggen++, f, path, rr.d, nil, 0, big 0, rc);
+			xcfsreqc <-= Xop(xputandwstat, r.tag, f, path,
+				rr.d, nil, 0, big 0, rc);
 		Sync =>
-			if (f == nil){
+			if(f == nil){
 				rc <-= ref Crep.Sync("invalid");
 				continue;
-			} else if (f.busy) {
-				if (debug) fprint(stderr, "\tcache: busy\n");
+			} else if(f.busy) {
+				if(debug) fprint(stderr, "\tcache: busy\n");
 				waiting = (f, r, rc) :: waiting;
 				continue;
 			}
 			path := f.getpath();
 			f.busy = 1;
-			xcfsreqc <-= Xop(xputandsync, taggen++, f, path, nil, nil, 0, big 0, rc);
+			xcfsreqc <-= Xop(xputandsync, r.tag, f, path,
+				nil, nil, 0, big 0, rc);
 		Dump =>
 			root.dump(0, "cfs tab:\n");
-			fprint(stderr, "cache: %d max busy files, %d max held ops\n", maxwaiting, maxheld);
+			fprint(stderr, "cache: %d max busy, %d max held\n", maxwaiting, maxheld);
 			rc <-= ref Crep.Dump(nil);
 		}
 	}
 }
 
-# BUG: cache xfuncs and put a reasonably high limit to the number of processes.
+# Op tags. Used by xcfsproc to assign them and by deltag to reuse them.
+taggen := 0;
+
+newtag(): int
+{
+	t := taggen++;
+	if(taggen == NOTAG){
+		fprint(stderr, "ofs: op tag wrap\n");
+		taggen = 0;
+	}
+	return t;
+}
+
+deltag(tags: list of (int, int), otag: int): list of (int, int)
+{
+	if(otag == NOTAG)
+		return tags;
+	nl: list of (int, int);
+	nl = nil;
+	for(; tags != nil; tags = tl tags){
+		(tg, otg) := hd tags;
+		if(otg != otag)
+			nl = (tg, otg)::nl;
+	}
+	if(len nl == 0)
+		taggen = 0;
+	else if  (otag == taggen-1)
+		taggen = otag;
+	return nl;
+}
+
+findtag(tags: list of (int, int), tag: int): int
+{
+	for(; tags != nil; tags = tl tags){
+		(tg, otg) := hd tags;
+		if(tg == tag)
+			return otg;
+	}
+	return NOTAG;
+}
+
 xcfsproc()
 {
 	pending: list of Xop;
 	procs: list of chan of Xop;
 	nprocs := 0;
-	idlec := chan of chan of Xop;
+	idlec := chan of (chan of Xop, int);
+	tags: list of (int, int);
+	tags = nil;
+	pending = nil;
+	procs = nil;
 	for(;;){
 		alt {
+		(nil, old, rc) := <- xcfsflushc =>
+			# see if any proc is using old as tag.
+			# Assume it's op rpc is not done and flush it.
+			# Should it complete before the flush, the server would
+			# receive a flush for an unseen tag (a nop).
+			# When the server replies to the flushed request we'll reply to the client.
+			otag := findtag(tags, old);
+			if(otag != NOTAG)
+				opmux->rpc(ref Tmsg.Flush(taggen++, otag));
+			rc <-= ref Crep.Flush(nil);
 		x := <-xcfsreqc =>
-			if (x.fun== nil)
+			if(x.fun== nil)
 				exit;
 			xc: chan of Xop;
-			if (procs != nil){
+			if(procs != nil){
 				xc = hd procs;
 				procs = tl procs;
-			} else if (nprocs < Nprocs) {
+			} else if(nprocs < Nprocs) {
 				nprocs++;
 				xc = chan of Xop;
 				spawn xproc(xc, idlec);
 			} else
 				xc = nil;
 
-			if (xc != nil)
+			if(xc != nil){
+				otag := newtag();
+				tags = (x.tag, otag):: tags;
+				x.tag = otag;
 				xc <-= x;
-			else {
+			} else {
 				pending = x :: pending;
-				if (len pending > maxheld)
+				if(len pending > maxheld)
 					maxheld = len pending;
-				if (debug)
-					fprint(stderr, "o/ofs: %d processes, op held\n", nprocs);
+				if(debug)
+					fprint(stderr, "o/ofs: %d procs, op held\n", nprocs);
 			}
 
-		xc := <-idlec =>
-			if (pending != nil){
+		(xc, otag) := <-idlec =>
+			tags = deltag(tags, otag);
+			if(pending != nil){
 				x := hd pending;
 				pending = tl pending;
-				if (debug)
+				if(debug)
 					fprint(stderr, "o/ofs: held op released\n");
+				otag = newtag();
+				tags = (x.tag, otag):: tags;
+				x.tag = otag;
 				xc <-= x;
 			} else
 				procs = xc::procs;
@@ -753,24 +831,13 @@ xcfsproc()
 	}
 }
 
-xproc(xc: chan of Xop, idlec: chan of chan of Xop)
+xproc(xc: chan of Xop, idlec: chan of (chan of Xop, int))
 {
 	for(;;){
 		x := <-xc;
 		x.fun(x);
-		idlec <-= xc;
+		idlec <-= (xc, x.tag);
 	}
-}
-
-xopflush(nil: Xop)
-{
-	# opflush(tag, n, rc);	BUG: pretend it's flushed.
-}
-opflush(tag, oldtag: int, rc: chan of ref Crep)
-{
-	repc := opmux->rpc(ref Tmsg.Flush(2*tag, 2*oldtag));
-	<-repc;
-	rc <-= ref Crep.Flush(nil);
 }
 
 # BUG: Doing a ls -ld on a file that has NOT read permission will make Tget fail
@@ -785,34 +852,34 @@ get(tag: int, path: string, fd: int, mode: int, cnt: int, off: big): (int, ref D
 	d : ref Dir;
 
 	nm := 1;
-	if (mode&ODATA){
+	if(mode&ODATA){
 		while(nm < MAXNMSGS && off + big (Op->MAXDATA*nm) < big MAXCACHED)
 			nm++;
-		if (nm > 1 || off < big MAXCACHED)
+		if(nm > 1 || off < big MAXCACHED)
 			cnt = MAXDATA;
 	}
 	req := ref Tmsg.Get(tag, path, fd, mode, nm, off, cnt);
 	repc := opmux->rpc(req);
 	nmsgs := nm;
 	d = nil;
-	for (;;){
+	for(;;){
 		rep := <- repc;
 		pick r := rep {
 		Error =>
 			return (Op->NOFD, nil, nil, r.ename);
 		Get =>
-			if ((r.mode&OSTAT) != 0){
+			if((r.mode&OSTAT) != 0){
 				d = ref r.stat;
-				if ((d.qid.qtype&QTDIR) != 0)
+				if((d.qid.qtype&QTDIR) != 0)
 					nmsgs = 0;
 			}
-			if ((r.mode &ODATA) != 0){
+			if((r.mode &ODATA) != 0){
 				ndata := array[len data + len r.data] of byte;
 				ndata[0:] = data;
 				ndata[len data:] = r.data;
 				data = ndata;
 			}
-			if (--nmsgs == 0 || (r.mode&OMORE) == 0)	# last message
+			if(--nmsgs == 0 || (r.mode&OMORE) == 0)	# last message
 				return(r.fd, d, data, nil);
 		* =>
 			panic("get0bug");
@@ -828,35 +895,35 @@ xgetandvalidate(x: Xop)
 }
 getandvalidate(tag: int, f: ref Cfile, path: string, isnew: int, rc: chan of ref Crep)
 {
-		(fd, d, data, e) := get(tag, path, f.oprdfd, OSTAT|ODATA|OMORE, MAXDATA, big 0);
-		f.oprdfd = fd;
-		if (e != nil || d == nil){
-			f.remove();
-			rc <-= ref Crep.Validate(e, nil);
-		}
+	(fd, d, data, e) := get(tag, path, f.oprdfd, OSTAT|ODATA|OMORE, MAXDATA, big 0);
+	f.oprdfd = fd;
+	if(e != nil || d == nil){
+		f.remove();
+		rc <-= ref Crep.Validate(e, nil);
+	}
+	else {
+		if(isnew)
+			f.serverqid = d.qid;
 		else {
-			if (isnew)
-				f.serverqid = d.qid;
-			else {
-				if (f.serverqid.path != d.qid.path || f.serverqid.vers != d.qid.vers)
-				if (!f.created)
-					f.data = array[0] of byte;
-				f.serverqid = d.qid;
-			}
-			f.wstat(d);
-			if (d.qid.qtype&QTDIR){
-				f.dirreaded = 1;
-				f.updatedirdata(data);
-			} else {
-				f.pwrite(data, big 0);
-				if (!f.dirtyd && !f.created)
-					f.data = data;
-			}
-			f.d.qid.vers = d.qid.vers;
-			f.time = millisec();
-			rc <-= ref Crep.Validate(nil, ref *f.d);
+			if(f.serverqid.path != d.qid.path || f.serverqid.vers != d.qid.vers)
+			if(!f.created)
+				f.data = array[0] of byte;
+			f.serverqid = d.qid;
 		}
-		donec <-= f;
+		f.wstat(d);
+		if(d.qid.qtype&QTDIR){
+			f.dirreaded = 1;
+			f.updatedirdata(data);
+		} else {
+			f.pwrite(data, big 0);
+			if(!f.dirtyd && !f.created)
+				f.data = data;
+		}
+		f.d.qid.vers = d.qid.vers;
+		f.time = millisec();
+		rc <-= ref Crep.Validate(nil, ref *f.d);
+	}
+	donec <-= f;
 }
 
 xgetandread(x: Xop)
@@ -867,23 +934,23 @@ getandread(tag: int, f: ref Cfile, path: string, cnt: int, off: big, rc: chan of
 {
 	(fd, nil, data, e) := get(tag, path, f.oprdfd, ODATA|OMORE, cnt, off);
 	f.oprdfd = fd;
-	if (e != nil){
+	if(e != nil){
 		# fsremove(fstab, f.d.qid.path); should?
 		rc <-= ref Crep.Pread(e, nil);
 	} else {
-		if (f.d.length != big 0){		# files with zero-length are probably streams.
+		if(f.d.length != big 0){		# files with zero-length are probably streams.
 			f.pwrite(data, off);	# do not cache.
 			odata := f.data;
 			o := int off;
-			if (o <= len odata){
-				if (o + len data > MAXCACHED)
+			if(o <= len odata){
+				if(o + len data > MAXCACHED)
 					f.data = odata[0:o];
 				else {
 					ndata := array[o + len data] of byte;
 					ndata[0:] = odata[0:o];
 					ndata[o:] = data;
 					f.data = ndata;
-					if (f.d.length < big len f.data)
+					if(f.d.length < big len f.data)
 						f.d.length = big len f.data;
 				}
 			}
@@ -897,34 +964,34 @@ getandread(tag: int, f: ref Cfile, path: string, cnt: int, off: big, rc: chan of
 # BUG: Too many args; put does it all.
 put(tag: int, path: string, opfd: int, d: ref Dir, data: array of byte, off: big, mkit, more: int) : (int, int, int, string)
 {
-	if (d == nil && data == nil && opfd == Op->NOFD)
+	if(d == nil && data == nil && opfd == Op->NOFD)
 		return (NOFD, 0, 0, nil);
 	flag := 0;
-	if (d != nil)
+	if(d != nil)
 		flag |= OSTAT;
-	if (data != nil && (!mkit || (d.qid.qtype&QTDIR) == 0))
+	if(data != nil && (!mkit || (d.qid.qtype&QTDIR) == 0))
 		flag |= ODATA;
-	if (mkit)
+	if(mkit)
 		flag |= OCREATE;
-	if (more)
+	if(more)
 		flag |= OMORE;
-	if (data == nil)
+	if(data == nil)
 		data = array[0] of byte;
 	tot := 0;
 	rfd := NOFD;
 	mtime := 0;
 	for(;;){
 		nw := len data[tot:];
-		if (nw > MAXDATA)
+		if(nw > MAXDATA)
 			nw = MAXDATA;
-		if (d == nil)
+		if(d == nil)
 			d = ref nulldir;
 		rc := opmux->rpc(ref Tmsg.Put(tag, path, opfd, flag, *d, off, data[tot:tot+nw]));
 		vers := 0;
 		r := <- rc;
 		pick rr := r {
 		Put =>
-			if (rr.count != nw)
+			if(rr.count != nw)
 				return (NOFD, 0, 0, "short write");
 			vers = rr.qid.vers;
 			rfd = rr.fd;
@@ -935,7 +1002,7 @@ put(tag: int, path: string, opfd: int, d: ref Dir, data: array of byte, off: big
 			panic("putbug");
 		}
 		tot += nw;
-		if (tot == len data)
+		if(tot == len data)
 			return (rfd, vers, mtime, nil);
 		flag &= ~(OSTAT|OCREATE);
 	}
@@ -951,13 +1018,13 @@ putandcreate(tag: int, f: ref Cfile, path: string, d: ref Dir, rc: chan of ref C
 {
 	(fd, vers, mtime, e) := put(tag, path, f.opwrfd, f.d, nil, big 0, 1, 1);
 	f.opwrfd = fd;
-	if (e != nil){
+	if(e != nil){
 		f.remove();
 		rc <-= ref Crep.Create(e, nil);
 	} else {
 		f.created = f.dirtyd = 0;
 		f.wstat(d);
-		if (vers != 0 || mtime != 0){
+		if(vers != 0 || mtime != 0){
 			f.serverqid.vers = vers;
 			f.d.qid.vers = vers;
 			f.d.mtime = mtime;
@@ -976,26 +1043,26 @@ putandwrite(tag: int, f: ref Cfile, path: string, data: array of byte, off: big,
 {
 	async := (len data == 8192 && !f.created &&  off != big 0); #  (off % big (4*8192)) != big 0);
 	l := len f.d.name;
-	if (off != big 0 && (l > 4 && (f.d.name[l-4:l] == ".dis" || f.d.name[l-4:l] == ".sbl")))
+	if(off != big 0 && (l > 4 && (f.d.name[l-4:l] == ".dis" || f.d.name[l-4:l] == ".sbl")))
 		async = 1;
 	d: ref Dir;
-	if (f.dirtyd)
+	if(f.dirtyd)
 		d = f.d;
 	f.dirtyd = 0;
 	mkit := f.created;
 	f.created = 0;
-	if (async)
+	if(async)
 		donec <-= f;
 	(fd, vers, mtime, e) := put(tag, path, f.opwrfd, d, data, off, mkit, 1);
 	f.opwrfd = fd;
-	if (e != nil){
+	if(e != nil){
 		f.remove();
-		if (!async)
+		if(!async)
 			rc <-= ref Crep.Pwrite(e, len data);
 		else
 			fprint(stderr, "\n*** ofs: delayed write error ***\n\n");
 	} else {
-		if (!async){
+		if(!async){
 			f.serverqid.vers = vers;
 			f.d.qid.vers = vers;
 			f.d.mtime= mtime;
@@ -1004,11 +1071,11 @@ putandwrite(tag: int, f: ref Cfile, path: string, data: array of byte, off: big,
 		} else {
 			# Race, but safer this way.
 			f.d.qid.vers = vers;
-			if (mtime)
+			if(mtime)
 				f.d.mtime = mtime;
 		}
 	}
-	if (!async)
+	if(!async)
 		donec <-= f;
 }
 
@@ -1023,7 +1090,7 @@ putandwstat(tag: int, f: ref Cfile, path: string, d: ref Dir, rc: chan of ref Cr
 	f.dirtyd = 0;
 	(fd, vers, mtime, e) := put(tag, path, f.opwrfd, d, nil, big 0, mkit, 1);
 	f.opwrfd = fd;
-	if (e != nil){
+	if(e != nil){
 		f.remove();
 		rc <-= ref Crep.Wstat(e, nil);
 	} else {
@@ -1045,7 +1112,7 @@ putandsync(tag: int, f: ref Cfile, path: string, rc: chan of ref Crep)
 	mkit := f.created;
 	f.created = 0;
 	d: ref Dir;
-	if (f.dirtyd)
+	if(f.dirtyd)
 		d = ref *f.d;
 	f.dirtyd = 0;
 	f.oldname = nil;
@@ -1053,17 +1120,17 @@ putandsync(tag: int, f: ref Cfile, path: string, rc: chan of ref Crep)
 	rc <-= ref Crep.Sync(nil);
 	(fd, vers, mtime, e) := put(tag, path, f.opwrfd, d, nil, big 0, mkit, 0);
 	f.opwrfd = fd;
-	if (f.oprdfd != NOFD){
+	if(f.oprdfd != NOFD){
 		(fd, nil, nil, nil) = get(tag, path, f.oprdfd, OSTAT, 0, big 0);
 		f.oprdfd = fd;
 	}
-	if (e != nil)
+	if(e != nil)
 		f.remove();
 	else {
 		f.serverqid.vers = vers;
-		if (vers != 0)
+		if(vers != 0)
 			f.d.qid.vers = vers;
-		if (mtime != 0)
+		if(mtime != 0)
 			f.d.mtime  = mtime;
 		f.time = millisec();
 	}
@@ -1086,11 +1153,11 @@ delandremove(tag: int, f: ref Cfile, path: string, rc: chan of ref Crep)
 		e = oprr.ename;
 	}
 	rc <-= ref Crep.Remove(e);
-	if (f.oprdfd != NOFD){
+	if(f.oprdfd != NOFD){
 		(fd, nil, nil, nil) := get(tag, path, f.oprdfd, OSTAT, 0, big 0);
 		f.oprdfd = fd;
 	}
-	if (f.opwrfd != NOFD){
+	if(f.opwrfd != NOFD){
 		(fd, nil, nil, nil) := put(tag, path, f.opwrfd, nil, nil, big 0, 0, 0);
 		f.opwrfd = fd;
 	}

@@ -3,31 +3,31 @@
 # See the comment in stop.b for a description.
 
 Stop: module {
-	PATH: con "/dis/o/stop.dis";
+	PATH: con "/dis/o/ofs/stop.dis";
 
 	MAXNMSGS:	con 4;
 	MAXCACHED:	con MAXNMSGS * Op->MAXDATA;
 
 
 	Creq: adt {
-		tag: int;			# tag used to Creq.Flush it later, perhaps.
-		qid: big;			# qid for file we are asking about
+		tag:	int;	# styx (client's) tag
+		qid:	big;	# qid for file we are asking about
 		pick {
 		Dump or Remove or Stat or Sync =>
 		Validate  =>
 			path:	string;
 		Walk1 =>
-			name: string;
+			name:	string;
 		Readdir or Pread =>
-			cnt: int;
-			off: big;
+			cnt:	int;
+			off:	big;
 		Pwrite =>
-			data: array of byte;
-			off : big;
+			data:	array of byte;
+			off:	big;
 		Wstat or Create =>
-			d: ref Sys->Dir;
+			d:	ref Sys->Dir;
 		Flush =>
-			oldtag: int;
+			oldtag:	int;
 		}
 
 		text:	fn(r: self ref Creq): string;

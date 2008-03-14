@@ -26,15 +26,15 @@ init(w: string)
 	err->init();
 	regs = checkload(load Registries Registries->PATH, Registries->PATH);
 	regs->init();
-	what =  "/devs/" + w;
+	what =  "/terms/" + w;
 	sname = w;
 }
 
 arrived()
 {
 	reg := Registry.new(nil);
-	if (reg == nil){
-		fprint(stderr, "ofs: reg: %r");
+	if(reg == nil){
+		fprint(stderr, "ofs: registry: %r");
 		return;
 	}
 	pid := pctl(0, nil);
@@ -44,7 +44,7 @@ arrived()
 	a.set("pid", sprint("%d", pid));
 	name := sprint("%s!ofs", sname);
 	(r, e) := reg.register(name, a, 0);
-	if (e != nil){
+	if(e != nil){
 		fprint(stderr, "ofs: reg: %r");
 		return;
 	}

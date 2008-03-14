@@ -1,6 +1,6 @@
 Styxservers: module
 {
-	PATH: con "/dis/o/ofsstyx.dis";
+	PATH: con "/dis/o/ofs/ofsstyx.dis";
 
 	Fid: adt {
 		fid:		int;		# client's fid

@@ -2,7 +2,7 @@
 .SH NAME
 oxport \- export name space on a connection using Op
 .SH SYNOPSIS
-.B oxport
+.B o/oxport
 [
 .B \-Ad
 ]

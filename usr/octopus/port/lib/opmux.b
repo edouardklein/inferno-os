@@ -59,7 +59,7 @@ recover(ofd: ref FD, oprc: chan of ref Rmsg, reqs: list of ref Opcall): list of 
 		m := hd reqs;
 		tmsg := m.req.pack();
 		nw := write(ofd, tmsg, len tmsg);
-		if (nw != len tmsg){
+		if(nw != len tmsg){
 			fprint(stderr, "ofs: recover: failed: %s\n", m.req.text());
 			m.repc <-= ref Rmsg.Error(m.req.tag, "i/o error");
 		} else
@@ -87,19 +87,19 @@ oprdproc(ofd: ref FD, oprc: chan of ref Rmsg)
 	oprdprocpid = pctl(0, nil);
 	oprc <-= nil;
 
-	if (debug)
+	if(debug)
 		fprint(stderr, "opmuxproc\n");
 	for(;;){
 		m := op->Rmsg.read(ofd, 0);
-		if (debug){
-			if (m == nil)
+		if(debug){
+			if(m == nil)
 				fprint(stderr, "oprdproc: eof\n");
 		}
 		oprc <-= m;
-		if (m == nil || tagof(m) == tagof(Rmsg.Readerror))
+		if(m == nil || tagof(m) == tagof(Rmsg.Readerror))
 			break;
 	}
-	if (debug)
+	if(debug)
 		fprint(stderr, "oprdproc: exit\n");
 }
 
@@ -112,20 +112,20 @@ opmuxproc(ofd: ref FD, opcc: chan of ref Opcall, oprc: chan of ref Rmsg, endc: c
 		alt {
 		m := <- opcc =>
 			now := millisec();
-			if (debug && reqs != nil)
+			if(debug && reqs != nil)
 				rdump(reqs);
-			if (m == nil){
-				if (debug) fprint(stderr, "opmux: hangup: eof\n");
+			if(m == nil){
+				if(debug) fprint(stderr, "opmux: hangup: eof\n");
 				abortall(reqs);
 				kill(oprdprocpid, "kill");
 				endc <-= "hangup: eof";
 				exit;
 			}
-			if (debug)
+			if(debug)
 				fprint(stderr, "\n%d\t<-op- %s\n", now, m.req.text());
-			if (broken){
+			if(broken){
 				r := ref Rmsg.Error(m.req.tag, "i/o error");
-				if (debug)
+				if(debug)
 					fprint(stderr, "\n%d\t-op-> %s\n", now, r.text());
 				m.repc <-= r;
 				continue;
@@ -139,11 +139,11 @@ opmuxproc(ofd: ref FD, opcc: chan of ref Opcall, oprc: chan of ref Rmsg, endc: c
 			tmsg := m.req.pack();
 			nw := write(ofd, tmsg, len tmsg);
 			reqs = m :: reqs;
-			if (len reqs > stats.nconc)
+			if(len reqs > stats.nconc)
 				stats.nconc = len reqs;
-			if (nw != len tmsg){
+			if(nw != len tmsg){
 				fprint(stderr, "opmux: hangup: write: %r\n");
-				if (recoverfn != nil && (ofd = recoverfn()) != nil){
+				if(recoverfn != nil && (ofd = recoverfn()) != nil){
 					reqs = recover(ofd, oprc, reqs);
 					continue;
 				}
@@ -156,11 +156,11 @@ opmuxproc(ofd: ref FD, opcc: chan of ref Opcall, oprc: chan of ref Rmsg, endc: c
 		rmsg := <- oprc =>
 			m: ref Opcall;
 			last: int;
-			if (rmsg == nil || tagof(rmsg) == tagof(Rmsg.Readerror)){
+			if(rmsg == nil || tagof(rmsg) == tagof(Rmsg.Readerror)){
 				fprint(stderr, "opmux: hangup: read\n");
-				if (tagof(rmsg) == tagof(Rmsg.Readerror) && debug)
+				if(tagof(rmsg) == tagof(Rmsg.Readerror) && debug)
 					fprint(stderr, "%s\n", rmsg.text());
-				if (recoverfn != nil && (ofd = recoverfn()) != nil){
+				if(recoverfn != nil && (ofd = recoverfn()) != nil){
 					reqs = recover(ofd, oprc, reqs);
 					continue;
 				}
@@ -171,11 +171,11 @@ opmuxproc(ofd: ref FD, opcc: chan of ref Opcall, oprc: chan of ref Rmsg, endc: c
 				exit;
 			}
 			(m, reqs, last) = muxreply(reqs, rmsg);
-			if (m == nil || m.repc == nil){
+			if(m == nil || m.repc == nil){
 				fprint(stderr, "nil reply o no reply chan\n");
 				continue;
 			}
-			if (debug)
+			if(debug)
 				fprint(stderr, "%d\t-op-> %s\n\n", millisec(), rmsg.text());
 			m.repc <-= rmsg;
 		}
@@ -207,7 +207,7 @@ muxreply(reqs: list of ref Opcall, rmsg: ref Rmsg): (ref Opcall, list of ref Opc
 	Flush =>
 		for(l := reqs; l != nil && flushed == 0; l = tl l){
 			m := hd l;
-			if (m.req.tag == rmsg.tag)
+			if(m.req.tag == rmsg.tag)
 			pick freq := m.req {
 			Flush =>
 				flushed = freq.oldtag;
@@ -216,31 +216,31 @@ muxreply(reqs: list of ref Opcall, rmsg: ref Rmsg): (ref Opcall, list of ref Opc
 	}
 	for(; reqs != nil; reqs = tl reqs){
 		m := hd reqs;
-		if (m.req.tag == flushed){
+		if(m.req.tag == flushed){
 			m.repc <-= ref Rmsg.Error(m.req.tag, "flushed");
-		} else if (m.req.tag != rmsg.tag)
+		} else if(m.req.tag != rmsg.tag)
 			nreqs = m :: nreqs;
 		else {
 			call = m;
 			pick req := m.req {
 			Get =>
-				if (req.nmsgs == 0 || --req.nmsgs > 0){
+				if(req.nmsgs == 0 || --req.nmsgs > 0){
 					pick rm := rmsg {
 					Get =>
-						if ((rm.mode&OSTAT) && (rm.stat.qid.qtype&QTDIR) && (req.mode&ODATA))
+						if((rm.mode&OSTAT) && (rm.stat.qid.qtype&QTDIR) && (req.mode&ODATA))
 							req.nmsgs = 0; # dirs accept any number of Rget.
-						if (rm.mode&OMORE)
+						if(rm.mode&OMORE)
 							done = 0;
 					}
 				}
 			}
-			if (!done)
+			if(!done)
 				nreqs = m :: nreqs;
 		}
 	}
-	if (call == nil)
+	if(call == nil)
 		fprint(stderr, "opmux: no request for %s\n", rmsg.text());
-	else if (tagof(rmsg) != tagof(Rmsg.Error) && rmsg.mtype() != call.req.mtype()+1){
+	else if(tagof(rmsg) != tagof(Rmsg.Error) && rmsg.mtype() != call.req.mtype()+1){
 		fprint(stderr, "opmux: type mismatch:\n");
 		fprint(stderr, "\tcall: %s\n\treply:%s\n", rmsg.text(), call.req.text());
 	}
@@ -249,7 +249,7 @@ muxreply(reqs: list of ref Opcall, rmsg: ref Rmsg): (ref Opcall, list of ref Opc
 
 abortall(reqs: list of ref Opcall)
 {
-	if (debug)
+	if(debug)
 		fprint(stderr, "opmux: aborting\n");
 	while(reqs != nil){
 		m := hd reqs;
@@ -261,7 +261,7 @@ abortall(reqs: list of ref Opcall)
 rpc(t: ref Op->Tmsg) : chan of ref Op->Rmsg
 {
 	rc := chan[1] of ref Op->Rmsg;
-	if (opc == nil)
+	if(opc == nil)
 		fprint(stderr, "opmux: nil opc");
 	opc <-= ref Opcall(t, rc);
 	return rc;

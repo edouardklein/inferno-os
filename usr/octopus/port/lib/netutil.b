@@ -15,7 +15,7 @@ include "netutil.m";
 
 netmkaddr(addr, net, svc: string): string
 {
-	if (sys == nil)
+	if(sys == nil)
 		sys = load Sys Sys->PATH;
 
 	if(net == nil)
@@ -33,42 +33,42 @@ netmkaddr(addr, net, svc: string): string
 
 authfd(fd: ref FD, role: int, alg, kfile, addr: string): (ref FD, string)
 {
-	if (sys == nil)
+	if(sys == nil)
 		sys = load Sys Sys->PATH;
-	if (auth == nil){
+	if(auth == nil){
 		auth = load Auth Auth->PATH;
 		auth = load Auth Auth->PATH;
 		kring = load Keyring Keyring->PATH;
 		env = load Env Env->PATH;
-		if (auth == nil || kring == nil || env == nil)
+		if(auth == nil || kring == nil || env == nil)
 			return(nil, nil);
 	}
 	home := getenv("home");
-	if (home == nil)
+	if(home == nil)
 		return (nil, nil);
 	kdir := home + "/keyring";
-	if (addr == nil)
+	if(addr == nil)
 		addr = "default";
-	if (kfile == nil){
+	if(kfile == nil){
 		kfile = kdir + "/" + addr;
 		(e, nil) := stat(kfile);
-		if (e < 0)
+		if(e < 0)
 			kfile = kdir + "/" + "default";
-	} else if (kfile[0] != '/')
+	} else if(kfile[0] != '/')
 			kfile = kdir + "/" + kfile;
 	ai := kring->readauthinfo(kfile);
-	if (ai == nil){
+	if(ai == nil){
 		werrstr(sprint("%s: %r", kfile));
 		return (nil, nil);
 	}
 	e := auth->init();
-	if (e != nil){
+	if(e != nil){
 		werrstr(e);
 		return (nil, nil);
 	}
-	if (alg == nil)
+	if(alg == nil)
 		alg = "rc4";
-	if (role == Client)
+	if(role == Client)
 		(fd, e) = auth->client(alg, ai, fd);
 	else {
 		algs := list of {alg, "rc4_40", "rc4_128", "rc4_256", 
@@ -76,7 +76,7 @@ authfd(fd: ref FD, role: int, alg, kfile, addr: string): (ref FD, string)
 				"ideaecb", "md4", "md5", "sha" };
 		(fd, e) = auth->server(algs, ai, fd, 0);
 	}
-	if (fd == nil)
+	if(fd == nil)
 		werrstr("auth failed: " + e);
 	return(fd, e);
 }

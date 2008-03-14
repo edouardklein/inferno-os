@@ -3,8 +3,10 @@ implement Ofs;
 
 include "sys.m";
 	sys: Sys;
-	MREPL, FD, MAFTER, DMDIR, QTDIR, fprint, pctl, fildes, MBEFORE, MCREATE, create, OREAD,
-	open, read, ORDWR, nulldir, dial, sprint, pipe, stat, mount, werrstr, OTRUNC: import sys;
+	MREPL, FD, MAFTER, DMDIR, QTDIR, fprint, pctl, fildes,
+	MBEFORE, MCREATE, create, OREAD,
+	open, read, ORDWR, nulldir, dial, sprint, pipe, stat,
+	mount, werrstr, OTRUNC: import sys;
 include "draw.m";
 include "styx.m";
 	styx: Styx;
@@ -97,16 +99,16 @@ navreq(m: ref Navop)
 	Stat =>
 		n.reply <-= stop->stat(m.tag, qid);
 	Walk =>
-		if (n.name == nil || n.name == ".")
+		if(n.name == nil || n.name == ".")
 			n.reply <-= stop->validate(m.tag, qid, "");
-		else if (n.name[0] == '/'){
+		else if(n.name[0] == '/'){
 			# see ./ofsstyxservers.b
 			# Got "/a/b/c" because we are about to process a Twalk
 			# for {a, b, c} for qid.
 			# Here is when we check that the cache entry is valid.
 			stats.nwalk++;
 			(nil, sub) := splitstrl(n.name, "!!DUMP");
-			if (sub != nil){
+			if(sub != nil){
 				# stop->dump();
 				stats.dump();
 				opmux->dump();
@@ -125,10 +127,10 @@ navreq(m: ref Navop)
 		# in stop.b
 
 		(dl, e) := stop->readdir(m.tag, qid, n.count, n.offset);
-		if (e != nil)
+		if(e != nil)
 			n.reply <-= (nil, e);
 		else {
-			for (; dl != nil; dl = tl dl)
+			for(; dl != nil; dl = tl dl)
 				n.reply <-= (ref hd dl, nil);
 			n.reply <-= (nil, nil);
 		}
@@ -137,14 +139,14 @@ navreq(m: ref Navop)
 
 ofsreq(srv: ref Styxserver, req: ref Tmsg)
 {
-	if (req != nil)
+	if(req != nil)
 	pick m := req {
 	Readerror =>
 		fprint(stderr, "ofs: read error: %s\n", m.error);
 	Attach =>
 		# Tattach wont Twalk "/", and stop  validates at Twalk
 		(nil, e) := stop->validate(m.tag, big 0, "");
-		if (e != nil)
+		if(e != nil)
 			srv.reply(ref Rmsg.Error(m.tag, e));
 		else
 			srv.attach(m);
@@ -152,8 +154,8 @@ ofsreq(srv: ref Styxserver, req: ref Tmsg)
 		stats.nopen++;
 		umode := m.mode;	# save OTRUNC
 		fid := srv.open(m);
-		if (fid != nil)
-		if ((umode & OTRUNC) != 0){
+		if(fid != nil)
+		if((umode & OTRUNC) != 0){
 			d := ref nulldir;
 			d.length = big 0;
 			stop->wstat(m.tag, fid.path, d);	# this truncates.
@@ -170,7 +172,7 @@ ofsreq(srv: ref Styxserver, req: ref Tmsg)
 			return;
 		}
 		(d, re) := stop->pread(m.tag, fid.path, m.count, m.offset);
-		if (re != nil)
+		if(re != nil)
 			srv.reply(ref Rmsg.Error(m.tag, re));
 		else
 			srv.reply(ref Rmsg.Read(m.tag, d));		
@@ -183,9 +185,9 @@ ofsreq(srv: ref Styxserver, req: ref Tmsg)
 		}
 		we : string;
 		cnt : int;
-		if (len m.data > 0)
+		if(len m.data > 0)
 			(cnt, we) = stop->pwrite(m.tag, fid.path, m.data, m.offset);
-		if (we != nil)
+		if(we != nil)
 			srv.reply(ref Rmsg.Error(m.tag, we));
 		else
 			srv.reply(ref Rmsg.Write(m.tag, cnt));
@@ -203,19 +205,19 @@ ofsreq(srv: ref Styxserver, req: ref Tmsg)
 		}
 		srv.delfid(fid);
 		e := stop->sync(m.tag, fid.path);
-		if (e != nil)
+		if(e != nil)
 			srv.reply(ref Rmsg.Error(m.tag, e));
 		else
 			srv.reply(ref Rmsg.Clunk(m.tag));
 	Create =>
 		stats.ncreate++;
 		(fid, mode, d, e) := srv.cancreate(m);
-		if (e != nil){
+		if(e != nil){
 			srv.reply(ref Rmsg.Error(m.tag, e));
 			return;
 		}
 		(d, e) = stop->create(m.tag, fid.path, d);
-		if (e != nil){
+		if(e != nil){
 			srv.reply(ref Rmsg.Error(m.tag, e));
 			return;
 		}
@@ -229,7 +231,7 @@ ofsreq(srv: ref Styxserver, req: ref Tmsg)
 			return;
 		}
 		e = stop->remove(m.tag, fid.path);
-		if (e != nil){
+		if(e != nil){
 			srv.reply(ref Rmsg.Error(m.tag, e));
 			return;
 		}
@@ -243,7 +245,7 @@ ofsreq(srv: ref Styxserver, req: ref Tmsg)
 			return;
 		}
 		(nil, e) := stop->wstat(m.tag, fid.path, ref m.stat);
-		if (e != nil)
+		if(e != nil)
 			srv.reply(ref Rmsg.Error(m.tag, e));
 		else
 			srv.reply(ref Rmsg.Wstat(m.tag));
@@ -254,15 +256,15 @@ ofsreq(srv: ref Styxserver, req: ref Tmsg)
 
 terminate(srv: ref Styxserver, navc: chan of ref Navop, optoo: int)
 {
-	if (dostats){
+	if(dostats){
 		stats.dump();
 		opmux->dump();
 	}
-	if (notify != nil)
+	if(notify != nil)
 		notify->gone();
 	navc <-= nil;
 	stop->term();
-	if (optoo)
+	if(optoo)
 		opmux->term();
 	srv.replychan <-= nil;
 	kill(pctl(0,nil), "killgrp");	# kill tmsgreader and any other
@@ -271,9 +273,9 @@ terminate(srv: ref Styxserver, navc: chan of ref Navop, optoo: int)
 
 fsrequestproc(srv: ref Styxserver, reqc: chan of ref Tmsg, navc: chan of ref Navop, endc: chan of string)
 {
-	if (debug)
+	if(debug)
 		fprint(stderr, "echo killgrp >/prog/%d/ctl\n", pctl(0,nil));
-	if (notify != nil)
+	if(notify != nil)
 		notify->arrived();
 	for(;;){
 		# BUG: should cache fs and nav processes.
@@ -281,7 +283,7 @@ fsrequestproc(srv: ref Styxserver, reqc: chan of ref Tmsg, navc: chan of ref Nav
 		<- endc =>
 			terminate(srv, navc, 0);
 		r := <-reqc =>
-			if (r == nil)
+			if(r == nil)
 				terminate(srv, navc, 1);
 			ofsreq(srv, r);
 		}
@@ -292,7 +294,7 @@ navrequestproc(navc: chan of ref Navop)
 {
 	for(;;){
 		n := <-navc;
-		if (n == nil)
+		if(n == nil)
 			exit;
 		navreq(n);
 	}
@@ -302,10 +304,10 @@ replyproc(srv: ref Styxserver)
 {
 	for(;;){
 		r := <- srv.replychan;
-		if (r == nil)
+		if(r == nil)
 			break;
 		nw := srv.replydirect(r);
-		if (nw < 0){
+		if(nw < 0){
 			opmux->term();
 			stop->term();
 			break;
@@ -340,28 +342,28 @@ recover(): ref FD
 	kfile := recoverkfile;
 	opfd, opcfd: ref FD;
 	while(dorecover){
-		if (addr[0] == '/')
+		if(addr[0] == '/')
 			opfd = open(addr, ORDWR);
-		if (opfd == nil){
+		if(opfd == nil){
 			addr = netmkaddr(addr, "tcp", "op");
 			(rc, c) := dial(addr, nil);
-			if (rc < 0)
+			if(rc < 0)
 				continue;
 			opfd = c.dfd;
 			opcfd = c.cfd;
 			c.dfd = c.cfd = nil;
 		}
-		if (doauth){
+		if(doauth){
 			(afd, ae) := authfd(opfd, Client, alg, kfile, addr);
 			opfd = afd; afd = nil;
-			if (debug && ae != nil)
+			if(debug && ae != nil)
 				fprint(stderr, "ofs: authenticated: %s\n", ae);
-			if (opfd == nil)
+			if(opfd == nil)
 				continue;
 			user = ae;
 		}
 		e := attach(recoverpath);
-		if (e == nil)
+		if(e == nil)
 			return opfd;
 	}
 	return nil;
@@ -375,10 +377,10 @@ service(pidc: chan of int, sfd, cfd: ref FD, cdir: string, path: string, lag: in
 	endc := chan[1] of string;
 	opmux->init(cfd, op, endc);
 	e := attach(path);
-	if (e != nil){
+	if(e != nil){
 		sfd = cfd = nil;
 		error("ofs: can't attach");
-	} else if (debug)
+	} else if(debug)
 		fprint(stderr, "attached as %s\n", user);
 	styx->init();
 	styxs->init(styx);
@@ -387,13 +389,13 @@ service(pidc: chan of int, sfd, cfd: ref FD, cdir: string, path: string, lag: in
 	(reqc, srv) := Styxserver.new(sfd, nav, big 0);
 	srv.replychan = chan[10] of ref Styx->Rmsg;
 	spawn replyproc(srv);
-	if (stop->init(styx, opmux, cdir, lag) != nil){
+	if(stop->init(styx, opmux, cdir, lag) != nil){
 		fprint(stderr, "should not happen: cache init failed\n");
 		raise("fail:stop");
 	}
 	spawn navrequestproc(navc);
 	spawn fsrequestproc(srv, reqc, navc, endc);
-	if (debug)
+	if(debug)
 		fprint(stderr, "ps | grep ' %d ' \n", pctl(0,nil));
 }
 
@@ -402,15 +404,15 @@ oimport(fd: ref FD): string
 	data := array[10] of byte;
 
 	nr := read(fd, data, 9);
-	if (nr <= 0){
-		if (debug)fprint(stderr, "ofs: import: %r\n");
+	if(nr <= 0){
+		if(debug)fprint(stderr, "ofs: import: %r\n");
 		return nil;
 	}
 	dr := int (string data);
 	data = array[dr] of byte;
 	nr = read(fd, data, dr);
-	if (nr != dr){
-		if (debug)fprint(stderr, "ofs: import: short read\n");
+	if(nr != dr){
+		if(debug)fprint(stderr, "ofs: import: short read\n");
 		return nil;
 	}
 	return string data;
@@ -422,7 +424,7 @@ init(nil: ref Draw->Context, args: list of string)
 	err = load Error Error->PATH;
 	err->init();
 	styx = checkload(load Styx Styx->PATH, Styx->PATH);
-	styxs = checkload(load Styxservers "/dis/o/ofsstyx.dis", "/dis/o/ofsstyx.dis");
+	styxs = checkload(load Styxservers Styxservers->PATH, Styxservers->PATH);
 	env = checkload(load Env Env->PATH, Env->PATH);
 	str = checkload(load String String->PATH, String->PATH);
 	op = checkload(load Op Op->PATH, Op->PATH);
@@ -449,9 +451,9 @@ init(nil: ref Draw->Context, args: list of string)
 			cdir = arg->earg();
 		'd' =>
 			debug++;
-			if (debug > 1)
+			if(debug > 1)
 				opmux->debug = 1;
-			if (debug > 2)
+			if(debug > 2)
 				stop->debug = 1;
 			styxs->traceset(1);
 		'v' =>
@@ -479,41 +481,43 @@ init(nil: ref Draw->Context, args: list of string)
 	}
 
 	opfd, opcfd : ref FD;
-	if (addr[0] == '/')
+	if(addr[0] == '/')
 		opfd = open(addr, ORDWR);
-	if (opfd == nil){
+	if(opfd == nil){
 		addr = netmkaddr(addr, "tcp", "op");
 		(rc, c) := dial(addr, nil);
-		if (rc < 0)
+		if(rc < 0)
 			error(sprint("%s: %r\n", addr));
 		opfd = c.dfd;
 		opcfd = c.cfd;
 		c.dfd = c.cfd = nil;
 	}
-	if (doauth){
+	if(doauth){
 		(afd, ae) := authfd(opfd, Client, alg, kfile, addr);
 		opfd = afd; afd = nil;
-		if (debug && ae != nil)
+		if(debug && ae != nil)
 			fprint(stderr, "ofs: authenticated: %s\n", ae);
-		if (opfd == nil)
+		if(opfd == nil)
 			error(sprint("ofs: fail: %s: %r\n", addr));
 		user = ae;
 	}
 	pidc := chan[1] of int;
-	if (mnt == nil)
+	if(mnt == nil)
 		service(pidc, fildes(0), opfd, cdir, path, lag);
 	else {
-		if (mnt == "auto"){
+		if(mnt == "auto"){
 			sname := oimport(opfd);
-			if (sname == nil)
+			if(sname == nil)
 				error("ofs: fail: import\n");
-			mnt = "/devs/" + sname;
+			mnt = "/terms/" + sname;
 			fprint(stderr, "ofs: importing %s\n", sname);
-			create(mnt, OREAD, DMDIR|8r0555);	# in case it does not exist
+			cfd := create(mnt, OREAD, DMDIR|8r0555);	# in case it does not exist
+			if(cfd == nil)
+				fprint(stderr, "ofs: create %s: %r\n", mnt);
 			notify = load Ofsnotify Ofsnotify->PATH;
-			if (notify != nil)
+			if(notify != nil)
 				notify->init(sname);
-		} else if (dorecover){
+		} else if(dorecover){
 			recoveraddr = addr;
 			recoveralg = alg;
 			recoverkfile= kfile;
@@ -521,13 +525,13 @@ init(nil: ref Draw->Context, args: list of string)
 			opmux->recoverfn = recover;
 		}
 		pfds := array[2] of ref FD;
-		if (pipe(pfds) < 0)
+		if(pipe(pfds) < 0)
 			error(sprint("ofs: pipe: %r"));
 		spawn service(pidc, pfds[0], opfd, cdir, path, lag);
 		<- pidc;
 		pfds[0] = nil;
 		opfd = nil;
-		if (mount(pfds[1], nil, mnt, MREPL|MCREATE, nil) < 0)
+		if(mount(pfds[1], nil, mnt, MREPL|MCREATE, nil) < 0)
 			error(sprint("ofs: mount: %r"));
 		pfds[0] = nil;
 	}
