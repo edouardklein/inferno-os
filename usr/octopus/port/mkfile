@@ -2,16 +2,21 @@
 
 DIRS=\
 	lib\
-	ofs\
+	mero\
+	live\
+	x\
 
 TARG=\
-	oxport.dis\
+	ports.dis\
+
 
 SYSMODULES=\
 	error.m\
-	netutil.m\
-	op.m\
-	opmux.m\
+	io.m\
+	os.m\
+	tbl.m\
+	blks.m\
+	tblks.m\
 
 MODULES=\
 

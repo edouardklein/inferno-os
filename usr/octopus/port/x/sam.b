@@ -7,14 +7,15 @@
 
 # Main entry point for sam commands.
 # This contains the parser and the main loop.
-# Calls to cmdexec() (ecmd.b) to actually execute the commands.
+# Calls to cmdexec() (samcmd.b) to actually execute the commands.
 
 implement Sam;
 include "mods.m";
 	Inactive, Inserting, Collecting, resetxec, cmdexec: import samcmd;
-	elogterm: import samlog;
-	Tree, Edit, seled, trees: import oxedit;
+	elogterm, elogapply: import samlog;
+	debug, Tree, Edit, seled, trees, Ename, Esel, Null, Empty: import oxedit;
 	msg: import oxex;
+	readdev: import io;
 
 init(d: Oxdat)
 {
@@ -30,40 +31,42 @@ wordx: con "\t\n";
 # Editing commands remain like in Sam and Acme.
 # File commands have to change, because of the editing model implied by o/mero.
 cmdtab = array[] of {
-#		  cmdc	text	rexp	addr	defcmd defaddr count token	 fn
-	Cmdt ( '\n',	0,	0,	0,	0,	aDot,	0,	nil,		C_nl ),
-	Cmdt ( 'a',		1,	0,	0,	0,	aDot,	0,	nil,		C_a ),
-	Cmdt ( 'c',		1,	0,	0,	0,	aDot,	0,	nil,		C_c ),
-	Cmdt ( 'd',	0,	0,	0,	0,	aDot,	0,	nil,		C_d ),
-	Cmdt ( 'g',	0,	1,	0,	'p',	aDot,	0,	nil,		C_g ),
-	Cmdt ( 'i',		1,	0,	0,	0,	aDot,	0,	nil,		C_i ),
-	Cmdt ( 'm',	0,	0,	1,	0,	aDot,	0,	nil,		C_m ),
-	Cmdt ( 'p',	0,	0,	0,	0,	aDot,	0,	nil,		C_p ),
-	Cmdt ( 'r',		0,	0,	0,	0,	aDot,	0,	wordx,	C_e ),
-	Cmdt ( 's',		0,	1,	0,	0,	aDot,	1,	nil,		C_s ),
-	Cmdt ( 't',		0,	0,	1,	0,	aDot,	0,	nil,		C_m ),
-	Cmdt ( 'v',		0,	1,	0,	'p',	aDot,	0,	nil,		C_g ),
-	Cmdt ( 'w',	0,	0,	0,	0,	aAll,		0,	wordx,	C_w ),
-	Cmdt ( 'x',	0,	1,	0,	'p',	aDot,	0,	nil,		C_x ),
-	Cmdt ( 'y',		0,	1,	0,	'p',	aDot,	0,	nil,		C_x ),
-	Cmdt ( '=',	0,	0,	0,	0,	aDot,	0,	linex,	C_eq ),
-	Cmdt ( 'B',		0,	0,	0,	0,	aNo,		0,	linex,	C_B ),
-	Cmdt ( 'D',	0,	0,	0,	0,	aNo,		0,	linex,	C_D ),
-	Cmdt ( 'X',	0,	1,	0,	'f',	aNo,		0,	nil,		C_X ),
-	Cmdt ( 'Y',	0,	1,	0,	'f',	aNo,		0,	nil,		C_X ),
-	Cmdt ( '<',	0,	0,	0,	0,	aDot,	0,	linex,	C_pipe ),
-	Cmdt ( '|',		0,	0,	0,	0,	aDot,	0,	linex,	C_pipe ),
-	Cmdt ( '>',	0,	0,	0,	0,	aDot,	0,	linex,	C_pipe ),
+#	  cmdc	text exp addr defcmd	defaddr	count	token	fn
+	Cmdt ( '\n',	0, 0, 0,	0,	aDot,	0,	nil,	C_nl ),
+	Cmdt ( 'a',	1, 0, 0,	0,	aDot,	0,	nil,	C_a ),
+	Cmdt ( 'c',	1, 0, 0,	0,	aDot,	0,	nil,	C_c ),
+	Cmdt ( 'd',	0, 0, 0,	0,	aDot,	0,	nil,	C_d ),
+	Cmdt ( 'e',	0, 0, 0,	0,	aNo,	0,	wordx,	C_e ),
+	Cmdt ( 'f',	0, 0, 0,	0,	aNo,	0,	wordx,	C_f ),
+	Cmdt ( 'g',	0, 1, 0,	'p',	aDot,	0,	nil,	C_g ),
+	Cmdt ( 'i',	1, 0, 0,	0,	aDot,	0,	nil,	C_i ),
+	Cmdt ( 'm',	0, 0, 1,	0,	aDot,	0,	nil,	C_m ),
+	Cmdt ( 'n',	0, 0, 0,	0,	aNo,	0,	nil,	C_n ),
+	Cmdt ( 'p',	0, 0, 0,	0,	aDot,	0,	nil,	C_p ),
+	Cmdt ( 'r',	0, 0, 0,	0,	aDot,	0,	wordx,	C_e ),
+	Cmdt ( 's',	0, 1, 0,	0,	aDot,	1,	nil,	C_s ),
+	Cmdt ( 't',	0, 0, 1,	0,	aDot,	0,	nil,	C_m ),
+	Cmdt ( 'v',	0, 1, 0,	'p',	aDot,	0,	nil,	C_g ),
+	Cmdt ( 'w',	0, 0, 0,	0,	aAll,	0,	wordx,	C_w ),
+	Cmdt ( 'x',	0, 1, 0,	'p',	aDot,	0,	nil,	C_x ),
+	Cmdt ( 'y',	0, 1, 0,	'p',	aDot,	0,	nil,	C_x ),
+	Cmdt ( '=',	0, 0, 0,	0,	aDot,	0,	linex,	C_eq ),
+	Cmdt ( 'B',	0, 0, 0,	0,	aNo,	0,	linex,	C_B ),
+	Cmdt ( 'D',	0, 0, 0,	0,	aNo,	0,	linex,	C_D ),
+	Cmdt ( 'X',	0, 1, 0,	'f',	aNo,	0,	nil,	C_X ),
+	Cmdt ( 'Y',	0, 1, 0,	'f',	aNo,	0,	nil,	C_X ),
+	Cmdt ( 'P',	0, 1, 0,	'f',	aNo,	0,	nil,	C_P ),
+	Cmdt ( 'Q',	0, 1, 0,	'f',	aNo,	0,	nil,	C_P ),
+	Cmdt ( '<',	0, 0, 0,	0,	aDot,	0,	linex,	C_pipe ),
+	Cmdt ( '|',	0, 0, 0,	0,	aDot,	0,	linex,	C_pipe ),
+	Cmdt ( '>',	0, 0, 0,	0,	aDot,	0,	linex,	C_pipe ),
 	# deliberately unimplemented
-	# Cmdt ( 'b',	0,	0,	0,	0,	aNo,		0,	linex,	C_b ),
-	# Cmdt ( 'e',	0,	0,	0,	0,	aNo,		0,	wordx,	C_e ),
-	# Cmdt ( 'f',		0,	0,	0,	0,	aNo,		0,	wordx,	C_f ),
-	# Cmdt ( 'k',	0,	0,	0,	0,	aDot,	0,	nil,		C_k ),
-	# Cmdt ( 'n',	0,	0,	0,	0,	aNo,		0,	nil,		C_n ),
-	# Cmdt ( 'q',	0,	0,	0,	0,	aNo,		0,	nil,		C_q ),
-	# Cmdt ( 'u',	0,	0,	0,	0,	aNo,		2,	nil,		C_u ),
-	# Cmdt ( '!',	0,	0,	0,	0,	aNo,		0,	linex,	C_plan9 ),
-	Cmdt (0,		0,	0,	0,	0,	0,		0,	nil,		-1 )
+	# Cmdt ( 'b',	0, 0, 0,	0,	aNo,	0,	linex,	C_b ),
+	# Cmdt ( 'k',	0, 0, 0,	0,	aDot,	0,	nil,	C_k ),
+	# Cmdt ( 'q',	0, 0, 0,	0,	aNo,	0,	nil,	C_q ),
+	# Cmdt ( 'u',	0, 0, 0,	0,	aNo,	2,	nil,	C_u ),
+	# Cmdt ( '!',	0, 0, 0,	0,	aNo,	0,	linex,	C_plan9 ),
+	Cmdt (0,	0, 0, 0,	0,	0,	0,	nil,	-1 )
 };
 
 # buffer that keeps the command
@@ -84,13 +87,13 @@ editwaitproc(pid : int, sync: chan of int, cwait: chan of string)
 	sys->pctl(Sys->FORKFD, nil);
 	w := sprint("#p/%d/wait", pid);
 	fd = sys->open(w, Sys->OREAD);
-	if (fd == nil)
+	if(fd == nil)
 		error("fd == nil in editwaitproc");
 	sync <-= sys->pctl(0, nil);
 	buf := array[Sys->WAITLEN] of byte;
 	status := "";
 	for(;;){
-		if ((n = sys->read(fd, buf, len buf))<0)
+		if((n = sys->read(fd, buf, len buf))<0)
 			error("bad read in editwaitproc");
 		status = string buf[0:n];
 		cwait <-= status;
@@ -103,35 +106,71 @@ editthread(cwait: chan of string)
 {
 	cmdp: ref Cmd;
 
-	mypid := sys->pctl(0, nil);
-	sync := chan of int;
-	spawn editwaitproc(mypid, sync, cwait);
-	yourpid := <- sync;
+	#mypid := sys->pctl(0, nil);
+	#sync := chan of int;
+	#spawn editwaitproc(mypid, sync, cwait);
+	#yourpid := <- sync;
 	while((cmdp=parsecmd(0)) != nil){
 		seled.getedits();
-		if(cmdexec(seled, cmdp) == 0)
+		if(debug)
+			fprint(stderr, "%s: edit cmd %c\n",
+				seled.path, cmdp.cmdc);
+		r := cmdexec(seled, cmdp);
+		if(r == 0)
 			break;
 	}
 	editerrc <-= nil;
-	kill(yourpid, "kill");
+	#kill(yourpid, "kill");
 }
 
-putedits()
+puttag(ed: ref Edit)
 {
-	for (l := trees; l != nil; l = tl l){
+	fname := ed.tag.path+"/data";
+	tagtext := readdev(fname, nil);
+	if(tagtext == nil)
+		return;
+	fd := open(fname, OWRITE|OTRUNC);
+	if(fd == nil)
+		return;
+	(nil, rtag) := splitl(tagtext, " \t\n");
+	data := array of byte sprint("%s %s", ed.path, rtag);
+	if(write(fd, data, len data) != len data)
+		error (sprint("o/x: new: write: %r\n"));
+	fd = nil;
+}
+
+putedits(mtr: ref Tree, dir: string)
+{
+	for(l := trees; l != nil; l = tl l){
 		tr := hd l;
-		for (eds := tr.eds; eds != nil; eds = tl eds){
+		for(eds := tr.eds; eds != nil; eds = tl eds){
 			ed := hd eds;
-			ed.putedits();
+			if (ed.elog != nil){
+				if(debug > 1)
+					fprint(stderr, "putedits ed %s elog %c\n",
+						ed.path, ed.elog.typex);
+				if(ed.elog.typex == Null)
+					elogterm(ed);
+				else if(ed.elog.typex != Empty)
+					if(elogapply(ed) < 0){
+						m := sprint("sam: %s: %r\n", ed.path);
+						msg(mtr, dir, m);
+					}
+			}
+			if(ed.edited&Esel)
+				ed.body.ctl(sprint("sel %d %d\n", ed.q0, ed.q1));
+			if(ed.edited&Ename)
+				puttag(ed);
+			ed.clredits();
 		}
 	}
 }
 
 clredits()
 {
-	for (l := trees; l != nil; l = tl l){
+	for(l := trees; l != nil; l = tl l){
 		tr := hd l;
-		for (eds := tr.eds; eds != nil; eds = tl eds){
+		for(eds := tr.eds; eds != nil; eds = tl eds){
 			ed := hd eds;
 			ed.clredits();
 			elogterm(ed);
@@ -149,14 +188,22 @@ editerror(s: string)
 
 warnthread(tr: ref Tree, d: string, c: chan of string)
 {
-	while ((s := <-c) != nil)
+	some := 0;
+
+	while((s := <-c) != nil){
+		some++;
 		msg(tr, d, s);
+	}
+	if(some)
+		msg(tr, d, "\n");
 }
 
 # fills the buffer at cmdstartp with the command (\n terminated)
 # and starts the edit thread, then awaits for completion.
 editcmd(ct: ref Edit, r: string)
 {
+	if(ct == nil)
+		return;
 	tr := Tree.find(ct.tid);
 	if(len r == 0)
 		return;
@@ -164,7 +211,6 @@ editcmd(ct: ref Edit, r: string)
 		msg(tr, ct.dir, "string too long\n");
 		return;
 	}
-
 	cwait := chan of string;
 	cmdstartp = r;
 	if(r[len r - 1] != '\n')
@@ -190,7 +236,7 @@ editcmd(ct: ref Edit, r: string)
 	if(e != nil)
 		msg(tr, ct.dir,sprint("sam: %s\n", e));
 
-	putedits();
+	putedits(tr, ct.dir);
 }
 
 #
@@ -378,7 +424,7 @@ parsecmd(nest: int): ref Cmd
 		if(ct.regexp){
 			# x without pattern -> .*\n, indicated by cmd.re==0
 			# X without pattern is all files
-			if((ct.cmdc!='x' && ct.cmdc!='X') ||
+			if((ct.cmdc!='x' && ct.cmdc!='X' && ct.cmdc!='P') ||
 			   ((c = nextc())!=' ' && c!='\t' && c!='\n')){
 				cmdskipbl();
 				if((c = getch())=='\n' || c<0)

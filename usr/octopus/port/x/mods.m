@@ -1,7 +1,9 @@
 include "sys.m";
 	sys: Sys;
-	NEWFD, Qid, FD, create, read, fstat, fildes, pctl, sleep, stat, QTDIR, OREAD, OWRITE, OTRUNC,
-	print, open, dup, chdir, pipe, fprint, seek, write, tokenize, NEWPGRP, sprint: import sys;
+	NEWFD, Qid, FD, create, read, fstat, fildes, pctl,
+	sleep, stat, QTDIR, OREAD, OWRITE, OTRUNC,
+	print, open, dup, chdir, pipe, fprint, seek, write,
+	tokenize, DMDIR, NEWPGRP, sprint: import sys;
 include "draw.m";
 include "arg.m";
 	arg: Arg;
@@ -20,7 +22,7 @@ include "workdir.m";
 	workdir: Workdir;
 include "string.m";
 	str: String;
-	splitl: import str;
+	splitstrr, splitl, splitstrl: import str;
 include "error.m";
 	err: Error;
 	checkload, stderr, error, kill: import err;
@@ -33,9 +35,11 @@ include "panel.m";
 include "io.m";
 	io: Io;
 	readfile: import io;
+include "os.m";
+	os: Os;
 include "tblks.m";
 	tblks: Tblks;
-	strchr, Blks: import tblks;
+	strchr, Tblk: import tblks;
 include "xedit.m";
 	oxedit: Oxedit;
 include "xex.m";
@@ -48,6 +52,8 @@ include "samcmd.m";
 	samcmd: Samcmd;
 include "regx.m";
 	regx: Regx;
+include "load.m";
+	oxload: Oxload;
 include "xdat.m";
 	dat: Oxdat;
 
@@ -61,6 +67,7 @@ initmods(m: Oxdat->Mods)
 	names = m.names;
 	oxedit = m.oxedit;
 	oxex = m.oxex;
+	oxload = m.oxload;
 	panels = m.panels;
 	readdir = m.readdir;
 	regx = m.regx;
@@ -71,4 +78,5 @@ initmods(m: Oxdat->Mods)
 	str = m.str;
 	tblks = m.tblks;
 	workdir = m.workdir;
+	os = m.os;
 }

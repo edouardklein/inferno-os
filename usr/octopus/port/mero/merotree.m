@@ -5,16 +5,23 @@
 
 Merotree: module {
 
-	PATH: con "/dis/o/merotree.dis";
+	PATH: con "/dis/o/mero/merotree.dis";
 
-	init:			fn(d: Dat): chan of ref Styxservers->Navop;
-	pcreate:		fn(dp: ref Panel, dr: ref Repl, name: string): ref Panel;
-	premove:		fn(p: ref Panel, rr: ref Repl, depth: int);
-	pchanged:	fn(p: ref Panel, data: int, ctl: int);
-	moveto:		fn(p: ref Panel, r: ref Repl, path: string, pos: int): string;
-	copyto:		fn(p: ref Panel, r: ref Repl, path: string, pos: int): string;
-	chpos:		fn(p: ref Panel, r: ref Repl, pos: int);
-	mkcol:		fn(p: ref Panel, r: ref Repl);
+	init:		fn(d: Dat): chan of ref Styxservers->Navop;
+	pwalk:		fn(s: string): (ref Panels->Panel, ref Panels->Repl);
+	pcreate:		fn(dp: ref Panels->Panel, dr: ref Panels->Repl,
+				name: string): ref Panels->Panel;
+	premove:	fn(p: ref Panels->Panel, rr: ref Panels->Repl);
+	pchanged:	fn(p: ref Panels->Panel, data: int, ctl: int, olivetoo: int);
+	pheldupd:	fn(p: ref Panels->Panel, vers: int);
+	pchanges:	fn(p: ref Panels->Panel, r: ref Panels->Repl,
+			vers: int): (list of ref Merop->Msg, int);
+	moveto:		fn(p: ref Panels->Panel, r: ref Panels->Repl,
+				path: string, pos: int): string;
+	copyto:		fn(p: ref Panels->Panel, r: ref Panels->Repl,
+				path: string, pos: int): string;
+	chpos:		fn(p: ref Panels->Panel, r: ref Panels->Repl, pos: int);
+	mkcol:		fn(p: ref Panels->Panel, r: ref Panels->Repl);
 	mktree:		fn();
 	dump:		fn();
 };

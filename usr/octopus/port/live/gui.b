@@ -3,15 +3,26 @@ include "mods.m";
 mods, debug, win, tree: import dat;
 
 Menu: import menus;
-Ptag, Pline, Qatom, Qcol, Qrow, Pedit, Pdirties, Psync, Pdead, Pdirty,
-intag, Playout, Pmore, Panel: import wpanel;
+Ptag, Pline, Qatom, Qcol, Qrow, Pedit, Pdirties, Pdead, Pdirty,
+intag, Playout, Pmore, Pshown, Panel: import wpanel;
 panelctl, panelkbd, panelmouse, tagmouse, Tree: import wtree;
 usage: import arg;
 
 fonts: array of ref Draw->Font;
+lxy: Point;
 
-terminate()
+terminate(msg: string)
 {
+	if(msg != nil){
+		initscr();
+		txt := "Exiting: " + msg;
+		r := win.image.r;
+		pt := Point((r.min.x+r.max.x)/2, r.min.y+r.dy()/4);
+		font := getfont("L");
+		pt.x -= font.width(txt)/2;
+		win.image.text(pt, cols[TEXT], (0,0), font, txt);
+		sys->sleep(5 * 1000);
+	}
 	win.wmctl("exit");
 	kill(sys->pctl(0, nil),"killgrp");	# be sure to quit
 	exit;
@@ -22,9 +33,14 @@ focusev(e: string): int
 	Focusev: con "haskbdfocus ";
 	
 	l := len Focusev;
-	if (len e > l && e[0:l] == Focusev)
+	if(len e > l && e[0:l] == Focusev)
 		return (e[l] == '1');
 	return -1;
+}
+
+lastxy(): Point
+{
+	return lxy;
 }
 
 winproc(w: ref Window, resizec: chan of int, mfc: chan of int, mc: chan of ref Cpointer)
@@ -34,16 +50,16 @@ winproc(w: ref Window, resizec: chan of int, mfc: chan of int, mc: chan of ref C
 	for(;;){
 		alt {
 		ev = <- w.ctl =>
-			if (debug['W'])
+			if(debug['W'])
 				fprint(stderr, "wctl: %s\n", ev);
 		ev = <- w.ctxt.ctl =>
-			if (debug['W'])
+			if(debug['W'])
 				fprint(stderr, "wctx: %s\n", ev);
-			if ((f := focusev(ev)) >= 0)
+			if((f := focusev(ev)) >= 0)
 				mfc <-= f;
 		}
-		if (ev == "exit"){
-			if (debug['W'])
+		if(ev == "exit"){
+			if(debug['W'])
 				fprint(stderr, "exit\n");
 			# do not call w.wmctl("exit") ourselves, let the client do it.
 			# (o/live might have to do some cleanup)
@@ -51,8 +67,8 @@ winproc(w: ref Window, resizec: chan of int, mfc: chan of int, mc: chan of ref C
 			exit;
 		}
 		w.wmctl(ev);
-		if (w.image != img){
-			if (debug['W'])
+		if(w.image != img){
+			if(debug['W'])
 				fprint(stderr, "resize\n");
 			img = w.image;
 			resizec <-= 0;
@@ -86,21 +102,22 @@ Loop:
 		wmfocus := <- mfc =>
 			ignore = wmfocus == 0;
 		m := <- w.ctxt.ptr =>
+			lxy = m.xy;
 			m.buttons &= 16rFF;
-			if (w.pointer(*m)) 
+			if(w.pointer(*m)) 
 				continue Loop;
-			if (ignore)
+			if(ignore)
 				continue Loop;
 			# insert no-button events between click-a/rlse-a/click-b
-			if (lm.buttons && m.buttons && !(m.buttons&lm.buttons))
+			if(lm.buttons && m.buttons && !(m.buttons&lm.buttons))
 				mc <-= ref Cpointer(0, lm.xy, lm.msec, 0);
 	
 			# flag double clicks
-			if (!lm.buttons && m.buttons){
-				if (m.buttons == pressb){
-					if (m.msec - pressmsec < Tdouble)
+			if(!lm.buttons && m.buttons){
+				if(m.buttons == pressb){
+					if(m.msec - pressmsec < Tdouble)
 						dclick = 1;
-					if (m.msec - press2msec < 2*Tdouble)
+					if(m.msec - press2msec < 2*Tdouble)
 						dclick = 2;
 				}
 				pressb = m.buttons;
@@ -108,20 +125,21 @@ Loop:
 				pressmsec = m.msec;
 			}
 			cm := ref Cpointer(m.buttons, m.xy, m.msec, 0);
-			if (dclick){
-				if (dclick == 2)
+			if(dclick){
+				if(dclick == 2)
 					cm.flags = CMtriple;
 				else
 					cm.flags = CMdouble;
-				if (!m.buttons)
+				if(!m.buttons)
 					dclick = 0;
 			}
 	
 			# drop extra events received while processing
 			# deliver just the last position
 			while((m2 := nbrecvp(w.ctxt.ptr)) != nil){
+				lxy = m2.xy;
 				m2.buttons &= 16rFF;
-				if (m2.buttons == cm.buttons){
+				if(m2.buttons == cm.buttons){
 					cm.xy = m.xy;
 					cm.msec = m.msec;
 				} else {
@@ -131,7 +149,7 @@ Loop:
 					break;
 				}
 			}
-			if (m2 == nil){
+			if(m2 == nil){
 				mc <-= cm;
 				lm = m;
 			}
@@ -161,7 +179,7 @@ kbdproc(w: ref Window, kbdc: chan of int)
 Cpointer.text(m: self ref Cpointer): string
 {
 	flags:= " ";
-	if (m.flags&CMdouble)
+	if(m.flags&CMdouble)
 		flags = "d";
 	return sprint("%s %x [%d %d] %d", flags, m.buttons, m.xy.x, m.xy.y, m.msec);
 }
@@ -172,7 +190,7 @@ cookclick(m: ref Cpointer, mc: chan of ref Cpointer): int
 	do {
 		m = <-mc;
 	} while(m.buttons == b);
-	if (m.buttons == 0)
+	if(m.buttons == 0)
 		return 1;
 	do {
 		m = <-mc;
@@ -309,6 +327,41 @@ dragbits := array[64] of {
 	byte 16r00, byte 16r00,
 };
 
+resizebits := array[64] of {
+	 byte 16rFF, byte 16rFF,
+	 byte 16rFF, byte 16rFF, 
+	 byte 16rFF, byte 16rFF,
+	 byte 16rFF, byte 16rFF,
+	 byte 16rFF, byte 16rFF,
+	 byte 16rF8, byte 16r1F,
+	 byte 16rF8, byte 16r1F,
+	 byte 16rF8, byte 16r1F,
+	 byte 16rF8, byte 16r1F,
+	 byte 16rF8, byte 16r1F,
+	 byte 16rF8, byte 16r1F,
+	 byte 16rFF, byte 16rFF,
+	 byte 16rFF, byte 16rFF,
+	 byte 16rFF, byte 16rFF,
+	 byte 16rFF, byte 16rFF,
+	 byte 16rFF, byte 16rFF,
+
+	 byte 16r00, byte 16r00,
+	 byte 16r7F, byte 16rFE,
+	 byte 16r7F, byte 16rFE,
+	 byte 16r7F, byte 16rFE,
+	 byte 16r70, byte 16r0E,
+	 byte 16r70, byte 16r0E,
+	 byte 16r70, byte 16r0E,
+	 byte 16r70, byte 16r0E,
+	 byte 16r70, byte 16r0E,
+	 byte 16r70, byte 16r0E,
+	 byte 16r70, byte 16r0E,
+	 byte 16r70, byte 16r0E,
+	 byte 16r7F, byte 16rFE,
+	 byte 16r7F, byte 16rFE,
+	 byte 16r7F, byte 16rFE,
+	 byte 16r00, byte 16r00,
+};
 
 setcursor(x: int)
 {
@@ -322,6 +375,8 @@ setcursor(x: int)
 		buf = dragbits;
 	Waiting =>
 		buf = waitingbits;
+	Resize =>
+		buf = resizebits;
 	}
 	for(i := 0; i < len buf; i++){
 		c := int buf[i];
@@ -333,10 +388,10 @@ setcursor(x: int)
 
 borderkind(p: ref Panel): int
 {
-	if (!(p.flags&Playout))
+	if(!(p.flags&Playout))
 		return Bany;
 	depth := p.depth;
-	if (p.rowcol == Qatom && p.depth > 0)
+	if(p.rowcol == Qatom && p.depth > 0)
 		depth--;
 	case depth {
 	0 =>	return B0;
@@ -348,18 +403,20 @@ borderkind(p: ref Panel): int
 
 drawtag(p: ref Panel)
 {
+	if(!(p.flags&Pshown))
+		return;
 	k := borderkind(p);
 	dirty := p.flags&(Pdirty|Pdirties);
 	fl := p.flags&Pmore;
-	if (dirty != 0)
+	if(dirty != 0)
 		fl |= Pdirty;
 	r := Rect(p.rect.min, (p.rect.min.x+Tagwid, p.rect.min.y+Taght));
 	rr:= r;
 	rr.max.y += Taght;
 	case fl {
-	0 =>			win.image.draw(r, bord[Btag][k], nil, (0,0));
-	Pmore =>			win.image.draw(rr, bord[Bmtag][k], nil, (0,0));
-	Pdirty =>			win.image.draw(r, bord[Bdtag][k], nil, (0,0));
+	0 =>		win.image.draw(r, bord[Btag][k], nil, (0,0));
+	Pmore =>		win.image.draw(rr, bord[Bmtag][k], nil, (0,0));
+	Pdirty =>		win.image.draw(r, bord[Bdtag][k], nil, (0,0));
 	Pmore|Pdirty =>	win.image.draw(rr, bord[Bdmtag][k], nil, (0,0));
 	}
 	
@@ -367,9 +424,9 @@ drawtag(p: ref Panel)
 
 maxpt(p1, p2: Point): Point
 {
-	if (p1.x < p2.x)
+	if(p1.x < p2.x)
 		p1.x = p2.x;
-	if (p1.y < p2.y)
+	if(p1.y < p2.y)
 		p1.y = p2.y;
 	return p1;
 }
@@ -377,7 +434,7 @@ maxpt(p1, p2: Point): Point
 
 panelback(p: ref Panel): ref Image
 {
-	if (p == nil)
+	if(p == nil)
 		return win.display.color(Draw->Red); # Signal the bug, but proceed
 	case borderkind(p) {
 	B0 =>
@@ -397,6 +454,10 @@ panelback(p: ref Panel): ref Image
 
 loadcols()
 {
+	if(win == nil || win.display == nil || win.image == nil){
+		kill(sys->pctl(0, nil), "killgrp");
+		error("o/live: gui: no image");
+	}
 	dpy := win.display;
 	o1 := draw->setalpha(Draw->White, 5);
 	shadow1 := dpy.newimage(Rect((0,0),(2,2)), win.image.chans, 1, o1);
@@ -423,9 +484,6 @@ loadcols()
 	cols[MSET] = dpy.color(int 16rFFF000FF);
 	cols[MCLEAR] = dpy.colormix(Draw->Paleyellow, Draw->White);
 	cols[MBACK] = dpy.color(int 16r753500FF);
-	cols[WS1] = dpy.color(Draw->Red);
-	cols[WS2] = dpy.color(Draw->Blue);
-	cols[WS3] = dpy.color(Draw->Green);
 	o := draw->setalpha(Draw->White, 60);
 	cols[SHAD] = dpy.newimage(Rect((0,0),(2,2)), win.image.chans, 1, o);
 }
@@ -436,91 +494,37 @@ loadborders(k: int)
 	c := win.image.chans;
 	back: ref Image;
 
-	if (bord == nil){
+	if(bord == nil){
 		bord = array[NBORD] of array of ref Image;
-		for (i := 0; i < len bord; i++)
+		for(i := 0; i < len bord; i++)
 			bord[i] = array [NBKIND] of ref Image;
 	}
 	case k {
 	B0 =>
 		back = cols[BACK0];
 	B1 =>
-		back = cols[BACK1];
+		back = cols[BACK0];
 	B2 =>
-		back = cols[BACK2];
+		back = cols[BACK1];
 	* =>
-		back = cols[BACK];
+		back = cols[BACK2];
 	}
 	rr := Rect((0, 0), (Tagwid, 2*Taght));
 	irr := rr.inset(1);
 	r := Rect((0, 0), (Tagwid, Taght));
 	ir := r.inset(1);
 
-	# tags
 	bord[Bback][k] = back;
 	bord[Btag][k] = dpy.newimage(rr, c, 0, Draw->White);
-	bord[Bdtag][k] = dpy.newimage(rr, c, 0, Draw->White);
-	bord[Bmtag][k] = dpy.newimage(rr, c, 0, Draw->White);
-	bord[Bdmtag][k] = dpy.newimage(rr, c, 0, Draw->White);
-
 	bord[Btag][k].draw(r, cols[BORD], nil, (0,0));
-	bord[Bmtag][k].draw(rr, cols[BORD], nil, (0,0));
+	bord[Bdtag][k] = dpy.newimage(rr, c, 0, Draw->White);
 	bord[Bdtag][k].draw(r, cols[BORD], nil, (0,0));
 	bord[Bdtag][k].draw(ir, cols[HBORD], nil, (0,0));
+	bord[Bmtag][k] = dpy.newimage(rr, c, 0, Draw->White);
+	bord[Bmtag][k].draw(rr, cols[BORD], nil, (0,0));
+	bord[Bdmtag][k] = dpy.newimage(rr, c, 0, Draw->White);
 	bord[Bdmtag][k].draw(rr, cols[BORD], nil, (0,0));
 	bord[Bdmtag][k].draw(irr, cols[HBORD], nil, (0,0));
-
-	# workspace borders
-	bord[Bws1][k] = dpy.newimage(r, c, 1, Draw->White);
-	bord[Bws2][k] = dpy.newimage(r, c, 1, Draw->White);
-	bord[Bws3][k] = dpy.newimage(r, c, 1, Draw->White);
-	bord[Bws1][k].draw(r, cols[WS1], nil, (0,0));
-	bord[Bws2][k].draw(r, cols[WS2], nil, (0,0));
-	bord[Bws3][k].draw(r, cols[WS3], nil, (0,0));
-
-	r = Rect((0, 0), (Inset+Tagwid, Inset));
-
-	# draw lines, N, S, E, W
-	bord[Bn][k] = dpy.newimage(r, c, 1, Draw->White);
-	bord[Bn][k].draw(bord[Bn][k].r, back, nil, (0,0));
-	bord[Bs][k] = dpy.newimage(r, c, 1, Draw->White);
-	bord[Bs][k].draw(bord[Bs][k].r, back, nil, (0,0));
-	bord[Be][k] = dpy.newimage(r, c, 1, Draw->White);
-	bord[Be][k].draw(bord[Be][k].r, back, nil, (0,0));
-	bord[Bw][k] = dpy.newimage(r, c, 1, Draw->White);
-	bord[Bw][k].draw(bord[Bw][k].r, back, nil, (0,0));
-	ir = Rect((0, 0), (Inset+Tagwid, 1));
-	bord[Bn][k].draw(ir, cols[BORD], nil, (0,0));
-	ir = Rect((0, Inset-2), (Inset+Tagwid, Inset));
-	bord[Bs][k].draw(ir, cols[BORD], nil, (0,0));
-	ir = Rect((Inset -2, 0), (Inset, Inset));
-	bord[Be][k].draw(ir, cols[BORD], nil, (0,0));
-	ir = Rect((Tagwid-1, 0), (Tagwid, Inset));
-	bord[Bw][k].draw(ir, cols[BORD], nil, (0,0));
-
-	# corners (NW is tag, don't care)
-	bord[Bnw][k] = nil;
-	bord[Bne][k] = dpy.newimage(r, c, 1, Draw->White);
-	bord[Bne][k].draw(bord[Bne][k].r, back, nil, (0,0));
-	bord[Bse][k] = dpy.newimage(r, c, 1, Draw->White);
-	bord[Bse][k].draw(bord[Bse][k].r, back, nil, (0,0));
-	bord[Bsw][k] = dpy.newimage(r, c, 1, Draw->White);
-	bord[Bsw][k].draw(bord[Bsw][k].r, back, nil, (0,0));
-
-	ir = Rect((0, 0), (Inset-2, Inset));
-	bord[Bne][k].draw(ir, cols[BORD], nil, (0,0));
-	ir = Rect((Inset-2, 0), (Inset, Inset));
-	bord[Bne][k].draw(ir, cols[BORD], nil, (0,0));
-
-	ir = Rect((0, Inset-2), (Inset, Inset));
-	bord[Bse][k].draw(ir, cols[BORD], nil, (0,0));
-	ir = Rect((Inset-2, 0), (Inset, Inset));
-	bord[Bse][k].draw(ir, cols[BORD], nil, (0, 0));
-
-	ir = Rect((Tagwid-1, Inset-2), (Inset+Tagwid, Inset));
-	bord[Bsw][k].draw(ir, cols[BORD], nil, (0,0));
-	ir = Rect((Tagwid-1,0), (Tagwid, Inset-2));
-	bord[Bsw][k].draw(ir, cols[BORD], nil, (0,0));
 }
 
 loadfonts()
@@ -529,23 +533,24 @@ loadfonts()
 	fonts = array[NFONT] of ref Font;
 	fonts[FR] = Font.open(dpy, "/fonts/charon/plain.normal.font");
 	fonts[FB] = Font.open(dpy, "/fonts/charon/bold.normal.font");
-	fonts[FT] = Font.open(dpy, "/fonts/charon/cw.normal.font");
+	# cw.normal.font is bigger than plain.normal.font; use small:
+	fonts[FT] = Font.open(dpy, "/fonts/charon/cw.small.font");
 	fonts[FL] = Font.open(dpy, "/fonts/charon/plain.vlarge.font");
 	fonts[FS] = Font.open(dpy, "/fonts/charon/plain.small.font");
 	fonts[FI] = Font.open(dpy, "/fonts/charon/italic.normal.font");
 
-	for (i := 0; i < len fonts; i++)
-		if (fonts[i] == nil)
+	for(i := 0; i < len fonts; i++)
+		if(fonts[i] == nil)
 			error("can't load fonts");
 }
 
 writesnarf(s: string)
 {
-	fd := open("/dev/snarf", OWRITE|OTRUNC);
-	if (fd != nil)
+	fd := open("/chan/snarf", OWRITE|OTRUNC);
+	if(fd != nil)
 		fprint(fd, "%s", s);
-	fd = open("/chan/snarf", OWRITE|OTRUNC);
-	if (fd != nil)
+	fd = open("/dev/snarf", OWRITE|OTRUNC);
+	if(fd != nil)
 		fprint(fd, "%s", s);
 }
 
@@ -554,13 +559,13 @@ readsnarf(): string
 {
 	# BUG: should read only if qid changed
 
-	fd := open("/dev/snarf",  OREAD);
-	if (fd == nil)
-		fd = open("/chan/snarf", OREAD);
-	if (fd == nil)
+	fd := open("/chan/snarf",  OREAD);
+	if(fd == nil)
+		fd = open("/dev/snarf", OREAD);
+	if(fd == nil)
 		return "";
 	data := readfile(fd);
-	if (data == nil || len data == 0)
+	if(data == nil || len data == 0)
 		return "";
 	else
 		return string data;
@@ -571,9 +576,9 @@ initscr()
 	w := dat->win;
 	w.image.draw(w.image.r, cols[BACK], nil, (0,0));
 	fd := open("octopus.img", OREAD);
-	if (fd == nil)
+	if(fd == nil)
 		fd = open("/lib/o/octopus.img", OREAD);
-	if (fd != nil && (logo := w.display.readimage(fd)) != nil){
+	if(fd != nil && (logo := w.display.readimage(fd)) != nil){
 		logo.border(logo.r, 1, cols[BORD], (0,0));
 		pt := Point((w.image.r.dx() - logo.r.dx())/2, (w.image.r.dy() - logo.r.dy())/2);
 		r := logo.r.addpt(pt);
@@ -586,11 +591,11 @@ init(d: Livedat, ctx: ref Draw->Context): (chan of int, chan of ref Cpointer, ch
 {
 	dat = d;
 	initmods();
-	if (ctx == nil)
+	if(ctx == nil)
 		ctx = wmcli->makedrawcontext();
 	w := d->win = wmcli->window(ctx, "o/live", Wmclient->Appl);
 	sz := w.displayr.size();
-	sz = sz.div(2);
+	sz = sz.sub((30,30));
 	r := Rect(Point(0, 0), sz);
 	w.reshape(r);
 	w.onscreen("place");

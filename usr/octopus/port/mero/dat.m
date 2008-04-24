@@ -1,26 +1,24 @@
 Dat: module {
-	# Qid types for panels
-	# Qids are panelid(16bits) replid(8bits) type(8bits)
-	Qdir,		# directory for panel
-	Qdata,	# data file
-	Qctl,		# attributes and ctl ops
-	Qimage,	# scaled down image
-	Qmax: con iota;
-
-	mnt:		string;
+	mnt:	string;
 	debug:	int;
-	appl:		big;
+	appl:	big;
 	slash:	big;
-	user:		string;
+	user:	string;
+	vgen:	int;
 
-	srv:		ref Styxserver;
-	evc:		chan of (int, string, string);	# pid, path, ev
+	srv:	ref Styxserver;
 	sys:	Sys;
 	err:	Error;
 	str:	String;
-	names: Names;
-	panels: Panels;
-	styx: Styx;
-	styxs: Styxservers;
-	daytime: Daytime;
+	tbl:	Tbl;
+	lists:	Lists;
+	merop:	Merop;
+	blks:	Blks;
+	names:	Names;
+	panels:	Panels;
+	merocon:	Merocon;
+	merotree: Merotree;
+	styx:	Styx;
+	styxs:	Styxservers;
+	daytime:	Daytime;
 };

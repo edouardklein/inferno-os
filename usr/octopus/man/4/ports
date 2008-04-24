@@ -4,7 +4,7 @@ ports \- event ports file system
 .SH SYNOPSIS
 .B o/ports
 [
-.B \-abcd
+.B \-abcdi
 ]
 [
 .B \-q
@@ -20,6 +20,19 @@ provides text event delivery through its file interface. It serves
 a directory with a
 .B post
 file that can be used to post events.
+By default it mounts itself at
+.B /mnt/ui
+unless flag
+.B -m
+is used to request mounting at
+.I mnt
+or flag
+.B -i
+is used to request reaching the client through
+standard input. Flags
+.B -abc
+are similar to those of
+.IR mount (1).
 .PP
 Each
 .IR write (2)
@@ -39,7 +52,7 @@ be changed by further writes, but it will not affect events already queued for d
 .PP
 Each read request for a listener file will return a single event by default. This can be changed by
 writing
-.B multi
+.L multi
 to the file. In this case, all queued events that fit in the read buffer will be delivered for a single request
 (without splitting events between multiple reads).
 .PP
@@ -67,7 +80,3 @@ events not received by anyone else.
 .B /usr/octopus/port/ports.b
 .SH SEE ALSO
 .IR plumber (8)
-.SH BUGS
-Should implement
-.B Tflush
-correctly.

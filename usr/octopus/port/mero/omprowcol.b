@@ -6,9 +6,11 @@ include "styx.m";
 include "styxservers.m";
 	Styxserver: import Styxservers;
 include "daytime.m";
+include "merocon.m";
+include "lists.m";
 include "dat.m";
 	dat: Dat;
-	mnt, evc, Qdir, debug, appl, slash: import dat;
+	vgen, mnt, debug, appl, slash: import dat;
 include "string.m";
 	str: String;
 	splitl: import str;
@@ -21,10 +23,14 @@ include "error.m";
 include "tbl.m";
 	tbl: Tbl;
 	Table: import tbl;
+include "merop.m";
+include "blks.m";
+include "merotree.m";
 include "mpanel.m";
-	Atag, Amax, Panel, Repl, Tappl, Trepl: import Panels;
+	panels: Panels;
+	Attr, Atag, Amax, Panel, Repl, Tappl, Trepl: import panels;
 
-Aorder, Arow, Aspace: con Amax + iota;
+Aorder, Arow: con Amax + iota;
 
 init(d: Dat): list of string
 {
@@ -33,6 +39,7 @@ init(d: Dat): list of string
 	err = dat->err;
 	str = dat->str;
 	names = dat->names;
+	panels = dat->panels;
 	return list of {"row:", "col:"};
 }
 
@@ -51,9 +58,9 @@ rinit(p: ref Panel, r: ref Repl)
 	* =>
 		rowcol = "col";
 	}
-	r.attrs[Atag] = "tag";
-	attrs := array[] of { "order", rowcol , "space 0"};
-	nattrs := array[len r.attrs + len attrs] of string;
+	r.attrs[Atag] = ("tag", vgen);
+	attrs := array[] of { ("order", vgen), (rowcol, vgen) };
+	nattrs := array[len r.attrs + len attrs] of Attr;
 	nattrs[0:] = r.attrs;
 	nattrs[len r.attrs:] = attrs;
 	r.attrs = nattrs;
@@ -64,47 +71,16 @@ newdata(nil: ref Panels->Panel): string
 	return "not to a container";
 }
 
-space(p: ref Panels->Panel, r: ref Panels->Repl, ctl: list of string): (int, string)
-{
-	n := int hd tl ctl;
-	if (n < 0)
-		return (0, "negative space");
-	if (r.id == 0){
-		r.attrs[Aspace] = sprint("space %d", n);
-		for (rn := 0; rn < len p.repl; rn++)
-			if ((pr := p.repl[rn]) != nil)
-				pr.attrs[Aspace] = r.attrs[Aspace];
-		return (1, nil);
-	} else
-		return (0, "only allowed in application tree");
-}
-
-rowcol(p: ref Panels->Panel, r: ref Panels->Repl, ctl: list of string): (int, string)
-{
-	r.attrs[Arow] = hd ctl;
-	if (r.id == 0){
-		for (rn := 0; rn < len p.repl; rn++)
-			if ((pr := p.repl[rn]) != nil)
-				pr.attrs[Arow] = r.attrs[Arow];
-		return (1, nil);
-	} else
-		return (0, nil);
-}
-
-ctl(p: ref Panels->Panel, r: ref Panels->Repl, ctl: list of string): (int, string)
+ctl(p: ref Panels->Panel, r: ref Panels->Repl, ctl: list of string): (int, string, string)
 {
 	case hd ctl {
-	"space" =>
-		if (len ctl != 2)
-			return (0, "1 argument needed");
-		return space(p, r, ctl);
 	"row" or "col" =>
-		if (len ctl != 3)
-			return (0, "3 arguments needed");
-		return rowcol(p, r, ctl);
+		if(len ctl != 1)
+			return (0, "no arguments wanted", nil);
+		return p.setattr(r, Arow, 0, hd ctl);
 	* =>
 		# order is handled by the tree, not by us.
-		return (0, "not mine");
+		return (0, "not mine", nil);
 	}
 }
 

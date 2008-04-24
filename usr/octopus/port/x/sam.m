@@ -1,10 +1,10 @@
 Sam: module {
 
-	PATH: con "/dis/o/sam.dis";
+	PATH: con "/dis/o/x/sam.dis";
 
 	# Sam address
 	Addr: adt{
-		typex: int;				# # (char addr), l (line addr), / ? . $ + - , ;
+		typex: int;			# # (char addr), l (line addr), / ? . $ + - , ;
 		num: int;
 		next: cyclic ref Addr;		# or right side of , and ; 
 		re: string;
@@ -13,14 +13,14 @@ Sam: module {
 
 	# Sam command, 
 	Cmd: adt{
-		addr: ref Addr;			# address (range of text)
-		re: string;				# regular expression for e.g. 'x'
+		addr: ref Addr;		# address (range of text)
+		re: string;			# regular expression for e.g. 'x'
 		next: cyclic ref Cmd;		# pointer to next element in {}
 		num: int;
 		flag: int;
-		cmdc: int;				# command character; 'x' etc.
+		cmdc: int;			# command character; 'x' etc.
 		cmd: cyclic ref Cmd;		# target of x, g, {, etc.
-		text: string;			# text of a, c, i; rhs of s
+		text: string;		# text of a, c, i; rhs of s
 		mtaddr: ref Addr;		# address for m, t
 	};
 
@@ -53,9 +53,12 @@ Sam: module {
 
 	aNo, aDot, aAll: con iota;	# default addresses
 
-	ALLLOOPER, ALLTOFILE, ALLMATCHFILE, ALLFILECHECK, ALLELOGTERM, ALLEDITINIT, ALLUPDATE: con iota;
+	ALLLOOPER, ALLTOFILE, ALLMATCHFILE, ALLFILECHECK,
+	ALLELOGTERM, ALLEDITINIT, ALLUPDATE: con iota;
 
-	C_nl, C_a, C_b, C_c, C_d, C_B, C_D, C_e, C_f, C_g, C_i, C_k, C_m, C_n, C_p, C_s, C_u, C_w, C_x, C_X, C_pipe, C_eq: con iota;
+	C_nl, C_a, C_b, C_c, C_d, C_B, C_D, C_e, C_f,
+	C_g, C_i, C_k, C_m, C_n, C_p, C_s, C_u, C_w,
+	C_x, C_X, C_P, C_pipe, C_eq: con iota;
 
 	editing: int;
 	warnc: chan of string;

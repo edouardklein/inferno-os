@@ -8,6 +8,7 @@ warnc: import sam;
 init(d: Oxdat)
 {
 	initmods(d->mods);
+	rxinit();
 }
 
 None : con 0;
@@ -19,7 +20,7 @@ Line : con 1;
 
 isaddrc(r : int) : int
 {
-	if (strchr("0123456789+-/$.#", r) >= 0)
+	if(strchr("0123456789+-/$.#", r) >= 0)
 		return 1;
 	return 0;
 }
@@ -60,19 +61,19 @@ isregexc(r : int) : int
 
 rgetc(s : string, n : int) : int
 {
-	if (n < 0 || n >= len s)
+	if(n < 0 || n >= len s)
 		return 0;
 	return s[n];
 }
 
-tgetc(t : ref Blks, n : int) : int
+tgetc(t : ref Tblk, n : int) : int
 {
 	if(n >= t.blen())
 		return 0;
 	return t.getc(n);
 }
 
-number(t : ref Blks, r : Range, line : int, dir : int, size : int) : (int, Range)
+number(t : ref Tblk, r : Range, line : int, dir : int, size : int) : (int, Range)
 {
 	q0, q1 : int;
 
@@ -140,7 +141,7 @@ number(t : ref Blks, r : Range, line : int, dir : int, size : int) : (int, Range
 	return (0, r);
 }
 
-regexp(t : ref Blks, lim : Range, r : Range, pat : string, dir : int) : (int, Range)
+regexp(t : ref Tblk, lim : Range, r : Range, pat : string, dir : int) : (int, Range)
 {
 	found : int;
 	sel : Rangeset;
@@ -166,14 +167,15 @@ regexp(t : ref Blks, lim : Range, r : Range, pat : string, dir : int) : (int, Ra
 	return (found, sel[0]);
 }
 
-xgetc(a0 : ref Blks, a1 : string, n : int) : int
+xgetc(a0 : ref Tblk, a1 : string, n : int) : int
 {
-	if (a0 == nil)
+	if(a0 == nil)
 		return rgetc(a1, n);
 	return tgetc(a0, n);
 }
 
-address(t : ref Blks, lim : Range, ar : Range, a0 : ref Blks, a1 : string, q0 : int, q1 : int,  eval : int) : (int, int, Range)
+address(t : ref Tblk, lim : Range, ar : Range,
+	a0 : ref Tblk, a1 : string, q0 : int, q1 : int,  eval : int) : (int, int, Range)
 {
 	dir, size : int;
 	prevc, c, n : int;
@@ -279,7 +281,7 @@ address(t : ref Blks, lim : Range, ar : Range, a0 : ref Blks, a1 : string, q0 : 
 				'/' =>
 					break2 = 1;
 				}
-				if (break2)
+				if(break2)
 					break;
 				pat[len pat] = c;
 			}
@@ -387,17 +389,17 @@ nilinst : Inst;
 rxinit()
 {
 	lastregexp = nil;
-	for (k := 0; k < NPROG; k++)
+	for(k := 0; k < NPROG; k++)
 		program[k] = ref nilinst;
-	for (k = 0; k < NSTACK; k++)
+	for(k = 0; k < NSTACK; k++)
 		andstack[k] = ref nilnode;
-	for (k = 0; k < 2; k++) {
+	for(k = 0; k < 2; k++) {
 		listx[k] = array[NLIST] of Ilist;
-		for (i := 0; i < NLIST; i++) {
+		for(i := 0; i < NLIST; i++) {
 			listx[k][i].inst = nil;
 			listx[k][i].startp = 0;
 			listx[k][i].se = array[NRange] of Range;
-			for (j := 0; j < NRange; j++)
+			for(j := 0; j < NRange; j++)
 				listx[k][i].se[j].q0 = listx[k][i].se[j].q1 = 0;
 		}
 	}
@@ -466,7 +468,7 @@ rxcompile(r : string) : int
 	if(lastregexp == r)
 		return TRUE;
 	lastregexp = nil;
-	for (i := 0; i < nclass; i++)
+	for(i := 0; i < nclass; i++)
 		class[i] = nil;
 	nclass = 0;
 	progp = 0;
@@ -643,7 +645,7 @@ lex() : int
 {
 	c : int;
 
-	if (exprp == len exprs)
+	if(exprp == len exprs)
 		return END;
 	c = exprs[exprp++];
 	case(c){
@@ -724,7 +726,7 @@ bldcclass()
 		Nclass += DCLASS;
 		oc := class;
 		class = array[Nclass] of string;
-		if (oc != nil) {
+		if(oc != nil) {
 			class[0:] = oc[0:Nclass-DCLASS];
 			oc = nil;
 		}
@@ -737,7 +739,7 @@ classmatch(classno : int, c : int, negate : int) : int
 	p : string;
 
 	p = class[classno];
-	for (i := 0; i < len p; ) {
+	for(i := 0; i < len p; ) {
 		if(p[i] == 16rFFFF){
 			if(p[i+1]<=c && c<=p[i+2])
 				return !negate;
@@ -777,7 +779,7 @@ rxnull() : int
 OVERFLOW : con "overflow";
 
 # either t!=nil or r!=nil, and we match the string in the appropriate place
-rxexecute(t : ref Blks, r: string, startp : int, eof : int) : (int, Rangeset)
+rxexecute(t : ref Tblk, r: string, startp : int, eof : int) : (int, Rangeset)
 {
 	flag : int;
 	inst : ref Inst;
@@ -925,7 +927,7 @@ newmatch(sp : Rangeset)
 		sel[0:] = sp[0:NRange];
 }
 
-rxbexecute(t : ref Blks, startp : int) : (int, Rangeset)
+rxbexecute(t : ref Tblk, startp : int) : (int, Rangeset)
 {
 	flag : int;
 	inst : ref Inst;

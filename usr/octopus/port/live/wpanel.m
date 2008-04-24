@@ -1,100 +1,104 @@
 # Generic panel support
 Wpanel: module {
 
-	PATH: con "/dis/o/wpanel.dis";
+	PATH: con "/dis/o/live/wpanel.dis";
 
 	Qatom, Qrow, Qcol: con iota;	# for Panel.rowcol
 
-	Phide,	# panel not shown
+	Phide,	# user does not want to show this panel
 	Playout,	# layout container. reclaims space
 	Pedit,	# kbd/mouse editing allowed
-	Ptag,		# show the tag, accept mouse commands for tag
+	Ptag,	# show the tag, accept mouse commands for tag
 
-	Pmore,	# has hidden children (containers only)
-	Pdirties,	# has dirty children (containers only)
+	Pmore,	# has hidden panels inside (containers only)
+	Pdirties,	# has dirty panels inside (containers only)
 	Pdirty,	# unsaved changes (for text panels, or atoms)
 	Pline,	# at most one line (for text panels)
 
-	Ptbl,		# tabulate content (for text panels)
-	Psync,	# saves to fs pending, must sync.
+	Ptbl,	# tabulate content (for text panels)
+	Pnosel,	# do not update /dev/sel for this (text) panel
 	Predraw,	# must redraw
 	Pdead,	# it's gone
 
-	Pbusy,	# panel being update or doing another op.
+	Pbusy,	# panel locked: being updated or doing another op.
 	Pshown,	# panel shown in screen (used for redrawing tags)
+	Pinsist,	# insisting on close request
+	Pscroll,	# text should scroll on updates
 	Pmax:	con int (1<<iota);
 
 	Panel: adt {
 		parent:	cyclic ref Panel;
-		child:	cyclic array of ref Panel;	# Used for containers
-		rowcol:	int;					# Qatom, Qrow, Qcol.
-		order:	list of string;			# list of children names, for order
-		nshown:	int;					# nb. of children shown (for Min)
+		child:	cyclic array of ref Panel; # Used for containers
+		rowcol:	int;		# Qatom, Qrow, Qcol.
+		order:	list of string;	# list of children names, for order
+		nshown:	int;		# nb. of children shown (for More)
 		flags:	int;
 		name:	string;
-		path:		string;				# absolute path to panel dir
-		depth:	int;					# in tree
+		path:	string;		# absolute path to panel dir
+		depth:	int;		# in tree
 
-		qid:		Sys->Qid;
-		dqid:		Sys->Qid;
-		cqid:		Sys->Qid;
+		vers:	int;		# last version seen from o/mero
 
-		space:	int;
+		dflags:	array of int;
 
-		rect:		Draw->Rect;
+		rect:	Draw->Rect;
 		orect:	Draw->Rect;
-		size:		Draw->Point;
+		size:	Draw->Point;
 		wants:	Draw->Point;
+		rszpcent:	Draw->Point;	# (%x, %y) resized by the user.
 		minsz:	Draw->Point;
 		maxsz:	Draw->Point;
-		font:		ref Draw->Font;		# only used by text panels
-									# but kept here for the future
-		impl:		Pimpl;
+		font:	ref Draw->Font;	# only used by text panels
+					# but kept here for the future
+		impl:	Pimpl;
 		implid:	int;
 
-		ctls:	string;		# to keep ctl contents while doing i/o with fs.
+		new:	fn(n: string, fp: ref Panel): ref Panel;
+		fsctl:	fn(p: self ref Panel, s: string, async: int): int;
+		fsctls:	fn(p: self ref Panel, l: list of string, async: int): int;
+		fsdata:	fn(p: self ref Panel, d: array of byte, async: int): int;
+		text:	fn(p: self ref Panel): string;
 
-		new:		fn(n: string, fp: ref Panel): ref Panel;
-		fsctl:		fn(p: self ref Panel, s: string, async: int);
-		text:		fn(p: self ref Panel): string;
+		debug:	fn(p: self ref Panel, r: int): int;
+		setdebug:	fn(p: self ref Panel, r: int, set: int);
 
 		# functions delegated to the panel implementor
 
 		# Called from the tree coordinator:
-		init:		fn(p: self ref Panel);
-		term:		fn(p: self ref Panel);
-		ctl:		fn(p: self ref Panel, s: string);
+		init:	fn(p: self ref Panel);
+		term:	fn(p: self ref Panel);
+		ctl:	fn(p: self ref Panel, s: string);
 		update:	fn(p: self ref Panel, d: array of byte);
 		draw:	fn(p: self ref Panel);
-		sync:	fn(p: self ref Panel);
 
 		# Called from other procs:
-		event:	fn(p: self ref Panel, s: string);		# ins, del
-		mouse:	fn(p: self ref Panel, m: ref Gui->Cpointer, cm: chan of ref Gui->Cpointer);
-		kbd:		fn(p: self ref Panel, r: int);
+		event:	fn(p: self ref Panel, s: string);	# ins, del
+		mouse:	fn(p: self ref Panel, m: ref Gui->Cpointer,
+				cm: chan of ref Gui->Cpointer);
+		kbd:	fn(p: self ref Panel, r: int);
 	};
 
 
+	init:		fn(d: Livedat, dir: string,
+				c: chan of (ref Panel, list of string, chan of int),
+				dc: chan of (ref Panel, array of byte, chan of int));
 	intag:		fn(p: ref Panel, xy: Draw->Point): int;
-	escape:		fn(s: string): string;
-	unescape:		fn(s: string): string;
 
-	nth:			fn(l: list of string, n: int): string;
-	init:			fn(d: Livedat, dir: string);
+	nth:		fn(l: list of string, n: int): string;
 };
 
 Pimpl: module {
-		prefixes:	list of string;
+	prefixes:	list of string;
 
-		pinit:		fn(p: ref Wpanel->Panel);
-		pterm:	fn(p: ref Wpanel->Panel);
-		pctl:		fn(p: ref Wpanel->Panel, s: string);
-		pupdate:	fn(p: ref Wpanel->Panel, d: array of byte);
-		pevent:	fn(p: ref Wpanel->Panel, s: string);		# ins, del
-		pdraw:	fn(p: ref Wpanel->Panel);
-		pmouse:	fn(p: ref Wpanel->Panel, m: ref Gui->Cpointer, cm: chan of ref Gui->Cpointer);
-		pkbd:	fn(p: ref Wpanel->Panel, r: int);
-		psync:	fn(p: ref Wpanel->Panel);
+	pinit:	fn(p: ref Wpanel->Panel);
+	pterm:	fn(p: ref Wpanel->Panel);
+	pctl:	fn(p: ref Wpanel->Panel, s: string);
+	pupdate:	fn(p: ref Wpanel->Panel, d: array of byte);
+	pevent:	fn(p: ref Wpanel->Panel, s: string);	# ins, del
+	pdraw:	fn(p: ref Wpanel->Panel);
+	pmouse:	fn(p: ref Wpanel->Panel, m: ref Gui->Cpointer,
+			cm: chan of ref Gui->Cpointer);
+	pkbd:	fn(p: ref Wpanel->Panel, r: int);
 
-		init:	fn(d: Livedat) : string;
+	init:	fn(d: Livedat) : string;
 };

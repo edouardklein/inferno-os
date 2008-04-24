@@ -3,42 +3,60 @@
 panels \- octopus user interface panel library
 .SH SYNOPSIS
 .EX
-include "panels.m";
+include "panel.m";
 panels := load Panels Panels->PATH;
 
 Panel: adt {
 	id:		int;
 	name:	string;
-	path:		string;
+	path:	string;
 	cfd:		ref Sys->FD;
 	dfd:		ref Sys->FD;
-	rpid:		int;
-	init:		fn(name: string): ref Panel;
+	rpid:	int;
+	init:	fn(name: string): ref Panel;
 	eventc:	fn(p: self ref Panel): chan of list of string;
 	new:		fn(p: self ref Panel, name: string, id: int): ref Panel;
+	newnamed:		fn(p: self ref Panel, name: string, id: int): ref Panel;
 	ctl:		fn(p: self ref Panel, ctl: string): int;
+	attrs:	fn(p: self ref Panel): ref Attrs;
 	close:	fn(p: self ref Panel);
 };
 
+Attrs: adt {
+	tag:		int;
+	show:	int;
+	col:		int;
+	applid:	int;
+	applpid:	int;
+	clean:	int;
+	font:	int;
+	sel:		(int, int);
+	mark:	int;
+	scroll:	int;
+	tab:	int;
+	attrs:	list of list of string;	# list of other attrs
+};
+
 init:		fn();
-screens:	fn(): list of string;
+screens:		fn(): list of string;
 cols:		fn(scr: string): list of string;
-copy:		fn(dfd, sfs: ref Sys->FD): int;
 omero:		string;
 
 .EE
 .SH DESCRIPTION
-.B Panels
-is a convenience module to use
-.IR omero (4)
-to provide a user interface for the application. Refer to that manual
-page for a description of such user interface, and to
+.I Panels
+is a convenience module to impement user interfaces
+for the
+.I o/mero
+window system. Refer to
 .IR olive (1)
-to see how to use omero as a user inferface.
+for an introduction and to
+.IR omero (4)
+for a description of the file system interface.
 .PP
-.B Init
+.I Init
 must be called before calling any other utility in the library, to initialize
-it by loading required modules and to initialize the global
+it by loading required modules. This also initializes
 .B omero
 with the path to the omero file tree, as reported by the
 .B $omero
@@ -46,70 +64,99 @@ environment variable.
 .PP
 A
 .B Panel
-represents an omero panel. It corresponds to a directory in the omero
+represents an
+.I o/mero
+panel. It corresponds to a directory in the
+.I o/mero
 file tree. The name of the panel, and its absolute path in the current name
-space are kept in the
-.B name
+space are kept in
+.B Panel.name
 and
-.B path
-fields. Applications may supply identifiers (numbers) to omero panels. The
+.B Panel.path
+respectively.
+Applications may give identifiers (numbers) to omero panels. The
 identifier for a panel is kept in its
-.B id
-field. Two additional fields,
+.BR Panel.id .
+Two additional fields,
 .B cfd
 and
 .B dfd
-are available to contain descriptors to the control and data files for the panel.
-They are not (in general) used by the library, such fields are a convenience for the
+are available to hold descriptors to the control and data files for the panel.
+They may be used by the library, but they are mostly a convenience for the
 client program.
 .PP
 Before creating any panel, the application must create a directory in the
 .B /appl
 directory of omero. That is, an initial container panel. This panel is created by
-.B Panel.init
+.I Panel.init
 (which should be called right after initializing the library to create an application
 container with the name given in
 .IR name ).
 The function returns a reference to the panel. Also, it sets the application process id
-to that of the caller program and the panel id to zero,
+to that of the caller process and the panel id to zero. Both things are done
 via appropriate control operations on the panel. The control file for this panel
-is open (for writing)
-as
-.I "remove on close",
-and its descriptor kept in the
-.B cfd
-field.
+is left open (for writing, and to remove on close)
+and can be found at
+.BR Panel.cfd .
 This means that when the reference to this
 .B Panel
 is lost, the entire application
 panel hierarchy is removed by omero.
 .PP
 A new panel may be created by calling
-.B Panel.new
-on the container panel, supplying the desired panel
+.I Panel.new
+on a container panel, supplying the desired panel
 .I name
 and
-.I id
-(identifier). This name is randomized by the library, to make it unique.
+.IR id .
+The name is randomized by the library, to make it unique and avoid conflicts
+in the file system.
+.I Panel.newnamed
+is like
+.I Panel.new
+but does not randomize the name.
 To remove a panel, call
-.B Panel.close
+.I Panel.close
 on it.
 .PP
-In general, control and data files for the panel may be open and used by the application,
-by appending
+To create a
+.I Panel
+for an panel that already exists it is allowed to
+call
+.I Panel.init
+or
+.I Panel.new
+with
+.I nm
+being an absolute path. In this case a
+.B Panel
+structure is built for panel (and returned).
+.PP
+Control and data files for the panel may be open and used by the application,
+by appending the strings
 .B /ctl
 or
 .B /data
-to
+to the value of
 .B Panel.path
-and opening the resulting file name. As a convenience,
-.B Panel.ctl
+and opening the resulting file name.
+.PP
+.I Panel.ctl
 writes a control operation for the panel, using
 .B cfd
-if non-null.
+when not null.
+.I Panel.attrs
+reads and parses a control file, reporting the attributes for the panel by
+returing a reference to
+.BR Attrs .
 .PP
-The function
-.B Panel.eventc
+Many attributes are converted to their integer value as an extra convenience.
+The field name should make it clear the attribute reported.
+Other attributes are reported (parsed) in a list of attributes using
+.B Attrs.attrs
+(containing a list of strings for each attribute).
+.PP
+.I Panel.eventc
 returns a channel that can be used to receive events for a panel (and all its
 inner panels). Usually, it is called once for the top-level panel. The panel identifier
 contained in the omero event (or the panel path, also contained) can be used
@@ -119,18 +166,16 @@ event type, and optional argument string.
 .PP
 What has been said is not enough to make panels appear on a screen. Replicas
 must be created on the desired location. To aid in locating an appropriate place,
-.B screens
+.I screens
 returns a list of omero screen names, and
-.B cols
+.I cols
 returns a list of column names for the given screen name.
 .PP
-The utility
-.B copy
-copies bytes from
-.I sfd
-to
-.B dfd
-until EOF. This is frequently used to update text or image panels with
+The utility function
+.I copy
+from
+.IR io (2)
+can be used to update text or image panels with
 other file contents, or viceversa.
 .SH EXAMPLE
 .PP
@@ -142,10 +187,10 @@ Initialize, and create a text panel containing
 	text := ui.new("text:xample", 1);
 	sfd := open("/NOTICE", OREAD);
 	dfd := open(text.path+"/data", OWRITE|OTRUNC);
-	panels->copy(dfd, sfd);
+	io->copy(dfd, sfd);
 .EE
 .PP
-Show the panel in the first column of the first screen:
+Show the panel on the first column of the first screen:
 .EX
 	scr := hd panels->screens();
 	col := hd panels->cols(scr);
@@ -167,12 +212,10 @@ The source of
 .IR ox (1)
 and
 .IR oclock (1)
-can be used as a more elaborate example.
+can be used as more elaborate examples.
 .SH SOURCE
 .B /usr/octopus/port/lib/panel.b
 .SH SEE ALSO
-.IR omero (4)
+.IR olive (1)
 and
-.IR olive (1).
-.SH BUGS
-Too young to be reliable.
+.IR omero (4).

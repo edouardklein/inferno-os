@@ -1,17 +1,5 @@
-Too many threads created. Must optimize this.
-
-These are the spawns:
-
-mousetreeproc(rp, op.m, op.mc, 	t.donec, o.rc);
-kbdtreeproc(rp, op.r, 			t.donec, o.rc);
-updatetreeproc(t, rp, 			t.donec, o.rc);
-synctreeproc(rp, 				t.donec, o.rc);
-showtreeproc(rp, force, 			t.donec, o.rc);
-
-p.fsctl
-readctl(p, cc)
-
-
-synctree(p, nc, depth);
-updatetree(np, d, ec, depth);
-
+tagmenu = Menu.new(array[] of {"Hide", "Del", "Copy"});
+rowtagmenu = Menu.new(array [] of {"Min", "Hide", "Col", "Copy", "Del", "Max"});
+coltagmenu = Menu.new(array [] of {"Min", "Hide", "Row", "Copy", "Del", "Max"});
+minrowtagmenu = Menu.new(array [] of {"Full", "Hide", "Col", "Copy", "Del", "Max"});
+mincoltagmenu = Menu.new(array [] of {"Full", "Hide", "Row", "Copy", "Del", "Max"});

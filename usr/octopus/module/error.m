@@ -1,10 +1,10 @@
 Error: module {
 	PATH: con "/dis/o/error.dis";
 
-	init:	fn();
+	init:	fn(s: Sys);
 	kill:	fn (pid: int, msg: string): int;
-	error: fn(e: string);
-	panic: fn(e: string);
+	error:	 fn(e: string);
+	panic: 	fn(e: string);
 	checkload: fn[T](x: T, p: string): T;
 
 

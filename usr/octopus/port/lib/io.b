@@ -61,6 +61,7 @@ readdev(n: string, dfl: string) : string
 	if(fd == nil)
 		return dfl;
 	data := readfile(fd);
+	fd = nil;
 	if(data == nil)
 		return dfl;
 	s := string data;

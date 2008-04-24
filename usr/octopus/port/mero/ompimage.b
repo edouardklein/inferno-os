@@ -6,9 +6,10 @@ include "styx.m";
 include "styxservers.m";
 	Styxserver: import Styxservers;
 include "daytime.m";
+include "merocon.m";
 include "dat.m";
 	dat: Dat;
-	mnt, evc, Qdir, debug, appl, slash: import dat;
+	mnt, debug, appl, slash: import dat;
 include "string.m";
 	str: String;
 	splitl: import str;
@@ -21,8 +22,12 @@ include "error.m";
 include "tbl.m";
 	tbl: Tbl;
 	Table: import tbl;
+include "lists.m";
 include "mpanel.m";
-	Amax, Panel, Repl, Tappl, Trepl: import Panels;
+	Attr, Amax, Panel, Repl, Tappl, Trepl: import Panels;
+include "merop.m";
+include "blks.m";
+include "merotree.m";
 
 init(d: Dat): list of string
 {
@@ -40,7 +45,7 @@ pinit(nil: ref Panel)
 
 rinit(nil: ref Panel, r: ref Repl)
 {
-	nattrs := array[len r.attrs] of string;
+	nattrs := array[len r.attrs] of Attr;
 	nattrs[0:] = r.attrs;
 	r.attrs = nattrs;
 }
@@ -52,7 +57,7 @@ newdata(nil: ref Panel): string
 	return nil;
 }
 
-ctl(nil: ref Panel, nil: ref Repl, nil: list of string): (int, string)
+ctl(nil: ref Panel, nil: ref Repl, nil: list of string): (int, string, string)
 {
-	return (0, "not mine");
+	return (0, "not mine", nil);
 }

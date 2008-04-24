@@ -1,5 +1,5 @@
 Menus: module {
-	PATH:	con "/dis/o/menus.dis";
+	PATH:	con "/dis/o/live/menus.dis";
 
 	Opt:	adt {
 		name:	string;
@@ -12,7 +12,7 @@ Menus: module {
 
 	Menu: adt {
 		opts:		array of  Opt;
-		∆φ:		real;						# angle for each opt.
+		∆φ:		real;					# angle for each opt.
 		r:		Draw->Rect;				# for menu image
 		sr:		Draw->Rect;				# used in screen
 		saved:	ref Draw->Image;			# backing store
@@ -23,8 +23,8 @@ Menus: module {
 
 		# internal use
 		mk:		fn(mn: self ref Menu);
-		draw:	fn(mn: self ref Menu, pt: Draw->Point, set: int, first: int);
-		optat:	fn(mn: self ref Menu, pt: Draw->Point): int;
+		draw:		fn(mn: self ref Menu, pt: Draw->Point, set: int, first: int);
+		optat:		fn(mn: self ref Menu, pt: Draw->Point): int;
 		mouse:	fn(mn: self ref Menu, pt: Draw->Point,
 					mp: ref Gui->Cpointer, mc: chan of ref Gui->Cpointer): string;
 	};

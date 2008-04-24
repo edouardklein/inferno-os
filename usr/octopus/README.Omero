@@ -1,0 +1,57 @@
+This is o/ports o/mero o/x and o/live as used in the Octopus.
+These programs can be used on Inferno as distributed.
+
+See man/1/olive and man/4/omero for details and examples.
+A copy of the manual is at http://lsub.org/sys/oman
+
+Easy way to install both binaries and sources:
+
+	1. get omero.src.tgz and omero.dis.tgz
+	2. extract at the / of your inferno system
+		cd /
+		mkdir usr/octopus dis/o
+		tar zxv < omero.src.tgz
+		tar zxv < omero.dis.tgz
+	(will create usr/octopus, which source and man, and
+	also dis/o, with .dis files for the modules).
+
+NOTE: If you use binaries as distributed, the version of the
+standard Inferno modules must match the one we used (the
+one from google code as of Mar. 27th 2008).
+Otherwise, you'll get typecheck errors when trying to load
+some Inferno modules.
+If this is your case, it may be easier
+to install the source and then compile it all as said later.
+
+Installing just binaries:
+
+	cd /
+	mkdir /dis/o
+	tar xv < omero.dis.tgz
+	(creates just files within dis/o ).
+
+
+Quick example (from the olive(1) man page):
+# create mount points if they do not exist
+% mkdir -p /mnt/ui /mnt/ports
+# start the event delivery service
+% o/ports
+# start the window system
+% o/mero
+# create a screen/session
+% mkdir /mnt/ui/s0
+# start the shell and browser
+% o/x
+# open a viewer for s0
+% o/live s0
+
+Compiling from source:
+	cd /usr/octopus
+	OCTOPUS=/usr/octopus
+	cd port
+	mk install
+	...
+	mk clean
+	...
+	mk
+

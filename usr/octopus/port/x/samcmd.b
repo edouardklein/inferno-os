@@ -11,13 +11,14 @@ include "mods.m";
 	elogterm, eloginsert, elogreplace, elogdelete, elogapply: import samlog;
 	Addr, Address, BUFSIZE, Cmd: import Sam;
 	aNo, aDot, aAll, editerror, cmdlookup, cmdtab, warnc,
-	C_nl, C_a, C_b, C_c, C_d, C_B, C_D, C_e, C_f, C_g, C_i, C_k, 
-	C_m, C_n, C_p, C_s, C_u, C_w, C_x, C_X, C_pipe, C_eq: 		import sam;
+	C_nl, C_a, C_b, C_c, C_d, C_B, C_D, C_e, C_f, C_g, C_i, C_k, C_P,
+	C_m, C_n, C_p, C_s, C_u, C_w, C_x, C_X, C_pipe, C_eq: 	import sam;
 	NRange, Range, Rangeset: import Regx;
 	rxcompile, rxexecute, rxbexecute: import regx;
-	Edit, Tree, Etext, seled, trees, Esel: import oxedit;
+	fsname, Edit, Tree, Etext, seled, trees, Ename, Esel: import oxedit;
 	Xcmd, newedit, deledit, putedit, pipein, pipeout, findedit: import oxex;
-
+	cleanname, dirname, rooted: import names;
+	readdev: import io;
 none: Address;
 
 init(d: Oxdat)
@@ -32,7 +33,7 @@ skipbl(r : string) : string
 {
 	for(i := 0; i < len r && (r[i]==' ' || r[i]=='\t' || r[i]=='\n'); i++)
 		;
-	if (i == len r)
+	if(i == len r)
 		return "";
 	else
 		return r[i:];
@@ -53,7 +54,7 @@ cmdexec(t: ref Edit, cp: ref Cmd): int
 	else
 		w = t.body;
 	if(w==nil && (cp.addr==nil || cp.addr.typex!='"') &&
-	    strchr("bBnqUXY!", cp.cmdc) < 0&&
+	    strchr("bBnqUXYPQ!", cp.cmdc) < 0&&
 	    !(cp.cmdc=='D' && cp.text!=nil))
 		editerror("no current panel");
 	i = cmdlookup(cp.cmdc);	# will be -1 for '{' 
@@ -112,17 +113,21 @@ cmdtabexec(i: int, t: ref Edit, cp: ref Cmd): int
 		C_a 	=> i = a_cmd(t, cp);
 		C_c	=> i = c_cmd(t, cp);
 		C_d	=> i = d_cmd(t, cp);
+		C_e	=> i = e_cmd(t, cp);
+		C_f	=> i = f_cmd(t, cp);
 		C_g	=> i = g_cmd(t, cp);
 		C_i	=> i = i_cmd(t, cp);
 		C_m	=> i = m_cmd(t, cp);
+		C_n	=> i = n_cmd(t, cp);
 		C_p	=> i = p_cmd(t, cp);
 		C_s	=> i = s_cmd(t, cp);
 		C_w	=> i = w_cmd(t, cp);
 		C_x	=> i = x_cmd(t, cp);
-		C_eq => i = eq_cmd(t, cp);
+		C_eq	=> i = eq_cmd(t, cp);
 		C_B	=> i = B_cmd(t, cp);
 		C_D	=> i = D_cmd(t, cp);
 		C_X	=> i = X_cmd(t, cp);
+		C_P	=> i = P_cmd(t, cp);
 		C_pipe	=> i = pipe_cmd(t, cp);
 		* =>	error("bad case in cmdtabexec");
 	}
@@ -199,8 +204,10 @@ B_cmd(t: ref Edit, cp: ref Cmd): int
 	l := filelist(t, cp.text);
 	if(l == nil)
 		editerror(Enoname);
-	for(; l != nil; l = tl l)
-		newedit(tr, hd l, 0, 0);
+	for(; l != nil; l = tl l){
+		path := cmdname(t, hd l);
+		newedit(tr, path, 0, 0);
+	}
 	collection = "";
 	return 1;
 }
@@ -226,9 +233,8 @@ D_cmd(t: ref Edit, cp: ref Cmd): int
 		return 1;
 	}
 	for(; listx != nil; listx = tl listx){
-		nm :=  names->rooted(hd listx, t.dir);
-		nm = names->cleanname(nm);
-		w := findedit(t, nm);
+		path := cmdname(t, hd listx);
+		w := findedit(t, path);
 		deledit(w);
 	}
 	collection = "";
@@ -240,6 +246,88 @@ readloader(f: ref Edit, q0: int, r: string): int
 	if(len r > 0)
 		eloginsert(f, q0, r);
 	return 0;
+}
+
+e_cmd(t: ref Edit , cp: ref Cmd): int
+{
+	f := t;
+	q0 := addr.r.q0;
+	q1 := addr.r.q1;
+	name := cmdname(f, cp.text);
+	if(name == nil)
+		editerror(Enoname);
+	samename := name == t.path;
+	if(cp.cmdc == 'e'){
+		if(tagof t != tagof ref Edit.File)
+			editerror("not a file panel");
+		if(t.dirty)
+			editerror(sprint("%s: unsaved changes", t.path));
+		q0 = 0;
+		q1 = t.buf.blen();
+	}
+	if(cp.cmdc == 'e' && !samename)
+		for(trl := trees; trl != nil; trl = tl trl)
+		for(eds := (hd trl).eds; eds != nil; eds = tl eds)
+			if((hd eds).path == name)
+				editerror(sprint("%s already loaded", name));
+	fd := sys->open(fsname(name), Sys->OREAD);
+	if(fd == nil)
+		editerror(sprint("can't open %s: %r", name));
+	(ok, d) := sys->fstat(fd);
+	if(ok >=0 && (d.mode&Sys->DMDIR))
+		editerror(sprint("%s is a directory", name));
+	buf := string readfile(fd);
+	fd = nil;
+	if(buf == nil)
+		warnc <-= sprint("%s: read: %r\n", name);
+	for(i := 0; i < len buf; i++)
+		if(buf[i] == 0 || buf[i] == 1)
+			editerror(sprint("%s: binary file", name));
+	if(q1 > q0 && len buf > 0)
+		elogreplace(t, q0, q1, buf);
+	else {
+		if(q1 > q0)
+			elogdelete(f, q0, q1);
+		if(len buf > 0)
+			eloginsert(t, q1, buf);
+	}
+	if(cp.cmdc == 'e' && !samename){
+		t.path = name;
+		(ok, d) = stat(fsname(name));
+		if(ok >= 0 && d.qid.qtype&QTDIR)
+			t.dir = name;
+		else
+			t.dir = dirname(name);
+		t.edited |= Ename;
+	}
+	if(cp.cmdc == 'e' && samename && t.dirty)
+		if(t.dirty){
+			t.dirty = 0;
+			t.body.ctl("clean");
+		}
+	return 1;
+}
+
+f_cmd(t: ref Edit, cp: ref Cmd): int
+{
+	name := cmdname(t, cp.text);
+	if(name != t.path){
+		if(tagof t != tagof ref Edit.File)
+			editerror("not a file panel");
+		for(trl := trees; trl != nil; trl = tl trl)
+		for(eds := (hd trl).eds; eds != nil; eds = tl eds)
+			if((hd eds).path == name)
+				editerror(sprint("%s already loaded", name));
+	}
+	t.path = name;
+	(ok, d) := stat(fsname(name));
+	if(ok >= 0 && d.qid.qtype&QTDIR)
+		t.dir = name;
+	else
+		t.dir = dirname(name);
+	t.edited |= Ename;
+	warnc <-= filename(t);
+	return 1;
 }
 
 g_cmd(t: ref Edit, cp: ref Cmd): int
@@ -292,6 +380,17 @@ m_cmd(t: ref Edit, cp: ref Cmd): int
 		move(t, addr2);
 	else
 		copy(t, addr2);
+	return 1;
+}
+
+n_cmd(nil: ref Edit, nil: ref Cmd): int
+{
+	s := "";
+	for(trl := trees; trl != nil; trl = tl trl)
+		for(eds := (hd trl).eds; eds != nil; eds = tl eds)
+			s += filename(hd eds);
+	if(s != "")
+		warnc <-= s;
 	return 1;
 }
 
@@ -379,7 +478,7 @@ w_cmd(t: ref Edit, cp: ref Cmd): int
 {
 	r := cmdname(t, cp.text);
 	if(r == nil)
-		editerror("no name specified for 'w' command");
+		r = t.path;
 	putedit(t, r);
 	return 1;
 }
@@ -407,41 +506,47 @@ runpipe(t: ref Edit, cmd: int, cr: string, state: int)
 	if(state == Inserting){
 		t.q0 = addr.r.q0;
 		t.q1 = addr.r.q1;
-		if(cmd == '<' || cmd=='|')
-			elogdelete(t, t.q0, t.q1);
 	}
 	dir := ".";
-	if(t != nil)
+	file := "";
+	if(t != nil){
 		dir = t.dir;
+		file = t.path;
+	}
 	if(dir == ".")
 		dir = nil;
 	editing = state;
 
-	spawn run(t, cmd, cr, dir);
-
-	editing = Inactive;
-}
-
-run(t: ref Edit, cmd: int, cr: string, dir: string)
-{
 	ifd, ofd: ref FD;
 	ifd = ofd = nil;
 	oc: chan of string;
 	oc = nil;
-	if (cmd == '<' || cmd == '|'){
-		s := t.buf.gets(t.q0, t.q1-t.q0);
-		ifd = pipein(s);
+	if(cmd == '>' || cmd == '|'){
+		if(t.q1 > t.q0){
+			s := t.buf.gets(t.q0, t.q1-t.q0);
+			ifd = pipein(s);
+		}
 	}
-	if (cmd== '>' || cmd == '|')
+	if(cmd== '<' || cmd == '|')
 		(ofd, oc) = pipeout();
-	Xcmd.new(cr, dir, ifd, ofd, t.tid);
+	onhost  := oxedit->fsdir != "";
+	Xcmd.new(cr, file, dir, ifd, ofd, t.tid, onhost);
 	ifd = ofd = nil;
-	if (oc != nil){
-		out := <-oc;
-		if (len out > 0)
+	out := "";
+	if(oc != nil)
+		out = <-oc;
+	if(state == Collecting)
+		collection += out;
+	else if(cmd == '<' || cmd=='|')
+		if(t.q1 > t.q0)
+			if(len out > 0)
+				elogreplace(t, t.q0, t.q1, out);
+			else
+				elogdelete(t, t.q0, t.q1);
+		else if(len out > 0)
 			eloginsert(t, t.q0, out);
-	}
 	t.edited |= Etext|Esel;
+	editing = Inactive;
 }
 
 pipe_cmd(t: ref Edit, cp: ref Cmd): int
@@ -454,8 +559,8 @@ nlcount(t: ref Edit, q0: int, q1: int): int
 {
 	nl := 0;
 	l := t.buf.blen();
-	for (i := q0; i < q1 && i < l; i++)
-		if (t.buf.getc(i) == '\n')
+	for(i := q0; i < q1 && i < l; i++)
+		if(t.buf.getc(i) == '\n')
 			nl++;
 	return nl;
 }
@@ -543,9 +648,9 @@ pdisplay(f: ref Edit): int
 filename(f: ref Edit): string
 {
 	dirt := cur := ' ';
-	if (f.dirty)
+	if(f.dirty)
 		dirt = '\'';
-	if (seled == f)
+	if(seled == f)
 		cur = '.';
 	return sprint("%c+%c %s\n", dirt, cur, f.path);
 }
@@ -655,14 +760,128 @@ linelooper(f: ref Edit, cp: ref Cmd)
 	--nest;
 }
 
-matchfiles(re: string): list of ref Edit
+panelctl(p: string, ctl: string): int
+{
+	fname := p[1:] + "/ctl";
+	fd := open(fname, OWRITE);
+	if(fd == nil)
+		return -1;
+	return fprint(fd, "%s", ctl);
+}
+
+panelnames(o: string, s: string): list of string
+{
+	fname := o +  "/appl/" + s + "/ctl";
+	buf := readdev(fname, nil);
+	d := " ";
+	ll: list of string;
+	if(buf != nil){
+		(nil, l) := tokenize(buf, " \t\n");
+		for(; len l > 1; l = tl l){
+			if(hd l == "dirty")
+				d="'";
+			if(hd l == "copyto"){
+				nm := d + o + "/" + hd tl l + "/" + s;
+				ll = nm::ll;
+				l = tl l;
+			}
+		}
+	}
+	if(ll == nil)
+		ll = list of {d + o +  "/appl/" + s};
+	return ll;
+}
+
+panellist(): list of string
+{
+	omero := getenv("omero");
+	if(omero == nil)
+		omero = "/mnt/ui";
+	fd := open(omero+"/appl", OREAD);
+	if(fd == nil)
+		return nil;
+	(dirs, n) := readdir->readall(fd, Readdir->NAME|Readdir->DESCENDING);
+	if(n <= 0)
+		return nil;
+	l: list of string;
+	for(i := 0; i < n; i++){
+		for(ll := panelnames(omero, dirs[i].name); ll != nil; ll = tl ll)
+			l = hd ll::l;
+	}
+	return l;
+}
+
+panelmatch(f: string, r: string): int
+{
+	if(rxcompile(r) == 0)
+		editerror("bad regexp in panel match");
+	(match, nil) := rxexecute(nil, f, 0, len f);
+	return match;
+}
+
+matchpanels(re: string, PQ: int): list of string
+{
+	edl: list of string;
+	for(pl := panellist(); pl != nil; pl = tl pl)
+		if(re == nil || panelmatch(hd pl, re) == PQ)
+			edl = hd pl::edl;
+	return edl;
+}
+
+cmdpanel(): string
+{
+	path := readdev("/mnt/snarf/sel", nil);
+	if(path == nil)
+		editerror("no current edit");
+	(p, nil) := splitstrl(path, "/col:ox.");
+	(p, nil) = splitstrl(p, "/col:tree.");
+	omero := getenv("omero");
+	if(omero == nil)
+		omero = "/mnt/ui";
+	(nil, p) = splitstrr(p, omero );
+	return p;
+}
+
+panellooper(cp: ref Cmd, PQ: int)
+{
+	if(Glooping++)
+		editerror(sprint("can't nest %c command", "QP"[PQ]));
+	nest++;
+
+	for(edl := matchpanels(cp.re, PQ); edl != nil; edl = tl edl)
+		case cp.cmd.cmdc {
+		'f' =>
+			warnc <-= hd edl + "\n";
+		'D'=>
+			panelctl(hd edl, "exec Close");
+		'e' =>
+			p := cmdpanel();
+			if(cp.cmd.text != nil)
+				p = cp.cmd.text;
+			if(panelctl(hd edl, "copyto " + p ) < 0)
+			  editerror(sprint("%s: copyto %s: %r", hd edl, p));
+		* =>
+			editerror(sprint("bad cmd in '%c' command", "QP"[PQ]));
+		}
+	--Glooping;
+	--nest;
+}
+
+P_cmd(nil: ref Edit, cp: ref Cmd): int
+{
+	panellooper(cp, cp.cmdc=='P');
+	return 1;
+}
+
+matchfiles(re: string, XY: int): list of ref Edit
 {
 	edl: list of ref Edit;
 	edl = nil;
 	for(trl := trees; trl != nil; trl = tl trl)
-		for (eds := (hd trl).eds; eds != nil; eds = tl eds)
-			if (filematch(hd eds, re))
+		for(eds := (hd trl).eds; eds != nil; eds = tl eds)
+			if(re == nil || filematch(hd eds, re) == XY){
 				edl = hd eds::edl;
+			}
 	return edl;
 }
 
@@ -672,7 +891,7 @@ filelooper(cp: ref Cmd, XY: int)
 		editerror(sprint("can't nest %c command", "YX"[XY]));
 	nest++;
 
-	for(edl := matchfiles(cp.re); edl != nil; edl = tl edl)
+	for(edl := matchfiles(cp.re, XY); edl != nil; edl = tl edl)
 		cmdexec(hd edl, cp.cmd);
 
 	--Glooping;
@@ -760,8 +979,8 @@ editerror("can't handle '");
 			break;
 
 		'"' =>
-			eds := matchfiles(ap.re);
-			if (eds == nil)
+			eds := matchfiles(ap.re, 0);
+			if(eds == nil)
 				editerror("no file matches");
 			f = hd eds;
 			a = mkaddr(f);
@@ -914,7 +1133,7 @@ cmdname(f: ref Edit, str: string): string
 		if(str[0] == '/')
 			r = str;
 		else
-			r = f.dir;
+			r = cleanname(rooted(f.dir, str));
 	}
 	return r;
 }

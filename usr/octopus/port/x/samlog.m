@@ -1,6 +1,6 @@
 Samlog: module {
 
-	PATH: con "/dis/o/samlog.dis";
+	PATH: con "/dis/o/x/samlog.dis";
 
 	init :			fn(d: Oxdat);
 	eloginsert:	fn(a0: ref Oxedit->Edit, a1: int, a2: string);

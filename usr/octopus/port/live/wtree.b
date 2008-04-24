@@ -19,15 +19,16 @@ include "mods.m";
 mods, debug, win, tree: import dat;
 
 Menu: import menus;
-Ptag, Pline, Pedit, Psync, Pdead, Pdirty, Pshown, Predraw, Phide, Qatom,
-Pbusy, Pdirties, Pmore, Playout, Qrow, Qcol, nth,
+Ptag, Pline, Pedit, Pdead, Pdirty, Pshown, Predraw, Phide, Qatom,
+Pbusy, Pdirties, Pmore, Playout, Qrow, Qcol, nth, Pinsist,
 intag, Panel: import wpanel;
-Cpointer, Tagwid, Taght, Inset, setcursor, drawtag,
-getfont, readsnarf, cookclick, Arrow, Drag: import gui;
-
+Cpointer, Tagwid, Taght, Inset, setcursor, drawtag, lastxy, terminate,
+getfont, readsnarf, cookclick, Arrow, Drag, Resize: import gui;
+dirname, basename: import names;
 
 # The following code is support to reuse processes
 # heavily spawned by the tree.
+# Should be replaced by using xproc(2) in the future.
 
 # tree operations performed by auxiliary processes
 Xop: adt {
@@ -46,7 +47,7 @@ pchans: list of chan of ref Panel;
 getpchan(): chan of ref Panel
 {
 	c: chan of ref Panel;
-	if (pchans != nil){
+	if(pchans != nil){
 		c = hd pchans;
 		pchans = tl pchans;
 	} else
@@ -67,6 +68,7 @@ init(d: Livedat)
 	spawn xctlproc();
 }
 
+# This should now use xproc(2)
 xctlproc()
 {
 	tprocs: list of chan of ref Xop;
@@ -77,13 +79,13 @@ xctlproc()
 		alt {
 		x := <- xc =>
 			tpc: chan of ref Xop;
-			if (tprocs != nil){
+			if(tprocs != nil){
 				tpc = hd tprocs;
 				tprocs = tl tprocs;
 			} else {
 				tpc = chan of ref Xop;
 				spawn xproc(tpc, idlec);
-				if (debug['P'])
+				if(debug['P'])
 					fprint(stderr, "%d tree procs\n", nprocs);
 			}
 			tpc <-= x;
@@ -98,9 +100,9 @@ xproc(tpc: chan of ref Xop, idlec: chan of chan of ref Xop)
 	for(;;){
 		x := <-tpc;
 		x.f(x);
-		if (x.rc != nil)
+		if(x.rc != nil)
 			x.rc <-= x.rp;
-		if (x.dc != nil)
+		if(x.dc != nil)
 			x.dc <-= x.rp;
 		idlec <-= tpc;
 	}
@@ -111,18 +113,19 @@ Tree.path(t: self ref Tree, p: ref Panel): string
 {
 	l := len t.slash.path;
 	path := p.path[l:];
-	if (path == "")
+	if(path == "")
 		path = "/";
 	return path;
 }
 
-notshown(p: ref Panel)
+notshown(p: ref Panel, prunep: ref Panel)
 {
+	if(p == prunep)
+		return;
 	p.flags &= ~Pshown;
-	if (p.rowcol)
-	for (i := 0; i < len p.child; i++)
-		if (p.child[i] != nil)
-			notshown(p.child[i]);
+	if(p.rowcol)
+		for(i := 0; i < len p.child; i++)
+			notshown(p.child[i], prunep);
 }
 
 
@@ -131,25 +134,24 @@ showtree(p: ref Panel, force: int)
 {
 	mustdraw := p.flags&Predraw;
 	p.flags &= ~Predraw;
-	if (p.rect.dx() <= Inset || p.rect.dy() <= Inset || (p.flags&Phide)){
-		notshown(p);
+	if(p.rect.dx() <= Inset || p.rect.dy() <= Inset || (p.flags&Phide)){
+		notshown(p, nil);
 		return;
 	}
 	p.flags |= Pshown;
 	force |= ! p.rect.eq(p.orect);
-	if (p.rowcol != Qatom){
-		for (i := 0; i < len p.child; i++){
-			if (p.child[i] == nil)
-				panic("showtree bug");
+	if(p.rowcol != Qatom){
+		for(i := 0; i < len p.child; i++)
 			showtree(p.child[i], force);
-		}
 		p.draw();
 	} else
-		if (force || mustdraw){
-			if (debug['L'])
-			fprint(stderr, "show: %s\t[%d %d %d %d] drw%d frz%d dp=%d\n", p.name,
+		if(force || mustdraw){
+			if(p.debug('L'))
+			fprint(stderr, "show: %s\t[%d %d %d %d] drw%d frz%d dp=%d\n", p.text(),
 				p.rect.min.x, p.rect.min.y, p.rect.max.x, p.rect.max.y, mustdraw, force, p.depth);
 			p.draw();	# must draw tag as well
+			if(p.debug('D'))
+				sys->sleep(2000);
 		}
 }
 
@@ -159,243 +161,131 @@ showtreeproc(x: ref Xop)
 	showtree(x.rp, force);
 }
 
-synctree(x: ref Xop)
-{
-	p := x.rp;
-	if (p.rowcol != Qatom){
-		nc := getpchan();
-		for (i := 0; i < len p.child; i++){
-			xr := ref Xop(synctree, nil, p.child[i], nil, nc, nil, nil);
-			xc <-= xr;
-		}
-		for (i = 0; i < len p.child; i++)
-			<-nc;
-		putpchan(nc);
-	} else if (p.flags&Psync){
-		if (debug['P'])
-			fprint(stderr, "sync: %s\n", p.path);
-		p.sync();
-		p.flags &= ~Psync;
-	}
-	if (x.dc != nil)
-		x.dc <-= p;
-}
-
-synctreeproc(x: ref Xop)
-{
-	xr := ref Xop(synctree, nil, x.rp, nil, nil, nil, nil);
-	synctree(xr);
-}
-
-Tree.sync(t: self ref Tree, path: string)
-{
-	rc := chan[1] of ref Panel;
-	t.opc <-= ref Treeop.Sync(rc, path);
-}
-
 orderchildren(p: ref Panel)
 {
-	# len p.order < len p.child if the child is being created
-	# len p.order > len p.child if the child is being removed
 	ochild := p.child;
 	n := len ochild;
-	if (n < len p.order)
+	if(n < len p.order)
 		n = len p.order;
 	nchild := array[n] of ref Panel;
 	pos := 0;
-	for (ol := p.order; ol != nil; ol = tl ol)
-		for (i := 0; i < len ochild; i++)
-			if (ochild[i] != nil && hd ol == ochild[i].name){
+	for(ol := p.order; ol != nil; ol = tl ol)
+		for(i := 0; i < len ochild; i++)
+			if(ochild[i] != nil && hd ol == ochild[i].name){
 				nchild[pos++] = ochild[i];
 				ochild[i] = nil;
 				break;
 			}
-	for (i = 0; i < len ochild; i++)
-		if (ochild[i] != nil)
+	for(i = 0; i < len ochild; i++)
+		if(ochild[i] != nil)
 			nchild[pos++] = ochild[i];
 	p.child = nchild[0:pos];
-}
-
-sameqid(q1: Qid, q2: Qid, vers: int): int
-{
-	if (vers)
-		return q1.path == q2.path && q1.vers == q2.vers;
-	else
-		return q1.path == q2.path;
-}
-
-readnew(fname: string, q: Qid): (array of byte, ref Qid)
-{
-	# Is this better? For Op should be. But not clear.
-	(e, d) := stat(fname);
-	if (e < 0)
-		return (nil, nil);
-	if (sameqid(d.qid, q, 1))
-		return (nil, ref q);
-	q = d.qid;
-
-	fd := open(fname, OREAD);
-	if (fd == nil)
-		return (nil, nil);
-	data := readfile(fd);
-	if (data == nil)
-		return (nil, nil);
-	else
-		return (data, ref q);
-}
-
-# We try hard to read concurrently as much as we can, to fold the latencies
-# of multiple file RPCs into a single one, if possible.
-# Update data and readctl are executed concurrently, as are updatetree calls
-# for childs of containers. Channels are used to wait for update completions.
-
-updatedata(p: ref Panel)
-{
-	fname := p.path + "/data";
-	(data, q) := readnew(fname, p.dqid);
-	if (q == nil)
-		fprint(stderr, "o/live: updatedata: %r\n");
-	else if (data != nil){
-		p.dqid = *q;
-		if (debug['P']){
-			dd := data;
-			if (len dd > 10)
-				dd = dd[0:10];
-			fprint(stderr, "o/live: %s: updatedata [%s...] q v%x\n", p.path, string dd, p.qid.vers);
-		}
-		p.update(data);
-	}
-}
-
-# updating ctls might require current data, for pctl() ops.
-# we read concurrently, but updatectl once data is current.
-readctl(x: ref Xop)
-{
-	p := x.rp;
-	fname := p.path + "/ctl";
-	(data, q) := readnew(fname, p.cqid);
-	if (p.ctls != nil)
-		panic("readctl: ctls is not nil; others using it?");
-	if (q == nil){
-		fprint(stderr, "o/live: readctl: %r\n");
-	} else if (data != nil){
-		p.cqid = *q;
-		p.ctls = string data;
-	}
-}
-
-updatectl(p: ref Panel)
-{
-	(nil, ctls) := tokenize(p.ctls, "\n");
-	for(; ctls != nil; ctls = tl ctls)
-		p.ctl(hd ctls);
-	p.ctls = nil;
 }
 
 packchildren(p: ref Panel)
 {
 	i,j : int;
-	for (i = j = 0; j < len p.child; j++)
-		if ((p.child[i] = p.child[j]) != nil)
+	for(i = j = 0; j < len p.child; j++)
+		if((p.child[i] = p.child[j]) != nil)
 			i++;
 	p.child = p.child[0:i];
 }
 
-#This should order childs using the order attribute. So that we can use
-#the child array to iterate over children in order.
-updatetree(x: ref Xop)
+unescape(s: string): string
 {
-	p := x.rp;
-	d := x.d;
-	if (d == nil){
-		(e, dd) := stat(p.path);
-		if (e >= 0)
-			d = ref dd;
-	}
-	if (d == nil){
-		if (debug['P'])
-			fprint(stderr, "o/live: updatetree: %s: %r\n", p.path);
-		return;
-	}
-	if (sameqid(p.qid, d.qid, 1)){
-		if (debug['P']>1)
-			fprint(stderr, "\tsameqid: %s: v%x\n", p.path, p.qid.vers);
-		return;
-	}
-	p.qid = d.qid;
-
-
-	cc:= getpchan();
-	xc <-= ref Xop(readctl, nil, p, nil, cc, nil, nil);
-	if (p.parent != nil && p.rowcol == Qatom){
-		updatedata(p);
-		<-cc;
-		putpchan(cc);
-		updatectl(p);
-	} else {
-		fd := open(p.path, OREAD);
-		if (fd == nil){
-			if (debug['P'])
-				fprint(stderr, "o/live: update: %s: %r\n", p.path);
-			<-cc;	# discard ctls
-			putpchan(cc);
-			return;
-		}
-		(dirs, n) := readdir->readall(fd, Readdir->NONE);
-		fd = nil;
-		<- cc;
-		putpchan(cc);
-		if (n < 0)
-			return;
-		updatectl(p);
-		for (j := 0; j < len p.child; j++)
-			p.child[j].flags |= Pdead;
-		nc := 0;
-		ec:= getpchan();
-		for (i := 0; i < n; i++){
-			d = dirs[i];
-			if (d.name == "ctl" || d.name == "data" || d.name == "image")
-				continue;
-			for (j = 0; j < len p.child; j++)
-				if (sameqid(d.qid, p.child[j].qid, 0))
-					break;
-			np: ref Panel;
-			if (j == len p.child)
-				np = Panel.new(d.name, p);
-			else {
-				np = p.child[j];
-				np.flags &= ~Pdead;
-			}
-			nc++;
-			xc <-= ref Xop(updatetree, nil, np, nil, ec, nil, d);			
-		}
-		while(nc-- > 0)	# wait for children updates
-			<-ec;
-		putpchan(ec);
-		for(j = 0; j < len p.child; j++)
-			if (p.child[j].flags&Pdead){
-				p.child[j].term();
-				p.child[j] = nil;		# release panel
-			}
-		packchildren(p);
-		orderchildren(p);
-	}
+	for(i := 0; i < len s; i++)
+		if(s[i] == 1)
+			s[i] = '\n';
+	return s;
 }
 
-updatetreeproc(x: ref Xop)
+updatetree(p: ref Panel, newname: string, vers: int,
+	ctls: string, data: array of byte, edits: string)
 {
-	rx := ref Xop(updatetree, nil, x.rp, nil, nil, nil, nil);
-	updatetree(rx);
-	tagtree(x.t.slash);
-	showtree(x.rp, 0);
+	if(newname != nil){
+		dp := p;
+		p = Panel.new(newname, dp);
+		if(p == nil)
+			return;
+		p.flags |= Predraw;
+		orderchildren(dp);
+		dp.flags |= Predraw;
+	}
+
+	if(data != nil){
+		if(p.debug('P')){
+			dd := data;
+			if(len dd > 10)
+				dd = dd[0:10];
+			fprint(stderr, "o/live: %s: updatedata vers %d [%s...]\n",
+				p.path, p.vers, string dd);
+		}
+		p.update(data);
+	}
+	if(ctls != nil){
+		p.flags |= Predraw;
+		(nil, cl) := tokenize(ctls, "\n");
+		for(; cl != nil; cl = tl cl)
+			p.ctl(hd cl);
+	}
+	if(edits != nil){
+		(nil, cl) := tokenize(edits, "\n");
+		for(; cl != nil; cl = tl cl)
+			p.event("edit" + unescape(hd cl));
+	}
+	p.vers = vers;
 }
 
-Tree.update(t: self ref Tree, path: string)
+Tree.update(t: self ref Tree, path: string, vers: int,
+	ctls: string, data: array of byte, edits: string)
 {
-	if (debug['P'] > 1)
-		fprint(stderr, "o/live: updatetree %s\n", path);
+	if(debug['P'] > 1){
+		cs := ds := es := "";
+		if(ctls != nil)
+			cs = " ctls";
+		if(data != nil)
+			ds = " data";
+		if(edits != nil)
+			es = " edits";
+		fprint(stderr, "o/live: updatetree %s%s%s%s\n", path, cs, ds, es);
+	}
 	rc := getpchan();
-	t.opc <-= ref Treeop.Update(rc, path);
+	t.opc <-= ref Treeop.Update(rc, path, vers, ctls, data, edits);
+	<-rc;
+	putpchan(rc);
+}
+
+deltree(p: ref Panel)
+{
+	p.flags |= Pdead;
+	for(i := 0; i < len p.child; i++)
+		deltree(p.child[i]);
+	p.term();
+}
+
+closetree(p: ref Panel)
+{
+	p.flags |= Pdead;
+	dp := p.parent;
+	if(dp == nil)
+		terminate("Root panel removed");
+	for(i := 0; i < len dp.child; i++)
+		if(dp.child[i] == p){
+			dp.child[i] = nil;
+			break;
+		}
+	if(i == len dp.child)
+		fprint(stderr, "o/live: closetree: not linked\n");
+	packchildren(dp);
+	deltree(p);
+}
+
+Tree.close(t: self ref Tree, path: string)
+{
+	if(debug['P'] > 1)
+		fprint(stderr, "o/live: closetree %s\n", path);
+	rc := getpchan();
+	t.opc <-= ref Treeop.Close(rc, path);
 	<-rc;
 	putpchan(rc);
 }
@@ -437,7 +327,7 @@ Tree.kbd(t: self ref Tree, r: int): ref Panel
 tabs(n: int): string
 {
 	s := "";
-	for (i := 0; i < n; i++)
+	for(i := 0; i < n; i++)
 		s += "  ";
 	return s;
 }
@@ -446,16 +336,16 @@ dumptree(p: ref Panel, d: int)
 {
 
 	fprint(stderr, "%s%s\n", tabs(d), p.text());
-	if (p.rowcol != Qatom)
-		for (i := 0; i < len p.child; i++)
+	if(p.rowcol != Qatom)
+		for(i := 0; i < len p.child; i++)
 				dumptree(p.child[i], d+1);
 }
 
 checkpath(path: string): string
 {
-	if (path == nil)
+	if(path == nil)
 		path = "/";
-	if (path[0] != '/')
+	if(path[0] != '/')
 		panic("Tree: relative path");
 	return path;
 }
@@ -472,16 +362,16 @@ Tree.dump(t: self ref Tree, path: string)
 # locates a point, stops if any from "/" to the panel is busy
 ptwalktree(p: ref Panel, pt: Point, atomok: int): ref Panel
 {
-	if (p.flags&Pdead)	# let the caller check it out.
+	if(p.flags&Pdead)	# let the caller check it out.
 		return p;
-	if (p.flags&Pbusy)
+	if(p.flags&Pbusy)
 		return nil;
 	if(pt.in(p.rect) && p.rowcol != Qatom)
-		for (i := 0; i < len p.child; i++){
+		for(i := 0; i < len p.child; i++){
 			np := p.child[i];
-			if (np.flags&Phide)
+			if(np.flags&Phide)
 				continue;
-			if (pt.in(np.rect) && (atomok || np.rowcol != Qatom))
+			if(pt.in(np.rect) && (atomok || np.rowcol != Qatom))
 				return ptwalktree(np, pt, atomok);
 		}
 	return p;
@@ -498,12 +388,12 @@ Tree.ptwalk(t: self ref Tree, pt: Point, atomok: int): ref Panel
 
 walktree(fp: ref Panel, elems: list of string): ref Panel
 {
-	if (len elems == 0)
+	if(len elems == 0)
 		return fp;
-	if (hd elems == "/")
+	if(hd elems == "/")
 		return walktree(fp, tl elems);
-	for (i := 0; i < len fp.child; i++)
-		if (fp.child[i] != nil && fp.child[i].name == hd elems)
+	for(i := 0; i < len fp.child; i++)
+		if(fp.child[i].name == hd elems)
 			return walktree(fp.child[i], tl elems);
 	return nil;
 }
@@ -515,40 +405,37 @@ Tree.walk(t: self ref Tree, path: string): ref Panel
 	t.opc <-= ref Treeop.Walk(rc, path);
 	p := <-rc;
 	putpchan(rc);
-	if (p == nil)
+	if(p == nil)
 		fprint(stderr, "o/live: Tree.walk: %s: not found\n", path);
 	return p;
 }
 
-# Would be more efficient to compute this as we change the tree
+# It would be more efficient to compute this as we change the tree
 # But it's more simple to get it correct this way.
-tagtree(fp: ref Panel): (int, int)
+tagtree(fp: ref Panel, hidden: int): (int, int)
 {
 	dirties := (fp.flags&Pdirty);
 	more := (fp.flags&Phide);
-
+	hidden |= (fp.flags&Phide);
 	fp.nshown = 0;
-	for (i := 0; i < len fp.child; i++)
-		if (fp.child[i] != nil){
-			(cd, cm) := tagtree(fp.child[i]);
-			dirties |= cd;
-			more |= cm;
-			if (!(fp.child[i].flags&Phide))
-				fp.nshown++;
-		}
-	if (fp.rowcol){
-		if (dirties)
+	for(i := 0; i < len fp.child; i++){
+		(cd, cm) := tagtree(fp.child[i], hidden);
+		dirties |= cd;
+		more |= cm;
+		if(!(fp.child[i].flags&Phide))
+			fp.nshown++;
+	}
+	if(fp.rowcol){
+		if(dirties)
 			fp.flags |= Pdirties;
 		else
 			fp.flags &= ~Pdirties;
-		if (more)
+		if(more)
 			fp.flags |= Pmore;
 		else
 			fp.flags &= ~Pmore;
 	}
-#	if (od != dirties || om != more)
-	if (fp.flags&Pshown)
-	if (fp.flags&Ptag)
+	if(!hidden && (fp.flags&Pshown) && (fp.flags&Ptag))
 		drawtag(fp);
 	return (dirties, more);
 }
@@ -562,26 +449,6 @@ Tree.tags(t: self ref Tree, path: string)
 	putpchan(rc);
 }
 
-flagsons(p: ref Panel, set: int, clr: int, first: int, last: int, excl: ref Panel)
-{
-	if (first < last)
-	for (i := 0; i < len p.child; i++){
-		np := p.child[i];
-		if (np != nil)
-		if (--first < 0 && --last >= 0 && np != excl){
-			old := np.flags;
-			if ((old&Phide) && (clr&Phide)){
-				np.ctl("show");
-				np.fsctl("show\n", 1);
-			}
-			if (!(old&Phide) && (set&Phide)){
-				np.ctl("hide");
-				np.fsctl("hide\n", 1);
-			}
-		}
-	}
-}
-
 Tree.size(t: self ref Tree, path: string, op: int)
 {
 	path = checkpath(path);
@@ -591,24 +458,13 @@ Tree.size(t: self ref Tree, path: string, op: int)
 	putpchan(rc);
 }
 
-Tree.layout(t: self ref Tree, path: string)
+Tree.layout(t: self ref Tree, path: string, auto: int)
 {
-	if (path == nil)
+	if(path == nil)
 		path = t.path(t.dslash);
 	path = checkpath(path);
 	rc := getpchan();
-	t.opc <-= ref Treeop.Layout(rc, path);
-	<-rc;
-	putpchan(rc);
-}
-
-Tree.image(t: self ref Tree, path: string)
-{
-	if (path == nil)
-		path = t.path(t.dslash);
-	path = checkpath(path);
-	rc := getpchan();
-	t.opc <-= ref Treeop.Image(rc, path);
+	t.opc <-= ref Treeop.Layout(rc, path, auto);
 	<-rc;
 	putpchan(rc);
 }
@@ -616,9 +472,9 @@ Tree.image(t: self ref Tree, path: string)
 paneltop(p: ref Panel): ref Panel
 {
 	for(;;){
-		if (p.parent == nil)
+		if(p.parent == nil)
 			return p;
-		if (p.flags&Playout)
+		if(p.flags&Playout)
 			return p;
 		p = p.parent;
 	}
@@ -628,7 +484,7 @@ unblock(l: list of string, p: string): list of string
 {
 	nl: list of string;
 	for(; l != nil; l = tl l){
-		if (hd l != p)
+		if(hd l != p)
 			nl = hd l::nl;
 	}
 	return nl;
@@ -637,7 +493,7 @@ unblock(l: list of string, p: string): list of string
 isblocked(path: string, bl: list of string): int
 {
 	for(; bl != nil; bl = tl bl)
-		if (path == hd bl || isprefix(path, hd bl) || isprefix(hd bl, path))
+		if(path == hd bl || isprefix(path, hd bl) || isprefix(hd bl, path))
 			return 1;
 	return 0;
 }
@@ -648,7 +504,7 @@ release(hl: list of ref Treeop, bl: list of string): (list of ref Treeop, list o
 	nrl: list of ref Treeop;
 
 	for(; hl != nil; hl = tl hl){
-		if (isblocked((hd hl).path, bl))
+		if(isblocked((hd hl).path, bl))
 			nhl = hd hl::nhl;
 		else
 			nrl = hd hl::nrl;
@@ -661,22 +517,58 @@ nofocus(t: ref Tree, p: ref Panel)
 	t.donec <-= p;
 }
 
+showchildren(p: ref Panel, first: int, last: int, only: ref Panel)
+{
+	this := 0;
+	for(i := 0; i < len p.child; i++){
+		np := p.child[i];
+		if(first <= this && this < last || np == only){
+			if(np.flags&Phide){
+				np.ctl("show");
+				np.fsctl("show", 1);
+			}
+		} else
+			if(!(np.flags&Phide)){
+				np.ctl("hide");
+				np.fsctl("hide", 1);
+			}
+		this++;
+	}
+}
+
+sizetree(op: ref Treeop.Size, rp: ref Panel)
+{
+	case op.op {
+	More =>
+		if(rp.nshown >= len rp.child)
+			showchildren(rp, 0, 1, nil);
+		else
+			showchildren(rp, 0, rp.nshown+1, nil);
+	Full =>
+		showchildren(rp, 0, len rp.child, nil);
+	Max =>
+		if((fp := rp.parent) != nil && fp != rp)
+			showchildren(fp, 0, 0, rp);
+	}
+}
+
 treeproc(t: ref Tree)
 {
-	blocked: list of string;		# list of blocked paths for subtrees
-	onhold: list of ref Treeop;		# ops waiting because of blocked subtrees
+	blocked: list of string;	# list of blocked paths for subtrees
+	onhold: list of ref Treeop;	# ops waiting because of blocked subtrees
 	released: list of ref Treeop;	# were on hold, attend before t.opc
 	blkd: int;
 	t.focus = nil;
-	t.lastxy = Point(0,0);
 Loop:
 	for(;;){
+		# 1. Get the event and pay attention to busy panels.
+		#
 		o: ref Treeop;
-		if (released != nil){
+		if(released != nil){
 			o = hd released;
 			released = tl released;
 		}
-		if (o == nil){
+		if(o == nil){
 			alt {
 			o = <-t.opc =>
 				;
@@ -690,24 +582,27 @@ Loop:
 
 		# Mouse ops may draw menus and bars that require the
 		# screen to be quiet. Other operations do not.
-		if (tagof(o) == tagof(Treeop.Mouse))
+		if(tagof(o) == tagof(Treeop.Mouse))
 			blkd = isblocked(t.dslash.path, blocked);
 		else
 			blkd = isblocked(o.path, blocked);
-		if (blkd){
+		if(blkd){
 			onhold = o::onhold;
 			continue Loop;
 		}
 
 		elems: list of string;
 		elems = nil;
-		if (o.path != nil)
+		if(o.path != nil)
 			elems = names->elements(o.path);
-		if (elems != nil)
+		if(elems != nil)
 			elems = tl elems;	# get rid of "/"
 
-		# 1. Walk to panel
+		# 2. Walk to panel
+		#
 		rp: ref Panel;
+		newname: string;	# name for a new panel or nil
+		newname = nil;
 
 		# In general, walktree blocks while a subtree is busy
 		# but Mouse, Kbd, and Ptwalk try to be optimistic, and
@@ -716,53 +611,75 @@ Loop:
 		# if an inner panel is marked as busy.
 		pick op := o {
 		Mouse =>
-			t.lastxy = op.m.xy;
 			rp = ptwalktree(t.dslash, op.m.xy, 1);
-			if (rp != nil)
+			if(rp != nil)
 				t.focus = rp;
 		Kbd =>
-			if (t.focus == nil)
-				t.focus = ptwalktree(t.dslash, t.lastxy, 1);
+			if(t.focus == nil)
+				t.focus = ptwalktree(t.dslash, lastxy(), 1);
 			rp = t.focus;
 		Ptwalk =>
 			rp = ptwalktree(t.dslash, op.pt, op.atomok);
+		Update =>
+			rp = walktree(t.slash, elems);
+			if(rp == nil){
+				# must be new panel, walk to parent instead.
+				ppath := dirname(o.path);
+				newname = basename(o.path, nil);
+				pelems := names->elements(ppath);
+				rp = walktree(t.slash, pelems);
+			}
+			if(rp == nil){
+				if(debug['P'])
+					fprint(stderr, "walktree: %s: no panel\n", o.path);
+				o.rc <-= nil;
+				continue Loop;
+			}
 		* =>
 			rp = walktree(t.slash, elems);
-			if (rp == nil){
-				if (debug['P'])
+			if(rp == nil){
+				if(debug['P'])
 					fprint(stderr, "walktree: %s: no panel\n", o.path);
 				o.rc <-= nil;
 				continue Loop;
 			}
 		}
-		if (rp == nil){				# Mouse, Kbd, or Ptwalk
+		if(rp == nil){			# Mouse, Kbd, or Ptwalk
 			onhold = o::onhold;		# got their panel busy.
-			continue Loop;			# Try later.
+			continue Loop;		# Try later.
 		}
-		if (rp != nil && (rp.flags&Pdead)){
+		if(rp != nil && (rp.flags&Pdead)){
 			o.rc <-= nil;
 			continue Loop;
 		}
-		# 2. Perform operation
+
+		# 3. Perform the requested operation
+		#
 		pick op := o {
 		Ptwalk =>
-			if (!op.atomok)
+			if(!op.atomok)
 				rp = paneltop(rp);
 			o.rc <-= rp;
 		Mouse =>
 			t.focus = rp;
-			# mouse on tags and columns may lead to tree operations.
+			# Mouse on tags and columns may lead to tree operations.
 			# we can't set the involved panels busy or we'll deadlock.
-			# in any case, the request does not complete until the mouse op is done.
-			if (rp.rowcol != Qatom || ((rp.flags&Ptag) && intag(rp, op.m.xy)))
-				xc <-= ref Xop(mousetreeproc, t, rp, op, nil, o.rc, nil);
-			else {
+			# For containers, the panel is set busy by hand (not using
+			# the arg in Xop) and tagmouse is responsible for notifying
+			# t.donec once we know it's safe to operate on the panel
+			# (i.e., when a menu is no longer shown).
+			if(rp.rowcol != Qatom || ((rp.flags&Ptag) && intag(rp, op.m.xy))){
 				rp.flags |= Pbusy;
 				blocked = rp.path::blocked;
-				xc <-= ref Xop(mousetreeproc, t, rp, op, t.donec, o.rc, nil);
+				xc <-= ref Xop(mousetreeproc, t, rp, op, nil, o.rc, nil);
+			} else {
+				rp.flags |= Pbusy;
+				blocked = rp.path::blocked;
+				x := ref Xop(mousetreeproc, t, rp, op, t.donec, o.rc, nil);
+				xc <-= x;
 			}
 		Kbd =>
-			if (rp.rowcol == Qatom){
+			if(rp.rowcol == Qatom){
 				rp.flags |= Pbusy;
 				blocked = rp.path::blocked;
 				xc <-= ref Xop(kbdtreeproc, t, rp, op, t.donec, o.rc, nil);
@@ -773,48 +690,30 @@ Loop:
 		Walk =>
 			o.rc <-= rp;
 		Update =>
-			rp.flags |= Pbusy;
-			blocked = rp.path::blocked;
-			xc <-= ref Xop(updatetreeproc, t, rp, op, t.donec, o.rc, nil);
-		Sync =>
-			rp.flags |= Pbusy;
-			blocked = rp.path::blocked;
-			xc <-= ref Xop(synctreeproc, t, rp, op, t.donec, o.rc, nil);
+			updatetree(rp, newname, op.vers, op.ctls, op.data, op.edits);
+			o.rc <-= rp;
+		Close =>
+			if(isprefix(rp.path, t.dslash.path))
+				terminate("Root panel removed");
+			closetree(rp);
+			o.rc <-= rp;
 		Layout =>
 			force := t.dslash != rp;
 			t.dslash = rp;
 			rp.flags |= Pbusy;
 			blocked = rp.path::blocked;
-			layoutm->layout(rp);
-			# kludge: nil tree means force
+			notshown(t.slash, t.dslash);
+			layoutm->layout(rp, op.auto);
+			# kludge: nil tree in the Xop means force
 			tt := t;
-			if (force)
+			if(force)
 				tt = nil;
 			xc <-= ref Xop(showtreeproc, tt, rp, op, t.donec, o.rc, nil);
 		Size =>
-			case op.op {
-			Min =>
-				# Either shrink to one inner, or
-				# flag one more (or just one) as not hidden
-				if (rp.nshown == len rp.child)
-					flagsons(rp, Phide, 0, 1, len rp.child+1, nil);
-				else {
-					flagsons(rp, 0, Phide, rp.nshown, rp.nshown+1, nil);
-					flagsons(rp, Phide, 0, rp.nshown+1, len rp.child+1, nil);
-				}
-			Max =>
-				if ((fp := rp.parent) != nil && fp != rp)
-					flagsons(fp, Phide, 0, 0, len fp.child + 1, rp);
-			Full =>
-				flagsons(rp, 0, Phide, 0, len rp.child + 1, nil);
-			}
-			o.rc <-= rp;
-		Image =>
-			# write panel image to its image file
-			fprint(stderr, "o/live: bug: write image requested. Not implemented.\n");
+			sizetree(op, rp);
 			o.rc <-= rp;
 		Tags =>
-			tagtree(rp);
+			tagtree(rp, 0);
 			o.rc <-= rp;
 		Dump =>
 			dumptree(rp, 0);
@@ -823,18 +722,19 @@ Loop:
 	}
 }
 
-Tree.start(omero: string, name: string): ref Tree
+Tree.start(name: string): ref Tree
 {
-	rootdir := names->rooted(omero, name);
 	slash := Panel.new(name, nil);
-	if (slash == nil){
+	if(slash == nil){
 		werrstr("bad panel type");
 		return nil;
 	}
-	slash.path = rootdir;
+	slash.path = "/" + name;
 	opc := chan of ref Treeop;
 	donec := getpchan();
-	t := ref Tree(omero, slash, slash, opc, donec, nil, (0,0));
+	if(debug['P'])
+		fprint(stderr, "tree slash %s\n", slash.path);
+	t := ref Tree("/" + name, slash, slash, opc, donec, nil);
 	spawn treeproc(t);
 	return t;
 }
@@ -844,31 +744,144 @@ Tree.terminate(t: self ref Tree)
 	t.opc <-= nil;
 }
 
+# This is called from a mouse op, which means all the tree is busy
+# and there should be no race to access the parent.
+# The resize tries to honor the target set by the user, but only by
+# assigning a %, so that layout might later decide otherwise to honor
+# minimum and fixed panel sizes.
+resize(nil: ref Tree, p: ref Panel, m: ref Cpointer, mc: chan of ref Cpointer)
+{
+	setcursor(Resize);
+	b := m.buttons;
+	xy := m.xy;
+	while(m.buttons == b)
+		m = <-mc;
+	if(m.buttons != 0){
+		do {
+			m = <-mc;
+		} while(m.buttons != 0);
+		setcursor(Arrow);
+		return;
+	}
+	setcursor(Arrow);
+	r := Rect(xy, m.xy);
+	d := Point(r.dx(), r.dy());
+	if(xy.x < (p.rect.min.x + p.rect.max.x)/2)
+		d.x = -d.x;
+	if(xy.y < (p.rect.min.y + p.rect.max.y)/2)
+		d.y = -d.y;
+	sz := Point(p.rect.dx(), p.rect.dy());
+	sz = sz.add(d);
+	dp := p.parent;
+	if(dp == nil || !(dp.flags&Pshown))
+		return;
+	dpsz := Point(dp.rect.dx(), dp.rect.dy());
+	npcent := Point(sz.x*100/dpsz.x, sz.y*100/dpsz.y);
+	if(p.rszpcent.x == 0)
+		p.rszpcent.x = p.rect.dx()*100/dpsz.x;
+	if(p.rszpcent.y == 0)
+		p.rszpcent.y = p.rect.dy()*100/dpsz.y;
+	dpcent := npcent.sub(p.rszpcent);
+	tot := 0;
+	for(i := 0; i < len dp.child; i++){
+		np := dp.child[i];
+		if((np.flags&Phide) || np == p)
+			continue;
+		if(dp.rowcol == Qrow && np.wants.x){
+			if(np.rszpcent.x == 0)
+				np.rszpcent.x = np.rect.dx() * 100 / dpsz.x;
+			tot += np.rszpcent.x;
+		}
+		if(dp.rowcol == Qcol && np.wants.y){
+			if(np.rszpcent.y == 0)
+				np.rszpcent.y = np.rect.dy() * 100 / dpsz.y;
+			tot += np.rszpcent.y;
+		}
+	}
+	if(tot == 0)
+		return;
+		
+	for(i = 0; i < len dp.child; i++){
+		np := dp.child[i];
+		if((np.flags&Phide) || np == p)
+			continue;
+		if(dp.rowcol == Qrow && np.wants.x)
+			np.rszpcent.x -= dpcent.x * np.rszpcent.x / tot;
+		if(dp.rowcol == Qcol && np.wants.y)
+			np.rszpcent.y -= dpcent.y * np.rszpcent.y / tot;
+		if(np.rszpcent.x <= 0)
+			np.rszpcent.x = 0;
+		if(np.rszpcent.y <= 0)
+			np.rszpcent.y = 0;
+	}
+	p.rszpcent = npcent;
+}
+
+insertpoint(p: ref Panel, pt: Point): int
+{
+	pos := i := 0;
+	if(p.rowcol == Qrow)
+		for(i = 0; i < len p.child; i++){
+			np := p.child[i];
+			if(np.flags&Pshown)
+			if(pt.x > np.rect.min.x + np.rect.dx()/2)
+				pos = i+1;
+			else if(pt.x < np.rect.min.x + np.rect.dx()/2)
+				break;
+		}
+	else
+		for(i = 0; i < len p.child; i++){
+			np := p.child[i];
+			if(np.flags&Pshown)
+			if(pt.y > np.rect.min.y + np.rect.dy()/2)
+				pos = i+1;
+			else if(pt.y < np.rect.min.y + np.rect.dy()/2)
+				break;
+		}
+	return pos;
+}
+
 drag(t: ref Tree, p: ref Panel, m: ref Cpointer, mc: chan of ref Cpointer, innerok: int)
 {
 	setcursor(Drag);
 	b := m.buttons;
+	xy := m.xy;
 	while(m.buttons == b){
 		m = <-mc;
 	}
-	if (m.buttons != 0){
+	if(m.buttons != 0){
 		do {
 			m = <-mc;
 		} while(m.buttons != 0);
+		setcursor(Arrow);
 		return;
 	}
-	np := t.ptwalk(m.xy, innerok);
-	if (innerok && np.rowcol == Qatom)
-		np = np.parent;
-	if (np != nil && np != p){
-		# pos = insertpoint(np, m->xy);
-		l := len t.omero;
-		path := np.path[l:];
-		if (copying)
-			p.fsctl(sprint("copyto %s\n", path), 1);
-		else
-			p.fsctl(sprint("moveto %s\n", path), 1);
-		copying = 0;
+	r := Rect(xy, m.xy);
+	r = r.canon();
+	if(p.rowcol && r.dx() < 10 && p.rect.contains(m.xy)){
+		p.ctl("col");
+		p.fsctl("col", 1);
+		t.layout(nil, 0);
+	} else if(p.rowcol && r.dy() < 10 && p.rect.contains(m.xy)){
+		p.ctl("row");
+		p.fsctl("row", 1);
+		t.layout(nil, 0);
+	} else {
+		np := t.ptwalk(m.xy, innerok);
+		if(innerok && np.rowcol == Qatom)
+			np = np.parent;
+		if(np == p){
+			pos := insertpoint(np, m.xy);
+			p.fsctl(sprint("pos %d\n", pos), 1);
+		} else if(np != nil && np != p){
+			pos := insertpoint(np, m.xy);
+			path := np.path;
+			if(copying)
+				p.fsctl(sprint("copyto %s %d", path, pos), 1);
+			else
+				p.fsctl(sprint("moveto %s %d", path, pos), 1);
+			copying = 0;
+		}
 	}
 	setcursor(Arrow);
 }
@@ -877,148 +890,191 @@ copying := 0;
 
 wcmd(t: ref Tree, p: ref Panel, c: string)
 {
-	
+	if(c != "Close")
+		p.flags &= ~Pinsist;
 	case c {
-	"Col" =>
-		p.ctl("col");
-		p.fsctl("col\n", 1);
-		t.layout(nil);
-	"Row" =>
-		p.ctl("row");
-		p.fsctl("row\n", 1);
-		t.layout(nil);
-	"Del" =>
-		p.fsctl("exec Del\n", 1);
-	"Hide" =>
-		p.ctl("hide");
-		p.fsctl("hide\n", 1);
-		t.tags("/");
-		t.layout(nil);
-	"Min" =>
-		t.size(t.path(p), Min);
-		t.tags("/");
-		t.layout(nil);
-	"Max" =>
-		t.size(t.path(p), Max);
-		t.tags("/");
-		t.layout(nil);
-	"Full" =>
-		t.size(t.path(p), Full);
-		t.tags("/");
-		t.layout(nil);
 	"Copy" =>
 		copying = 1;
 		pt := p.rect.min;
 		pt.add((Inset+Tagwid/2, Inset+Taght/2));
 		win.wmctl("ptr " + string pt.x + " " + string pt.y);
+	"More" =>
+		t.size(t.path(p), More);
+		t.tags("/");
+		t.layout(nil, 0);
+	"Hide" =>
+		p.ctl("hide");
+		p.fsctl("hide", 1);
+		t.tags("/");
+		t.layout(nil, 0);
+	"Close" =>
+		if(p.flags&(Pdirties|Pdirty))
+			if(!(p.flags&Pinsist)){
+				p.flags |= Pinsist; 
+				p.fsctl("exec !echo dirty panels", 1);
+				return;
+			}
+		if(t.slash != p && t.dslash != p)
+			p.fsctl("exec Close", 1);
+		else
+			terminate(nil);
+	"Top" =>
+		if(p == t.dslash)
+			t.layout("/", 0);
+		else
+			t.layout(t.path(p), 0);
+		pt := p.rect.min.add((Tagwid/2, Taght/2));
+		win.wmctl("ptr " + string pt.x + " " + string pt.y);
+	"Full" =>
+		t.size(t.path(p), Full);
+		t.tags("/");
+		t.layout(nil, 0);
+	* =>
+		fprint(stderr, "o/live: wcmd: unknown cmd %s\n", c);
 	}
-	if (debug['P'])
+	if(debug['P'])
 		t.dump("/");
 }
 
 tagmenu: ref Menu;
-rowtagmenu: ref Menu;
-coltagmenu: ref Menu;
-minrowtagmenu: ref Menu;
-mincoltagmenu: ref Menu;
 
+tagmouse1(t: ref Tree, p: ref Panel, m: ref Cpointer, mc: chan of ref Cpointer)
+{
+	m = <-mc;
+	case m.buttons {
+	1 =>
+		setcursor(Resize);
+		m = <-mc;
+		case m.buttons {
+		0 =>
+			t.layout(nil, 1);
+			setcursor(Arrow);
+			return;
+		1 =>
+			resize(t, p, m, mc);
+			t.layout(nil, 0);
+			setcursor(Arrow);
+			return;
+		}
+	}
+	setcursor(Arrow);	
+	while(m.buttons)
+		m = <-mc;
+}
+
+# We're may be called from rowcol's pmouse(), in that case, the panel is
+# busy only until we know it's not a menu. For atoms, the panel is busy as usual
+# and the tree will release the hold once we return.
+# That means that we must send to donec for rows and columns.
 tagmouse(t: ref Tree, p: ref Panel, m: ref Cpointer, mc: chan of ref Cpointer)
 {
-	if (m.buttons == 0)
-		return;
-	if (tagmenu == nil){
-		tagmenu = Menu.new(array[] of {"Hide", "Del", "Copy"});
-		rowtagmenu = Menu.new(array [] of {"Min", "Hide", "Col", "Copy", "Del", "Max"});
-		coltagmenu = Menu.new(array [] of {"Min", "Hide", "Row", "Copy", "Del", "Max"});
-		minrowtagmenu = Menu.new(array [] of {"Full", "Hide", "Col", "Copy", "Del", "Max"});
-		mincoltagmenu = Menu.new(array [] of {"Full", "Hide", "Row", "Copy", "Del", "Max"});
-	}
-	menu: ref Menu;
-	case p.rowcol {
-	Qrow =>
-		if (p.nshown != len p.child)
-			menu = minrowtagmenu;
-		else
-			menu = rowtagmenu;
-	Qcol =>
-		if (p.nshown != len p.child)
-			menu = mincoltagmenu;
-		else
-			menu = coltagmenu;
-	* => menu = tagmenu;
-	}
+	if(tagmenu == nil)
+		tagmenu = Menu.new(array[] of
+			{"Copy", "More", "Hide", "Close", "Top", "Full"});
 	case m.buttons {
+	1 =>
+		if(p.rowcol != Qatom);
+			t.donec <-= p;
+		m = <-mc;
+		case m.buttons {
+		1 =>
+			drag(t, p, m, mc, 0);
+		0 =>
+			tagmouse1(t, p, m, mc);
+		* =>
+			while(m.buttons)
+				m = <-mc;
+		}
+	2 =>
+		if(p.rowcol != Qatom)
+			t.donec <-= p;
+		if(cookclick(m, mc)){
+			t.size(t.path(p), Max);
+			t.tags("/");
+			t.layout(nil, 0);
+		}
 	4 =>
 		m = <-mc;
-		if (m.buttons == 0){
+		case m.buttons {
+		0 =>
 			copying = 0;
-			opt := menu.run(m, mc);
-			if (opt != nil)
+			opt := tagmenu.run(m, mc);
+			if(p.rowcol != Qatom)
+				t.donec <-= p;
+			if(opt != nil)
 				wcmd(t, p, opt);
+		* =>
+			t.donec <-= p;
+			while(m.buttons)
+				m = <-mc;
 		}
-	1 =>
-		m = <-mc;
-		if (intag(p, m.xy) && m.buttons == 1){
-			drag(t, p, m, mc, 0);
-	}
-	2 =>
-		m = <-mc;
-		if (intag(p, m.xy) && m.buttons == 0)
-			t.size(t.path(p), Max);
+	* =>
+		if(p.rowcol != Qatom)
+			t.donec <-= p;
+		while(m.buttons)
+			m = <-mc;
 	}
 }
 
 panelmouse(t: ref Tree, p: ref Panel, m: ref Cpointer, mc: chan of ref Cpointer): int
 {
-	if ((p.flags&Ptag) && intag(p, m.xy)){
+	if((p.flags&Ptag) && intag(p, m.xy)){
 		tagmouse(t, p, m, mc);
 		return 1;
 	}
 	case m.buttons {
-	4 =>
-		if (cookclick(m, mc))
-			p.fsctl(sprint("look %s\n", p.name), 1);
-		return 1;
 	2 =>
-		if (cookclick(m, mc))
-			p.fsctl(sprint("exec %s\n", p.name), 1);
+		if(cookclick(m, mc))
+			p.fsctl(sprint("exec %s", p.name), 1);
+		return 1;
+	4 =>
+		if(cookclick(m, mc))
+			p.fsctl(sprint("look %s", p.name), 1);
 		return 1;
 	* =>
+		# let the panel handle other events.
 		return 0;
 	}
 }
 
 panelkbd(nil: ref Tree, p: ref Panel, r: int)
 {
-	if (r == Keyboard->Del)
-		p.fsctl("interrupt\n", 1);
-	else if (p.flags&Pedit)
-		p.fsctl(sprint("keys %c\n", r), 1);
+	if(r == Keyboard->Del)
+		p.fsctl("interrupt", 1);
+	else if(p.flags&Pedit)
+		p.fsctl(sprint("keys %c", r), 1);
 }
 
 flagredraw(fp: ref Panel)
 {
 	fp.flags |= Predraw;
-	for (i := 0; i < len fp.child; i++)
-		if (fp.child[i] != nil)
-			flagredraw(fp.child[i]);
+	for(i := 0; i < len fp.child; i++)
+		flagredraw(fp.child[i]);
+}
+
+flaghide(fp: ref Panel)
+{
+	fp.flags &= ~Pshown;
+	fp.rect = Rect((0,0),(0,0));	# just be sure of it.
+	for(i := 0; i < len fp.child; i++)
+		flaghide(fp.child[i]);
 }
 
 # The FS should never report certain attributes for certain panels.
 # In any case, we process most of them here, and most panels may
 # call this function to deal with their ctls.
-panelctl(nil: ref Tree, p: ref Panel, s: string): int
+panelctl(t: ref Tree, p: ref Panel, s: string): int
 {
 	(nargs, args) := tokenize(s, " \t\n");
-	if (nargs < 1)
+	if(nargs < 1)
 		return -1;
 	case hd args {
 	"row" =>
-		if (p.rowcol != Qrow)
+		if(p.rowcol != Qrow)
 			flagredraw(p);
 		p.rowcol = Qrow;
 	"col" =>
-		if (p.rowcol != Qcol)
+		if(p.rowcol != Qcol)
 			flagredraw(p);
 		p.rowcol = Qcol;
 	"appl" =>
@@ -1028,42 +1084,52 @@ panelctl(nil: ref Tree, p: ref Panel, s: string): int
 		p.flags |= Playout;
 	"hide" =>
 		p.flags |= Phide;
-		# must make the rectangle void, otherwise, if a show ctl
-		# leaves the same rectangle Predraw would not be set
-		p.rect = Rect((0, 0), (0, 0));
+		flaghide(p);
 	"show" =>
 		p.flags &= ~Phide;
 		flagredraw(p);
 	"tag" =>
-		if (!(p.flags&Ptag))
+		if(!(p.flags&Ptag))
 			p.flags |= Predraw;
 		p.flags |= Ptag;
 	"notag" =>
-		if (p.flags&Ptag)
+		if(p.flags&Ptag)
 			p.flags |= Predraw;
 		p.flags &= ~Ptag;
 	"dirty" =>
 		# containers should never get here
+		if(!(p.flags&Pdirty))
+			p.flags |= Predraw;
 		p.flags |= Pdirty;
 	"clean" =>
 		# containers should never get here
+		if(p.flags&Pdirty)
+			p.flags |= Predraw;
 		p.flags &= ~Pdirty;
 	"font" =>
 		o := p.font;
 		# only text panels should get here
 		p.font = getfont(nth(args, 1));
-		if (o != p.font)
-			p.flags |= Predraw;
-	"space" =>
-		# only containers should get here
-		o := p.space;
-		p.space = int nth(args, 1);
-		if (o != p.space)
+		if(o != p.font)
 			p.flags |= Predraw;
 	"order" =>
-		if (tl args != p.order)
+		if(tl args != p.order){
+			p.order = tl args;
+			orderchildren(p);
 			flagredraw(p);
-		p.order = tl args;
+		}
+	"debug" =>
+		flgs := hd tl args;
+		p.setdebug(0, 0);
+		i: int;
+		if(p == t.slash)
+			for(i = 0; i < len debug; i++)
+				debug[i] = 0;
+		for(i = 0; i < len flgs; i++)
+			if(p == t.slash)
+				debug[flgs[i]] = 1;
+			else
+				p.setdebug(flgs[i], 1);
 	* =>
 		return -1;
 	}

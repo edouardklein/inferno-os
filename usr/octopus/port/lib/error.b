@@ -31,8 +31,8 @@ panic(e: string)
 	raise "abort";
 }
 
-init()
+init(s: Sys)
 {
-	sys = load Sys Sys->PATH;
+	sys = s;
 	stderr = sys->fildes(2);
 }

@@ -1,6 +1,6 @@
 Samcmd: module {
 
-	PATH: con "/dis/o/samcmd.dis";
+	PATH: con "/dis/o/x/samcmd.dis";
 
 	init : fn(d: Oxdat);
 

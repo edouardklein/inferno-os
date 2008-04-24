@@ -1,5 +1,5 @@
 Livedat: module {
-	PATH: con "/dis/o/livedat.dis";
+	PATH: con "/dis/o/live/livedat.dis";
 
 	# modules and globals
 	# (auxiliary modules used for particular panels
@@ -13,11 +13,15 @@ Livedat: module {
 		readdir: Readdir;
 		err: Error;
 		io: Io;
+		str: String;
 		wmcli: Wmclient;
 		draw: Draw;
+		random: Random;
 		names: Names;
 		menus: Menus;
 		layout: Layout;
+		merop: Merop;
+		blks: Blks;
 
 		# then generic panel support
 		wpanel:	Wpanel;

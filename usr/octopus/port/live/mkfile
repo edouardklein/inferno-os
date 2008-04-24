@@ -1,35 +1,40 @@
 TARG=\
-	live.dis\
 	gui.dis\
-	wpanel.dis\
-	wtree.dis\
 	layout.dis\
-	owprowcol.dis\
-	owpimage.dis\
+	live.dis\
+	livedat.dis\
+	menus.dis\
+	owpdraw.dis\
 	owpgauge.dis\
+	owpimage.dis\
+	owprowcol.dis\
 	owptext.dis\
 		tundo.dis\
 		tframe.dis\
-	owpdraw.dis\
-	menus.dis\
-	livedat.dis\
+	wpanel.dis\
+	wtree.dis\
+
+MAIN=live
 
 MODULES=\
-	livedat.m\
+	../mero/merop.m\
 	gui.m\
-	wpanel.m\
-	wtree.m\
 	layout.m\
+	livedat.m\
 	menus.m\
 	mods.m\
-	tundo.m\
 	tframe.m\
+	tundo.m\
+	wpanel.m\
+	wtree.m\
 
 SYSMODULES=\
-	error.m\
-	tblks.m\
-	io.m\
+	../../module/blks.m\
+	../../module/error.m\
+	../../module/io.m\
+	../../module/tblks.m\
 
-DISBIN=/dis/o
+DISBIN=/dis/o/live
 
 <../mkdis
+<../mkdismain

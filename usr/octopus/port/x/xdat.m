@@ -1,5 +1,5 @@
 Oxdat: module {
-	PATH: con "/dis/o/xdat.dis";
+	PATH: con "/dis/o/x/xdat.dis";
 
 	Mods: adt {
 		sys: Sys;
@@ -10,6 +10,7 @@ Oxdat: module {
 		names: Names;
 		oxedit: Oxedit;
 		oxex: Oxex;
+		oxload: Oxload;
 		panels: Panels;
 		readdir: Readdir;
 		regx: Regx;
@@ -20,6 +21,7 @@ Oxdat: module {
 		str: String;
 		tblks: Tblks;
 		workdir: Workdir;
+		os: Os;
 	};
 
 	loadmods:	fn(s: Sys, e: Error);

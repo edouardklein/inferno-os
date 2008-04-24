@@ -8,6 +8,7 @@ include "mods.m";
 	Edit, Tree, Elog, Empty, Null, Elogbuf, Insert, Replace, Delete,
 	Etext, seled, trees, Esel: import oxedit;
 	warnc: import sam;
+	msg: import oxex;
 
 init(d: Oxdat)
 {
@@ -36,7 +37,7 @@ Maxstring: con 4*1024;	# maximum length of change we will merge into one
 
 eloginit(f: ref Edit)
 {
-	if (f.elog == nil)
+	if(f.elog == nil)
 		f.elog = ref Elog(Empty, 0, 0, "");
 	if(f.elog.typex != Empty)
 		return;
@@ -65,8 +66,6 @@ elogterm(f: ref Edit)
 elogflush(f: ref Edit)
 {
 	case(f.elog.typex){
-	* =>
-		error(sprint("unknown elog type 0x%ux\n", f.elog.typex));
 	Null =>
 		break;
 	Insert or
@@ -74,6 +73,8 @@ elogflush(f: ref Edit)
 	Delete =>
 		f.elogbuf.push(f.elog);
 		break;
+	* =>
+		error(sprint("unknown elog type 0x%ux\n", f.elog.typex));
 	}
 	elogreset(f);
 }
@@ -152,48 +153,65 @@ elogdelete(f: ref Edit, q0: int, q1: int)
 	f.elog.nd = q1-q0;
 }
 
+escape(s: string): string
+{
+	for(i := 0; i < len s; i++)
+		if(s[i] == '\n')
+			s[i] = 1;
+	return s;
+}
+
 elogapply(f: ref Edit): int
 {
+	if(f.elog == nil || f.elogbuf == nil)
+		return 0;
 	elogflush(f);
-	log := f.elogbuf;
-	#
-	# The edit commands have already updated the selection in t.q0, t.q1.
-	# The text.insert and text.delete calls below will update it again, so save the
-	# current setting and restore it at the end.
-	#
-	f.edited |= Esel;
-	q0 := f.q0;
-	q1 := f.q1;
-	mod := 0;
-	while( (b := log.pop()) != nil){
+	s := "";
+	vers := f.vers;
+	while( (b := f.elogbuf.pop()) != nil){
+		if(f.buf == nil)
+			fprint(stderr, "nil buf\n");
 		case(b.typex){
 		* =>
-			error(sprint("elogapply: 0x%ux\n", b.typex));
+			fprint(stderr, "o/x: elogapply: bad b.typex %c\n", b.typex);
 			break;
-
 		Replace =>
-			mod++;
 			f.buf.del(b.nd, b.q0);
+			es := sprint("del 0 %d %d %d", vers++, b.q0, b.nd);
+			s += escape(es) + "\n";
 			f.buf.ins(b.r, b.q0);
-			f.edited |= Etext;
+			es = sprint("ins 0 %d %d %s", vers++, b.q0, b.r);
+			s += escape(es) + "\n";
+			f.q0 = b.q0;
+			f.q1 = b.q0 + len b.r;
+			f.edited |= Etext|Esel;
 			break;
-
 		Delete =>
-			mod++;
 			f.buf.del(b.nd, b.q0);
-			f.edited |= Etext;
+			es := sprint("del 0 %d %d %d", vers++, b.q0, b.nd);
+			s += escape(es) + "\n";
+			f.q0 = b.q0;
+			f.q1 = b.q0;
+			f.edited |= Etext|Esel;
 			break;
-
 		Insert =>
-			mod++;
 			f.buf.ins(b.r, b.q0);
-			f.edited |= Etext;
+			es := sprint("ins 0 %d %d %s", vers++, b.q0, b.r);
+			s += escape(es) + "\n";
+			f.q0 = b.q0;
+			f.q1 = b.q0 + len b.r;
+			f.edited |= Etext|Esel;
 			break;
 		}
 	}
 	elogterm(f);
-	f.q0 = q0;
-	f.q1 = q1;
-	return mod;
+	f.vers = vers;
+	rc := 0;
+	if(f.edited&Etext){
+		rc = f.body.ctl(s);
+		f.edited &= ~Etext;
+		f.body.ctl("dirty\n");
+	}
+	return rc;
 }
 

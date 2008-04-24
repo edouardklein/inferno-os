@@ -7,6 +7,9 @@ TARG=\
 	xdat.dis\
 	xedit.dis\
 	xex.dis\
+	load.dis\
+
+MAIN=x
 
 MODULES=\
 	mods.m\
@@ -17,12 +20,16 @@ MODULES=\
 	xdat.m\
 	xedit.m\
 	xex.m\
-
+	load.m\
 
 SYSMODULES=\
-	error.m\
-	panel.m\
+	../../module/error.m\
+	../../module/panel.m\
+	../../module/os.m\
+	../../module/io.m\
+	../../module/tblks.m\
 
-DISBIN=/dis/o
+DISBIN=/dis/o/x
 
 <../mkdis
+<../mkdismain

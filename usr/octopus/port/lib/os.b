@@ -22,66 +22,121 @@ include "names.m";
 	cleanname, rooted: import names;
 include "workdir.m";
 	wdir: Workdir;
+include "io.m";
+	io: Io;
+	readfile: import io;
 include "os.m";
 
-emuroot: string;
 
 init()
 {
 	sys = load Sys Sys->PATH;
 	err = load Error Error->PATH;
-	err->init();
+	err->init(sys);
 	str = checkload(load String String->PATH, String->PATH);
 	env = checkload(load Env Env->PATH, Env->PATH);
 	names = checkload(load Names Names->PATH, Names->PATH);
 	wdir = checkload(load Workdir Workdir->PATH, Workdir->PATH);
-	host = getenv("emuhost");
+	io = checkload(load Io Io->PATH, Io->PATH);
+	emuhost = getenv("emuhost");
+	emuroot = getenv("emuroot");
+	if(emuroot == nil)
+		emuroot = "/usr/inferno";
 }
 
 filename(name: string): string
 {
-	if (emuroot == nil)
-		emuroot = getenv("emuroot");
-	if (emuroot == nil)
-		emuroot = "/usr/inferno";
 	name = cleanname(name);
 	name = rooted(wdir->init(), name);
 	return emuroot + name;
 }
 
-readall(fd: ref FD) : string
+reader(fd: ref Sys->FD, c: chan of string)
 {
-	if (fd == nil)
-		return "";
-	max : con int 8192;
-	data := array[max] of byte;
-	tot := nr := 0;
-	do {
-		nr = read(fd, data[tot:], len data - tot);
-		if (nr > 0)
-			tot += nr;
-	} while(nr > 0 && tot < len data);
-	if (tot == 0)
-		return "";
-	return string data[0:tot];
-	
+	out := string readfile(fd);
+	fd = nil;
+	c <-= out;
 }
 
-run(cmd: string): (string, string)
+reader1(fd: ref Sys->FD, c: chan of string)
+{
+	buf := array[128] of byte;
+	nr := read(fd, buf, len buf);
+	fd = nil;
+	if(nr <= 0)
+		c <-= "errors";
+	else
+		c <-= string buf[0:nr];
+}
+
+writer(fd: ref Sys->FD)
+{
+	fprint(fd, "");
+	fd = nil;
+}
+
+# cmd(3) seems a little bit buggy
+# Either you open wait, then exec, then open stdout/stderr
+# or you'd get leaked (pipe) file descriptors in emu.
+
+frun(cmd: string, udir: string): (ref Cmdio, string)
 {
 	cfd := open("/cmd/clone", ORDWR);
-	if (cfd == nil) 
+	if(cfd == nil) 
 		return (nil, sprint("cmd: clone: %r"));
 	nam := array[40] of byte;
 	nr := read(cfd, nam, len nam);
-	if (nr == 0)
+	if(nr == 0)
 		return(nil, "cmd: ctl eof");
-	if (nr < 0)
+	if(nr < 0)
 		return (nil, sprint("cmd: ctl: %r"));
 	dir := "/cmd/" + string nam[0:nr];
-	fd := open(dir + "/data", OREAD);
+	wfd := open(dir + "/wait", OREAD);
+	if(wfd == nil)
+		return(nil, sprint("os wait: %r"));
 	fprint(cfd, "killonclose");
-	fprint(cfd, "exec %s", cmd);
-	out := readall(fd);
-	return (out, nil);
+
+#	this hangs if the dir does not exist.
+#	if(udir != nil)
+#		if(fprint(cfd, "dir %s", udir) < 0)
+#			return (nil, sprint("chdir: %r"));
+	if(fprint(cfd, "exec %s", cmd) < 0)
+		return(nil, sprint("os run: %r"));
+	ifd := open(dir + "/data", OWRITE);
+	if(ifd == nil)
+		return(nil, sprint("os stdin: %r"));
+	ofd := open(dir + "/data", OREAD);
+	if(ofd == nil)
+		return(nil, sprint("os stdout: %r"));
+	efd := open(dir + "/stderr", OREAD);
+	# Some /cmd do not have stderr (use stdout instead).
+	if(efd == nil)
+		efd = open("/dev/null", OREAD);
+	return (ref Cmdio(ifd, ofd, efd, wfd, cfd), nil);
+}
+
+run(cmd: string, dir: string): (string, string)
+{
+	(cio, e) := frun(cmd, dir);
+	if(e != nil)
+		return (nil, e);
+	oc := chan[1] of string;
+	ec := chan[1] of string;
+	wc := chan[1] of string;
+	spawn writer(cio.ifd);
+	spawn reader(cio.ofd, oc);
+	spawn reader(cio.efd, ec);
+	spawn reader1(cio.wfd, wc);
+	out := <-oc;
+	errors := <-ec;
+	sts := <-wc;
+	l := str->unquoted(sts);
+	if(len l < 5)
+		sts = "bad status";
+	else
+		sts = hd tl tl tl tl l;
+	fprint(cio.cfd, "kill");
+	cio = nil;
+	if(0)fprint(stderr, "cmd: out [%s] err [%s] sts [%s]\n", out, errors, sts);
+	return (out, errors);
 }

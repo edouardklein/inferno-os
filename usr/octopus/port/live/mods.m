@@ -10,7 +10,7 @@ include "draw.m";
 include "tk.m";
 include "string.m";
 	str: String;
-	splitl: import str;
+	drop, splitl: import str;
 include "math.m";
 	math: Math;
 include "wmclient.m";
@@ -19,6 +19,9 @@ include "wmclient.m";
 include "readdir.m";
 	readdir: Readdir;
 include "keyboard.m";
+include "keyring.m";
+include "security.m";
+	random:	Random;
 include "error.m";
 	err: Error;
 	checkload, stderr, panic, kill, error: import err;
@@ -42,7 +45,10 @@ include "arg.m";
 	arg: Arg;
 include "layout.m";
 	layoutm: Layout;
-
+include "blks.m";
+	blks: Blks;
+include "../mero/merop.m";
+	merop: Merop;
 
 initmods()
 {
@@ -60,4 +66,8 @@ initmods()
 	wpanel = mods.wpanel;
 	wtree = mods.wtree;
 	layoutm = mods.layout;
+	random = mods.random;
+	merop = mods.merop;
+	blks = mods.blks;
+	str = mods.str;
 }
