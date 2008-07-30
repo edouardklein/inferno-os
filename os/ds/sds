@@ -82,7 +82,7 @@ link
 #	pppmedium ppp compress
 
 #	ttio
-#	mpcf
+	mpcf
 	r4tf card
 
 misc
