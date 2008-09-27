@@ -62,7 +62,7 @@ typedef unsigned long uintptr;
 #undef offsetof
 #define	offsetof(s, m)	(ulong)(&(((s*)0)->m))
 #undef assert
-#define	assert(x)	if(x){}else _assert("x")
+#define	assert(x)	((x)||(_assert("assert failed: %s:%d %s %s", __FILE__, __LINE__, __FUNCTION__, #x),0))
 
 /*
  * most mem and string routines are declared by ANSI/POSIX files above
@@ -260,11 +260,11 @@ struct Tm {
 };
 extern	vlong	osnsec(void);
 #define	nsec	osnsec
-	
+
 /*
  * one-of-a-kind
  */
-extern	void	_assert(char*);
+extern	void	_assert(char*, ...);
 extern	double	charstod(int(*)(void*), void*);
 extern	char*	cleanname(char*);
 extern	ulong	getcallerpc(void*);
@@ -461,6 +461,18 @@ extern char *argv0;
 
 extern	void	setbinmode(void);
 extern	void*	sbrk(int);
+
+/*
+ * debugging
+ */
+// o==fprint(2,
+void __inline o(const char* fmt, ...)
+{
+	va_list arg;
+  	va_start(arg, fmt);
+	vfprint(2, fmt, arg);
+  	va_end(arg);
+}
 
 /*
  *	Extensions for emu kernel emulation
