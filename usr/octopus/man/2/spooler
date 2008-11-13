@@ -1,6 +1,6 @@
 .TH SPOOLER 2
 .SH NAME
-spooler \- file spooler module interface for use with spool
+spooler, view, print \- file spooler module interface for use with spool
 .SH SYNOPSIS
 .EX
 include "spooler.m";
@@ -42,7 +42,7 @@ may be
 .B nil
 and nothing has to be sent in that case.
 The function must return an appropriate
-.I Sfile
+.B Sfile
 containing what is needed to implement
 .I Sfile.stop
 and
@@ -65,11 +65,10 @@ the file.
 must return a string (perhaps multiple lines) with the status of the spooling service.
 .PP
 The global
-.I debug
+.B debug
 will be set to either zero or non-zero from outside to ask debug diagnostics when set.
 .PP
-.I Spool
-calls
+Clients must call
 .I init
 before calling any other service from a
 .I Spooler

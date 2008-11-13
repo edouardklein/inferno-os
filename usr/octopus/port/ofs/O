@@ -1,3 +1,0 @@
-#!/dis/sh.dis -n
-# bind -bc /pc/usr/octopus/port/dis /dis
-o/ofs -A -d -m /n/remote tcp!127.0.0.1!14242

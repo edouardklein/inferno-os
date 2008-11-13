@@ -1,6 +1,6 @@
 .TH QUERY 1
 .SH NAME
-query \- octopus network gadget query tool
+query \- octopus resource query tool
 .SH SYNOPSIS
 .B query
 [
@@ -23,15 +23,15 @@ and
 arguments (attribute name and value). By default,
 .I query
 prints a list of paths for matching resources in the registry. The paths should be
-ready to be used within a name space for the PC, see
-.IR pcns (1).
+ready to be used within a octopus name space, see
+.IR namespace (4).
 .PP
 The special value
 .B $user
 for the attribute
 .B loc
 refers to the user location as reported by
-.BR /n/who/$user/where .
+.BR /mnt/who/$user/where .
 In the same way,
 .B $term
 refers to the terminal location for the

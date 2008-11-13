@@ -26,7 +26,7 @@ plumbing(rc: chan of string, dctx: ref Draw->Context, port: string, argv: list o
 	sys->pctl(Sys->FORKFD, nil);
 	ctxt := Context.new(dctx);
 
-	if (plumbmsg->init(0, port, 512) < 0){
+	if(plumbmsg->init(0, port, 512) < 0){
 		rc <-= sprint("plumbinit: %r");
 		raise "fail: plumb";
 	}
@@ -41,16 +41,16 @@ plumbing(rc: chan of string, dctx: ref Draw->Context, port: string, argv: list o
 		cmd = ref Sh->Listnode(c, hd argv) :: tl cmd;
 	}
 	rc <-= nil;
-	for (;;) {
+	for(;;) {
 		m := Msg.recv();
-		if (m == nil)
+		if(m == nil)
 			break;
-		if (m.kind != "text"){
+		if(m.kind != "text"){
 			fprint(stderr, "plumbing: non-text message\n");
 			continue;
 		}
 		val := list of {ref Sh->Listnode(nil, string m.data)};
-		if (verbose)
+		if(verbose)
 			fprint(stderr, "plumbing: %s: %s\n", port, string m.data);
 		ctxt.set("msg", val);
 		ctxt.run(cmd, 0);
@@ -63,13 +63,13 @@ init(dctx: ref Draw->Context, argv: list of string)
 {
 	sys = load Sys Sys->PATH;
 	err = load Error Error->PATH;
-	err->init();
+	err->init(sys);
 	sh = checkload(load Sh Sh->PATH, Sh->PATH);
 	plumbmsg = checkload(load Plumbmsg Plumbmsg->PATH, Plumbmsg->PATH);
 	arg = checkload(load Arg Arg->PATH, Arg->PATH);
 	arg->init(argv);
 	arg->setusage("plumbing [-v] port cmd [arg...]");
-	while ((opt := arg->opt()) != 0) {
+	while((opt := arg->opt()) != 0) {
 		case opt {
 		'v' =>
 			verbose = 1;
@@ -78,12 +78,12 @@ init(dctx: ref Draw->Context, argv: list of string)
 		}
 	}
 	argv = arg->argv();
-	if (len argv < 2)
+	if(len argv < 2)
 		arg->usage();
 	c := chan of string;
 	spawn plumbing(c, dctx, hd argv, tl argv);
 	e := <- c;
-	if (e != nil)
+	if(e != nil)
 		error(e);
 }
 

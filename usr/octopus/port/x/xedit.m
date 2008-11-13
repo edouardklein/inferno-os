@@ -51,6 +51,12 @@ Oxedit: module {
 	# Edit.edited (pending changes for Edit made by sam)
 	Esel, Etext, Ename:	con 1<<iota;
 
+	# Default commands
+	Csam:	con '#';
+	Crc:	con ';';
+	Csh:	con '%';
+	Ccmd:	con '!';	# ; or % depending on -9 flag
+
 	Edit: adt {
 		path:	string;		# file path or window name
 		dir:	string;		# for look/exec
@@ -59,6 +65,7 @@ Oxedit: module {
 		keep:	int;		# do not auto-collect
 		dirty:	int;		# changes made. (Dirs are never dirty)
 		lru:	int;		# time of last lookup
+		dfltcmd:	int;
 		tag:	ref Panels->Panel;
 		body:	ref Panels->Panel;
 		col:	ref Panels->Panel;

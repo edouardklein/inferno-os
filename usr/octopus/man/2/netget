@@ -1,6 +1,6 @@
 .TH NETGET 2
 .SH NAME
-Netget, announce, terminate \- octopus network gadget registering module
+Netget, announce, terminate \- octopus network service registering module
 .SH SYNOPSIS
 .EX
 include "netget.m";
@@ -12,8 +12,8 @@ ndb:	fn() : string;
 terminate: fn();
 .EE
 .SH DESCRIPTION
-.B Netget
-simplifies (and unifies) how network gadgets are registered in the octopus.
+.I Netget
+simplifies (and unifies) how network services are registered in the octopus.
 It can be used to register any service provided by a file server, or by any other
 means.
 Refer to

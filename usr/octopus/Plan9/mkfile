@@ -1,6 +1,7 @@
 TARG=\
 	mvoice.dis\
 	print.dis\
+	idle.dis\
 
 MODULES=\
 

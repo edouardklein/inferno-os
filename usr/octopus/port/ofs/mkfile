@@ -14,6 +14,8 @@ MODULES=\
 
 SYSMODULES=\
 	../../module/op.m\
+	../../module/error.m\
+	../../module/io.m\
 	../../module/opmux.m\
 	../../module/netutil.m\
 

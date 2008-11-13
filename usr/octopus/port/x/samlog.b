@@ -6,7 +6,7 @@
 implement Samlog;
 include "mods.m";
 	Edit, Tree, Elog, Empty, Null, Elogbuf, Insert, Replace, Delete,
-	Etext, seled, trees, Esel: import oxedit;
+	debug, Etext, seled, trees, Esel: import oxedit;
 	warnc: import sam;
 	msg: import oxex;
 
@@ -163,8 +163,13 @@ escape(s: string): string
 
 elogapply(f: ref Edit): int
 {
-	if(f.elog == nil || f.elogbuf == nil)
+	if(f.elog == nil || f.elogbuf == nil){
+		if(f.edited&Esel){
+			f.body.ctl(sprint("sel %d %d\n", f.q0, f.q1));
+			f.edited &= ~Esel;
+		}
 		return 0;
+	}
 	elogflush(f);
 	s := "";
 	vers := f.vers;
@@ -177,10 +182,10 @@ elogapply(f: ref Edit): int
 			break;
 		Replace =>
 			f.buf.del(b.nd, b.q0);
-			es := sprint("del 0 %d %d %d", vers++, b.q0, b.nd);
+			es := sprint("del 0 %d %d %d", vers, b.q0, b.nd);
 			s += escape(es) + "\n";
 			f.buf.ins(b.r, b.q0);
-			es = sprint("ins 0 %d %d %s", vers++, b.q0, b.r);
+			es = sprint("ins 0 %d %d %s", vers, b.q0, b.r);
 			s += escape(es) + "\n";
 			f.q0 = b.q0;
 			f.q1 = b.q0 + len b.r;
@@ -188,7 +193,7 @@ elogapply(f: ref Edit): int
 			break;
 		Delete =>
 			f.buf.del(b.nd, b.q0);
-			es := sprint("del 0 %d %d %d", vers++, b.q0, b.nd);
+			es := sprint("del 0 %d %d %d", vers, b.q0, b.nd);
 			s += escape(es) + "\n";
 			f.q0 = b.q0;
 			f.q1 = b.q0;
@@ -196,7 +201,7 @@ elogapply(f: ref Edit): int
 			break;
 		Insert =>
 			f.buf.ins(b.r, b.q0);
-			es := sprint("ins 0 %d %d %s", vers++, b.q0, b.r);
+			es := sprint("ins 0 %d %d %s", vers, b.q0, b.r);
 			s += escape(es) + "\n";
 			f.q0 = b.q0;
 			f.q1 = b.q0 + len b.r;
@@ -205,12 +210,21 @@ elogapply(f: ref Edit): int
 		}
 	}
 	elogterm(f);
-	f.vers = vers;
 	rc := 0;
 	if(f.edited&Etext){
+		s = sprint("edstart %d\n", vers) + s;
+		s += sprint("edend %d %d\n", 0, vers);
+		vers++;
 		rc = f.body.ctl(s);
 		f.edited &= ~Etext;
-		f.body.ctl("dirty\n");
+		if(tagof(f) == tagof(ref Edit.File))
+			f.body.ctl("dirty\n");
+	}
+	if(rc >= 0)
+		f.vers = vers;
+	if(f.edited&Esel){
+		f.body.ctl(sprint("sel %d %d\n", f.q0, f.q1));
+		f.edited &= ~Esel;
 	}
 	return rc;
 }

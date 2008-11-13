@@ -35,6 +35,9 @@ include "env.m";
 include "string.m";
 	str: String;
 	splitl: import str;
+include "io.m";
+	io: Io;
+	readdev: import io;
 include "mvoice.m";
 	mvoice: Mvoice;
 	speak: import mvoice;
@@ -48,25 +51,6 @@ Qroot, Qvoice, Qndb: con big iota;
 debug := 0;
 user: string;
 
-readall(fname: string) : string
-{
-	fd := open(fname, OREAD);
-	if (fd == nil)
-		return "none";
-	max : con int 1024;
-	data := array[max] of byte;
-	tot := nr := 0;
-	do {
-		nr = read(fd, data[tot:], len data - tot);
-		if (nr > 0)
-			tot += nr;
-	} while(nr > 0 && tot < len data);
-	if (tot == 0)
-		return "none";
-	return string data[0:tot];
-	
-}
-
 newdir(name: string, perm: int, qid: big): Dir
 {
 	d := sys->zerodir;
@@ -74,7 +58,7 @@ newdir(name: string, perm: int, qid: big): Dir
 	d.uid = user;
 	d.gid = user;
 	d.qid.path = qid;
-	if (perm & DMDIR)
+	if(perm & DMDIR)
 		d.qid.qtype = QTDIR;
 	else
 		d.qid.qtype = QTFILE;
@@ -88,22 +72,22 @@ fsreq(srv: ref Styxserver, nil: ref Tree, req: ref Tmsg) : ref Rmsg
 		pick m := req {
 		Read =>
 			(fid, e) := srv.canread(m);
-			if (e != nil)
+			if(e != nil)
 				return ref Rmsg.Error(m.tag, e);
-			if (fid.qtype&QTDIR)
+			if(fid.qtype&QTDIR)
 				return nil;
-			if (fid.path != Qndb)
+			if(fid.path != Qndb)
 				return readstr(m, "");
 			data := netget->ndb();
 			return readstr(m, data);
 		Write =>
 			(fid, e) := srv.canwrite(m);
-			if (e != nil || fid.path != Qvoice)
+			if(e != nil || fid.path != Qvoice)
 				return ref Rmsg.Error(m.tag, e);
 			s := string m.data;
-			if (s != nil && s != ""){
+			if(s != nil && s != ""){
 				(s1, nil) := splitl(s, "\n");
-				if (s1 != nil && s1 != "")
+				if(s1 != nil && s1 != "")
 					speak(s1);
 			}
 			return ref Rmsg.Write(m.tag, len m.data);
@@ -119,9 +103,9 @@ fs(pidc: chan of int, fd: ref FD)
 	styx->init();
 	styxs->init(styx);
  	user = getenv("user");
-	if (user == nil)
-		user = readall("/dev/user");
-	if (pidc != nil)
+	if(user == nil)
+		user = readdev("/dev/user", "none");
+	if(pidc != nil)
 		pidc <-= pctl(FORKNS|NEWPGRP|NEWFD, list of {0,1,2,fd.fd});
 	else
 		pctl(NEWPGRP, nil);
@@ -133,12 +117,12 @@ fs(pidc: chan of int, fd: ref FD)
 	tree.create(Qroot, newdir(".", DMDIR|8r775, Qroot));
 	tree.create(Qroot, newdir("speak", 8r660, Qvoice));
 	tree.create(Qroot, newdir("ndb", 8r440, Qndb));
-	for (;;) {
+	for(;;) {
 		req := <-reqc;
-		if (req == nil)
+		if(req == nil)
 			break;
 		rep := fsreq(srv, tree, req);
-		if (rep == nil)
+		if(rep == nil)
 			srv.default(req);
 		else
 			srv.reply(rep);
@@ -152,12 +136,13 @@ init(nil: ref Draw->Context, args: list of string)
 {
 	sys = load Sys Sys->PATH;
 	err = load Error Error->PATH;
-	err->init();
+	err->init(sys);
 	styx = checkload(load Styx Styx->PATH, Styx->PATH);
 	styxs = checkload(load Styxservers Styxservers->PATH, Styxservers->PATH);
 	nametree = checkload(load Nametree Nametree->PATH, Nametree->PATH);
 	nametree->init();
- 	env = checkload(load Env Env->PATH, Env->PATH);
+  	io = checkload(load Io Io->PATH, Io->PATH);
+	env = checkload(load Env Env->PATH, Env->PATH);
 	netget = checkload(load Netget Netget->PATH, Netget->PATH);
 	mvoice = checkload(load Mvoice Mvoice->PATH, Mvoice->PATH);
 	str = checkload(load String String->PATH, String->PATH);
@@ -183,21 +168,21 @@ init(nil: ref Draw->Context, args: list of string)
 			usage();
 		}
 	}
-	if (len arg->argv() != 0)
+	if(len arg->argv() != 0)
 		usage();
 	e := mvoice->init();
-	if (e != nil)
+	if(e != nil)
 		error("voice: "+e);
-	if (mnt == nil)
+	if(mnt == nil)
 		fs(nil, fildes(0));
 	else {
 		pfds := array[2] of ref FD;
-		if (pipe(pfds) < 0)
+		if(pipe(pfds) < 0)
 			error(sprint("voice: pipe: %r"));
 		pidc := chan of int;
 		spawn fs(pidc, pfds[0]);
 		<-pidc;
-		if (mount(pfds[1], nil, mnt, flag, nil) < 0)
+		if(mount(pfds[1], nil, mnt, flag, nil) < 0)
 			error(sprint("voice: mount: %r"));
 		pfds[0] = nil;
 	}

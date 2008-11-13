@@ -122,8 +122,8 @@ Panel.text(p: self ref Panel): string
 	s := sprint("panel %d:\tcontainer=%d", p.id, p.container);
 	for(i := 0; i < len p.repl; i++)
 		if((r := p.repl[i]) != nil)
-			s += sprint("\n    r%d:\tv%d ov%d\t appl=%d path='%s'",
-				r.id, r.dirvers, r.odirvers, r.tree, r.path);
+			s += sprint("\n    r%d:\tdv%d cv%d\t appl=%d path='%s'",
+				r.id, r.dvers, r.cvers, r.tree, r.path);
 	return s;
 }
 
@@ -221,8 +221,10 @@ Panel.newrepl(p: self ref Panel, path: string, t: int): ref Repl
 	}
 	q := mkqid(p.id, i, Qdir);
 	vers := ++vgen;
-	attrs := array[] of { ("notag", vers), ("show", vers), ("appl 0 -1", vers), ("", vers)};
-	r := ref Repl(i, 0, 0, 0, 0, 0, 0, 0, t, path, q, attrs);
+	if(vers <= 0)
+		fprint(stderr, "o/mero: vgen overflow\n");
+	attrs := array[] of { ("notag", vers), ("show", vers), ("appl 0 -1", vers)};
+	r := ref Repl(i, 0, 0, 0, t, path, q, attrs);
 	p.nrepl++;
 	p.repl[i] = r;
 	if(r.id == 0){
@@ -230,13 +232,10 @@ Panel.newrepl(p: self ref Panel, path: string, t: int): ref Repl
 	} else {
 		r.attrs = array[len p.repl[0].attrs] of Attr;
 		r.attrs[0:] = p.repl[0].attrs;
-		r.dirvers = p.repl[0].dirvers;
-		r.ctlvers = p.repl[0].ctlvers;
-		r.datavers = p.repl[0].datavers;
 	}
-	r.odirvers = r.odatavers = r.octlvers = vers;
 	for(i = 0; i < len r.attrs; i++)
-		r.attrs[i].overs = vers;
+		r.attrs[i].vers = vers;
+	r.cvers = r.dvers = vers;
 	return r;
 }
 
@@ -299,11 +298,26 @@ Panel.put(p: self ref Panel, data: array of byte, off: big): (int, string)
 	return (len data, nil);
 }
 
+Panel.newvers(p: self ref Panel)
+{
+	++vgen;
+	if(vgen <= 0)
+		fprint(stderr, "o/mero: vgen overflow; use a big\n");
+	p.evers++;
+	for(i := 0; i < len p.repl; i++){
+		r := p.repl[i];
+		if(r != nil)
+			r.dvers = vgen;
+	}
+}
+
 Panel.newdata(p: self ref Panel): string
 {
 	e := p.impl->newdata(p);
-	if(e != nil)
+	if(e != nil){
 		p.data = array[0] of byte;
+		p.edits = "";
+	}
 	return e;
 }
 
@@ -367,16 +381,11 @@ Panel.ctl(p: self ref Panel, r: ref Repl, ctl: string): (int, string, string)
 	"appl" =>
 		argl = 3;
 		i = Aappl; global = 0;
-	"debug" =>
-		i = Adebug;
-		argl = 3; global = 1;
 	* =>
 		return (0, "no such attribute", nil);
 	}
 	if(nargs != argl)
 		return (0, sprint("%d arguments needed", argl -1), nil);
-	vers := ++vgen;
-	r.attrs[i] = (ctl, vers);		# global or not. it's write through
 	if(i == Aappl && argl == 3){
 		p.aid = int hd tl args;
 		p.pid = int hd tl tl args;
@@ -384,18 +393,22 @@ Panel.ctl(p: self ref Panel, r: ref Repl, ctl: string): (int, string, string)
 	return p.setattr(r, i, global, ctl);
 }
 
-# Even the same replica that caused the ctl must get the update;
+# Even the same replica that caused the ctl must get the update for global attrs,
 # otherwise, other viewers showing the same replica won't be updated.
 Panel.setattr(p: self ref Panel, r: ref Repl, id, glob: int, v: string): (int, string, string)
 {
 	r.attrs[id].v = v;
-	p.repl[0].attrs[id] = (r.attrs[id].v, ++vgen);
-	p.repl[0].octlvers = vgen;
+	vers := ++vgen;
+	if(vgen <= 0)
+		fprint(stderr, "o/mero: vgen overflow; use a big\n");
+	p.repl[0].attrs[id] = (r.attrs[id].v, vers);
+	p.repl[0].cvers = vers;
 	if(r.id == 0 || glob){
+		r.attrs[id].vers = vers;
 		for(rn := 0; rn < len p.repl; rn++)
 			if((pr := p.repl[rn]) != nil){
 				pr.attrs[id] = p.repl[0].attrs[id];
-				pr.octlvers = vgen;
+				pr.cvers = vers;
 			}
 		return (1, nil, nil);
 	} else
@@ -421,7 +434,7 @@ Repl.ctlstr(r: self ref Repl, vers: int): string
 	s := "";
 	for(i := 0; i < len r.attrs; i++)
 		if(r.attrs[i].v != nil)
-		if(vers == -1 || r.attrs[i].overs > vers)
+		if(vers == -1 || r.attrs[i].vers > vers)
 			s += r.attrs[i].v + "\n";
 	return s;
 }

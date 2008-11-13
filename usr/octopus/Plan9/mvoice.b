@@ -8,7 +8,7 @@ include "sys.m";
 	fprint, sprint, create, pwrite, read, QTDIR, QTFILE, fildes, Qid: import sys;
 include "mvoice.m";
 
-Dev : con "/term/fs/devs/voice/output";
+Dev : con "/mnt/fs/devs/voice/output";
 
 init() : string
 {

@@ -33,7 +33,7 @@ include "merop.m";
 include "blks.m";
 include "merotree.m";
 
-Aclean, Afont, Asel, Atab, Ausel, Ascroll: con Amax + iota;
+Aclean, Afont, Asel, Atab, Ausel, Ascroll, Atemp: con Amax + iota;
 
 init(d: Dat): list of string
 {
@@ -78,7 +78,7 @@ rinit(p: ref Panel, r: ref Repl)
 	}
 	++vgen;
 	attrs := array[] of { ("clean", vgen), (nfont, vgen), ("sel 0 0", vgen),
-		("tab 8", vgen), ("usel", vgen), ("noscroll", vgen)};
+		("tab 4", vgen), ("usel", vgen), ("noscroll", vgen), ("notemp", vgen)};
 	nattrs := array[len r.attrs + len attrs] of Attr;
 	nattrs[0:] = r.attrs;
 	nattrs[len r.attrs:] = attrs;
@@ -92,10 +92,11 @@ newdata(p: ref Panel): string
 		if(p.data[i] == byte 0)
 			return "UTF 0 not allowed";
 	p.edits = "";
+	p.editing = 0;
 	# panels in scroll mode ket the last 16K of text.
 	if(len p.repl > 0 && (r := p.repl[0]) != nil)
-	if(r.attrs[Ascroll].v == "scroll" && len p.data > 17 * 1024){
-		off := len p.data - 16 * 1024;
+	if(r.attrs[Ascroll].v == "scroll" && len p.data > 64 * 1024){
+		off := len p.data - 32 * 1024;
 		p.data = p.data[off:];
 	}
 	return nil;
@@ -122,7 +123,7 @@ font(p: ref Panel, r: ref Repl, args: list of string): (int, string, string)
 			break;
 	if(x == len fonts)
 		return (0, "not a font", nil);
-	return p.setattr(r, Afont, 0, "font " + fonts[x]);
+	return p.setattr(r, Afont, 1, "font " + fonts[x]);
 }
 
 tab(p: ref Panel, r: ref Repl, args: list of string): (int, string, string)
@@ -133,18 +134,27 @@ tab(p: ref Panel, r: ref Repl, args: list of string): (int, string, string)
 	return p.setattr(r, Atab, 0, sprint("tab %d", n));
 }
 
-# Although we store data as array of byte, positions refer
-# to runes. onverting to string and back to array of byte was fine
-# for testing, but it's not reasonable. Convert offsets instead.
-# Furthermore, del returns as its error string (when rc is 2)
-# the event as it has to be sent to replicas (containing the text deleted).
+# Cooperative editing is done via edstart/ins/del/edend.
+# edstart starts editing and must supply the actual version as seen from
+# outside o/mero. It locks the version and accepts further ins/del that
+# match the same locked version. A final edend unlocks and increments
+# the version.
+# Note that in this case the qid vers for the data is not updated, this means
+# that during coop. editing no data updates should be sent.
+# A data update event would reset the data and edits list from the scratch.
 
-del(p: ref Panel, r: ref Repl, args: list of string): (int, string, string)
+# BUG: Although we store data as array of byte, positions refer
+# to runes. Converting to string and back to array of byte was fine
+# for testing, but it's not reasonable anymore. This affects ins() and del().
+
+del(p: ref Panel, nil: ref Repl, args: list of string): (int, string, string)
 {
 	tag := int hd tl args;
 	vers := int hd tl tl args;
-	if(vers != r.datavers)
-		return(0, sprint("version is %d (not %d)", r.datavers, vers), nil);
+	if(p.editing != 1)
+		return (0, sprint("%d panel editors", p.editing), nil);
+	if(vers != p.evers)
+		return(0, sprint("version is %d (not %d)", p.evers, vers), nil);
 	pos := int hd tl tl tl args;
 	n := int hd tl tl tl tl args;
 	data := string p.data;
@@ -165,12 +175,14 @@ del(p: ref Panel, r: ref Repl, args: list of string): (int, string, string)
 	return (0, nil, s);
 }
 
-ins(p: ref Panel, r: ref Repl, args: list of string): (int, string, string)
+ins(p: ref Panel, nil: ref Repl, args: list of string): (int, string, string)
 {
 	tag := int hd tl args;
 	vers := int hd tl tl args;
-	if(vers != r.datavers)
-		return(0, sprint("version is %d (not %d)", r.datavers, vers), nil);
+	if(p.editing != 1)
+		return (0, sprint("%d panel editors", p.editing), nil);
+	if(vers != p.evers)
+		return(0, sprint("version is %d (not %d)", p.evers, vers), nil);
 	pos := int hd tl tl tl args;
 	b := hd tl tl tl tl args;
 	data := string p.data;
@@ -182,14 +194,45 @@ ins(p: ref Panel, r: ref Repl, args: list of string): (int, string, string)
 	data = data[0:pos] + b + data[pos:];
 	p.data = array of byte data;
 	p.edits += escape(s) + "\n";
-
 	return (0, nil, s);
 }
 
+edstart(p: ref Panel, nil: ref Repl, args: list of string): (int, string, string)
+{
+	vers := int hd tl args;
+	if(debug)
+		fprint(stderr, "o/mero: edstart for vers %d\n", vers);
+	if(p.editing)
+		return(0, "panel being edited", nil);
+	if(vers != p.evers)
+		return(0, sprint("version is %d (not %d)", p.evers, vers), nil);
+	p.editing = 1;
+	return (0, nil, nil);
+}
+
+edend(p: ref Panel, nil: ref Repl, args: list of string): (int, string, string)
+{
+	tag := int hd tl args;
+	vers := int hd tl tl args;
+	if(debug)
+		fprint(stderr, "o/mero: edend for vers %d\n", vers);
+	if(p.editing != 1)
+		return (0, sprint("%d panel editors", p.editing), nil);
+	if(vers != p.evers)
+		return(0, sprint("version is %d (not %d)", p.evers, vers), nil);
+	p.editing = 0;
+	p.evers++;		# and report one more.
+	return (0, nil, sprint("edend %d %d", tag, p.evers));
+}
+
+argl: list of (string, int);
 ctl(p: ref Panels->Panel, r: ref Panels->Repl, ctl: list of string): (int, string, string)
 {
-	argl := list of {("clean", 1), ("dirty", 1), ("font", 2), ("sel", 3), ("ins", 5),
-		("del", 5), ("tab", 2), ("usel", 1), ("nousel", 1), ("scroll", 1), ("noscroll", 1)};
+	if(argl == nil)
+		argl = list of {("clean", 1), ("dirty", 1), ("font", 2), ("sel", 3),
+		("ins", 5), ("del", 5), ("edstart", 2), ("edend", 3),
+		("tab", 2), ("usel", 1), ("nousel", 1),
+		("scroll", 1), ("noscroll", 1), ("temp", 1), ("notemp", 1)};
 
 	e := chkargs(ctl, argl);
 	if(e != nil)
@@ -201,6 +244,10 @@ ctl(p: ref Panels->Panel, r: ref Panels->Repl, ctl: list of string): (int, strin
 		return font(p, r, ctl);
 	"sel" =>
 		return sel(p, r, ctl);
+	"edstart" =>
+		return edstart(p, r, ctl);
+	"edend" =>
+		return edend(p, r, ctl);
 	"ins" =>
 		return ins(p, r, ctl);
 	"del" =>
@@ -211,6 +258,8 @@ ctl(p: ref Panels->Panel, r: ref Panels->Repl, ctl: list of string): (int, strin
 		return p.setattr(r, Ausel, 1, hd ctl);
 	"scroll" or "noscroll" =>
 		return p.setattr(r,  Ascroll, 1, hd ctl);
+	"temp" or "notemp" =>
+		return p.setattr(r, Atemp, 1, hd ctl);
 	* =>
 		return (0, "not mine", nil);
 	}

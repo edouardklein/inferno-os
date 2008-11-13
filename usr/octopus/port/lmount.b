@@ -247,7 +247,7 @@ authenticate(keyfile, alg: string, dfd: ref Sys->FD, addr: string): (ref Sys->FD
 	if(keyfile == nil) {
 		cert = kd + netmkaddr(addr, "tcp", "");
 		(ok, nil) := sys->stat(cert);
-		if (ok < 0)
+		if(ok < 0)
 			cert = kd + "default";
 	}
 	else if(len keyfile > 0 && keyfile[0] != '/')
@@ -304,7 +304,7 @@ netmkaddr(addr, net, svc: string): string
 
 kill(pid: int)
 {
-	if ((fd := sys->open("#p/" + string pid + "/ctl", Sys->OWRITE)) != nil)
+	if((fd := sys->open("#p/" + string pid + "/ctl", Sys->OWRITE)) != nil)
 		sys->fprint(fd, "kill");
 }
 
@@ -343,18 +343,18 @@ tmsgreader(cfd, sfd: ref Sys->FD, p1, p2: chan of int)
 	spawn tmsgwriter(sfd, tc);
 	do{
 		m = Tmsg.read(cfd, 9000);
-		if (showstyx)
+		if(showstyx)
 			sys->print("%s\n", m.text());
 		pick mm := m {
 		Create =>
 			l := len "!!LAT=";
-			if (len mm.name >= l && mm.name[0:l] == "!!LAT="){
+			if(len mm.name >= l && mm.name[0:l] == "!!LAT="){
 				latency = int mm.name[l:];
 				sys->fprint(sys->fildes(2), "o/lmount: latency %d ms\n", latency);
 			}
 		}
 		d := m.pack();
-		if (latency > 0)
+		if(latency > 0)
 			spawn tmsgdelay(d, latency, tc);
 		else
 			tc <-= d;
@@ -369,7 +369,7 @@ rmsgreader(sfd, cfd: ref Sys->FD, p1, p2: chan of int)
 	m: ref Rmsg;
 	do{
 		m = Rmsg.read(sfd, 9000);
-		if (showstyx)
+		if(showstyx)
 			sys->print("%s\n", m.text());
 		d := m.pack();
 		if(sys->write(cfd, d, len d) != len d)

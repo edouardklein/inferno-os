@@ -24,43 +24,43 @@ Wpanel: module {
 	Pshown,	# panel shown in screen (used for redrawing tags)
 	Pinsist,	# insisting on close request
 	Pscroll,	# text should scroll on updates
+
+	Ptemp,	# panel should never be considered dirty
+	Pfocus,	# panel refers to /mnt/snarf/sel
+	Pjump,	# make the mouse jump to it on next redraw
 	Pmax:	con int (1<<iota);
+
+	All:	con 16666;	# bigger than any screen width/height
 
 	Panel: adt {
 		parent:	cyclic ref Panel;
 		child:	cyclic array of ref Panel; # Used for containers
 		rowcol:	int;		# Qatom, Qrow, Qcol.
-		order:	list of string;	# list of children names, for order
+		order:	list of string;		# list of children names, for order
 		nshown:	int;		# nb. of children shown (for More)
-		flags:	int;
-		name:	string;
+		flags:	int;		# too many, I know.
+		name:	string;		# basename(path)
 		path:	string;		# absolute path to panel dir
 		depth:	int;		# in tree
 
 		vers:	int;		# last version seen from o/mero
 
-		dflags:	array of int;
-
-		rect:	Draw->Rect;
+		rect:	Draw->Rect;		# rectangle used on the screen.
 		orect:	Draw->Rect;
-		size:	Draw->Point;
-		wants:	Draw->Point;
-		rszpcent:	Draw->Point;	# (%x, %y) resized by the user.
-		minsz:	Draw->Point;
-		maxsz:	Draw->Point;
+		size:	Draw->Point;	# preferred size.
+		minsz:	Draw->Point;	# min. desired size.
+		maxsz:	Draw->Point;	# size wanted at most.
+		resized:	int;		# sized adjusted by the user.
 		font:	ref Draw->Font;	# only used by text panels
 					# but kept here for the future
-		impl:	Pimpl;
-		implid:	int;
+		impl:	Pimpl;		# adt implementing the panel.
+		implid:	int;		# index on impl. array.
 
 		new:	fn(n: string, fp: ref Panel): ref Panel;
 		fsctl:	fn(p: self ref Panel, s: string, async: int): int;
 		fsctls:	fn(p: self ref Panel, l: list of string, async: int): int;
 		fsdata:	fn(p: self ref Panel, d: array of byte, async: int): int;
 		text:	fn(p: self ref Panel): string;
-
-		debug:	fn(p: self ref Panel, r: int): int;
-		setdebug:	fn(p: self ref Panel, r: int, set: int);
 
 		# functions delegated to the panel implementor
 

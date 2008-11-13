@@ -47,7 +47,7 @@ Blk.read(b: self ref Blk, fd: ref FD, max: int): int
 		b.wp += nr;
 	return nr;
 }
-	
+
 Blk.grow(b: self ref Blk, n: int)
 {
 	# debug flag checked here to be sure

@@ -18,14 +18,14 @@ Tundo: module {
 
 	Edits: adt {
 		e:	array of ref Edit;	# edit operations
-		pos:	int;		# where to put next (ongoing) edit in e
-		cpos:	int;		# postition in e for a clean edit (current on disk)
+		pos:	int;		# where to put next edit in e
+		cpos:	int;		# pos in e for a clean edit
 		gen:	int;		# generator for Edit.bundle
 		new:	fn(): ref Edits;
 		ins:	fn(edits: self ref Edits, s: string, pos: int): int;
 		del:	fn(edits: self ref Edits, s: string, pos: int): int;
-		xedit:	fn(edits: self ref Edits, xed: ref Edit): list of ref Edit;
 		sync:	fn(edits: self ref Edits): list of ref Edit;
+		synced:	fn(edits: self ref Edits);
 		undo:	fn(edits: self ref Edits): list of ref Edit;
 		redo:	fn(edits: self ref Edits): list of ref Edit;
 		mkpos:	fn(edits: self ref Edits): int;

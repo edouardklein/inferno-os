@@ -19,7 +19,6 @@ Panels: module {
 	Atag,	# show its tag
 	Ashow,	# shown in viewer (not hidden)
 	Aappl,	# created by application [id [pid]]
-	Adebug,	# debug flags, if any
 	Amax: con iota;
 
 	# One per actual panel.
@@ -32,7 +31,9 @@ Panels: module {
 		impl:	Pimpl;	# implementor
 		container:	int;	# true for container
 		editions:	int;	# true for panels with edits file
+		editing:	int;	# between edstart/edend
 		data:	array of byte;
+		evers:	int;	# version for edition changes.
 		edits:	string;
 		repl:	array of ref Repl;
 		nrepl:	int;
@@ -47,6 +48,7 @@ Panels: module {
 		closerepl:	fn(p: self ref Panel, r: ref Repl);
 		put:	fn(p: self ref Panel, data: array of byte, off: big): (int, string);
 		newdata:	fn(p: self ref Panel): string;
+		newvers:	fn(p: self ref Panel);
 		ctl:	fn(p: self ref Panel, r: ref Repl, attr: string):
 				(int, string, string); # (update, err, ctl)
 		ctlstr:	fn(p: self ref Panel, r: ref Repl): string;
@@ -58,7 +60,7 @@ Panels: module {
 
 	Attr: adt {
 		v:	string;	# value
-		overs:	int;	# version for o/live
+		vers:	int;	# version
 	};
 
 	# One per replica, including the original application panel.
@@ -67,12 +69,8 @@ Panels: module {
 	Repl: adt {
 		id:	int;		# position in p.repl array
 		pos:	int;		# position in parent container
-		dirvers:	int;		# qid.vers for directory
-		datavers:	int;		# qid.vers for replica data
-		ctlvers:	int;		# qid.vers for replica ctl
-		odirvers:	int;		# same three version numbers
-		odatavers: int;		# for o/live updates.
-		octlvers:	int;		# (too many version numbers!)
+		dvers:	int;		# qid.vers for panel
+		cvers:	int;		# qid.vers for replica ctl
 		tree:	int;		# Tappl or Trepl
 		path:	string;
 		dirq:	big;

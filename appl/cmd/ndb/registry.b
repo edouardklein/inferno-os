@@ -45,6 +45,7 @@ Qindex,
 Qevent,
 Qfind,
 Qsvc:	con iota;
+Never:	con 0;	# for Service.expire
 
 
 Shift:	con 4;
@@ -60,6 +61,7 @@ Service: adt {
 	name:	string;
 	atime:	int;
 	mtime:	int;
+	expire:	int;		# expires if now == expire
 	vers:		int;
 	fid:		int;		# fid that created it (NOFID if static)
 	attrs:		list of (string, string);
@@ -171,11 +173,30 @@ error(s: string)
 	raise "fail:error";
 }
 
+lastchecked: int;
+expire(now: int)
+{
+	if(now == lastchecked)
+		return;
+	lastchecked = now;
+	l: list of ref Service;
+	l = nil;
+	for(i := 0; i < nservices; i++)
+		if(services[i].expire != Never && services[i].expire <= now)
+			l = services[i]::l;
+	if(l != nil){
+		for(; l != nil; l = tl l)
+			(hd l).remove();
+		Event.post(rootvers);
+	}
+}
+
 serve(tchan: chan of ref Tmsg, navops: chan of ref Navop)
 {
 Serve:
 	while((gm := <-tchan) != nil){
 		now = daytime->now();
+		expire(now);
 		err := "";
 		pick m := gm {
 		Readerror =>
@@ -374,7 +395,8 @@ svcnameok(s: string): string
 	"new" or
 	"event" or
 	"find" or
-	"index" =>
+	"index" or
+	"" =>
 		return "bad service name";
 	}
 	for(i = 0; i < nservices; i++)
@@ -460,16 +482,25 @@ navigator(navops: chan of ref Navop)
 				d[1] = Qindex;
 				d[2] = Qfind;
 				d[3] = Qevent;
+				nd := 0;
 				for(i := 0; i < nservices; i++)
-					if(services[i].name != nil)
-						d[i + Nstatic] = (services[i].id<<Shift) | Qsvc;
+					if(services[i].name != nil){
+						d[nd + Nstatic] = (services[i].id<<Shift) | Qsvc;
+						nd++;
+					}
+				d = d[0:Nstatic + nd];
 			}
 			if(d == nil){
 				n.reply <-= (nil, Enotdir);
 				break;
 			}
-			for(i := n.offset; i < len d; i++)
-				n.reply <-= dirgen(d[i]);
+			for(i := n.offset; i < len d; i++){
+				(dir, err) := dirgen(d[i]);
+				if(dir == nil)
+					sys->fprint(sys->fildes(2), "registry: bad qid %#ux: %s\n", d[i], err);
+				else
+					n.reply <-= (dir, err);
+			}
 			n.reply <-= (nil, nil);
 		}
 	}
@@ -550,6 +581,7 @@ Service.new(owner: string): ref Service
 	svc.owner = owner;
 	svc.atime = now;
 	svc.mtime = now;
+	svc.expire = Never;
 
 	services[nservices] = svc;
 	svc.slot = nservices;
@@ -589,6 +621,13 @@ Service.get(svc: self ref Service, attr: string): string
 
 Service.set(svc: self ref Service, attr, val: string)
 {
+	if(attr == "lease"){
+		ival := int val;
+		if(ival <= 0)
+			svc.expire = Never;
+		else
+			svc.expire = daytime->now() + ival;
+	}
 	for(a := svc.attrs; a != nil; a = tl a)
 		if((hd a).t0 == attr)
 			break;

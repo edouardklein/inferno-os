@@ -19,11 +19,16 @@ include "mods.m";
 	Xcmd, newedit, deledit, putedit, pipein, pipeout, findedit: import oxex;
 	cleanname, dirname, rooted: import names;
 	readdev: import io;
+	screens, rows, cols: import panels;
 none: Address;
 
+omero: string;
 init(d: Oxdat)
 {
 	initmods(d->mods);
+	omero = getenv("omero");
+	if(omero == nil)
+		omero = "/mnt/ui";
 
 	none.r.q0 = none.r.q1 = 0;
 	none.f = nil;
@@ -48,10 +53,8 @@ cmdexec(t: ref Edit, cp: ref Cmd): int
 	f: ref Edit;
 	dot: Address;
 	w: ref Panel;
-
-	if(t == nil)
-		w = nil;
-	else
+	w = nil;
+	if(t != nil)
 		w = t.body;
 	if(w==nil && (cp.addr==nil || cp.addr.typex!='"') &&
 	    strchr("bBnqUXYPQ!", cp.cmdc) < 0&&
@@ -59,9 +62,10 @@ cmdexec(t: ref Edit, cp: ref Cmd): int
 		editerror("no current panel");
 	i = cmdlookup(cp.cmdc);	# will be -1 for '{' 
 	f = nil;
-	if(t!=nil && t.body!=nil){
+	if(t != nil && t.body != nil){
 		f = t;
-		f.getedits();
+		if(f.buf == nil)		# we may have changed the buffer
+			f.getedits();	# in previous cmd execs.
 	}
 	if(i>=0 && cmdtab[i].defaddr != aNo){
 		if((ap=cp.addr)==nil && cp.cmdc!='\n'){
@@ -82,7 +86,8 @@ cmdexec(t: ref Edit, cp: ref Cmd): int
 			}else	# a "
 				addr = cmdaddress(ap, none, 0);
 			f = addr.f;
-			f.getedits();
+			if(f.buf == nil)
+				f.getedits();
 		}
 	}
 	case(cp.cmdc){
@@ -567,7 +572,7 @@ nlcount(t: ref Edit, q0: int, q1: int): int
 
 printposn(t: ref Edit, charsonly: int)
 {
-	s := t.path + ": ";
+	s := t.path + ":";
 	if(!charsonly){
 		l1 := 1+nlcount(t, 0, addr.r.q0);
 		l2 := l1+nlcount(t, addr.r.q0, addr.r.q1);
@@ -762,51 +767,47 @@ linelooper(f: ref Edit, cp: ref Cmd)
 
 panelctl(p: string, ctl: string): int
 {
-	fname := p[1:] + "/ctl";
+	fname := p + "/ctl";
 	fd := open(fname, OWRITE);
 	if(fd == nil)
 		return -1;
 	return fprint(fd, "%s", ctl);
 }
 
-panelnames(o: string, s: string): list of string
+dirpanels(path: string): list of string
 {
-	fname := o +  "/appl/" + s + "/ctl";
-	buf := readdev(fname, nil);
-	d := " ";
-	ll: list of string;
-	if(buf != nil){
-		(nil, l) := tokenize(buf, " \t\n");
-		for(; len l > 1; l = tl l){
-			if(hd l == "dirty")
-				d="'";
-			if(hd l == "copyto"){
-				nm := d + o + "/" + hd tl l + "/" + s;
-				ll = nm::ll;
-				l = tl l;
-			}
-		}
-	}
-	if(ll == nil)
-		ll = list of {d + o +  "/appl/" + s};
-	return ll;
-}
-
-panellist(): list of string
-{
-	omero := getenv("omero");
-	if(omero == nil)
-		omero = "/mnt/ui";
-	fd := open(omero+"/appl", OREAD);
+	fd := open(omero + path, OREAD);
 	if(fd == nil)
 		return nil;
 	(dirs, n) := readdir->readall(fd, Readdir->NAME|Readdir->DESCENDING);
 	if(n <= 0)
 		return nil;
 	l: list of string;
-	for(i := 0; i < n; i++){
-		for(ll := panelnames(omero, dirs[i].name); ll != nil; ll = tl ll)
-			l = hd ll::l;
+	for(i := 0; i < n; i++)
+		if(dirs[i].qid.qtype&QTDIR)
+			l = path+"/"+dirs[i].name::l;
+	return l;
+}
+
+concat(l1, l2: list of string): list of string
+{
+	if(l1 == nil)
+		return l2;
+	if(l2 == nil)
+		return l1;
+	return hd l1::concat(tl l1, l2);
+}
+
+panellist(): list of string
+{
+	l := dirpanels("/appl");
+	for(scrs := screens(); scrs != nil; scrs = tl scrs){
+		# BUG: should recur and find appl (not layout) panels
+		cols := concat(rows(hd scrs), cols(hd scrs));
+		for(; cols != nil; cols = tl cols){
+fprint(stderr, "col %s\n", hd cols);
+			l = concat(l, dirpanels(hd cols));
+		}
 	}
 	return l;
 }
@@ -835,9 +836,6 @@ cmdpanel(): string
 		editerror("no current edit");
 	(p, nil) := splitstrl(path, "/col:ox.");
 	(p, nil) = splitstrl(p, "/col:tree.");
-	omero := getenv("omero");
-	if(omero == nil)
-		omero = "/mnt/ui";
 	(nil, p) = splitstrr(p, omero );
 	return p;
 }
@@ -853,12 +851,12 @@ panellooper(cp: ref Cmd, PQ: int)
 		'f' =>
 			warnc <-= hd edl + "\n";
 		'D'=>
-			panelctl(hd edl, "exec Close");
+			panelctl(omero  + hd edl, "exec Close");
 		'e' =>
 			p := cmdpanel();
 			if(cp.cmd.text != nil)
 				p = cp.cmd.text;
-			if(panelctl(hd edl, "copyto " + p ) < 0)
+			if(panelctl(omero + hd edl, "copyto " + p ) < 0)
 			  editerror(sprint("%s: copyto %s: %r", hd edl, p));
 		* =>
 			editerror(sprint("bad cmd in '%c' command", "QP"[PQ]));

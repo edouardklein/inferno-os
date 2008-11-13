@@ -23,7 +23,7 @@ init(args: list of string)
 {
 	sys = load Sys Sys->PATH;
 	err = load Error Error->PATH;
-	err->init();
+	err->init(sys);
 	os = checkload(load Os Os->PATH, Os->PATH);
 	str = checkload(load String String->PATH, String->PATH);
 	os->init();
@@ -41,7 +41,7 @@ status(): string
 print(cmd: string, endc: chan of string)
 {
 	e: string;
-	(nil, e) = os->run(cmd);
+	(nil, e) = os->run(cmd, nil);
 	if (endc != nil)
 		endc <-= e;
 }
@@ -50,7 +50,7 @@ Sfile.start(path: string, endc: chan of string): (ref Sfile, string)
 {
 	cmd := "lp " + os->filename(path);
 	spawn print(cmd, endc);
-	return (ref Sfile(nil, nil), nil);
+	return (ref Sfile(nil, nil, nil), nil);
 }
 
 Sfile.stop(nil: self ref Sfile)

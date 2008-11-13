@@ -6,11 +6,11 @@ MODULES=\
 	muxdat.m\
 
 SYSMODULES=\
-	error.m\
-	netget.m\
-	netutil.m\
-	query.m\
-	tbl.m\
+	../../module/error.m\
+	../../module/netget.m\
+	../../module/netutil.m\
+	../../module/query.m\
+	../../module/tbl.m\
 
 DISBIN=/dis/o
 

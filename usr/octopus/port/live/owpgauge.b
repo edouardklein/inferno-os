@@ -45,7 +45,7 @@ pinit(p: ref Panel)
 	}
 	p.implid = i;
 	panels[i] = ref Pgauge(50, Rect((0,0), (120, 20)));
-	p.minsz = Point(120, 20);
+	p.minsz = p.maxsz = Point(120, 20);
 	if(p.name[0:7] == "slider:")
 		p.flags |= Pedit;
 }
@@ -156,7 +156,7 @@ pmouse(p: ref Panel, m: ref Cpointer, mc: chan of ref Cpointer)
 			m = <-mc;
 	}
 	if(nval != oval)
-		psync(p);
+		spawn psync(p); # release the mouse
 }
 
 pkbd(p: ref Panel, r: int)

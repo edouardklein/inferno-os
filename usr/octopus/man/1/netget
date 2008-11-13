@@ -1,6 +1,6 @@
 .TH NETGET 1
 .SH NAME
-netget \- octopus network gadget register tool
+netget \- octopus network resource register tool
 .SH SYNOPSIS
 .B netget
 [
@@ -34,11 +34,23 @@ the module dials
 to mount the registry listening there.
 .PP
 The program updates the registry entry once in a while, updating atrributes that
-reflect the location and the distance (in milliseconds of round trip) to the PC.
+reflect the location and the radius (round trip time in milliseconds) to the PC.
 More than one resource may be given in the command line (two arguments each, as
-said).
-.LP
-Here,
+said), to create multiple entries in the registry.
+.PP
+Entries registered by
+.I netget
+are subject to leasing because the program adds a
+.B lease
+attribute to them, and refresh it along with location and radius to the PC to renew
+the lease. The lease interval is set to twice the refresh rate (one minute in the current
+implementation).
+.PP
+A resource is specified by a pair of
+.I name
+and
+.I spec
+(both strings). Where
 .I name
 is the name for a network gadget, for example,
 .BR audio .
@@ -63,7 +75,7 @@ is expected in the octopus, whose value must be the path for the resource in the
 terminal providing the resource (see the example below).
 .I Netreg
 adds
-.B /devs/$sysname
+.B /terms/$sysname
 before the
 .B path
 attribute suppied, to make it portable across terminals and to ensure that
@@ -76,7 +88,8 @@ The program adds attributes
 (with the user name for the user running the program),
 .B loc
 (with the location as for the machine as said in
-.B /term/what/$sysname/where ),
+.B /pc/what/$sysname/where
+),
 .B rad
 (with the radius for the service, ie., milliseconds of RTT to the central PC), and
 .B arch

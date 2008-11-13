@@ -168,6 +168,14 @@ service=net!click!1234
 .PP
 Static entries are regarded as persistent but can be removed explicitly by the registry owner.
 .PP
+The special attribute
+.B lease
+may be set for a service to activate leasing on it. Its value is the lease
+interval in seconds. Setting the attribute renewes the lease (and perhaps changes
+its value). Zero as a value means unlimited, and it is only useful to deactivate existing
+leases. If a lease is not renewed in time, the registry entry is removed (even if the
+service is permanent).
+.PP
 .I Regquery
 looks for services in the registry mounted at
 .I mntpt
@@ -189,6 +197,21 @@ Start a registry that appears at the standard location for local registries,
 .IP
 .EX
 mount -A ${pipe to ndb/register} /mnt/registry
+.EE
+.PP
+Make that registry available to the network on authenticated connections:
+.IP
+.EX
+listen -v 'tcp!*!registry' {export /mnt/registry&}
+.EE
+.SH SOURCE
+.B /appl/cmd/ndb/registry.b
+.SH SEE ALSO
+.IR attrdb (2),
+.IR registries (2)
+.SH BUGS
+It is not currently possible to have two values with the same attribute name in the same service description.
+A ${pipe to ndb/register} /mnt/registry
 .EE
 .PP
 Make that registry available to the network on authenticated connections:

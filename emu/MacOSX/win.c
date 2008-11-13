@@ -65,8 +65,12 @@ static PasteboardRef appleclip;
 static _Rect winRect;
 
 static Boolean altPressed = false;
+static Boolean cmdPressed = false;
 static Boolean button2 = false;
 static Boolean button3 = false;
+static uint32_t mousebuttons = 0; // bitmask of buttons currently down
+static uint32_t mouseX = 0;
+static uint32_t mouseY = 0;
 
 static Boolean needflush = false;
 
@@ -149,7 +153,7 @@ flushproc(void *a)
 static void
 winproc(void *a)
 {
-	MenuItemIndex index;
+MenuItemIndex index;
 	int dx, dy;
 
 	winRect.left = 30;
@@ -192,7 +196,7 @@ winproc(void *a)
 	CreateWindowGroup(0, &winGroup);
 	SetWindowGroup(theWindow, winGroup);
 
-	SetWindowTitleWithCFString(theWindow, CFSTR("Inferno"));
+	SetWindowTitleWithCFString(theWindow, CFSTR("Octopus"));
 
 	if(PasteboardCreate(kPasteboardClipboard, &appleclip) != noErr)
 		sysfatal("pasteboard create failed");
@@ -203,6 +207,14 @@ winproc(void *a)
 		{ kEventClassCommand, kEventCommandProcess }
 	};
 	const EventTypeSpec events[] = {
+		{ kEventClassTextInput, kEventTextInputUpdateActiveInputArea },
+		{ kEventClassTextInput, kEventTextInputUnicodeForKeyEvent },
+		{ kEventClassTextInput, kEventTextInputOffsetToPos },
+		{ kEventClassTextInput, kEventTextInputPosToOffset },
+		{ kEventClassTextInput, kEventTextInputShowHideBottomWindow },
+		{ kEventClassTextInput, kEventTextInputGetSelectedText },
+		{ kEventClassTextInput, kEventTextInputUnicodeText },
+		{ kEventClassTextInput, kEventTextInputFilterText },
 		{ kEventClassKeyboard, kEventRawKeyDown },
 		{ kEventClassKeyboard, kEventRawKeyModifiersChanged },
 		{ kEventClassKeyboard, kEventRawKeyRepeat },
@@ -238,59 +250,6 @@ winproc(void *a)
 
 }
 
-static int
-convert_key(UInt32 key, UInt32 charcode)
-{
-	switch(key) {
-	case QZ_IBOOK_ENTER:
-	case QZ_RETURN: return '\n';
-	case QZ_ESCAPE: return 27;
-	case QZ_BACKSPACE: return '\b';
-	case QZ_LALT: return Kalt;
-	case QZ_LCTRL: return Kctl;
-	case QZ_LSHIFT: return Kshift;
-	case QZ_F1: return KF+1;
-	case QZ_F2: return KF+2;
-	case QZ_F3: return KF+3;
-	case QZ_F4: return KF+4;
-	case QZ_F5: return KF+5;
-	case QZ_F6: return KF+6;
-	case QZ_F7: return KF+7;
-	case QZ_F8: return KF+8;
-	case QZ_F9: return KF+9;
-	case QZ_F10: return KF+10;
-	case QZ_F11: return KF+11;
-	case QZ_F12: return KF+12;
-	case QZ_INSERT: return Kins;
-	case QZ_DELETE: return 0x7F;
-	case QZ_HOME: return Khome;
-	case QZ_END: return Kend;
-	case QZ_KP_PLUS: return '+';
-	case QZ_KP_MINUS: return '-';
-	case QZ_TAB: return '\t';
-	case QZ_PAGEUP: return Kpgup;
-	case QZ_PAGEDOWN: return Kpgdown;
-	case QZ_UP: return Kup;
-	case QZ_DOWN: return Kdown;
-	case QZ_LEFT: return Kleft;
-	case QZ_RIGHT: return Kright;
-	case QZ_KP_MULTIPLY: return '*';
-	case QZ_KP_DIVIDE: return '/';
-	case QZ_KP_ENTER: return '\n';
-	case QZ_KP_PERIOD: return '.';
-	case QZ_KP0: return '0';
-	case QZ_KP1: return '1';
-	case QZ_KP2: return '2';
-	case QZ_KP3: return '3';
-	case QZ_KP4: return '4';
-	case QZ_KP5: return '5';
-	case QZ_KP6: return '6';
-	case QZ_KP7: return '7';
-	case QZ_KP8: return '8';
-	case QZ_KP9: return '9';
-	default: return charcode;
-	}
-}
 
 void
 sendbuttons(int b, int x, int y)
@@ -318,6 +277,65 @@ leave_full_screen(void)
 	}
 }
 
+enum {
+	kF1KeyCode	 = 0x7A,	// Undo
+	kF2KeyCode	 = 0x78,	// Cut
+	kF3KeyCode	 = 0x63,	// Copy
+	kF4KeyCode	 = 0x76,	// Paste
+	kF5KeyCode	 = 0x60,
+	kF6KeyCode	 = 0x61,
+	kF7KeyCode	 = 0x62,
+	kF8KeyCode	 = 0x64,
+	kF9KeyCode	 = 0x65,
+	kF10KeyCode	 = 0x6D,
+	kF11KeyCode	 = 0x67,
+	kF12KeyCode	 = 0x6F,
+	kF13KeyCode	 = 0x69,	// Print Screen
+	kF14KeyCode	 = 0x6B,	// Scroll Lock
+	kF15KeyCode	 = 0x71,	// Pause
+	};
+static int
+convert_unichar(UInt32 charcode)
+{
+	switch(charcode) {
+	case kEnterCharCode:
+	case kReturnCharCode:		return '\n';
+	case kEscapeCharCode:		return 27;
+	case kBackspaceCharCode:	return '\b';
+	case kOptionUnicode:		return Kalt;
+	case kControlUnicode:		return Kctl;
+	case kShiftUnicode:			return Kshift;
+	case kFunctionKeyCharCode:
+		switch(charcode) {
+		case kF1KeyCode:		return KF+1;
+		case kF2KeyCode:		return KF+2;
+		case kF3KeyCode:		return KF+3;
+		case kF4KeyCode:		return KF+4;
+		case kF5KeyCode:		return KF+5;
+		case kF6KeyCode:		return KF+6;
+		case kF7KeyCode:		return KF+7;
+		case kF8KeyCode:		return KF+8;
+		case kF9KeyCode:		return KF+9;
+		case kF10KeyCode:		return KF+10;
+		case kF11KeyCode:		return KF+11;
+		case kF12KeyCode:		return KF+12;
+		default:				return charcode;
+		}
+//	case kInsertCharCode:		return Kins;
+	case kDeleteCharCode:		return 0x7F;
+	case kHomeCharCode:			return Khome;
+	case kEndCharCode:			return Kend;
+	case kTabCharCode:			return '\t';
+	case kPageUpCharCode:		return Kpgup;
+	case kPageDownCharCode:		return Kpgdown;
+	case kUpArrowCharCode:		return Kup;
+	case kDownArrowCharCode:	return Kdown;
+	case kLeftArrowCharCode:	return Kleft;
+	case kRightArrowCharCode:	return Kright;
+	default:					return charcode;
+	}
+}
+
 static void
 full_screen(void)
 {
@@ -335,6 +353,165 @@ full_screen(void)
  		drawqunlock();
 	}
 }
+static OSStatus
+handle_unicode(EventRef event)
+{
+	UInt32 actual_size, i;
+	UniChar *text;
+	UniCharCount num_chars;
+	OSStatus result = noErr;
+
+	// hack to keep sequences like Cmd+f from writing to buffer
+	if(! cmdPressed) {
+		result = GetEventParameter (event, kEventParamTextInputSendText,
+								typeUnicodeText, NULL, 0, &actual_size, NULL);
+		if(result == noErr) {
+			text = (UniChar*) NewPtr(actual_size);
+			result = GetEventParameter (event, kEventParamTextInputSendText,
+		   							typeUnicodeText, NULL, actual_size, NULL, text);
+			if(result == noErr) {
+				num_chars = actual_size / sizeof(UniChar);
+				for(i=0; i < num_chars; i++) {
+					int key = convert_unichar(text[i]);
+					gkbdputc(gkbdq, key);
+				}
+			}
+		}
+	}
+
+	return result;
+}
+static OSStatus
+handle_text_input_event(EventRef event)
+{
+	OSStatus result;
+
+	UInt32 kind = GetEventKind (event);
+	switch(kind) {
+
+	case kEventTextInputUnicodeForKeyEvent:
+	case kEventTextInputUnicodeText:
+//		fprint(2, "unicode input event:\n");
+		result = handle_unicode(event);
+		break;
+
+	case kEventTextInputUpdateActiveInputArea:
+	case kEventTextInputOffsetToPos:	
+	case kEventTextInputPosToOffset:
+	case kEventTextInputShowHideBottomWindow:
+	case kEventTextInputGetSelectedText:
+	case kEventTextInputFilterText:
+	default:
+		result = eventNotHandledErr;
+		break;
+		
+	}
+	
+	return result;
+}
+static OSStatus
+handle_kbd_event(EventRef event)
+{
+	OSStatus result = noErr;
+
+	char macCharCodes;
+	UInt32 macKeyCode;
+	UInt32 macKeyModifiers;
+
+	GetEventParameter(event, kEventParamKeyMacCharCodes, typeChar,
+					NULL, sizeof(macCharCodes), NULL, &macCharCodes);
+	GetEventParameter(event, kEventParamKeyCode, typeUInt32, NULL,
+					sizeof(macKeyCode), NULL, &macKeyCode);
+	GetEventParameter(event, kEventParamKeyModifiers, typeUInt32, NULL,
+					sizeof(macKeyModifiers), NULL, &macKeyModifiers);
+
+//	fprint(2, "mac char is %04x=%c\n", macCharCodes, macCharCodes);
+//	fprint(2, "mac key code is %ld\n", macKeyCode);
+
+	UInt32 kind = GetEventKind (event);
+	switch(kind) {
+
+	case kEventRawKeyModifiersChanged:
+//		fprint(2, "kbd event:	key modifiers changed!\n");
+		switch(macKeyModifiers & (optionKey | cmdKey)) {
+
+		case (optionKey | cmdKey):
+			/* due to chording we need to handle the case when both
+			 * modifier keys are pressed at the same time.
+			 * currently it's only 2-3 snarf and the 3-2 noop
+			 */
+			 
+//			fprint(2, "kbd event:	Opt|Cmd pressed!\n");
+			altPressed = true;
+			cmdPressed = true;
+			if(mousebuttons & 1 || mousebuttons & 2 || mousebuttons & 4) {
+				mousebuttons |= 2;	/* set button 2 */
+				mousebuttons |= 4;	/* set button 3 */
+				button2 = true;
+				button3 = true;
+				sendbuttons(mousebuttons, mouseX, mouseY);
+			}
+			break;
+		
+		case optionKey:
+//			fprint(2, "kbd event:	Opt pressed!\n");
+			altPressed = true;
+			if(mousebuttons & 1 || mousebuttons & 4) {
+				mousebuttons |= 2;	/* set button 2 */
+				button2 = true;
+				sendbuttons(mousebuttons, mouseX, mouseY);
+			}
+			break;
+		
+		case cmdKey:
+//			fprint(2, "kbd event:	Cmd pressed!\n");
+			cmdPressed = true;
+			if(mousebuttons & 1 || mousebuttons & 2) {
+				mousebuttons |= 4;	/* set button 3 */
+				button3 = true;
+				sendbuttons(mousebuttons, mouseX, mouseY);
+			}
+			break;
+		
+		default:
+			if(button2 || button3) {
+				if(button2) {
+					mousebuttons &= ~2;	/* clear button 2 */
+					button2 = false;
+				}
+				if(button3) {
+					mousebuttons &= ~4;	/* clear button 3 */
+					button3 = false;
+				}
+				sendbuttons(mousebuttons, mouseX, mouseY);
+			}		
+			altPressed = false;
+			cmdPressed = false;
+			break;
+		}
+		break;
+		
+	case kEventRawKeyDown:
+	case kEventRawKeyRepeat:
+		if(macKeyModifiers == cmdKey) {
+			// catch fullscreen toggle key sequences while in fullscreen mode
+			}
+		else {
+			if(macKeyCode == QZ_ESCAPE)
+				gkbdputc(gkbdq, 27);
+			else
+				result = eventNotHandledErr;
+		}
+		break;
+						
+	default:	
+		result = eventNotHandledErr;
+		break;
+
+	}
+
+	return result;
+}
 
 static OSStatus
 MainWindowEventHandler(EventHandlerCallRef nextHandler, EventRef event, void *userData)
@@ -348,86 +525,9 @@ MainWindowEventHandler(EventHandlerCallRef nextHandler, EventRef event, void *us
 	static uint32_t mouseY = 0;
 
 	if(class == kEventClassKeyboard) {
-		char macCharCodes;
-		UInt32 macKeyCode;
-		UInt32 macKeyModifiers;
-
-		GetEventParameter(event, kEventParamKeyMacCharCodes, typeChar,
-							NULL, sizeof(macCharCodes), NULL, &macCharCodes);
-		GetEventParameter(event, kEventParamKeyCode, typeUInt32, NULL,
-							sizeof(macKeyCode), NULL, &macKeyCode);
-		GetEventParameter(event, kEventParamKeyModifiers, typeUInt32, NULL,
-							sizeof(macKeyModifiers), NULL, &macKeyModifiers);
-        switch(kind) {
-		case kEventRawKeyModifiersChanged:
-			if (macKeyModifiers == (controlKey | optionKey)) leave_full_screen();
-
-			switch(macKeyModifiers & (optionKey | cmdKey)) {
-			case (optionKey | cmdKey):
-				/* due to chording we need to handle the case when both
-				 * modifier keys are pressed at the same time.
-				 * currently it's only 2-3 snarf and the 3-2 noop
-				 */
-				altPressed = true;
-				if(mousebuttons & 1 || mousebuttons & 2 || mousebuttons & 4) {
-					mousebuttons |= 2;	/* set button 2 */
-					mousebuttons |= 4;	/* set button 3 */
-					button2 = true;
-					button3 = true;
-					sendbuttons(mousebuttons, mouseX, mouseY);
-				}
-				break;
-			case optionKey:
-				altPressed = true;
-				if(mousebuttons & 1 || mousebuttons & 4) {
-					mousebuttons |= 2;	/* set button 2 */
-					button2 = true;
-					sendbuttons(mousebuttons, mouseX, mouseY);
-				}
-				break;
-			case cmdKey:
-				if(mousebuttons & 1 || mousebuttons & 2) {
-					mousebuttons |= 4;	/* set button 3 */
-					button3 = true;
-					sendbuttons(mousebuttons, mouseX, mouseY);
-				}else
-					gkbdputc(gkbdq, Latin);
-				break;
-			case 0:
-			default:
-				if(button2 || button3) {
-					if(button2) {
-						mousebuttons &= ~2;	/* clear button 2 */
-						button2 = false;
-						altPressed = false;
-					}
-					if(button3) {
-						mousebuttons &= ~4;	/* clear button 3 */
-						button3 = false;
-					}
-					sendbuttons(mousebuttons, mouseX, mouseY);
-				}
-				if(altPressed) {
-					gkbdputc(gkbdq, Kalt);
-					altPressed = false;
-				}
-				break;
-			}
-			break;
-		case kEventRawKeyDown:
-		case kEventRawKeyRepeat:
-			if(macKeyModifiers != cmdKey) {
-				int key;
-				key = convert_key(macKeyCode, macCharCodes);
-				if(key != -1)
-					gkbdputc(gkbdq, key);
-			}else
-				result = eventNotHandledErr;
-			break;
-		default:
-			break;
-		}
-	}
+		 handle_kbd_event(event);
+	} else if (class == kEventClassTextInput){
+		handle_text_input_event(event); }
 	else if(class == kEventClassMouse) {
 		_Point mousePos;
 
@@ -442,7 +542,11 @@ MainWindowEventHandler(EventHandlerCallRef nextHandler, EventRef event, void *us
 								0,sizeof(wheeldelta), 0, &wheeldelta);
 			mouseX = mousePos.h - winRect.left;
 			mouseY = mousePos.v - winRect.top;
-			sendbuttons(wheeldelta>0 ? 8 : 16, mouseX, mouseY);
+			if (wheeldelta > 0)
+				gkbdputc(gkbdq, Kup);
+			else if(wheeldelta < 0)
+				gkbdputc(gkbdq, Kdown);
+			// sendbuttons(wheeldelta>0 ? 8 : 16, mouseX, mouseY);
 			break;
 		}
 		case kEventMouseUp:
@@ -611,7 +715,8 @@ setcolor(ulong index, ulong r, ulong g, ulong b)
 }
 
 enum{
-	SnarfSize=	100*1024
+	CursorSize=	16,	/* biggest cursor size, 16 in osx */
+	SnarfSize=	100*1024,
 };
 
 static char snarf[3*SnarfSize+1];
@@ -706,6 +811,23 @@ clipwrite(char *snarf)
 	return 1;
 }
 
+static int
+revbyte(int b)
+{
+	int r;
+
+	r = 0;
+	r |= (b&0x01) << 7;
+	r |= (b&0x02) << 5;
+	r |= (b&0x04) << 3;
+	r |= (b&0x08) << 1;
+	r |= (b&0x10) >> 1;
+	r |= (b&0x20) >> 3;
+	r |= (b&0x40) >> 5;
+	r |= (b&0x80) >> 7;
+	return r;
+}
+
 void
 setpointer(int x, int y)
 {
@@ -720,36 +842,25 @@ void
 drawcursor(Drawcursor* c)
 {
 	Cursor crsr;
-	uchar *bc, *bs, *ps, *pm;
-	int i, j, h, w, bpl;
+    short *ps, *pm;
+	short *bc, *bs;
+    int i;
 
-	if(c->data == nil || c->minx >= c->maxx){
+	if(c->data == nil){
 		InitCursor();
-		return;
+	} else {	
+		ps = crsr.data;
+		pm = crsr.mask;
+		bc = c->data;
+		bs = c->data + 32;
+     for(i = 0; i < 16; i++){
+                       *ps++ = bs[i];
+                       *pm++ = bs[i] | bc[i];
+               }
+
+
+		crsr.hotSpot.h = -c->hotx;
+		crsr.hotSpot.v = -c->hoty;
+		SetCursor(&crsr);
 	}
-	memset(crsr.data, 0, sizeof(crsr.data));
-	memset(crsr.mask, 0, sizeof(crsr.mask));
-	ps = (uchar*)crsr.data;
-	pm = (uchar*)crsr.mask;
-	h = (c->maxy - c->miny)/2;	/* bounds include both masks, strangely */
-	bpl = bytesperline(Rect(c->minx, c->miny, c->maxx, c->maxy), 1);
-	if((w = bpl) > 2)
-		w = 2;
-	bc = c->data;
-	bs = c->data + h*bpl;
-	if(h > 16)
-		h = 16;
-	for(i = 0; i < h; i++){
-		for(j = 0; j < w; j++){
-			ps[j] = bs[j];
-			pm[j] = bs[j] | bc[j];
-		}
-		bs += bpl;
-		bc += bpl;
-		ps += 2;
-		pm += 2;
-	}
-	crsr.hotSpot.h = -c->hotx;
-	crsr.hotSpot.v = -c->hoty;
-	SetCursor(&crsr);
 }

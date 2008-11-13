@@ -4,7 +4,8 @@ Spooler: module {
 
 	Sfile: adt {
 		fd:	ref Sys->FD;	# avail to be used by spooler
-		sval: string;		# avail to be used by spooler
+		path:	string;
+		sval:	string;		# avail to be used by spooler
 
 		start:		fn(path: string, endc: chan of string): (ref Sfile, string);
 		stop: 	fn(file: self ref Sfile);

@@ -2,7 +2,7 @@
 .SH NAME
 spool, view, print \- file spooler viewer and printer
 .SH SYNOPSIS
-.B spool
+.B o/spool
 [
 .B \-abcdr
 ]

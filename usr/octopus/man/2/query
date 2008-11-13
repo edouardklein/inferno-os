@@ -1,6 +1,6 @@
 .TH QUERY 2
 .SH NAME
-query \- octopus network gadget query module
+query \- octopus network service query module
 .SH SYNOPSIS
 .EX
 include "query.m";

@@ -1,7 +1,7 @@
 # The glue merging panels and files.
-# This provides an interface for handling panels that maintains and
+# This provides panel ops related to their file trees, and
 # adjusts the file tree according to the panels.
-# Not a real module, just operations on panels and their trees.
+# Not a real module.
 
 Merotree: module {
 
@@ -12,7 +12,7 @@ Merotree: module {
 	pcreate:		fn(dp: ref Panels->Panel, dr: ref Panels->Repl,
 				name: string): ref Panels->Panel;
 	premove:	fn(p: ref Panels->Panel, rr: ref Panels->Repl);
-	pchanged:	fn(p: ref Panels->Panel, data: int, ctl: int, olivetoo: int);
+	pchanged:	fn(p: ref Panels->Panel);
 	pheldupd:	fn(p: ref Panels->Panel, vers: int);
 	pchanges:	fn(p: ref Panels->Panel, r: ref Panels->Repl,
 			vers: int): (list of ref Merop->Msg, int);

@@ -35,7 +35,7 @@ init(ofd: ref Sys->FD, o: Op, endc: chan of string)
 {
 	sys = load Sys Sys->PATH;
 	err = load Error Error->PATH;
-	err->init();
+	err->init(sys);
 	op = o;
 	stats = ref Stats(0, 0, 0, 0, 0, 0);
 	opc = chan of ref Opcall;

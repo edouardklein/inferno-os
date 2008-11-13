@@ -38,7 +38,7 @@ terms: list of (string, int);
 dump()
 {
 	s := "terms: ";
-	for (l := terms; l != nil; l = tl l){
+	for(l := terms; l != nil; l = tl l){
 		(t, p) := hd l;
 		s += sprint("%s:%d ", t, p);
 	}
@@ -47,33 +47,29 @@ dump()
 
 newterm(name: string)
 {
-	text := "arrived: " + "/devs/" + name + "\n";
+	text := "arrived: " + "/terms/" + name + "\n";
 	data:= array of byte text;
-	if (verbose)
+	if(verbose)
 		fprint(stderr, "watcher: %s\n", text);
 	m := ref Msg("ofs", "", "/", "text", nil, data);
 	m.send();
-	fd := open("/devs/ports/post", OWRITE);
-	if (fd == nil)
-		fd = open("/mnt/ports/post", OWRITE);
-	if (fd != nil)
+	fd := open("/mnt/ports/post", OWRITE);
+	if(fd != nil)
 		write(fd, data, len data);
 }
 
 goneterm(name: string, pid: int)
 {
-	text := "gone: " + "/devs/" + name + "\n";
+	text := "gone: " + "/terms/" + name + "\n";
 	data:= array of byte text;
-	if (verbose)
+	if(verbose)
 		fprint(stderr, "watcher: %s\n", text);
 	m := ref Msg("ofs", "", "/", "text", nil, data);
 	m.send();
 	kill(pid, "killgrp");
-	unmount(nil, "/devs/" + name);
-	fd := open("/devs/ports/post", OWRITE);
-	if (fd == nil)
-		fd = open("/mnt/ports/post", OWRITE);
-	if (fd != nil)
+	unmount(nil, "/terms/" + name);
+	fd := open("/mnt/ports/post", OWRITE);
+	if(fd != nil)
 		write(fd, data, len data);
 }
 
@@ -81,7 +77,7 @@ scan(reg: ref Registry)
 {
 	attrs := list of {("name", "ofs")};
 	(svcs, e) := reg.find(attrs);
-	if (e != nil){
+	if(e != nil){
 		fprint(stderr, "watcher: scan: %r");
 		return;
 	}
@@ -91,10 +87,10 @@ scan(reg: ref Registry)
 		(tname, pid) := hd l;
 		for(sl := svcs; sl != nil; sl = tl sl){
 			s := hd sl;
-			if (tname == s.attrs.get("sys"))
+			if(tname == s.attrs.get("sys"))
 				break;
 		}
-		if (sl == nil)
+		if(sl == nil)
 			goneterm(tname, int pid);
 		else
 			nl = (tname, pid)::nl;
@@ -107,106 +103,58 @@ scan(reg: ref Registry)
 		pid := s.attrs.get("pid");
 		for(l = terms; l != nil; l = tl l){
 			(tname, nil) := hd l;
-			if (sname == tname)
+			if(sname == tname)
 				break;
 		}
-		if (l == nil && pid != nil){
+		if(l == nil && pid != nil){
 			newterm(sname);
 			terms = (sname, int pid)::terms;
 		}
 	}
 }
 
-# ANY entry that starts with "o!" is potentially gc'd.
-collectable(n: string): int
+watcher(cfd: ref FD, reg: ref Registry)
 {
-	if (len n > 2 && n[0:2] == "o!")
-		return 1;
-	return 0;
-}
-
-dropold(reg: ref Registry, tmout: int)
-{
-	fd := open(reg.dir, OREAD);
-	if (fd == nil)
-		panic(sprint("dropold: %s: %r\n", reg.dir));
-	now := daytime->now();
-	for(;;){
-		(n, dirs) := dirread(fd);
-		if (n <= 0)
-			break;
-		for(i := 0; i < n; i++)
-			if (dirs[i].name != "event" && dirs[i].name != "find" && dirs[i].name[0] != '.')
-			if(collectable(dirs[i].name))
-			if (dirs[i].name != "index" && dirs[i].name != "new"){
-				if (now - dirs[i].mtime > tmout){
-					if (verbose)
-						fprint(stderr, "timed out: %s (%d secs)\n", dirs[i].name, now - dirs[i].mtime > tmout );
-					remove(reg.dir + "/" + dirs[i].name);
-				}
-			}
-	}
-}
-
-watcher(reg: ref Registry, c: chan of int, tmout: int)
-{
+	msg := array[30] of byte;
 	scan(reg);
 	for(;;){
-		if (debug)
+		if(debug)
 			dump();
-		<-c;
-		if (tmout != 0)
-			dropold(reg, tmout);
+		nr := read(cfd, msg, len msg); # ignore msg; wait for changes
+		if(nr <= 0)
+			panic("watcher: event eof");
 		scan(reg);
 	}
 }
 
-events(cfd: ref FD, c: chan of int)
-{
-	msg := array[30] of byte;
-	for(;;){
-		nr := read(cfd, msg, len msg);
-		if (nr <= 0)
-			panic("watcher: event eof");
-		c <-= 0;
-	}
-}
-
-timer(t: int, c: chan of int)
-{
-	for(;;){
-		sleep(t);
-		c <-= 0;
-	}
-}
 
 init(nil: ref Draw->Context, args: list of string)
 {
 	regdir := "/mnt/registry";
-	tick := 120 * 1000;
-	tmout := tick;
 	sys = load Sys Sys->PATH;
 	err = load Error Error->PATH;
-	err->init();
+	err->init(sys);
 	regs = checkload(load Registries Registries->PATH, Registries->PATH);
 	regs->init();
 	plumbmsg = checkload(load Plumbmsg Plumbmsg->PATH, Plumbmsg->PATH);
-	if (plumbmsg->init(1, nil, 0) < 0)
+	if(plumbmsg->init(1, nil, 0) < 0)
 		error(sprint("plumbmsg: %r"));
 	daytime = checkload(load Daytime Daytime->PATH, Daytime->PATH);
 	arg = checkload(load Arg Arg->PATH, Arg->PATH);
 	arg->init(args);
-	arg->setusage("watcher [-dv] [-i ms] [-t tmout] [-r regdir]");
+	arg->setusage("watcher [-dv] [-r regdir]");
 	while((opt := arg->opt()) != 0) {
 		case opt{
 		'd' =>
 			debug = verbose = 1;
 		'i' =>
-			tick = int arg->earg();
-			if (tick < 5000)
-				tick = 5000;
+			arg->earg();
+			# -i ival not used.
+			fprint(stderr, "watcher: update your scripts. called with old flag -i\n");
 		't' =>
-			tmout = int arg->earg();
+			arg->earg();
+			# -t tmout is not used. kept for a while
+			fprint(stderr, "watcher: update your scripts. called with old flag -t\n");
 		'r' =>
 			regdir = arg->earg();
 		'v' =>
@@ -215,20 +163,15 @@ init(nil: ref Draw->Context, args: list of string)
 			usage();
 		}
 	}
-	if (tmout != 0 && tmout < 1)
-		tmout = 1;
 	args = arg->argv();
-	if (len args != 0)
+	if(len args != 0)
 		usage();
 	reg := Registry.new(regdir);
-	if (reg == nil)
+	if(reg == nil)
 		error(sprint("registry: %r"));
 	efd := open(regdir + "/event", OREAD);	# open here to abort in parent.
-	if (efd == nil)
+	if(efd == nil)
 		error(sprint("no registr event: %r (old inferno?)"));
-	c := chan of int;
 	pctl(NEWPGRP, nil);
-	spawn timer(tick, c);
-	spawn events(efd, c);
-	spawn watcher(reg, c, tmout);
+	spawn watcher(efd, reg);
 }

@@ -1,10 +1,10 @@
 .TH MUX 4
 .SH NAME
-mux \- file system multiplexor for failing over
+mux \- file system multiplexor with fail over support
 .SH SYNOPSIS
-.B mux
+.B o/mux
 [
-.B \-abcd
+.B -abcd
 ]
 [
 .B -m
@@ -42,7 +42,9 @@ assumes that, for each registered resource, an attribute with name
 .B path
 contains an absolute path for reaching its root directory in the current
 name space. It simply picks one of the matching resources and serves
-(using Styx) its file tree.
+(using Styx) its file tree. Note that the convention in the Octopus is that
+the registry contains paths valid on the PC Inferno's namespace. Terminals
+and host systems namespaces may differ.
 .PP
 Upon failures (eg., I/O errors) of the resource,
 .I mux
@@ -83,6 +85,7 @@ Atlantian.local!what loc home path /term/Atlantian.local/what name what
 .SH SOURCE
 .B /usr/octopus/port/mux
 .SH SEE ALSO
-.IR netget (1).
+.IR namespace (4),
+.IR netget (1),
 and
 .IR pcns (1).

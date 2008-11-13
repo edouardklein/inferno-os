@@ -63,9 +63,9 @@ file tree, mounted at
 .B /mnt/ui
 by default,
 contains a directory named
-.BR appl ,
+.B appl ,
 a file named
-.BR olive ,
+.B olive ,
 and
 one additional directory per screen (or session).
 A screen is a top-level panel used to keep other panels
@@ -157,14 +157,16 @@ is kept synchronized to the clipboard by running
 .IR snarf (1).
 .PP
 The selection determines the panel where to apply editing commands and
-the directory where to execute external commands. A single click on a file
-panel would change the selection to that panel. Note that unlike in Acme,
+the directory where to execute external commands.
+Using the left button of the mouse on a
+panel changes the selection to that panel. Note that unlike in Acme,
 a command does not apply to the file shown in the panel where the command
 has been typed, but to the last panel selected (Labels, single lines and buttons do not
 update the selection despite showing ticks and obeying selection commands).
 .SS Mouse and keyboard
-The pointer location determines where the input from the keyboard is sent
-(But note again that selection determines where commands are executed).
+Moving the pointer to a panel arranges keyboard input to be sent to it.
+But note that command execution refers to the selection-panel, which may be a
+different one.
 Tags and margins (and not just panel contents) accept input as well, both using
 the mouse and the keyboard.
 .PP
@@ -209,7 +211,8 @@ recomputes the layout for the tagged panel.
 .B "Button 2
 A single click on a tag
 maximizes the panel, by hiding its siblings on the outer row or
-column containing it.
+column containing it. If the panel is already maximized, a single
+click shows all siblings, undoing the effect.
 .TP
 .B "Button 3
 A click raises a menu with panel operations. A drag can be used
@@ -254,17 +257,8 @@ actions on the tagged panel:
 Send an interrupt request to the application (or do nothing for
 layout panels).
 .TP
-.B Esc
-Hide the panel.
-.TP
 .B Enter
 Zoom as needed to view the panel full-screen.
-.TP
-.B Backspace
-Delete the panel.
-.TP
-.B Insert
-Create a new colum.
 .TP
 .B Left
 (the ``←''
@@ -283,9 +277,6 @@ Show all the inner panels, which might be hidden.
 (the ``↓'' key).
 Hide all but the first inner panel (when all were shown) or
 show one more panel (when not all were shown).
-.TP
-.B Tab
-recompute the layout for the panel on the screen.
 .PD
 .SS Panel commands
 While within a panel, the mouse can be used as follows:
@@ -426,5 +417,8 @@ you may run it again to see your session as it was.
 and
 .IR snarf (1).
 .SH BUGS
-Indeed.
+Under certain circumstances Olive may report
+a concurrent edition  when that is not the case. The only way
+out from this is to use the menu at the tag to close the panel and
+then reopen it again. This will be fixed soon.
 

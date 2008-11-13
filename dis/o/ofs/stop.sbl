@@ -12,11 +12,12 @@ opmux.m
 error.m
 stop.m
 ofstree.m
-2752
+2753
 94.1,25 0
 95.1,29 1
-96.1,12 2
-1,12 2
+96.1,15 2
+11,14 2
+1,15 2
 97.1,31 3
 98.1,31 4
 99.1,10 5
@@ -2978,10 +2979,10 @@ Remove:102.2,8 8
 44:lag:37,40 i
 1
 48:e:110.1,2 s
-s42:term
+s43:term
 0
 0
-n48:Creq.text
+n49:Creq.text
 1
 32:r:124.10,11 R@3
 
@@ -2989,7 +2990,7 @@ n48:Creq.text
 36:s:126.1,2 s
 40:rr:127.6,8 R@3
 
-s120:Crep.text
+s121:Crep.text
 1
 32:r:156.10,11 R@4
 
@@ -2997,18 +2998,18 @@ s120:Crep.text
 36:rr:159.6,8 R@4
 
 40:s:158.1,2 s
-s255:getcrepc
+s256:getcrepc
 0
 1
 32:c:204.2,3 CR@4
 
 CR@4
-262:putcrepc
+263:putcrepc
 1
 32:c:209.9,10 CR@4
 
 0
-n264:cacherpc
+n265:cacherpc
 1
 32:r:214.9,10 R@3
 
@@ -3018,10 +3019,10 @@ n264:cacherpc
 40:rep:220.1,4 R@4
 
 R@4
-313:dump
+314:dump
 0
 0
-n324:validate
+n325:validate
 3
 32:tag:232.9,12 i
 40:qid:19,22 B
@@ -3035,7 +3036,7 @@ t8.2
 0:t0:232.45,52 R@0
 
 4:t1:45,52 s
-345:create
+346:create
 3
 32:tag:243.7,10 i
 40:qid:17,20 B
@@ -3050,7 +3051,7 @@ t8.2
 0:t0:243.46,58 R@0
 
 4:t1:46,58 s
-394:remove
+395:remove
 2
 32:tag:258.7,10 i
 40:qid:17,20 B
@@ -3059,7 +3060,7 @@ t8.2
 
 52:r:260.1,2 R@4
 
-s412:walk1
+s413:walk1
 3
 32:tag:269.6,9 i
 40:qid:16,19 B
@@ -3073,7 +3074,7 @@ t8.2
 0:t0:269.42,54 R@0
 
 4:t1:42,54 s
-455:readdir
+456:readdir
 4
 32:tag:284.8,11 i
 40:qid:18,21 B
@@ -3088,7 +3089,7 @@ t8.2
 0:t0:284.50,66 L@0
 
 4:t1:50,66 s
-500:pread
+501:pread
 4
 32:tag:299.6,9 i
 40:qid:16,19 B
@@ -3102,7 +3103,7 @@ t8.2
 t8.2
 0:t0:299.48,61 Ab
 4:t1:48,61 s
-545:pwrite
+546:pwrite
 4
 32:tag:314.7,10 i
 40:qid:17,20 B
@@ -3116,7 +3117,7 @@ t8.2
 t8.2
 0:t0:314.61,64 i
 4:t1:61,64 s
-590:stat
+591:stat
 2
 32:tag:329.5,8 i
 40:qid:15,18 B
@@ -3129,7 +3130,7 @@ t8.2
 0:t0:329.27,39 R@0
 
 4:t1:27,39 s
-631:wstat
+632:wstat
 3
 32:tag:344.6,9 i
 40:qid:16,19 B
@@ -3144,7 +3145,7 @@ t8.2
 0:t0:344.45,57 R@0
 
 4:t1:45,57 s
-680:flush
+681:flush
 2
 32:tag:359.6,9 i
 36:old:16,19 i
@@ -3153,7 +3154,7 @@ t8.2
 
 44:r:361.1,2 R@4
 
-s699:sync
+s700:sync
 2
 32:tag:370.5,8 i
 40:qid:15,18 B
@@ -3162,7 +3163,7 @@ s699:sync
 
 52:r:372.1,2 R@4
 
-s717:waitingop
+s718:waitingop
 2
 32:l:397.10,11 @5
 
@@ -3188,7 +3189,7 @@ t12.3
 
 8:t2:37,42 CR@4
 
-740:dumpwaiting
+741:dumpwaiting
 1
 32:l:413.12,13 @5
 
@@ -3197,7 +3198,7 @@ t12.3
 
 40:r:6,7 R@3
 
-n773:cfsproc
+n774:cfsproc
 0
 29
 32:f:473.2,3 R@6
@@ -3240,11 +3241,11 @@ n773:cfsproc
 80:n:632.4,5 i
 80:off:658.5,8 i
 80:truncate:696.3,11 i
-n1862:newtag
+n1863:newtag
 0
 1
 32:t:732.1,2 i
-i1874:deltag
+i1875:deltag
 2
 32:tags:740.7,11 Lt8.2
 0:t0:22,25 i
@@ -3261,7 +3262,7 @@ i1874:deltag
 Lt8.2
 0:t0:740.54,57 i
 4:t1:54,57 i
-1894:findtag
+1895:findtag
 2
 32:tags:758.8,12 Lt8.2
 0:t0:23,26 i
@@ -3271,7 +3272,7 @@ Lt8.2
 2
 40:tg:761.3,5 i
 44:otg:7,10 i
-i1903:xcfsproc
+i1904:xcfsproc
 0
 14
 32:pending:770.1,8 L@7
@@ -3302,7 +3303,7 @@ i1903:xcfsproc
 144:x:820.4,5 @7
 
 68:otag:805.4,8 i
-n2025:xproc
+n2026:xproc
 2
 32:xc:834.6,8 C@7
 
@@ -3314,7 +3315,7 @@ n2025:xproc
 1
 48:x:837.2,3 @7
 
-n2041:get
+n2042:get
 6
 32:tag:849.4,7 i
 36:path:14,18 s
@@ -3343,12 +3344,12 @@ t16.4
 
 8:t2:70,73 Ab
 12:t3:70,73 s
-2116:xgetandvalidate
+2117:xgetandvalidate
 1
 32:x:892.16,17 @7
 
 0
-n2124:getandvalidate
+n2125:getandvalidate
 5
 32:tag:896.15,18 i
 36:f:25,26 R@6
@@ -3363,12 +3364,12 @@ n2124:getandvalidate
 
 60:data:9,13 Ab
 64:e:15,16 s
-n2200:xgetandread
+n2201:xgetandread
 1
 32:x:929.12,13 @7
 
 0
-n2209:getandread
+n2210:getandread
 6
 32:tag:933.11,14 i
 36:f:21,22 R@6
@@ -3385,7 +3386,7 @@ n2209:getandread
 72:odata:943.3,8 Ab
 76:e:935.17,18 s
 80:fd:2,4 i
-n2284:put
+n2285:put
 8
 32:tag:965.4,7 i
 36:path:14,18 s
@@ -3414,12 +3415,12 @@ t16.4
 4:t1:102,105 i
 8:t2:102,105 i
 12:t3:102,105 s
-2384:xputandcreate
+2385:xputandcreate
 1
 32:x:1013.14,15 @7
 
 0
-n2392:putandcreate
+n2393:putandcreate
 5
 32:tag:1017.13,16 i
 36:f:23,24 R@6
@@ -3434,12 +3435,12 @@ n2392:putandcreate
 56:vers:6,10 i
 60:mtime:12,17 i
 64:e:19,20 s
-n2450:xputandwrite
+n2451:xputandwrite
 1
 32:x:1038.13,14 @7
 
 0
-n2459:putandwrite
+n2460:putandwrite
 6
 32:tag:1042.12,15 i
 36:f:22,23 R@6
@@ -3459,12 +3460,12 @@ n2459:putandwrite
 80:mtime:12,17 i
 84:e:19,20 s
 88:mkit:1052.1,5 i
-n2554:xputandwstat
+n2555:xputandwstat
 1
 32:x:1082.13,14 @7
 
 0
-n2562:putandwstat
+n2563:putandwstat
 5
 32:tag:1086.12,15 i
 36:f:22,23 R@6
@@ -3480,12 +3481,12 @@ n2562:putandwstat
 60:mtime:12,17 i
 64:e:19,20 s
 68:mkit:1088.1,5 i
-n2616:xputandsync
+n2617:xputandsync
 1
 32:x:1106.12,13 @7
 
 0
-n2623:putandsync
+n2624:putandsync
 4
 32:tag:1110.11,14 i
 36:f:21,22 R@6
@@ -3501,12 +3502,12 @@ n2623:putandsync
 64:d:1114.1,2 R@0
 
 68:mkit:1112.1,5 i
-n2688:xdelandremove
+n2689:xdelandremove
 1
 32:x:1140.14,15 @7
 
 0
-n2695:delandremove
+n2696:delandremove
 4
 32:tag:1144.13,16 i
 36:f:23,24 R@6
@@ -3560,7 +3561,7 @@ n18
 
 
 1112:str:44.1,4 mString
-3:1.0,39.1 0
+3:1.0,40.1 0
 
 1116:styx:0:47.1,5 mStyx
 4:1.0,182.1 0

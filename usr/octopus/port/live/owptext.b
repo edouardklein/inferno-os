@@ -4,8 +4,7 @@
 # Undo/redo is handled by a separate Tundo module.
 # Drawing is handled by Tframe, which is also in charge of maintaining the
 # selection and the position of the text shown in the panel.
-# This does more than needed and calls frame operations even when it's not
-# necessary to do so.
+
 implement Pimpl;
 include "mods.m";
 mods, debug, win, tree: import dat;
@@ -14,9 +13,9 @@ setcursor, Waiting, Arrow,
 getfont, Cpointer, cols, panelback, maxpt, cookclick, drawtag,
 BACK,TEXT, readsnarf, Inset, terminate, writesnarf, 
 SET, CLEAR, SHAD, BORD, CMtriple, CMdouble : import gui;
-Pscroll, Ptag, Pline, Pedit, Pshown, Pdead, Pdirty, Pnosel, Ptbl, Predraw, Pinsist,
-intag, nth, Panel: import wpanel;
-panelctl, panelkbd, panelmouse, tagmouse, Tree: import wtree;
+Pscroll, Ptag, Pline, Pedit, Pshown, Pdead, Pdirty, Pnosel, Ptbl, Predraw, Pinsist, Ptemp,
+intag, nth, Panel, All: import wpanel;
+panelctl, panelkbd, panelmouse, tagmouse, Treeop, Tree: import wtree;
 usage: import arg;
 randomint, ReallyRandom: import random;
 
@@ -38,12 +37,11 @@ Ptext: adt {
 	edits:	ref Tundo->Edits;	# edit operations for sync, undo, redo.
 	f:	ref Tframe->Frame;	# nil or initialized frame
 	s0:	int;		# 1st sel. point, to extend sel.
-	fsss:	int;		# f.ss as last synced to o/mero
-	fsse:	int;		# idem for f.se
 	mlast:	int;		# last option used in its menu
 	tabtext:	string;		# for tbls, the original text, as updated.
 	nlines:	int;		# nb. of lines in text (to compute maxsz)
-	id:	int;		# to identify ins/del events
+	id:	int;		# tag to identify our own ins/del events
+	editing:	int;		# edstart issued.
 
 	new:	fn(): ref Ptext;
 	gotopos:	fn(pi: self ref Ptext, npos: int): int;
@@ -54,11 +52,6 @@ Ptext: adt {
 
 panels: array of ref Ptext;
 textmenu: ref Menu;
-
-# To allow search from tag lines, anytime a text is selected it becomes
-# an argument for search, open, etc. The argument is void when they
-# keyboard is used or a single click is made.
-seltext: string;
 
 pimpl(p: ref Panel): ref Ptext
 {
@@ -139,7 +132,7 @@ iswordchar(r: int, long: int): int
 {
 	if(isalnum(r) || strchr("0123456789_", r) >= 0)
 		return 1;
-	if(long && strchr("|&?=.-+/:", r) >= 0)
+	if(long && strchr("|&?=!%.-+/:", r) >= 0)
 		return 1;
 	return 0;
 }
@@ -159,7 +152,7 @@ isparen(set: string, r: int): int
 #  before it. In any case:
 # 	The word is the selection when it exists and selok.
 #  	It is the longest set of <wordchar>s if pos at <wordchar>
-#		(if long,  |&?=.-+/: are also considers as word chars)
+#		(if long,  |&?=.-+/: are also considered as word chars)
 #  	It is the text between {} [] '' "" () if pos is at delim.
 #  	It is the current line otherwise (if pos at blank)
 #
@@ -245,28 +238,33 @@ Ptext.dump(pi: self ref Ptext)
 		pi.f.dump();
 }
 
-settextsize(p: ref Panel)
+settextsize(p: ref Panel): int
 {
+	if(p.resized)
+		return 0;
 	pi := pimpl(p);
-	p.maxsz.y = 0;
+	osz := Rect(p.minsz, p.maxsz);
+	p.minsz = Point(p.font.height, p.font.height);
+	p.maxsz = Point(All, All);
 	s := pi.blks.pack();
 	if(p.flags&Pline){
-		p.minsz.y = p.font.height; # up/down margins
+		p.maxsz.y = p.font.height;
 		if(!(p.flags&Pedit) && len s.s > 0)
-			p.minsz.x = p.font.width(s.s);
+			p.minsz.x = p.maxsz.x = p.font.width(s.s) + 2;
 	} else {
-		p.minsz = Point(p.font.height*2,p.font.height*2);
-		p.minsz.y += 1;
-		if(pi.nlines == 0)
-			p.maxsz.y = 0;
-		else {
-			n := pi.nlines + 1;
-			if(n < 3)
-				n = 3;
-			p.maxsz.y =  p.font.height * n;
-			p.maxsz.y += 1;
+		p.minsz = Point(p.font.height*2,p.font.height*2+2);
+		if(pi.nlines != 0){
+			n := pi.nlines + 2;
+			p.maxsz.y =  p.font.height * n + 2;
 		}
 	}
+	nsz := Rect(p.minsz, p.maxsz);
+	if(debug['L'] > 1)
+		fprint(stderr, "textsz\t%-20s\tmin: %03dx%03d" +
+			" max: %03dx%03d %d lines\n", p.name,
+			p.minsz.x, p.minsz.y,
+			p.maxsz.x, p.maxsz.y, pi.nlines);
+	return !osz.eq(nsz);
 }
 
 Mopen, Mfind, Mexec, Mclose, Mwrite, Mpaste: con iota;
@@ -284,6 +282,8 @@ pinit(p: ref Panel)
 	if(i == len panels){
 		npanels := array[i+16] of ref Ptext;
 		npanels[0:] = panels;
+		for(j := len panels; j < len npanels; j++)
+			npanels[j] = nil; # paranoia
 		panels = npanels;
 	}
 	p.implid = i;
@@ -293,27 +293,20 @@ pinit(p: ref Panel)
 	p.flags &= ~(Pline|Pedit);
 	tab := 8;
 	if(len p.name > 3 && p.name[0:3] == "tbl"){
-		p.flags |= Ptbl|Pedit;
-		p.wants = Point(1,1);
+		p.flags |= Ptbl|Pedit|Ptemp;
 		pi.tabtext = "[empty]";
 		pi.mlast = Mopen;
 		tab = 3;
 	} else if(len p.name > 4 && p.name[0:4] == "text"){
 		p.flags |= Pedit;
-		p.wants = Point(1,1);
-		pi.mlast = Mfind;
-	} else if(len p.name > 3 && p.name[0:3] == "tag"){
-		p.flags |= Pline|Pedit;
-		p.wants = Point(1,0);
-	} else {
-		p.flags |= Pline;
-	}
-	if(p.flags&Pline)
-		p.font = getfont("B");
+		pi.mlast = Mopen;
+	} else if(len p.name > 3 && p.name[0:3] == "tag")
+		p.flags |= Pline|Pedit|Ptemp;
 	else
-		p.font = getfont("R");
+		p.flags |= Pline|Ptemp;
 	s := "";
 	if(p.flags&Pline){
+		p.font = getfont("B");
 		(nil, n) := splitl(p.name, ":");
 		if(n != nil){
 			n = n[1:];
@@ -321,18 +314,19 @@ pinit(p: ref Panel)
 			if(s == nil)
 				s = nil;
 		}
-	}
+	} else
+		p.font = getfont("R");
 	pi.blks = Tblk.new(s);
-	settextsize(p);
+	if(settextsize(p) != 0)
+		spawn newlayout();
 	# create frame w/o image. it maintains selection, mostly.
-	# following pdraw calls will attach an image to the frame and reset its size.
+	# pdraw will attach an image to the frame and reset its size.
 	pi.f = Frame.new(Rect((0, 0), p.minsz), nil, p.font, gui->cols, !(p.flags&Pline));
-	pi.f.debug = p.debug('F');
+	pi.f.debug = debug['F'];
 	pi.f.tabsz = tab;
 	pi.f.showsel = p.flags&Pedit;
 	pi.f.init(pi.blks, pi.f.pos);
 	pi.s0 = pi.f.ss;
-	pi.fsss = pi.fsse = -1;	# never synced
 }
 
 pterm(p: ref Panel)
@@ -349,7 +343,7 @@ pterm(p: ref Panel)
 
 dirty(p: ref Panel, set: int)
 {
-	if(p.flags&(Pline|Ptbl))	# lines and tables do not get dirty
+	if(p.flags&Ptemp)
 		return;
 	old := p.flags;
 	if(set)
@@ -357,19 +351,13 @@ dirty(p: ref Panel, set: int)
 	else
 		p.flags &= ~Pdirty;
 	if(old != p.flags){
-		# we update sel because otherwise a future
-		# update would change our idea of the selection.
-		pi := pimpl(p);
-		if(pi.fsss != pi.f.ss || pi.fsse != pi.f.se){
-			p.fsctl(sprint("sel %d %d", pi.f.ss, pi.f.se), 1);
-			pi.fsss = pi.f.ss;
-			pi.fsse = pi.f.se;
-		}
-		if(set)
+		if(set){
+			pi := pimpl(p);
+			pi.mlast = Mwrite;
 			p.fsctl("dirty", 1);
-		else
+		} else
 			p.fsctl("clean", 1);
-		spawn tree.tags("/"); # we might get here called from tree; avoid deadlock.
+		tree.tags();
 	}
 }
 
@@ -431,6 +419,8 @@ tab(p: ref Panel)
 	pi.blks = Tblk.new(ns);
 	pi.f.init(pi.blks, pi.f.pos);
 	pi.s0 = pi.f.ss;
+	pi.nlines = nrow+1;
+	settextsize(p);
 }
 
 pdraw(p: ref Panel)
@@ -442,18 +432,24 @@ pdraw(p: ref Panel)
 	}
 	w := dat->win;
 	if(p.flags&Ptbl){
-		pi.f.i = nil;		# don't draw using old rectangle.
+		pi.f.i = nil;	# don't draw using old rectangle.
 		tab(p);
 	}
-	if(pi.f.i == nil || !p.rect.eq(pi.f.r)){
-		pi.f.i = w.image;
-		pi.f.resize(p.rect, w.image);
-		pi.f.redraw();
+	if(pi.f.i == nil || !p.rect.eq(p.orect)){
+		rd := pi.f.resize(p.rect, w.image);
+		# only when we draw do we know the
+		# actual rectangle used. If the entire frame
+		# fits now we should show it all.
+		if(pi.f.sz.y >= pi.nlines && pi.f.pos != 0)
+			pi.f.init(pi.blks, pi.gotopos(0));
+		pi.f.redraw(rd);
 	} else {
 		pi.f.i = w.image;
-		pi.f.redraw();
+		pi.f.redraw(0);
 	}
 	settextsize(p);
+	if(p.flags&Pline)	# maybe there's more room
+		pi.f.fill();	# for text; fill it up.
 	if(p.flags&Ptag)
 		drawtag(p);
 }
@@ -483,27 +479,32 @@ pupdate(p: ref Panel, d: array of byte)
 	if(p.flags&Ptbl){
 		pi.tabtext = ns;
 		pi.blks = Tblk.new(ns);
-		pi.f.init(pi.blks, pi.f.pos);
-		p.flags |= Predraw;
+		pi.f.i = nil;		# pdraw tabs
+		p.flags |= Predraw;	# the text.
+		pi.f.init(pi.blks, 0);
 	} else if(ns != "" && str->prefix(s.s, ns)){
+		(ss, se) := (pi.f.ss, pi.f.se);
 		ns = ns[nr:];
 		pi.blks.ins(ns, nr);
 		pi.f.ins(nr, len ns);
+		if(p.flags&Pedit)
+			pi.f.sel(ss, se);
 	} else {
 		pi.blks = Tblk.new(ns);
 		pi.f.init(pi.blks, pi.f.pos);
-		p.flags |= Predraw;
 	}
 	pi.edits = Edits.new();
 	s = pi.blks.pack();
 	pi.nlines = stringlines(s.s);
-	settextsize(p);
+	if(p.flags&Ptbl)		# conservative estimate
+		pi.nlines /= 3;	# assume three columns
+	if(settextsize(p) != 0)
+		spawn newlayout();
 	nsel := -1;
-	if((p.flags&Pline) || !(p.flags&Pedit) ||(p.flags&Pscroll))
+	if((p.flags&Pline) || !(p.flags&Pedit) || (p.flags&Pscroll))
 		nsel = len s.s;
-	if(nsel >= 0){
-		if((p.flags&Pscroll) && pi.nlines > 3)
-			movetoshow(p, nsel);
+	if(!(p.flags&Ptbl) && nsel >= 0 && p.flags&Pscroll && pi.nlines > 2){
+		movetoshow(p, nsel);
 		pi.f.sel(nsel, nsel);
 		pi.s0 = pi.f.ss;
 	}
@@ -541,7 +542,7 @@ printdiff(s: string, ftext: string)
 
 syncchk(p: ref Panel, tag: string)
 {
-	if(p.debug('S')){
+	if(debug['S']){
 		# double check that we are really synced with the FS.
 		pi := pimpl(p);
 		fname := "/mnt/ui" + p.path + "/data";
@@ -562,16 +563,56 @@ syncchk(p: ref Panel, tag: string)
 	}
 }
 
+# For tables we report a selection that would yield the same word
+# in the text uploaded by the user to the panel. Our text does not
+# match the user text because of the tabulation.
+tblsel(pi: ref Ptext): (int, int)
+{
+	(w0, w1) := pi.wordat((pi.f.ss + pi.f.se)/2, 1, 0);
+	s := pi.blks.pack();
+	w := s.s[w0:w1];
+	for(i := 0; i < len pi.tabtext - len w; i++)
+		if(str->prefix(w, pi.tabtext[i:]))
+			return(i, i+len w);
+	return (0, 0);
+}
+
+startedits(p: ref Panel): int
+{
+	pi := pimpl(p);
+	if(pi.editing)
+		return 0;
+	if(p.fsctl(sprint("edstart %d", p.vers), 0) < 0){
+		fprint(stderr, "o/live: concurrent edit\n");
+		return -1;
+	}
+	pi.editing++;
+	return 0;
+}
+
+endedits(p: ref Panel)
+{
+	pi := pimpl(p);
+	if(pi.editing){
+		p.fsctl(sprint("edend %d %d", pi.id, p.vers), 1);
+		p.vers++;
+		pi.editing--;
+	}
+}
+
 syncedits(p: ref Panel, edits: list of ref Edit): int
 {
 	pi := pimpl(p);
 
+	if(!pi.editing){
+		fprint(stderr, "o/live: syncedits: not editing\n");
+		return -1;
+	}
 	ctls: list of string;
 	tag := pi.id;
-	vers := p.vers;
 	for(; edits != nil; edits = tl edits){
 		e := hd edits;
-		ev := sprint("%s %d %d %d ", e.name(), tag, vers++, e.pos);
+		ev := sprint("%s %d %d %d ", e.name(), tag, p.vers, e.pos);
 		pick  dp := e{
 		Ins =>
 			ev += e.s;
@@ -580,19 +621,13 @@ syncedits(p: ref Panel, edits: list of ref Edit): int
 		}
 		ctls = append(ctls, ev);
 	}
-	
-	# This is a good time to update o/mero idea of our selection.
-	if(pi.fsss != pi.f.ss || pi.fsse != pi.f.se){
-		ctls = append(ctls, sprint("sel %d %d", pi.f.ss, pi.f.se));
-		pi.fsss = pi.f.ss;
-		pi.fsse = pi.f.se;
-	}
-	if(ctls != nil)
-		if (p.fsctls(ctls, 0) < 0){
-			fprint(stderr, "o/live: concurrent edit\n");
-			return -1;
-		} else
-			p.vers = vers;
+
+	# This is a good time to update o/mero's idea of the selection.
+	(ss, se) := (pi.f.ss, pi.f.se);
+	if(p.flags&Ptbl)
+		(ss, se) = tblsel(pi);
+	ctls = append(ctls, sprint("sel %d %d", pi.f.ss, pi.f.se));
+	p.fsctls(ctls, 1);
 	return 0;
 }
 
@@ -645,10 +680,12 @@ ins(p: ref Panel, s: string, pos: int)
 	if(pi.edits.ins(s, pos) < 0){
 		sl := pi.edits.sync();
 		if(syncedits(p, sl) < 0){
+			fprint(stderr, "o/live: ins: bug: can't sync\n");
 			pi.blks.del(len s, pos);
 			pi.s0 = os0;
-			return;	# concurrent edit; ignore this ins
+			return;
 		}
+		pi.edits.synced();
 		if(pi.edits.ins(s, pos) < 0){
 			pi.edits.dump();
 			pi.dump();
@@ -670,10 +707,12 @@ del(p: ref Panel, n: int, pos: int): string
 	if(pi.edits.del(ds, pos) < 0){
 		sl := pi.edits.sync();
 		if(syncedits(p, sl) < 0){
+			fprint(stderr, "o/live: del: bug: can't sync\n");
 			pi.blks.ins(ds, pos);
 			pi.s0 = os0;
-			return "";	# concurrent edit; ignore this del.
+			return "";
 		}
+		pi.edits.synced();
 		if(pi.edits.del(ds, pos) < 0){
 			pi.dump();
 			pi.edits.dump();
@@ -698,21 +737,15 @@ pctl(p: ref Panel, s: string)
 		"sel" =>
 			ss := fixpos(int nth(args, 1), pi.blks.blen());
 			se := fixpos(int nth(args, 2), pi.blks.blen());
-			if(ss != pi.fsss || se != pi.fsse){
-				# not an old update made by us
-				if(se < ss)
-					se = ss;
-				pi.s0 = ss;
-				if(ss != pi.f.ss || se != pi.f.se){
-					if(!(p.flags&Pshown)){
-						pi.f.i = nil;
-						p.flags|= Predraw;
-					}
-					pi.f.sel(ss, se);
+			if(se < ss)
+				se = ss;
+			pi.s0 = ss;
+			if(ss != pi.f.ss || se != pi.f.se){
+				if(!(p.flags&Pshown))
+					pi.f.i = nil;
+				pi.f.sel(ss, se);
+				if(!(p.flags&Ptbl))
 					movetoshow(p, ss);
-				}
-				pi.fsss = pi.f.ss;
-				pi.fsse = pi.f.se;
 			}
 		"tab" =>
 			tab := int nth(args, 1);
@@ -730,13 +763,16 @@ pctl(p: ref Panel, s: string)
 		"scroll" =>
 			p.flags  |= Pscroll;
 		"noscroll" =>
-			p.flags &= ~Pscroll;
+			if(!(p.flags&Ptbl))
+				p.flags &= ~Pscroll;
+		"temp" =>
+			p.flags |= Ptemp;
 		* =>
 			; # ignore others
 		}
 	}
 	if(pi.f != nil)
-		pi.f.debug = p.debug('F');
+		pi.f.debug = debug['F'];
 	if(odirty && !(p.flags&Pdirty)){
 		pi.edits.cpos = pi.edits.pos;
 		# BUG: potential race here: User puts, editor issues a clean ctl,
@@ -746,18 +782,19 @@ pctl(p: ref Panel, s: string)
 		eds := pi.edits.sync();
 		if(eds != nil)
 			panic("text pctl: clean while dirty edits");
+		pi.edits.synced();
 	}
 	if(ofont != p.font){
 		pi.f.i = nil;		# recompute widths and init
 		pi.f.font = p.font;
+		if(settextsize(p) != 0)
+			spawn newlayout();
 		p.flags |= Predraw;
 	}
 }
 
 # Ins/Del events maintain text in sync by reporting updates
-# When we receive one, we must cancel the current (ongoing) edit,
-# apply the ins/del received, and try to reproduce the current edit
-# adjusting its offset.
+# Edend reports that an external edit is finished.
 # Editins/Editdel events are used to fill up our initial undo list, but
 # are not meant to update our data.
 pevent(p: ref Panel, ev: string)
@@ -769,70 +806,100 @@ pevent(p: ref Panel, ev: string)
 		pi.f.i = nil;		# avoid drawing
 	uev := ev;
 
-	(op, ev) = splitl(ev, " \t");	# ins|del
+	(op, ev) = splitl(ev, " \t");		# ins|del|edend
 	ev = drop(ev, " \t");
 
 	(tags, ev) = splitl(ev, " \t");	# tag
 	ev = drop(ev, " \t");
 	if(len tags == 0 || len ev == 0){
-		fprint(stderr, "o/live: pevent: short event [%s]\n", uev);
+		fprint(stderr, "o/live: pevent: short event 1[%s]\n", uev);
 		return;
 	}
 	tag := int tags;
-
-	(verss, ev) = splitl(ev, " \t");	# vers
+	if(tag == pi.id)		# event generated by us; ignore it.
+		return;
+	if(pi.editing){
+		# allow it to proceed and hope for the best. it's likely
+		# that the event is ok but out of order due to a bug in hold.
+		fprint(stderr, "o/live: pevent: bug: ins/del while editing\n");
+	}
+	(verss, ev) = splitl(ev, " \t");		# vers
 	ev = drop(ev, " \t");
-	if(len verss == 0 || len ev == 0){
-		fprint(stderr, "o/live: pevent: short event [%s]\n", uev);
+	if(len verss == 0){
+		fprint(stderr, "o/live: pevent: short event 2[%s]\n", uev);
 		return;
 	}
-
-	(poss, ev) = splitl(ev, " \t");	# pos
-	if(len poss == 0 || len ev == 0){
-		fprint(stderr, "o/live: pevent: short event [%s]\n", uev);
-		return;
+	vers := int verss;
+	pos := -1;
+	if(op != "edend"){
+		(poss, ev) = splitl(ev, " \t");	# pos
+		if(len poss == 0 || len ev == 0){
+			fprint(stderr, "o/live: pevent: short event 3[%s]\n", uev);
+			return;
+		}
+		pos = int poss;
+		ev = ev[1:];
 	}
-	pos := int poss;
-	ev = ev[1:];
 
-	if(tag == pi.id)	# event generated by us; ignore it.
-		return;
-
+	# When we receive external ins/del events, we should be ready to put them
+	# in place, because we cannot be editing.
+	# Events  "editins" and "editdel" are not updates to the current state,
+	# they report edits done to a panel so that update may set up old edits for
+	# undo/redo; they must not be received for ongoing edits, only for full updates.
 	s := ev;
 	ed: ref Edit;
-	# external edits are inserted using bundle id -1,
-	# so that all external edits are undone/redone as
-	# a single edit. Consider the sam language.
-	# Events  "editins" and "editdel" are not updates to the current state,
-	# they report edits done to a panel so that update may set up old edits.
 	case op {
-	"ins" or "del" =>
-		if(op == "ins")
-			ed = ref Edit.Ins(1, 1, -1, pos, s);
+	"edend" =>
+		if(vers <= p.vers)
+			fprint(stderr, "o/live: edend vers %d <= vers %d\n",
+				vers, p.vers);
 		else
-			ed = ref Edit.Del(1, 1, -1, pos, s);
-		applyedits(p, pi.edits.xedit(ed));
-		p.flags |= Pdirty;
-		p.vers++;
+			p.vers = vers;
+	"ins" or "del" =>
+		if(op == "ins"){
+			ed = ref Edit.Ins(1, 1, vers, pos, s);
+			pi.nlines += stringlines(s);
+			settextsize(p);
+			if(pi.edits.ins(s, pos) < 0)
+				fprint(stderr, "o/live: extern ins edit failed\n");
+		} else {
+			ed = ref Edit.Del(1, 1, vers, pos, s);
+			if(pi.edits.del(s, pos) < 0)
+				fprint(stderr, "o/live: extern del edit failed\n");
+		}
+		applyedit(p, ed);
+		pi.edits.synced();
 	"editins" =>
-		pi.edits.ins(s, pos);
-		pi.edits.sync();
+		if(pi.edits.ins(s, pos) < 0)
+			fprint(stderr, "o/live: editins failed\n");
+		pi.edits.synced();
 	"editdel" =>
-		pi.edits.del(s, pos);
-		pi.edits.sync();
+		if(pi.edits.del(s, pos) < 0)
+			fprint(stderr, "o/live: editdel failed\n");
+		pi.edits.synced();
 	}
 }
 
 writepsel(p: ref Panel)
 {
 	# be sure that our ctl reflects the selection.
-	if(syncedits(p, nil) < 0)
-		undo(p);	# concurrent edit; undo our change.
+	pi := pimpl(p);
+	(ss, se) := (pi.f.ss, pi.f.se);
+	if(p.flags&Ptbl)
+		(ss, se) = tblsel(pi);
+	p.fsctl(sprint("sel %d %d", pi.f.ss, pi.f.se), 1);
+
 	if((p.flags&Pline) || (p.flags&Pnosel))
 		return;
-	fd := open("/mnt/snarf/sel", OWRITE|OTRUNC);
-	if(fd != nil)
-		fprint(fd, "%s\n", p.path);
+
+	# o/mero updates /mnt/snarf/sel
+	p.fsctl("focus", 1);
+
+	# this is not needed, but it hides latency.
+	if(p.parent != nil && p.parent.flags&Pshown)
+		win.image.border(p.parent.rect, 1,
+			gui->cols[gui->FBORD], (0,0));
+
 }
 
 movetoshow(p: ref Panel, pos: int)
@@ -882,26 +949,25 @@ paste(p: ref Panel, pos: int): int
 	return 1;
 }
 
-lastcmd: string;
-
 exec(p: ref Panel, pos: int)
 {
 	pi := pimpl(p);
 	s := pi.blks.pack();
+	if(pos <pi.f.ss || pos > pi.f.se)
+		for(;pos > pi.f.ss; pos--)
+			if(iswordchar(s.s[pos], 1))
+				break; 
 	(ws, we) := pi.wordat(pos, 1, 1);
 	c := s.s[ws:we];
-	lastcmd = c;
 	pi.f.sel(ws, we);
 	pi.s0 = pi.f.ss;
 	p.fsctl("exec " + c, 1);
+	if(!(p.flags&Pedit))
+		pi.f.sel(we, we);
 }
 
 look(p: ref Panel, pos: int)
 {
-	if(seltext != nil){
-		p.fsctl("look " + seltext, 1);
-		return;
-	}
 	pi := pimpl(p);
 	s := pi.blks.pack();
 	(ws, we) := pi.wordat(pos, 1, 1);
@@ -909,6 +975,8 @@ look(p: ref Panel, pos: int)
 	pi.f.sel(ws, we);
 	pi.s0 = pi.f.ss;
 	p.fsctl("look " + c, 1);
+	if(!(p.flags&Pedit))
+		pi.f.sel(we, we);
 }
 
 search(p: ref Panel, pos: int)
@@ -917,13 +985,8 @@ search(p: ref Panel, pos: int)
 	txt: string;
 	pi := pimpl(p);
 	s := pi.blks.pack();
-	if(seltext == nil){
-		(ws, we) = pi.wordat(pos, 0, 1);
-		txt = s.s[ws:we];
-	} else {
-		we = pos+1;
-		txt = seltext;
-	}
+	(ws, we) = pi.wordat(pos, 0, 1);
+	txt = s.s[ws:we];
 	i := -1;
 	if(we < len s.s)
 		i = strstr(s.s[we:], txt);
@@ -933,7 +996,7 @@ search(p: ref Panel, pos: int)
 		i += we;
 	if(i < 0)
 		return;
-	if(p.debug('T'))
+	if(debug['T'])
 		fprint(stderr, "search: %s: pos %d\n", dtxt(txt), i);
 	pi.f.sel(i, i + len txt);
 	pi.s0 = pi.f.ss;
@@ -972,7 +1035,7 @@ select(p: ref Panel, pos: int, m: ref Cpointer, mc: chan of ref Cpointer): ref C
 	if(m.flags&(CMdouble|CMtriple)){
 		long := m.flags&CMtriple;
 		(ws, we) := pi.wordat(pos, long, 0);
-		if(p.debug('T'))
+		if(debug['T'])
 			fprint(stderr, "getword: pos %d long %d: %d %d %s\n",
 				pos, long, ws, we, dtxt(s.s[ws:we]));
 		pi.f.sel(ws, we);
@@ -1003,10 +1066,6 @@ select(p: ref Panel, pos: int, m: ref Cpointer, mc: chan of ref Cpointer): ref C
 	}
 	if(b == 1)
 		writepsel(p);
-	if(pi.f.ss == pi.f.se)
-		seltext = nil;
-	else
-		seltext = s.s[pi.f.ss:pi.f.se];
 	return m;
 }
 
@@ -1019,23 +1078,27 @@ pmouse1(p: ref Panel, pos: int, m: ref Cpointer, mc: chan of ref Cpointer)
 	0 =>
 		return;
 	3 =>
-		if(cut(p, 1))
-			dirties = 1;
-		while(m.buttons){
-			m = <-mc;
-			if(m.buttons == 5){
-				undo(p);
-				dirties = 0;
-				break;
+		if(startedits(p) >= 0){
+			if(cut(p, 1))
+				dirties = 1;
+			while(m.buttons){
+				m = <-mc;
+				if(m.buttons == 5){
+					undo(p);
+					dirties = 0;
+					break;
+				}
 			}
 		}
 	5 =>
-		if(cut(p, 0)){
-			pos = pi.f.ss;
-			dirties = 1;
+		if(startedits(p) >= 0){
+			if(cut(p, 0)){
+				pos = pi.f.ss;
+				dirties = 1;
+			}
+			if(paste(p, pos))
+				dirties = 1;
 		}
-		if(paste(p, pos))
-			dirties = 1;
 	}
 	if(dirties)
 		dirty(p, 1);
@@ -1141,6 +1204,12 @@ jumpscale(p: ref Panel, xy: Point): real
 pmouse3scrl(p: ref Panel, pos: int, m: ref Cpointer, mc: chan of ref Cpointer)
 {
 	pi := pimpl(p);
+	if(pi.blks.blen() == 0){	# the panel is empty; scroll does nothing.
+		do{
+			m = <-mc;
+		} while(m.buttons);
+		return;
+	}
 	xy := m.xy;
 	jfactor := real 0;
 	jy := xy.y;
@@ -1183,7 +1252,7 @@ pmouse3(p: ref Panel, pos: int, m: ref Cpointer, mc: chan of ref Cpointer)
 	0 =>
 		textmenu.last = pi.mlast;
 		cmd := textmenu.run(m, mc);
-		if(p.debug('T'))
+		if(debug['T'])
 			fprint(stderr, "pmouse3: cmd: %s at %d\n", cmd, pos);
 		case cmd {
 		"scroll" =>
@@ -1195,12 +1264,15 @@ pmouse3(p: ref Panel, pos: int, m: ref Cpointer, mc: chan of ref Cpointer)
 		"Exec" =>
 			exec(p, pos);
 		"Cut" =>
-			if(cut(p, 1))
-				dirty(p, 1);
+			if(startedits(p) >= 0)
+				if(cut(p, 1))
+					dirty(p, 1);
 		"Paste" =>
-			dirties := cut(p, 0);
-			if(paste(p, pos) || dirties)
-				dirty(p, 1);
+			if(startedits(p) >= 0){
+				dirties := cut(p, 0);
+				if(paste(p, pos) || dirties)
+					dirty(p, 1);
+			}
 		"Close" =>
 			if(p.flags&Pdirty)
 				if(!(p.flags&Pinsist)){
@@ -1234,24 +1306,28 @@ pmouse(p: ref Panel, m: ref Cpointer, mc: chan of ref Cpointer)
 	# mouse movement syncs any pending edit.
 	eds := pi.edits.sync();
 	if(eds != nil){
-		if(syncedits(p, eds) < 0)
-			undo(p);	# concurrent edit, ignore ours
+		if(syncedits(p, eds) < 0){
+			fprint(stderr, "o/live: pmouse: bug: syncedits failed\n");
+			return;
+		}
 		syncchk(p, "mouse");
 	}
+	pi.edits.synced();
+	endedits(p);
 	pos := pi.f.pt2pos(m.xy);
 	case m.buttons {
 	1 =>
 		# For tbls, this should probably allow drag&drop
 		pmouse1(p, pos, m, mc);
-		if(p.debug('T') > 1)
+		if(debug['T'] > 1)
 			pi.dump();
 	2 =>
 		pmouse2(p, pos, m, mc);
-		if(p.debug('T') > 1)
+		if(debug['T'] > 1)
 			pi.dump();
 	4 =>
 		pmouse3(p, pos, m, mc);
-		if(p.debug('T') > 1)
+		if(debug['T'] > 1)
 			pi.dump();
 	}
 }
@@ -1267,6 +1343,9 @@ pkbd(p: ref Panel, k: int)
 		p.fsctl("keys " + s, 1);
 		return;
 	}
+	if(k != Keyboard->Up && k != Keyboard->Down && k != Keyboard->Esc)
+	if(startedits(p) < 0)
+		return;
 	case k {
 	'\b' =>
 		didcut := cut(p, 1);
@@ -1328,8 +1407,8 @@ pkbd(p: ref Panel, k: int)
 				pi.f.sel(pos, pi.s0);
 			# be sure that our ctl reflects the selection.
 			if(syncedits(p, nil) < 0)
-				undo(p);	# concurrent edit; undo ours
-			exec(p, pos);
+				return;	# concurrent edit; do nothing
+			exec(p, pos); 	# exect at pos would exec all the line.
 		} else {
 			cut(p, 1);
 			if(!(p.flags&Pline))
@@ -1339,10 +1418,19 @@ pkbd(p: ref Panel, k: int)
 			if(pt.y + p.font.height >= pi.f.r.max.y && !(p.flags&Pline))
 				pi.f.scroll(1);
 			dirty(p, 1);
-			if((p.flags&Pedit) && (k == '\n' || (p.flags&Pline)))
-				settextsize(p);
+			if((p.flags&Pedit) && (k == '\n' || (p.flags&Pline))){
+				pi.nlines++;
+				if(settextsize(p) != 0)
+					spawn newlayout();
+			}
 		}
 	}
-	if(p.debug('T')> 1)
+	if(debug['T'] > 1)
 		pi.dump();
 }
+
+newlayout()
+{
+	tree.opc <-= ref Treeop.Layout(nil, 0);
+}
+

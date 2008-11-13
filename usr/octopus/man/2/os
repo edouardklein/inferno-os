@@ -8,11 +8,21 @@ os := load Os Os->PATH;
 
 init:	fn();
 filename:	fn(name: string): string;
-run:	fn(cmd: string) : (string, string);
-host:	string;
+run:	fn(cmd: string, dir: string): (string, string);
+
+Cmdio: adt {
+	ifd:	ref Sys->FD;	# stdin
+	ofd:	ref Sys->FD;	# stdout
+	efd:	ref Sys->FD;	# stderr
+	wfd:	ref Sys->FD;	# wait
+	cfd:	ref Sys->FD;	# ctl
+};
+frun:	fn(cmd: string, dir: string): (ref Cmdio, string);
+emuhost:	string;
+emuroot:	string;
 .EE
 .SH DESCRIPTION
-.B Os
+.I Os
 provides operations common in most servers that export resources from the host
 OS. The module must be initialized by calling
 .I init
@@ -30,13 +40,26 @@ files known to us, but kept in the host file system.
 .I Run
 executes
 .I cmd
-in the host system shell and returns a tuple with the command output and
-an error string.
+in the host system shell using
+.I dir
+as current directory and returns a tuple with the command output and
+an error string. The parameter
+.I dir
+may be nil, in which case the current directory is not changed for the command.
 .PP
-.I Host
-returns a string with the value of
-.B $emuhost
-(which is usually needed to select appropriate commands).
+.I Frun
+provides is similar to
+.I run
+but returns file descriptors to let the caller stream input, output, errors,
+recover the process wait status, and issue control requests to the process.
+Upon errors
+.I frun
+returns a non-null error string and a null reference to a descriptor set.
+.PP
+.I Emuhost
+and
+.I Emuroot
+keep the value of the respective environment variables.
 .SH SOURCE
 .B /usr/octopus/port/lib/os.b
 .SH SEE ALSO

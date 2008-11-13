@@ -7,7 +7,7 @@ getfont, Cpointer, cols, panelback, maxpt, cookclick, drawtag,
 BACK,TEXT, readsnarf, CMdouble, terminate : import gui;
 Ptag, Pline, Pedit, Pdead, Pdirty, 
 intag, Panel: import wpanel;
-panelctl, panelkbd, panelmouse, tagmouse, Tree: import wtree;
+panelctl, panelkbd, Treeop, panelmouse, tagmouse, Tree: import wtree;
 Msg: import merop;
 Blk: import blks;
 usage: import arg;
@@ -23,7 +23,6 @@ basename: import names;
 
 Olive: module {
 	init: fn(nil: ref Draw->Context, argv: list of string);
-
 };
 
 ctlc: chan of (ref Panel, list of string, chan of int);
@@ -31,36 +30,40 @@ datac: chan of (ref Panel, array of byte, chan of int);
 
 ioproc(kbdc: chan of int, mousec: chan of ref Cpointer, resizec: chan of int)
 {
-	for(;;){
+	rc := chan of int;
+	while(!gui->exiting){
 		alt{
 		r := <-kbdc =>
-			if(debug['K'])
-				fprint(stderr, "kbd: '%c' 16r%x\n", r, r);
-			tree.kbd(r);
-			# consume keys repeated while we're busy
-			ir := r;
+			s := "";
+			s[0] = r;
+			# consume keys repeated and buffer
+			# any other key received while we were busy.
 			do {
-				r = -1;
+				ir := r;
 				alt {
 					r = <-kbdc => ;
-					* => ;
+					* => r = -1;
 				}
-			} while(r == ir);
-			if(r != -1)
-				tree.kbd(r);
+				if(r != ir && r != -1)
+					s[len s] = r;
+			} while(r != -1);
+			tree.opc <-= ref  Treeop.Kbd(s);
 		m := <-mousec =>
 			if(m == nil)
 				terminate(nil);
 			if(debug['M'])
 				fprint(stderr, "m [%d %d] %x f%x\n",
-					m.xy.x, m.xy.y, m.buttons, m.flags);
-			tree.mouse(m, mousec);
+				m.xy.x, m.xy.y, m.buttons, m.flags);
+			tree.opc <-= ref  Treeop.Mouse(m, mousec, rc);
+			# Must not recv from mousec while the focus is using
+			# the mouse. Thus, synchronize.
+			<-rc;
 		<-resizec =>
 			if(win.image == nil){
 				fprint(stderr, "o/live: no image\n");
 				terminate(nil);
 			}
-			tree.layout(nil, 0);
+			tree.opc <-= ref Treeop.Layout(nil, 1);
 		}
 	}
 }
@@ -78,15 +81,17 @@ ctlproc(fd: ref FD, ctlc: chan of (ref Panel, list of string, chan of int),
 	obuf := ref Blk(nil, 0, 0);
 	for(;;) alt {
 	(p, sl, c) := <-ctlc =>
+		dctl := "";
 		for(; sl != nil; sl = tl sl){
 			m = ref Msg.Ctl(p.path, hd sl);
+			dctl = hd sl;
 			obuf.put(m.pack());
 		}
 		sts := 0;
 		data := obuf.get(obuf.blen());
 		if(write(fd, data, len data) != len data){
-			if(debug['E'])
-				fprint(stderr, "cltproc: write: %r\n");
+			if(1 || debug['E'])
+			fprint(stderr, "cltproc: write (%s) %r\n", dctl);
 			sts = -1;
 		}
 		if(c != nil)
@@ -105,22 +110,34 @@ ctlproc(fd: ref FD, ctlc: chan of (ref Panel, list of string, chan of int),
 	}
 }
 
+isfocus(m: ref Msg): int
+{
+	pick mm := m {
+	Ctl =>
+		return mm.ctl == "focus";
+	}
+	return 0;
+}
+
 updatemsg(m: ref Msg, nl, nt: int): (int, int)
 {
 	if(debug['E'])
 		fprint(stderr, "o/live: event: %s\n", m.text());
 	path := m.path;
-	if(!isprefix(tree.slash.path, path)){
+	if(isprefix(tree.slash.path, path))
+		path = path[len tree.slash.path:];
+	else if(!isfocus(m)){
 		fprint(stderr, "o/live: bad update path %s for %s\n",
 			path, tree.slash.path);
 		return (nl, nt);
 	}
-	path = path[len tree.slash.path:];
 	if(path == "")
 		path = "/";
 	pick mm := m {
 	Update =>
-		tree.update(path, mm.vers, mm.ctls, mm.data, mm.edits);
+		uop := ref Treeop.Update(path,
+			mm.vers, mm.ctls, mm.data, mm.edits);
+		tree.opc <-= uop;
 		nl++;
 		nt++;
 	Ctl =>
@@ -130,17 +147,17 @@ updatemsg(m: ref Msg, nl, nt: int): (int, int)
 		case ev {
 		"top" =>
 			nl = 0;
-			tree.layout(path, 0);
+			tree.opc <-= ref Treeop.Layout(path, 0);
 		"close" =>
-			tree.close(path);
+			tree.opc <-= ref Treeop.Close(path);
 			nt++;
 			nl++;
-		"ins" or "del" =>
-			p := tree.walk(path);
-			if(p != nil){
-				p.event(ev + " " + mm.ctl);
-				nt++;
-			}
+		"focus" =>
+			tree.opc <-= ref Treeop.Focus(path);
+			nt++;
+		"ins" or "del" or "edend" =>
+			tree.opc <-= ref Treeop.Insdel(path, ev + " " + mm.ctl);
+			nt++;
 		}
 	* =>
 		panic("o/live: unknown event\n");
@@ -154,14 +171,14 @@ updateproc(fd: ref FD)
 	for(;;){
 		nr := blk.read(fd, 4096);
 		if(nr <= 0)
-			error("o/live: eof on o/mero");
+			terminate("o/live: eof on o/mero");
 		nl := nt := 0;
 		while((m := Msg.bread(blk)) != nil)
 			(nl, nt) = updatemsg(m, nl, nt);
 		if(nl)
-			tree.layout(nil, 0);
+			tree.opc <-= ref Treeop.Layout(nil, 0);
 		if(nt)
-			tree.tags("/");
+			tree.opc <-= ref  Treeop.Tags;
 	}
 }
 

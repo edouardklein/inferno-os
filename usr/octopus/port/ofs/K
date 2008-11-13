@@ -1,4 +1,0 @@
-#!/dis/sh.dis
-cp /pc/devs/pc/fs/usr/nemo/doc/os/9/start.tex /tmp/start.tex
-cp  /tmp/start.tex /pc/devs/pc/fs/usr/nemo/doc/os/9/start.tex
-cmp  /pc/devs/pc/fs/usr/nemo/doc/os/9/start.tex /tmp/start.tex

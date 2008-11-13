@@ -4,8 +4,8 @@ mods, debug, win, tree: import dat;
 
 
 Cpointer, cols, panelback, maxpt, cookclick, drawtag, TEXT : import gui;
-Ptag, Pedit, Pdead, intag, Predraw, Panel: import wpanel;
-panelctl, panelkbd, panelmouse, tagmouse, Tree: import wtree;
+Ptag, Pedit, Pdead, intag, Predraw, All, Panel: import wpanel;
+panelctl, panelkbd, panelmouse, tagmouse, Treeop, Tree: import wtree;
 
 Icache: adt {
 	data:	array of byte;
@@ -19,6 +19,7 @@ Icache: adt {
 Pimage: adt {
 	ic:	ref Icache;
 	off:	Point;	# x/y offset for page
+	paging:	int;
 };
 
 panels: array of ref Pimage;
@@ -108,14 +109,13 @@ pinit(p: ref Panel)
 		panels = npanels;
 	}
 	p.implid = i;
-	panels[i] = ref Pimage(nil, Point(0,0));
-	p.minsz = Point(48, 48);
+	panels[i] = ref Pimage(nil, Point(0,0), 0);
+	p.minsz = p.maxsz = Point(48, 48);
 	p.flags |= Pedit;
-	if(len p.name > 6 && p.name[0:6] == "image:")
-		p.wants = Point(0, 0);
-	else
-		p.wants = Point(1, 1);
-	
+	if(len p.name > 5 && p.name[0:6] == "page:"){
+		panels[i].paging = 1;
+		p.maxsz=Point(All, All);
+	}
 }
 
 pterm(p: ref Panel)
@@ -130,6 +130,11 @@ pterm(p: ref Panel)
 pctl(p: ref Panel, s: string)
 {
 	panelctl(tree, p, s);
+}
+
+newlayout()
+{
+	tree.opc <-= ref Treeop.Layout(nil, 0);
 }
 
 pupdate(p: ref Panel, d: array of byte)
@@ -150,11 +155,15 @@ pupdate(p: ref Panel, d: array of byte)
 		oldr = ic.i.r;
 	ic.close();
 	pi.off = Point(0,0);
-	if(!p.wants.x){
+	omin := p.minsz;
+	if(pi.paging == 0){
 		p.minsz.x = pi.ic.i.r.dx();
 		p.minsz.y = pi.ic.i.r.dy();
+		p.maxsz = p.minsz;
 	}
 	p.flags |= Predraw;
+	if(!omin.eq(p.minsz))
+		spawn newlayout();
 }
 
 pevent(nil: ref Panel, nil: string)
@@ -172,10 +181,10 @@ pdraw(p: ref Panel)
 	win.image.draw(p.rect, back, nil, (0,0));
 	if(ic != nil) {
 		pt := Point(0,0);
-		if(p.wants.x)
+		if(pi.paging)
 			pt = pi.off;
 		pt = ic.i.r.min.add(pt);
-		if(p.wants.x)
+		if(pi.paging)
 			win.image.draw(p.rect, back, nil, (0,0));
 		win.image.draw(p.rect, ic.i, nil, pt);
 	}

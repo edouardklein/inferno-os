@@ -93,7 +93,7 @@ init(s: Styx, m: Opmux, dir: string, lag: int): string
 {
 	sys = load Sys Sys->PATH;
 	err = load Error Error->PATH;
-	err->init();
+	err->init(sys);
 	names = load Names Names->PATH;
 	str = load String String->PATH;
 	opmux = m;

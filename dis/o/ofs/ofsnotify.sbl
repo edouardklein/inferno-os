@@ -6,11 +6,12 @@ sys.m
 error.m
 registries.m
 ofsnotify.m
-80
+81
 24.1,25 0
 25.1,29 1
-26.1,12 2
-1,12 2
+26.1,15 2
+11,14 2
+1,15 2
 27.1,69 3
 18,50 3
 52,68 3
@@ -133,7 +134,7 @@ aRegistries->Registered 27.1,31.2 12
 1
 32:w:0:22.5,6 s
 0
-n14:arrived
+n15:arrived
 0
 6
 32:a:41.1,2 R@4
@@ -145,7 +146,7 @@ n14:arrived
 48:r:46.2,3 R@5
 
 52:e:5,6 s
-n78:gone
+n79:gone
 0
 0
 n6

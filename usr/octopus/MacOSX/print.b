@@ -23,7 +23,7 @@ init(args: list of string)
 {
 	sys = load Sys Sys->PATH;
 	err = load Error Error->PATH;
-	err->init();
+	err->init(sys);
 	os = checkload(load Os Os->PATH, Os->PATH);
 	str = checkload(load String String->PATH, String->PATH);
 	os->init();
@@ -33,7 +33,7 @@ init(args: list of string)
 
 status(): string
 {
-	(out, e) := os->run("lpq");
+	(out, e) := os->run("lpq", nil);
 	if (e != nil)
 		return e;
 	(nlines, lines) := tokenize(out, "\n");
@@ -51,7 +51,7 @@ Sfile.start(path: string, endc: chan of string): (ref Sfile, string)
 {
 	#run "lp" get job id and store in sfile.
 	cmd := "lp " + os->filename(path);
-	(out, e) := os->run(cmd);
+	(out, e) := os->run(cmd, nil);
 	sval: string;
 	if (out != nil){
 		# "request id is xxxxx-nb "
@@ -64,14 +64,14 @@ Sfile.start(path: string, endc: chan of string): (ref Sfile, string)
 	# This requires fixing a BUG in spool.b
 	if (endc != nil)
 		endc <-= nil;
-	return (ref Sfile(nil, sval), e);
+	return (ref Sfile(nil, nil, sval), e);
 }
 
 Sfile.stop(f: self ref Sfile)
 {
 	if (f.sval != nil){
 		cmd := "lprm " + f.sval;
-		os->run(cmd);
+		os->run(cmd, nil);
 	}
 }
 

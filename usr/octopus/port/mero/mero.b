@@ -11,7 +11,7 @@
 #  and is provided so that o/live can attach to it. 
 #
 # Applications use /appl/* files to setup their UI, and perform I/O.
-# Viewers use trees outside /appl, to perform I/O.
+# Viewers use /olive and trees outside /appl, to perform I/O.
 #
 # Selection is maintained outside. /dev/sel /dev/snarf maintain the user selection and
 # the clipboard, and can be operated from outside. It is o/live the one filling them upon
@@ -47,12 +47,21 @@
 #		"exec string"
 #		"copyto /another/path [pos]"
 #		"moveto /another/path [pos]"
+#		"edstart vers"
 #		"ins tag vers pos string"
 #		"del tag vers pos n"
+#		"edend tag vers"
 #		"top"
 #		"pos n"
 #		"hold"
 #		"release"
+#		"usel"
+#		"nousel"
+#		"scroll"
+#		"noscroll"
+#		"temp"
+#		"notemp"
+#		"focus"
 #
 #	from o/mero to application (via o/ports):
 #		"o/mero: /appl/path/for/panel look string"
@@ -64,18 +73,18 @@
 #		"o/mero: /appl/path/for/panel interrupt"
 #		"o/mero: /appl/path/for/panel clean"
 #		"o/mero: /appl/path/for/panel dirty"
+#		"o/mero: /appl/path/for/panel focus"
 #
-# Qids refer to
-# panels and replicas. When panels are replicated the tree is still
+# When panels are replicated the tree is still
 # a tree, and not a DAG. Only that several files would refer to the
 # same panels (but different replicas).
 #
-# Vers is updated for data/ctl files each time they change the data/attrs.
-# Ins/del require the vers argument to match the qid.vers for the data file.
-# Updates and ins/del events are sent to all the replicas, including possibly
-# the one that was the cause for the event. But note that when ins/del are
-# used to update a panel from a viewer the panel is not sent using an update.
-
+# Cooperative editing is done using Panel.evers. Each editing increments
+# it by one. O/live incrs. its local version when it gets an ins/del event.
+# Also, updates sent to o/live update its idea of the panel version.
+# ins/del ctls must supply the version (also data's qid.vers) for the file
+# before the ins/del being done.
+#
 # The main program logic is kept here.
 # merotree provides panel routines that deal with both the panels and their
 # files in the tree, to avoid races.
@@ -384,6 +393,23 @@ dumpctl(nil: ref Panel, nil: ref Repl, nil: string): string
 	return nil;
 }
 
+debugctl(nil: ref Panel, nil: ref Repl, c: string): string
+{
+	(n, args) := tokenize(c, " ");
+	case n {
+	2 =>
+		debug = int hd tl args;
+		blks->debug = merop->debug = debug;
+		if(debug > 1)
+			styxs->traceset(1);
+		else
+			styxs->traceset(0);
+	* =>
+		return "wrong number of arguments";
+	}
+	return nil;
+}
+
 nopctl(nil: ref Panel, nil: ref Repl, nil: string): string
 {
 	return nil;
@@ -405,15 +431,37 @@ holdrlsectl(p: ref Panel, nil: ref Repl, c: string): string
 	return "wrong number of arguments";
 }
 
+focusctl(p: ref Panel, r: ref Repl, nil: string): string
+{
+	if(r.id == 0){
+		# event sent probably by the app.
+		# use instead the first replica available.
+		if(len p.repl > 1 && p.repl[1] != nil)
+			r = p.repl[1];
+	}
+	if(r.id != 0){
+		fd := open("/mnt/snarf/sel", OWRITE|OTRUNC);
+		if(fd != nil)
+			fprint(fd, "%s\n", r.path);
+		else
+			fprint(stderr, "o/mero: focusctl: %r");
+		fd = nil;
+	}
+	p.vpost(p.pid, "focus");
+	p.post("focus");
+	return nil;
+}
+
 fsdata(p: ref Panel, r: ref Repl, d: array of byte, off: big): string
 {
 	(nil, e) := p.put(d, off);
 	if(e != nil)
 		return e;
 	e = p.newdata();
+	p.newvers();
 	if(e != nil)
 		return e;
-	pchanged(p, 1, 0, 1);
+	pchanged(p);
 	if(r.id != 0)
 		p.post("dirty");
 	p.vpost(p.pid, "update");
@@ -443,7 +491,9 @@ fsctl(p: ref Panel, r: ref Repl, ctl: string): string
 			Ctl("top", topctl),
 			Ctl("pos", posctl),
 			Ctl("hold", holdrlsectl),
-			Ctl("release", holdrlsectl)
+			Ctl("release", holdrlsectl),
+			Ctl("debug", debugctl),
+			Ctl("focus", focusctl),
 		};
 	if(debug)
 		fprint(stderr, "o/mero: %s: ctl: %s\n", r.path, ctl);
@@ -458,23 +508,19 @@ fsctl(p: ref Panel, r: ref Repl, ctl: string): string
 		e = ctlcmds[i].cmd(p, r, ctl);
 	else
 		(u, e, c) = p.ctl(r, ctl);
-	if(e != nil)
+	if(e != nil){
+		if(debug)
+			fprint(stderr, "o/mero: ctl failed: %s\n", e);
 		return e;
+	}
+	pchanged(p);
 	if(c != nil){
 		# The panel wants c events posted to all replicas.
 		# It changed, but we must not send update events.
 		# (eg. ins/del events carrying panel changes).
-		pchanged(p, 1, 1, 0);
-		u  = 0;
-		for(rn := 1; rn < len p.repl; rn++)
-			if((pr := p.repl[rn]) != nil)
-				post(p.pid, p, pr, c);
-	}
-	if(u){
-		pchanged(p, 0, 1, 1);
+		p.vpost(p.pid, c);
+	} else if(u)
 		p.vpost(p.pid, "update");
-	} else
-		pchanged(p, 0, 1, 0);
 	if(r.id != 0 && ctl == "dirty")
 		p.post("dirty");
 	if(r.id != 0 && ctl == "clean")

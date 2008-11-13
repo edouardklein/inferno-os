@@ -32,7 +32,10 @@ for RTTs of 1ms or more.
 .PP
 The program does not
 fork the current name space, any change to the current name space will
-be visible to clients.
+be visible to clients. This is appropriate for exporting the PC name space to terminals,
+while still seeing any change made to the exported namespace (eg., new terminal
+arrivals) but it means that care has to be taken to avoid deadlocks (caused whenever the
+exported namespace is mounted in the namespace used by the program).
 .PP
 The connection is assumed to be trusted and authenticated, on the name of
 the first user attaching to the exported file tree.

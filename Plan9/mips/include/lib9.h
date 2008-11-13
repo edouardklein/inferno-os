@@ -380,10 +380,10 @@ extern	int	toupper(int);
  */
 typedef
 struct Lock {
-	ulong	val;
+	int	val;
 } Lock;
 
-extern ulong	_tas(ulong*);
+extern int	_tas(int*);
 
 extern	void	lock(Lock*);
 extern	void	unlock(Lock*);
@@ -678,3 +678,4 @@ typedef jmp_buf osjmpbuf;
 #define	ossetjmp(buf)	setjmp(buf)
 
 #endif
+endif

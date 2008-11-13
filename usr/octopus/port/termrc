@@ -3,12 +3,18 @@
 # Start script for octopus terminal
 
 load std
-echo 1 >/dev/jit
-sysname=`{cat /dev/sysname}
-user=`{cat /dev/user}
 
-ndb/dns
-ndb/cs
+if { ~ $#sysname 0 } {
+	sysname=`{cat /dev/sysname}
+}
+user=`{cat /dev/user}
+home=/usr/$user
+log=/n/log/octopus
+bind -a '#C' /
+ftest -e /dis/o/mvoice.dis || { 
+	bind -c /dis/o /dis/o
+	bind -ac /dis/o/$emuhost /dis/o
+}
 
 if { ~ $#location 0 } {
 	echo -n 'location? [home] '
@@ -17,72 +23,70 @@ if { ~ $#location 0 } {
 if { ~ $#location 0 } {
 	location=home
 }
-if { ~ $#PC 0 } {
-	echo -n 'PC? [alboran.lsub.org] '
+while { ~ $#PC 0 } {
+	echo -n 'PC? '
 	PC=`{read}
 }
-if { ~ $#PC 0 } {
-	PC=alboran.lsub.org
-}
-pcip=`{ndb/dnsquery $PC | sed 's/.*ip	//'}
-grep -v '^sys=pc' /lib/ndb/octopus > /lib/ndb/_octopus
-echo 'sys=pc ip='^$pcip >>/lib/ndb/_octopus
-mv /lib/ndb/_octopus /lib/ndb/octopus
+
+ftest -e /net/dns || ndb/dns
+ndb/cs
 
 echo welcome to your octopus terminal at $location
-echo PC is $PC $pcip
 
-# /what /who /fs
-#
-mkdir -p /term /term/what /term/who /term/fs
-mkdir -p /term/what/$sysname
-mkdir -p /term/who/$user
-bind -c '#U*' /term/fs
-mkdir -p /pc
-echo $location > /term/what/$sysname/where
-echo $location > /term/who/$user/where
-echo $user >/term/what/$sysname/owner
-echo 0 >/term/what/$sysname/radius
-
-# terminal devices and services
-#
-echo starting local services
-bind -a '#C' /
-bind -ac /dis/o/$emuhost /dis/o
-rm -f /tmp/view.* /tmp/print.*
-o/spool -m /term/view o/view &
-o/spool -m /term/print o/print &
-o/voice -m /term/voice &
-test -x /dis/o/$emuhost/termrc && /dis/o/$emuhost/termrc
-
-echo 'exporting /what /who /fs'
-o/oxport -x tcp!pc!rop /term &
-o/netget what 'path /what' who 'path /who' fs 'path /fs' &
-
-# if { ~ $location home } { while {;} {echo $location >/pc/usr/$user/lib/octopuslogin; sleep 30 } & }
-echo 'importing /pc'
-mount -c tcp!pc!styx /n/pc
-bind -c /n/pc/mnt/registry /mnt/registry
+mkdir -p /pc /terms /term /term /pc/^(registry what who ui ports music audio)
+chmod +w /pc /terms /term /term /pc/^(registry what who ui ports music audio) >[2] /dev/null
+mkdir -p /mnt/^(view print voice audio registry ports ui what who empty fs snarf mail)
 mkdir -p /tmp/cache
-o/ofs -c /tmp/cache -m /pc tcp!pc!op
-bind -c /devs /devs
-bind -ac /pc/devs /devs
-radius=`{time ls -ld /pc/lib/ndb >/dev/null |[2] sed -e 's/.* //' -e 's/\.//' -e 's/t//'}
-echo $radius > /term/what/$sysname/radius
+mkdir -p /term/^(view print voice fs)
+
+
+echo importing PC
+ndb/cs
+o/termns
+o/snarf
+load expr
+
+ftest -e /mnt/what/$sysname || mkdir /mnt/what/$sysname
+echo $location > /mnt/what/$sysname/where
+ftest -e /mnt/who/$user || mkdir /mnt/who/$user
+echo $location > /mnt/who/$user/where
+echo $sysname >/mnt/who/$user/last
+echo $user >/mnt/what/$sysname/owner
+radius=999
+ftest -e /pc/lib/ndb && {
+	radius=`{time ls -ld /pc/acme/dis/win.dis >/dev/null |[2] sed -e 's/.* //' -e 's/\.//' -e 's/t//'}
+}
+radius=${expr $radius 0 + }
+echo $radius > /mnt/what/$sysname/radius
 echo terminal with radius $radius
-bind -c /term /pc/devs/$sysname	# shortcut and avoid deadlocks
 
-
-# This shell has the namespace of the octopus terminal
+echo exporting local services
+rm -f /tmp/view.* /tmp/print.*
+bind -c '#U*' /term/fs
+o/spool -m /term/view o/view
+o/spool -m /term/print o/print
+o/voice -m /term/voice
+bind -c /term /terms/$sysname
+# This oxport forks the ns, because of flag -x, to avoid deadlocks.
+o/oxport -x tcp!pc!rop /term &
+o/netget fs 'path /fs' &
+if { ~ $emuhost Plan9 } {
+	bind -c '#₪' /srv
+	9srvfs pc /pc &
+}
+echo welcome to your octopus terminal at $location
+echo PC is $PC
+ftest -e /term/voice/speak && { 
+	echo greetings professor $user >/term/voice/speak 
+	{ echo welcome to your octopus terminal at $location >/term/voice/speak ;
+	echo radius is $radius milliseconds from the PC >/term/voice/speak  } &
+}
+if { ! ~ $emuhost Plan9 } {
+	o/dav&
+}
 font=/fonts/charon/plain.normal.font
 plumber
-o/plumbing view { cp $msg /term/view }
-acme -f $font /pc
+o/reboot
+o/live
+ftest -e /dis/o/idle.dis && o/idle
 wm/sh
-
-echo welcome to your octopus terminal at $location
-echo PC is $PC $pcip
-test -f /term/voice/speak && { echo greetings professor $user >/term/voice/speak }
-test -f /term/voice/speak && { echo welcome to your octopus terminal at $location >/term/voice/speak }
-load expr
-test -f /term/voice/speak && {echo radius is ${expr $radius 0 +} milliseconds from the PC >/term/voice/speak }

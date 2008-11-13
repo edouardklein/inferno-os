@@ -1,8 +1,0 @@
-#!/dis/sh.dis -n
-ndb/cs
-mount -c tcp!pc!styx /n/pc
-bind -c /n/pc/mnt/registry /mnt/registry
-bind -c /n/pc/devs /devs
-bind -c /n/pc /pc
-bind -c /n/pc/devs/pc /term
-

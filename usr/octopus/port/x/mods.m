@@ -31,7 +31,7 @@ include "sh.m";
 	system: import sh;
 include "panel.m";
 	panels: Panels;
-	Panel: import panels;
+	Pev, Panel: import panels;
 include "io.m";
 	io: Io;
 	readfile: import io;

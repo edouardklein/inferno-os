@@ -240,3 +240,6 @@ udp=oradius port=1645
 udp=chord-dhash port=11865
 
 gre=ppp port=34827
+
+tcp=op	port=16699
+tcp=rop	port=17000

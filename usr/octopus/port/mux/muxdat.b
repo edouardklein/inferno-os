@@ -32,7 +32,7 @@ last := 0;
 member(l: list of string, s: string): int
 {
 	for(; l != nil; l = tl l)
-		if (hd l == s)
+		if(hd l == s)
 			return 1;
 	return 0;
 }
@@ -48,7 +48,7 @@ init(s: Sys, e: Error, n: Names, args: list of string)
 	fids = Table[ref Fid].new(103, nullfid);
 	qids = hash->new(103);	# use a prime number
 	attrs = args;
-	if (member(attrs, "$user"))
+	if(member(attrs, "$user"))
 		metaattrs = 1;
 	last = millisec();
 }
@@ -56,43 +56,43 @@ init(s: Sys, e: Error, n: Names, args: list of string)
 bindrootdir()
 {
 	(fspaths, e) := query->lookup(attrs);
-	if (debug && e != nil)
+	if(debug && e != nil)
 		fprint(stderr, "mux: query: %s\n", e);
 	while(fspaths != nil){
 		rootdir = hd fspaths;
 		(se, nil) := stat(rootdir);
-		if (se >= 0)
+		if(se >= 0)
 			break;
-		if (debug)
+		if(debug)
 			fprint(stderr, "mux: binding %s: %r\n", rootdir);
 		fspaths = tl fspaths;
 	}
-	if (fspaths == nil)
+	if(fspaths == nil)
 		rootdir = Empty;
-	if (debug)
+	if(debug)
 		fprint(stderr, "mux: rootdir bound to %s\n", rootdir);
 }
 
 rebindfids(old, new: string, brk: int)
 {
-	for (i := 0; i < len fids.items; i++){
-		for (l := fids.items[i]; l != nil; l = tl l){
+	for(i := 0; i < len fids.items; i++){
+		for(l := fids.items[i]; l != nil; l = tl l){
 			(nil, fid) := hd l;
 			wasbroken := fid.broken;
-			if (fid.fd != nil)			# could maintain for OREAD fids, perhaps.
+			if(fid.fd != nil)	# could keep OREAD fids, perhaps.
 				fid.broken |= brk;
-			if (fid.broken){
-				if (debug && !wasbroken)
+			if(fid.broken){
+				if(debug && !wasbroken)
 					fprint(stderr, "rebindfids: broken fid %s\n", fid.path);
 				continue;
 			}
-			if (isprefix(old, fid.path) || fid.path == old){
+			if(isprefix(old, fid.path) || fid.path == old){
 				opath := fid.path;
 				rel := relative(fid.path, old);
 				fid.path = rooted(new, rel);
-				if (brk)
-					fid.qid.vers++;	# force a change; least thing we could do.
-				if (debug)
+				if(brk)
+					fid.qid.vers++;	# force
+				if(debug)
 					fprint(stderr, "rebindfid: %s\t->\t%s\n", opath, fid.path);
 			}
 		}
@@ -105,13 +105,13 @@ rebindqids(old, new: string)
 		nd := hd paths;
 		p := nd.key;
 		v := nd.val;
-		if (isprefix(old, p) || old == p){
+		if(isprefix(old, p) || old == p){
 			opath := p;
 			rel := relative(p, old);
 			npath := rooted(new, rel);
 			qids.insert(npath, *v);
 			qids.delete(p);
-			if (debug)
+			if(debug)
 				fprint(stderr, "rebindqid: %s\t->\t%s\n", opath, npath);
 		}
 	}
@@ -119,28 +119,20 @@ rebindqids(old, new: string)
 
 maybebroken(nil: string)
 {
-	if (brokenfs != 0)
+	if(brokenfs != 0)
 		return;
-#	if (estr contains "i/o error")
-#		brokenfs = 1;
-#	else if (estr contains "clone failed")
-#		brokenfs = 1;
-#	else if (estr contains "hangup")
-#		brokenfs = 1;
-#	else {
-		(e, nil) := stat(rootdir);
-		if (e < 0)
-			brokenfs = 1;
-#	}
+	(e, nil) := stat(rootdir);
+	if(e < 0)
+		brokenfs = 1;
 }
 
 rootdirmatches(): int
 {
 	(fspaths, e) := query->lookup(attrs);
-	if (debug && e != nil)
+	if(debug && e != nil)
 		fprint(stderr, "mux: query: %s\n", e);
 	while(fspaths != nil){
-		if (rootdir == hd fspaths)
+		if(rootdir == hd fspaths)
 			return 1;
 		fspaths = tl fspaths;
 	}
@@ -149,20 +141,20 @@ rootdirmatches(): int
 
 rebind()
 {
-	if (rootdir != Empty && !brokenfs && !metaattrs)
+	if(rootdir != Empty && !brokenfs && !metaattrs)
 		return;
 	old := rootdir;
-	if (brokenfs || rootdir == Empty)
+	if(brokenfs || rootdir == Empty)
 		bindrootdir();
 	else {
 		now := millisec();
-		if (now - last < 60 * 1000)
+		if(now - last < 60 * 1000)
 			return;
 		last = now;
-		if (!rootdirmatches())
+		if(!rootdirmatches())
 			bindrootdir();
 	}
-	if (rootdir == Empty && old == rootdir)	# nothing can be done
+	if(rootdir == Empty && old == rootdir)	# nothing can be done
 		return;
 
 	# update our pahts, and break fids already open
@@ -175,7 +167,7 @@ renametree(old: string, nname: string)
 {
 	odir := dirname(old);
 	new := rooted(odir, nname);
-	if (debug)
+	if(debug)
 		fprint(stderr, "renametree: from %s to %s\n", old, new);
 	rebindfids(old, new, 0);
 	rebindqids(old, new);
@@ -206,7 +198,7 @@ addqid(path: string): big
 getqid(path: string): big
 {
 	v := qids.find(path);
-	if (v == nil)
+	if(v == nil)
 		return NOQID; 
 	return big v.i;
 }
@@ -225,7 +217,7 @@ delqid(path: string)
 fixqid(path: string, sq: Qid): Qid
 {
 	q := getqid(path);
-	if (q == NOQID)
+	if(q == NOQID)
 		q = addqid(path);
 	sq.vers = ((int sq.path)^sq.vers);
 	sq.path = q;

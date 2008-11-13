@@ -60,13 +60,13 @@ Tree.close(tr: self ref Tree)
 	tr.eds = nil;		# Avoid that while we are scanning that list.
 	for(; edl != nil; edl = tl edl)
 		(hd edl).close();
-	if(tr.col != nil){
-		tr.col.close();
-		tr.col = nil;
-	}
 	if(tr.tag != nil){
 		tr.tag.close();
 		tr.tag = nil;
+	}
+	if(tr.col != nil){
+		tr.col.close();
+		tr.col = nil;
 	}
 	tr.tid = -1;	# posion
 	nl: list of ref Tree;
@@ -86,8 +86,6 @@ Tree.mk(tr: self ref Tree, scr: string)
 	if(tr.col == nil)
 		error("o/x: ui.new");
 	tr.tag = tr.col.new("tag:tree", id);
-	if(tr.tag == nil)
-		error("o/x: ui.new");
 	fd := open(tr.tag.path+"/data", OWRITE|OTRUNC);
 	if(fd == nil)
 		error("o/x: tag open");
@@ -96,6 +94,7 @@ Tree.mk(tr: self ref Tree, scr: string)
 	data := array of byte text;
 	if(write(fd, data, len data) != len data)
 		error("o/x: tag write");
+	tr.tag.ctl(sprint("sel %d %d\n", len text, len text));
 	tr.xtag = tr.col.new("label:cmds", id);
 	if(tr.xtag == nil)
 		error("o/x: ui.new");
@@ -105,7 +104,7 @@ Tree.mk(tr: self ref Tree, scr: string)
 	data = array of byte "no cmds";
 	if(write(fd, data, len data) != len data)
 		error("o/x: tag write");
-	tr.scr = showit(tr.col, scr, 1);
+	tr.scr = showit(tr.col, scr, tagof Edit.Dir);
 }
 
 Tree.findedit(tr: self ref Tree, name: string): ref Edit
@@ -127,8 +126,8 @@ lrul(edl: list of ref Edit, k: int): (ref Edit, int)
 	for(; edl != nil; edl = tl edl){
 		ed := hd edl;
 		if(tagof(ed) == k){
-			n++;
 			if(!ed.keep && !ed.dirty && ed.lru < ltime){
+				n++;
 				led = ed;
 				ltime = ed.lru;
 			}
@@ -137,10 +136,6 @@ lrul(edl: list of ref Edit, k: int): (ref Edit, int)
 	return (led, n);
 }
 
-# No more than 2 dirs, 6 edits, 2 msgs per tree.
-# For files, it would be nice to keep a global policy in
-# the entire omero regarding when to close forgotten panels.
-# Also, when to minimize them
 keepatmost(tr: ref Tree, max: int, tag: int)
 {
 	for(;;){
@@ -153,8 +148,8 @@ keepatmost(tr: ref Tree, max: int, tag: int)
 
 Tree.lru(tr: self ref Tree)
 {
-	Ndirs: con 2;
-	Neds: con 6;
+	Ndirs: con 3;
+	Neds: con 8;
 	Nmsgs: con 2;
 
 	keepatmost(tr, Ndirs, tagof(Edit.Dir));
@@ -207,18 +202,18 @@ Edit.new(name: string, tid: int, msg: int): ref Edit
 		else
 			name = sprint("[%s]", name);
 		ed = ref Edit.Msg(name, path, ++pidgen,
-			tid, 0, 0, now(), nil, nil, nil, nil, nil, nil, 0, 0, 0, 0);
+			tid, 0, 0, now(), Csam, nil, nil, nil, nil, nil, nil, 0, 0, 0, 0);
 	} else {
 		(e, d) := stat(fsname(name));
 		if(e < 0)
 			return nil;
 		if(d.qid.qtype&QTDIR)
 			ed = ref Edit.Dir(name, name, ++pidgen,
-				tid, 0, 0, now(), nil, nil, nil, nil, nil, nil,
+				tid, 0, 0, now(), Csam, nil, nil, nil, nil, nil, nil,
 				0, 0, 0, 0, Qid(big 0, 0, QTDIR));
 		else
 			ed = ref Edit.File(name, names->dirname(name), ++pidgen,
-				tid, 0, 0, now(), nil, nil, nil, nil, nil, nil, 
+				tid, 0, 0, now(), Csam, nil, nil, nil, nil, nil, nil, 
 				0, 0, 0, 0, Qid(big 0, 0, 0), nil);
 	}
 	if(debug)
@@ -245,7 +240,7 @@ Edit.close(ed: self ref Edit)
 	tr.deledit(ed);
 }
 
-showit(p: ref Panel, scr: string, last: int): string
+showit(p: ref Panel, scr: string, tag: int): string
 {
 	if(scr == nil){
 		scrs := panels->screens();
@@ -261,7 +256,9 @@ showit(p: ref Panel, scr: string, last: int): string
 	cols := panels->cols(scr);
 	if(len cols == 0)
 		fatal("o/x: no columns");
-	if(last)
+	# dirs and messages shown on the rightmost column
+	# files shown on the leftmost column.
+	if(tag != tagof Edit.File)
 		while(cols != nil && tl cols != nil)
 			cols = tl cols;
 	p.ctl(sprint("copyto %s\n", hd cols));
@@ -272,33 +269,20 @@ Edit.mk(ed: self ref Edit)
 {
 	col: ref Panel;
 	tagtext := "";
-	body :=  "text:file";
 	id := ed.id;
-	sed : ref Edit;
-	sed = nil;
-	pick edp := ed {
-	File =>
-		col = edp.col = ui.new("col:ox", id);
-		sed = edp;
-	Msg =>
-		col = edp.col = ui.new("col:ox", id);
-		sed = edp;
-		if(edp.col == nil)
-			error(sprint("o/x: ui.new: %r"));
-	Dir =>
-		tr := Tree.find(ed.tid);
-		col = tr.col;
-		body = "tbl:body";
-	}
-	tagtext += " | ";
+	col = ed.col = ui.new("col:ox", id);
 	if(col == nil)
 		error(sprint("o/x: ui.new: %r"));
+	body :=  "text:file";
+	if(tagof ed == tagof Edit.Dir)
+		body = "tbl:body";
+	tagtext += " ";
 	ed.tag = col.newnamed(sprint("tag:file.%d", id), id);
 	ed.body = col.newnamed(sprint("%s.%d", body, id), id);
 	if(ed.tag == nil || ed.body == nil)
 		error(sprint("o/x: ui.new: %r"));
 	if(tagof ed == tagof Edit.Msg){
-		ctl := "font T\n";
+		ctl := "font T\n" + "temp\n";
 		if(scroll)
 			ctl += "scroll\n";
 		ed.body.ctl(ctl);
@@ -306,18 +290,13 @@ Edit.mk(ed: self ref Edit)
 	fd := open(ed.tag.path+"/data", OWRITE|OTRUNC);
 	if(fd == nil)
 		error (sprint("o/x: new: %r\n"));
-	data := array of byte sprint("%s %s", ed.path, tagtext);
+	tagtext = sprint("%s %s", ed.path, tagtext);
+	data := array of byte tagtext;
 	if(write(fd, data, len data) != len data)
 		error (sprint("o/x: new: write: %r\n"));
-	if(sed != nil){
-		tr := Tree.find(ed.tid);
-		showit(sed.col, tr.scr, tagof sed == tagof Edit.Msg);
-	}
-	if(tagof ed == tagof Edit.File){
-		fd = open("/mnt/snarf/sel", OWRITE|OTRUNC);
-		if(fd != nil)
-			fprint(fd, "%s\n", ed.body.path);
-	}
+	ed.tag.ctl(sprint("sel %d %d\n", len tagtext, len tagtext));
+	tr := Tree.find(ed.tid);
+	showit(ed.col, tr.scr, tagof ed);
 }
 
 Edit.put(ed: self ref Edit, where: string): int
@@ -325,14 +304,28 @@ Edit.put(ed: self ref Edit, where: string): int
 	ffd: ref FD;
 	tr := Tree.find(ed.tid);
 	pick edp := ed {
+	Msg =>
+		ffd = create(fsname(where), OWRITE, 8r664);
+		if(ffd == nil){
+			msg(tr, ed.dir, sprint("%s: %r\n", where));
+			return -1;
+		}
+		fd := open(ed.body.path+"/data", OREAD);
+		if(fd == nil){
+			msg(tr, ed.dir, sprint("open %s/data: %r\n", ed.body.path));
+			return -1;
+		}
+		if(io->copy(ffd, fd) < 0){
+			msg(tr, ed.dir, sprint("put %s: %r\n", where));
+			return -1;
+		}
+		if(debug)
+			fprint(stderr, "o/x: put %s\n", where);
 	File =>
 		if(where != ed.path)
 			ffd = create(fsname(where), OWRITE, 8r664);
-		else {
-			if(edp.dirty == 0)	# nothing to put
-				return 0;
+		else
 			ffd = open(fsname(where), OWRITE|OTRUNC);
-		}
 		if(ffd == nil){
 			msg(tr, ed.dir, sprint("%s: %r\n", where));
 			return -1;
@@ -349,7 +342,7 @@ Edit.put(ed: self ref Edit, where: string): int
 		if(debug)
 			fprint(stderr, "o/x: put %s\n", where);
 		ffd = nil;
-		fd = nil; 				# forze stat to see new qid
+		fd = nil; 		# forze stat to see new qid
 		if(where == ed.path){
 			(e, d) := stat(fsname(ed.path));
 			if(e < 0){
@@ -415,16 +408,14 @@ Edit.get(ed: self ref Edit): int
 
 Edit.getedits(ed: self ref Edit)
 {
-	if(ed == nil || ed.buf != nil)
+	if(ed == nil)
 		return;
 	fd := open(ed.body.path + "/data", OREAD);
-	
 	if(fd != nil){
-		(nil, d) := fstat(fd);
-		if((s := readfile(fd)) != nil){
+		if((s := readfile(fd)) != nil)
 			ed.buf = Tblk.new(string s);
-			ed.vers= d.qid.vers;
-		}
+		(nil, d) := fstat(fd);
+		ed.vers= d.qid.vers;
 	}
 	if(ed.buf == nil)
 		ed.buf = Tblk.new("");
@@ -444,17 +435,29 @@ Edit.clredits(ed: self ref Edit)
 	ed.elogbuf = nil;
 }
 
+lastid := 0;
 findpanel(id: int): (ref Tree, ref Edit)
 {
+	# when id is 0 we select the last tree required, which
+	# correspond to the last tree with activity.
+	# this makes echos to /mnt/ui/appl/col:ox*/ctl use
+	# the last screen used.
+
+	if(id == 0 && lastid != 0)
+		id = lastid;
 	for(trl := trees; trl != nil; trl = tl trl){
 		tr := hd trl;
 		for(edl := tr.eds; edl != nil; edl = tl edl){
 			ed := hd edl;
-			if(ed.tag != nil && ed.tag.id == id)
+			if(ed.tag != nil && ed.tag.id == id){
+				lastid = id;
 				return (tr, ed);
+			}
 		}
-		if(tr.col != nil && tr.col.id == id)
+		if(tr.col != nil && tr.col.id == id){
+			lastid = id;
 			return (tr, nil);
+		}
 	}
 	return (nil, nil);
 }
@@ -469,7 +472,7 @@ findseled(): ref Edit
 		tr := hd trl;
 		for(edl := tr.eds; edl != nil; edl = tl edl){
 			ed := hd edl;
-			if(ed.col != nil && basename(ed.body.path, nil) == name)
+			if(ed.body != nil && basename(ed.body.path, nil) == name)
 				return ed;
 		}
 	}
@@ -489,6 +492,12 @@ fsname(s: string): string
 Edit.cleanto(ed: self ref Edit, cmd: string, arg: string): string
 {
 	pick edp := ed {
+	Msg =>
+		if(cmd == "Put"){
+			(e, nil) := stat(fsname(ed.path));
+			if(e >= 0)
+				return "file already exists";
+		}
 	File =>
 		if(edp.lastcmd == cmd)
 			return nil;
@@ -497,7 +506,7 @@ Edit.cleanto(ed: self ref Edit, cmd: string, arg: string): string
 		"Put" =>
 			(e, d) := stat(fsname(ed.path));
 			if(e < 0)
-				return sprint("stat: %r");
+				return nil;
 			if(d.qid.path != edp.qid.path || d.qid.vers != edp.qid.vers)
 				return sprint("file changed by %s", d.muid);
 		"New" =>

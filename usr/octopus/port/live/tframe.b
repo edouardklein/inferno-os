@@ -1,6 +1,8 @@
 #
 # Text drawing for owptext.b
-# Draws a lot more than needed, but it's more simple to debug this way.
+
+# This draws more than needed, there's a lot that can be optimized
+# in that respect; should it be needed.
 
 # A frame is created by a call to Frame.new()
 # Nothing can be done to it before calling init() to fill it with text.
@@ -40,6 +42,7 @@ include "tblks.m";
 include "tframe.m";
 
 debug := 0;
+nullframe: Frame;
 
 init(d: Livedat, b: Tblks, dbg: int)
 {
@@ -62,7 +65,6 @@ charwidth(f : ref Font, c : int) : int
 	return f.width(s);
 }
 
-nullframe: Frame;
 Frame.new(r: Rect, i: ref Image, f: ref Font, cols: array of ref Image, beof: int): ref Frame
 {
 	if(debug)
@@ -78,7 +80,16 @@ Frame.new(r: Rect, i: ref Image, f: ref Font, cols: array of ref Image, beof: in
 	return fr;
 }
 
-Frame.resize(fr: self ref Frame, r: Rect, i: ref Image)
+mklni(i: ref Image, r: Rect): ref Image
+{
+	dpy := win.display;
+	if(i == nil || !i.r.eq(r))
+		i = dpy.newimage(r, win.image.chans, 0, Draw->White);
+	return i;
+}
+
+# resizes and returns whether we must redraw it all or just the changes.
+Frame.resize(fr: self ref Frame, r: Rect, i: ref Image): int
 {
 	if(debug || fr.debug)
 		if(i != nil)
@@ -87,6 +98,9 @@ Frame.resize(fr: self ref Frame, r: Rect, i: ref Image)
 		else
 			fprint(stderr, "\tresize frame [%d %d %d %d] noimg\n",
 				r.min.x, r.min.y, r.max.x, r.max.y);
+	ofi := fr.i;
+	ofr := fr.r;
+
 	fr.r = r;
 	if(fr.showbeof){
 		fr.r.min.y += 1;
@@ -95,6 +109,7 @@ Frame.resize(fr: self ref Frame, r: Rect, i: ref Image)
 	fr.i = i;
 	fr.sz.x = fr.r.dx()/fr.font.width("M");
 	fr.sz.y = fr.r.dy()/fr.font.height;
+
 	fr.boxes = array[0] of ref Tbox;
 	fr.nboxes = fr.nr = 0;
 	fr.tabwid = fr.tabsz * fr.font.width("O");
@@ -104,14 +119,21 @@ Frame.resize(fr: self ref Frame, r: Rect, i: ref Image)
 		x = Beofwid;
 	fr.sbeof = fr.r.min.x + (fr.r.dx() - x) / 2;
 	fr.ebeof = fr.sbeof + x;
-	fr.mktick();
-	dpy := win.display;
-	frr := Rect((0,0), (fr.r.dx(), fr.font.height));
-	fr.lni = dpy.newimage(frr, win.image.chans, 0, Draw->White);
-	fr.lni.draw(fr.lni.r, fr.cols[BACK], nil, (0,0));
 
+
+	# if just the height changed, but not possition or width, refill and done.
 	if(fr.blks != nil)		# nil when called by Frame.new()
+	if(ofi != nil && ofi == fr.i && ofr.min.eq(fr.r.min) && ofr.dx() == fr.r.dx()){
+		fr.fill();
+		return 0;
+	} else
 		fr.init(fr.blks, fr.pos);
+
+	fr.mktick();
+	frr := Rect((0,0), (fr.r.dx(), fr.font.height));
+	fr.lni = mklni(fr.lni, frr);
+	fr.lni.draw(fr.lni.r, fr.cols[BACK], nil, (0,0));
+	return ofi == nil || ofi != fr.i || ofr.dx() != fr.r.dx();
 }
 
 # This is being using to change to position and not just blks.
@@ -139,8 +161,8 @@ Frame.mktick(fr : self ref Frame)
 	t := fr.tick = dpy.newimage(tr, win.image.chans, 0, Draw->White);
 	t.draw(t.r, fr.cols[BACK], nil, (0, 0));
 	t.draw(Rect((Tickwid/2, 0), (Tickwid/2+1, fr.font.height)), fr.cols[TEXT], nil, (0, 0));
-	t.draw(Rect((Tickwid/2, 0), (Tickwid, Tickwid)), fr.cols[TEXT], nil, (0,0));
-	t.draw(Rect((Tickwid/2, fr.font.height-Tickwid), (Tickwid, fr.font.height)),
+	t.draw(Rect((0, 0), (Tickwid, Tickwid)), fr.cols[TEXT], nil, (0,0));
+	t.draw(Rect((0, fr.font.height-Tickwid), (Tickwid, fr.font.height)),
 		fr.cols[TEXT], nil, (0,0));
 }
 
@@ -266,12 +288,12 @@ Frame.pos2pt(fr: self ref Frame, pos: int): Point
 		if(fr.nboxes == 0)
 			return fr.r.min;
 		b := fr.boxes[fr.nboxes-1];
-		if(b.pt.x + b.wid < fr.r.max.x)		# at end of last line.
+		if(b.pt.x + b.wid < fr.r.max.x)	# at end of last line.
 			pt = Point(b.pt.x+b.wid, b.pt.y);
-		else if(b.pt.y + fr.font.height < fr.r.max.y)	# would be at next line
+		else if(b.pt.y + fr.font.height < fr.r.max.y)	# at next line
 			pt = Point(fr.r.min.x, b.pt.y + fr.font.height);
 		else
-			pt = Point(b.pt.x+b.wid, b.pt.y);	 # does not fit. step back.
+			pt = Point(b.pt.x+b.wid, b.pt.y);	 # does not fit.
 	}
 	return pt;
 }
@@ -406,6 +428,7 @@ Frame.ins(fr: self ref Frame, pos: int, nr: int): int
 		return 0;
 	}
 	r :=ins(fr, pos, nr);
+	fr.draw(0, fr.nboxes, 0);
 	fr.sel(fr.ss, fr.se);
 	return r;
 }
@@ -417,7 +440,6 @@ ins(fr: ref Frame, pos: int, nr: int): int
 	if(debug || fr.debug)
 		fprint(stderr, "\tframe _ins %d %d\n", pos, nr);
 	(bi, ri) := fr.seek(pos);
-	(ibi, iri) := (bi, ri); 	# debug
 	maxwid := fr.r.dx() * (fr.r.dy()/fr.font.height);
 	if(bi > 0)
 		maxwid -= fr.boxes[bi-1].pt.y / fr.font.height;
@@ -447,9 +469,11 @@ ins(fr: ref Frame, pos: int, nr: int): int
 
 Frame.fill(fr: self ref Frame)
 {
+	(bi, nil) := fr.seek(fr.pos);
 	# insertion at end extends the frame, it does not update offsets.
 	for(pos := fr.pos + fr.nr; ins(fr, pos, 256) == 0; pos += 256)
 		;
+	fr.draw(bi, fr.nboxes, 0);
 }
 
 Frame.fixseldel(fr: self ref Frame, pos: int, nr: int)
@@ -499,8 +523,6 @@ Frame.del(fr: self ref Frame, pos: int, nr: int)
 	if(pos < fr.pos){		# adjust offsets for text removed
 		d := fr.pos-pos;	# before frame.
 		fr.pos -= d;
-		fr.ss -= d;
-		fr.se -= d;
 		for(i := 0; i < fr.nboxes; i++)
 			fr.boxes[i].pos -= d;
 		nr -= d;
@@ -533,6 +555,7 @@ Frame.del(fr: self ref Frame, pos: int, nr: int)
 	fr.fill();
 	if(debug > 1 || fr.debug > 1)
 		fr.dump();
+	fr.draw(0, fr.nboxes, 0);
 	sel(fr, fr.ss, fr.se);
 }
 
@@ -567,6 +590,8 @@ sel(fr: ref Frame, ss: int, se: int)
 	if(debug || fr.debug)
 		fprint(stderr, "\tframe sel %d %d ob(%d:%d) nb(%d:%d)\n",
 			ss, se, bs, be, ns, ne);
+	if(bs > 0)
+		bs--;
 	fr.draw(bs, be, 1);
 	if(ns >= 0)
 		for(i := ns; i < ne; i++)
@@ -592,13 +617,11 @@ Frame.fmt(fr: self ref Frame, bi: int): int
 		return 0;
 	if(debug || fr.debug)
 		fprint(stderr, "\tframe fmt b %d {%s}...\n", bi, fr.boxes[bi].text());
-	bs := bi;
 	for(; bi < fr.nboxes; bi++){
 		b := fr.boxes[bi];
 		fr.placebox(bi);
 		if(b.pt.y+fr.font.height > fr.r.max.y){	# frame full, truncate
 			fr.delboxes(bi, fr.nboxes - bi, 1);
-			fr.draw(bs, bi, 0);
 			return 1;
 		}
 		if(b.sep){
@@ -611,7 +634,6 @@ Frame.fmt(fr: self ref Frame, bi: int): int
 			nbi := fr.wrapbox(bi);
 			if(fr.boxes[nbi].pt.y+fr.font.height > fr.r.max.y){
 				fr.delboxes(nbi, fr.nboxes-nbi, 1);
-				fr.draw(bs, bi, 0);
 				return 1;
 			}
 		} else if(bi+1 < fr.nboxes && !fr.boxes[bi+1].sep){
@@ -628,20 +650,16 @@ Frame.fmt(fr: self ref Frame, bi: int): int
 	if(bi < fr.nboxes){
 		pt := fr.boxes[bi].pt;
 		fr.placebox(bi);
-		if(pt.eq(fr.boxes[bi].pt)){
-			fr.draw(bs, fr.nboxes, 0);
+		if(pt.eq(fr.boxes[bi].pt))
 			return 1;
-		}
 	}
 	for(; bi < fr.nboxes; bi++){
 		fr.placebox(bi);
 		if(fr.boxes[bi].pt.y+fr.font.height > fr.r.max.y){
 			fr.delboxes(bi, fr.nboxes-bi, 1);
-			fr.draw(bs, bi, 0);
 			return 1;
 		}
 	}
-	fr.draw(bs, fr.nboxes, 0);
 	return 0;
 }
 
@@ -784,14 +802,15 @@ Frame.chk(fr: self ref Frame)
 		b := fr.boxes[i];
 		s := fr.boxtext(i);
 		if(s != b.txt)
-			fr.panic(sprint("box %d check: pos %d nr %d txt [%s] blks [%s]\n", 
-						i, b.pos, b.nr, b.txt, s));
+			fr.panic(sprint("box %d check: " +
+				"pos %d nr %d txt [%s] blks [%s]\n", 
+				i, b.pos, b.nr, b.txt, s));
 	}
 	if(fr.ss < 0 || fr.se < 0)
 		fr.panic(sprint("bad sel %d %d\n", fr.ss, fr.se));
 	l := fr.blks.blen();
 	if(fr.ss > l || fr.se > l)
-		fprint(stderr, "\tframe warning: sel out of range: %d %d\n", fr.ss, fr.se);
+		fprint(stderr, "\tframe warning: sel range: %d %d\n", fr.ss, fr.se);
 }
 
 Frame.drawtick(fr: self ref Frame, i: ref Image, pt: Point)
@@ -799,6 +818,9 @@ Frame.drawtick(fr: self ref Frame, i: ref Image, pt: Point)
 	if(pt.x > fr.r.min.x)	# looks better
 		pt.x--;
 	r := Rect(pt, (pt.x+Tickwid, pt.y+fr.font.height));
+	(cr, rc) := r.clip(fr.r);
+	if(rc != 0)
+		r = cr;
 	i.draw(r, fr.tick, nil, (0, 0));
 }
 
@@ -841,9 +863,9 @@ Frame.draw(fr: self ref Frame, bi: int, be: int, force: int)
 				fr.drawbox(i);
 }
 
-Frame.redraw(fr: self ref Frame)
+Frame.redraw(fr: self ref Frame, force: int)
 {
-	fr.draw(0, fr.nboxes, 1);
+	fr.draw(0, fr.nboxes, force);
 }
 
 # The primary drawing function.
@@ -896,7 +918,7 @@ Frame.drawbox(fr: self ref Frame, bi: int)
 
 	# clear rest of line if last box on line or frame
 	# (plain boxes do not consume all the line)
-	if(bi == fr.nboxes-1 || fr.boxes[bi+1].pt.y != b.pt.y )
+	if(bi == fr.nboxes-1 || fr.boxes[bi+1].pt.y != b.pt.y)
 	if(b.pt.x + b.wid < fr.r.max.x){
 		col := fr.cols[BACK];
 		if(b.pos+b.nr > fr.ss && b.pos+b.nr < fr.se)
@@ -992,13 +1014,15 @@ Frame.dump(fr: self ref Frame)
 		fr.nboxes, len fr.boxes, fr.pos, fr.nr, fr.ss, fr.se);
 	i := fr.i;
 	if(fr.i != nil)
-		s += sprint(" img [%d %d %d %d]", i.r.min.x, i.r.min.y, i.r.max.x, i.r.max.y);
+		s += sprint("\timg [%d %d %d %d]",
+			i.r.min.x, i.r.min.y, i.r.max.x, i.r.max.y);
 	r := fr.r;
-	s += sprint(" r [%d %d %d %d] sz [%d %d] rsz [%d %d] :\n", r.min.x, r.min.y, r.max.x, r.max.y,
+	s += sprint("\tr [%d %d %d %d] sz [%d %d] rsz [%d %d]\n",
+			r.min.x, r.min.y, r.max.x, r.max.y,
 			fr.sz.x, fr.sz.y, fr.r.dx(), fr.r.dy());
 	for(bi := 0; bi < fr.nboxes; bi++){
 		b := fr.boxes[bi];
-		s += sprint("\t%d: %s\n", bi, b.text());
+		s += sprint("\tbox %d: %s\n", bi, b.text());
 	}
 	fprint(stderr, "\t%s\n\n", s);
 }

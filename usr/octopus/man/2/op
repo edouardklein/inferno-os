@@ -109,7 +109,7 @@ qid2text:	fn(q: Sys->Qid): string;
 
 .EE
 .SH DESCRIPTION
-.B Op
+.I Op
 provides a Limbo interface for speaking the Octopus File Protocol, Op. See
 .IR intro (O)
 for a description of the protocol.
@@ -117,7 +117,7 @@ for a description of the protocol.
 .B Init
 initializes and prepares the module for operation.
 .PP
-.B Readmsg
+.I Readmsg
 reads an Op message from
 .I fd
 (a maximum of
@@ -127,33 +127,33 @@ returned is the error status (nil for no error). When
 .I msize
 is zero, a reasonable default is chosen by the module.
 .PP
-.B Istmsg
+.I Istmsg
 returns non-zero if the array of bytes
 .I f
 corresponds to an Op
 .BR Tmsg .
-.B Tmsg.read
+.I Tmsg.read
 is similar to
-.BR readmsg ,
+.IR readmsg ,
 but reads an Op
 .BR Tmsg
 and unpacks it using
-.BR Tmsg.unpack .
+.IR Tmsg.unpack .
 .PP
 The converse of
-.B Tmsg.unpack
+.I Tmsg.unpack
 is
-.BR Tmsg.pack .
+.IR Tmsg.pack .
 It packs a
 .BR Tmsg
 into network format, and returns the resulting array of bytes. The function
-.B Tmsg.packedsize
+.I Tmsg.packedsize
 may be used to obtain the size of a
 .B Tmsg
 while packed.
 .PP
 The function
-.B Tmsg.text
+.I Tmsg.text
 returns a string with a printable representation of the message, for debugging.
 .PP
 In general, the adt for a
@@ -169,11 +169,11 @@ The same set of operations are available for
 (they are not described again here).
 .PP
 As an aid,
-.B packdir
+.I packdir
 packages a directory entry,
-.B packdirsize
+.I packdirsize
 reports the size in bytes of a packed directory, and
-.B unpackdir
+.I unpackdir
 unpacks a directory entry. These functions are only necessary
 for reading directories. Othersize, the
 .B stat
@@ -183,9 +183,9 @@ and
 .B Rmsgs
 suffice.
 .PP
-.B Dir2text
+.I Dir2text
 and
-.B qid2text
+.I qid2text
 return printable strings for directory entries and qids, also for
 debugging purposes.
 .PP

@@ -19,9 +19,12 @@ include "error.m";
 include "arg.m";
 	arg: Arg;
 	usage: import arg;
+include "io.m";
+	io: Io;
+	readdev, readfile: import io;
 include "netget.m";
 
-Tick: con 60 * 1000;
+Tick: con 30;	# refresh rate, seconds.
 
 
 procpid := -1;
@@ -48,7 +51,7 @@ init(nil: ref Draw->Context, args: list of string)
 	}
 	args = arg->argv();
 	nargs := len args;
-	if (nargs == 0 || (nargs%2) != 0)
+	if(nargs == 0 || (nargs%2) != 0)
 		usage();
 	l : list of (string, string);
 	while(len args > 0){
@@ -56,7 +59,7 @@ init(nil: ref Draw->Context, args: list of string)
 		args = tl args; args = tl args;
 	}
 	e := announcelist(l, regdir);
-	if (e != nil){
+	if(e != nil){
 		fprint(stderr, "netget: %s\n", e);
 		raise("fail: errors");
 	}
@@ -66,54 +69,31 @@ xinit()
 {
 	sys = load Sys Sys->PATH;
 	err = load Error Error->PATH;
-	err->init();
+	err->init(sys);
 	regs = load Registries Registries->PATH;
+	io = load Io Io->PATH;
 	env = load Env Env->PATH;
-	if (regs == nil || env == nil)
+	if(regs == nil || env == nil || io == nil)
 		error("unable to load modules: %r");
 	regs->init();
-}
-
-readall(n: string) : string
-{
-	fd := open(n, OREAD);
-	if (fd == nil)
-		return nil;
-	max : con int 1024;	
-	data := array[max] of byte;
-	tot := nr := 0;
-	do {
-		nr = read(fd, data[tot:], len data - tot);
-		if (nr > 0)
-			tot += nr;
-	} while(nr > 0 && tot < len data);
-	s := string data[0:tot];
-	if (s[len s - 1] == '\n')
-		s = s[0:len s - 1];
-	return s;
-	
 }
 
 devread(n: string) : string
 {
 	v := getenv(n);
-	if (v == nil)
-		v = readall("/dev/" + n);
-	if (v == nil)
-		v = "unknown";
+	if(v == nil)
+		v = readdev("/dev/" + n, "unknown");
 	return v;
 }
 
 locate(s: string): (string, string)
 {
-	location := readall("/term/what/" + s + "/where");
-	if (location == nil)
+	location := readdev("/mnt/what/" + s + "/where", nil);
+	if(location == nil)
 		location = getenv("location");
-	if (location == nil)
+	if(location == nil)
 		location = "none";
-	radius := readall("/term/what/" + s + "/radius");
-	if (radius == nil)
-		radius = "0";
+	radius := readdev("/mnt/what/" + s + "/radius", "0");
 	return (location, radius);
 }
 
@@ -122,19 +102,19 @@ announceproc(sysname: string, rs: list of ref Registered)
 	procpid = pctl(0, nil);
 	for(;;){
 		(location, radius) := locate(sysname);
-		s := sprint("loc %s rad %s", location, radius);
-		if (debug)
+		s := sprint("loc %s rad %s lease %d", location, radius, 2*Tick);
+		if(debug)
 			fprint(stderr, "%s\n", s);
 		for(l := rs; l != nil; l = tl l){
 			r := hd l;
 			d := array of byte s;
-			if (write(r.fd, d, len d) != len d)
+			if(write(r.fd, d, len d) != len d)
 				error(sprint("netget: announceproc: %r\n"));
 			ndbstr = constndb + " " + s;
 		}
-		sleep(Tick);
+		sleep(Tick*1000);
 	}
-	if (debug)
+	if(debug)
 		fprint(stderr, "netget: exiting\n");
 }
 
@@ -149,7 +129,7 @@ buildattrs(args: list of string) : ref Attributes
 	while(args != nil){
 		nam := hd args;
 		args = tl args;
-		if (args == nil)
+		if(args == nil)
 			return nil;
 		val := hd args;
 		args = tl args;
@@ -161,18 +141,18 @@ buildattrs(args: list of string) : ref Attributes
 announcelist(ads: list of (string, string), regdir: string): string
 {
 	reg : ref Registry;
-	if (sys == nil)
+	if(sys == nil)
 		xinit();
-	if (regdir != nil)
+	if(regdir != nil)
 		reg = Registry.new(regdir);
 	else {
 		reg = Registry.new(nil);
-		if (reg == nil){
+		if(reg == nil){
 			svc := ref Service("tcp!pc!registry", Attributes.new(("auth", "infpk1")::nil));
 			reg = Registry.connect(svc, devread("user"), nil);
 		}
 	}
-	if (reg == nil)
+	if(reg == nil)
 		return sprint("announce: reg: %r");
 	sysname := devread("sysname");
 	user := devread("user");
@@ -182,15 +162,15 @@ announcelist(ads: list of (string, string), regdir: string): string
 	while(ads != nil){
 		(name, spec) := hd ads;
 		(na, al) := tokenize(spec, " \t\n");
-		if (na < 0 || (na%2) != 0)
+		if(na < 0 || (na%2) != 0)
 			return "bad attribute list";
 		attrs := buildattrs(al);
-		if (attrs == nil)
+		if(attrs == nil)
 			return "bad formed attribute list";
 		attrs.set("name", name);
 		name = "o!" + sysname + "!" + name;
 		path := attrs.get("path");
-		if (path == nil)
+		if(path == nil)
 			return "path attribute not found";
 		path = "/terms/" + sysname + path;
 		attrs.set("path", path);
@@ -201,9 +181,9 @@ announcelist(ads: list of (string, string), regdir: string): string
 		attrs.set("arch", arch);
 		constndb = "path " + path + " sys " + sysname + " user " + user + " arch " + arch;
 		(r, e) := reg.register(name, attrs, 0);
-		if (debug)
+		if(debug)
 			fprint(stderr, "netget: announcing %s\n", name);
-		if (e != nil)
+		if(e != nil)
 			return "announce: " + e;
 		regs = r :: regs;
 		ads = tl ads;
@@ -212,7 +192,6 @@ announcelist(ads: list of (string, string), regdir: string): string
 	return nil;
 }
 
-# eg. announce("nautilus!what", "addr blah user bloh foo x bar y");
 announce(name: string, spec: string) : string
 {
 	return announcelist( (name,spec)::nil, nil );
@@ -221,6 +200,6 @@ announce(name: string, spec: string) : string
 
 terminate()
 {
-	if (sys != nil)
+	if(sys != nil)
 		kill(procpid, "kill");
 }

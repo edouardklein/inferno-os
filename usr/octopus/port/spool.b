@@ -48,16 +48,19 @@ include "env.m";
 include "spooler.m";
 	spooler: Spooler;
 	Sfile: import spooler;
+include "io.m";
+	io: Io;
+	readdev: import io;
 
 Spool: module {
 	init: fn(nil: ref Draw->Context, argv: list of string);
 };
 
 File: adt {
-	name: string;
+	name:	string;
 	path:	string;
 	fd:	ref FD;
-	vers: int;
+	vers:	int;
 	sf:	ref Sfile;
 };
 
@@ -70,25 +73,6 @@ user: string;
 argv0 := "spool";
 readstarts := 0;		# reading a file starts the spooler as well
 
-readall(fname: string) : string
-{
-	fd := open(fname, OREAD);
-	if (fd == nil)
-		return "none";
-	max : con int 1024;
-	data := array[max] of byte;
-	tot := nr := 0;
-	do {
-		nr = read(fd, data[tot:], len data - tot);
-		if (nr > 0)
-			tot += nr;
-	} while(nr > 0 && tot < len data);
-	if (tot == 0)
-		return "none";
-	return string data[0:tot];
-	
-}
-
 newdir(name: string, perm: int, qid: big): Dir
 {
 	d := sys->zerodir;
@@ -96,7 +80,7 @@ newdir(name: string, perm: int, qid: big): Dir
 	d.uid = user;
 	d.gid = user;
 	d.qid.path = qid;
-	if (perm & DMDIR)
+	if(perm & DMDIR)
 		d.qid.qtype = QTDIR;
 	else
 		d.qid.qtype = QTFILE;
@@ -109,19 +93,19 @@ fsreq(srv: ref Styxserver, tree: ref Tree, req: ref Tmsg) : ref Rmsg
 	pick m := req {
 	Create =>
 		(fid, mode, d, e) := srv.cancreate(m);
-		if (e != nil)
+		if(e != nil)
 			return ref Rmsg.Error(m.tag,  e);
-		if (mode&DMDIR)
+		if(mode&DMDIR)
 			return ref Rmsg.Error(m.tag, "can't handle directories");
 		fpath := sprint("/tmp/%s.%d.%s", argv0, int qgen, d.name);
 		f := ref File(d.name, fpath, nil, 0, nil);
-		f.fd = create(f.path, OWRITE|ORCLOSE, 8r664);
-		if (f.fd == nil)
+		f.fd = create(f.path, OWRITE, 8r664);
+		if(f.fd == nil)
 			return ref Rmsg.Error(m.tag, sprint("tmpfile: %r"));
 		d.qid = Qid(++qgen, 0, 0);
 		d.atime = d.mtime = now();
 		e = tree.create(Qroot, *d);
-		if (e != nil)
+		if(e != nil)
 			return ref Rmsg.Error(m.tag, e);
 		fid.open(mode, d.qid);
 		files.add(int fid.path, f);
@@ -129,22 +113,22 @@ fsreq(srv: ref Styxserver, tree: ref Tree, req: ref Tmsg) : ref Rmsg
 	Remove =>
 		(fid, nil, e) := srv.canremove(m);
 		srv.delfid(fid);
-		if (e != nil)
+		if(e != nil)
 			return ref Rmsg.Error(m.tag, e);
-		if (fid.path == Qctl || fid.path == Qndb)
+		if(fid.path == Qctl || fid.path == Qndb)
 			return ref Rmsg.Error(m.tag, "permission denied");
 		e = tree.remove(fid.path);
-		if (e != nil)
+		if(e != nil)
 			return ref Rmsg.Error(m.tag, e);
 		f := files.del(int fid.path);
-		if (f != nil && f.sf != nil)
+		if(f != nil && f.sf != nil)
 			f.sf.stop(); 
 		return ref Rmsg.Remove(m.tag);
 	Read =>
 		(fid, e) := srv.canread(m);
-		if (e != nil)
+		if(e != nil)
 			return ref Rmsg.Error(m.tag, e);
-		if (fid.qtype&QTDIR)
+		if(fid.qtype&QTDIR)
 			return nil;
 		data := "";
 		case fid.path {
@@ -156,30 +140,34 @@ fsreq(srv: ref Styxserver, tree: ref Tree, req: ref Tmsg) : ref Rmsg
 		return readstr(m, data);
 	Write =>
 		(fid, e) := srv.canwrite(m);
-		if (e != nil)
+		if(e != nil)
 			return ref Rmsg.Error(m.tag, e);
-		if (fid.path == Qctl || fid.path == Qndb)
+		if(fid.path == Qctl || fid.path == Qndb)
 			return ref Rmsg.Error(m.tag, "permission denied");
 		f := files.find(int fid.path);
-		if (f == nil || f.fd == nil)
+		if(f.fd == nil)
+			f.fd = open(f.path, OWRITE);
+		if(f == nil || f.fd == nil)
 			return ref Rmsg.Error(m.tag, "file not found");
 		nw := pwrite(f.fd, m.data, len m.data, m.offset);
-		if (nw < 0)
+		if(nw < 0)
 			return ref Rmsg.Error(m.tag, sprint("%r"));
 		f.vers++;
 		return ref Rmsg.Write(m.tag, nw);
 	Clunk =>
 		fid := srv.getfid(m.fid);
-		if (fid == nil)
+		if(fid == nil)
 			return ref Rmsg.Error(m.tag, "bad fid");
-		if (fid.path != Qctl && fid.path != Qroot && fid.path != Qndb){
+		if(fid.path != Qctl && fid.path != Qroot && fid.path != Qndb){
 			f := files.find(int fid.path);
-			if (f != nil && f.fd != nil && f.vers > 0 && fid.isopen){
-				if (fid.mode == OWRITE || fid.mode == ORDWR || readstarts)
+			if(f != nil && f.fd != nil && f.vers > 0 && fid.isopen){
+				if(fid.mode == OWRITE || fid.mode == ORDWR || readstarts){
+					f.fd = nil; #close it for windows
 					(f.sf, nil) = Sfile.start(f.path, nil);
-					# BUG: should listen through endc (nil above)
-					# and remove the file or report diagnostics
-					# sent through it.
+				}
+				# BUG: should listen through endc (nil above)
+				# and remove the file or report diagnostics
+				# sent through it.
 			}
 		}
 		srv.delfid(fid);
@@ -196,9 +184,9 @@ fs(pidc: chan of int, fd: ref FD)
 	styx->init();
 	styxs->init(styx);
  	user = getenv("user");
-	if (user == nil)
-		user = readall("/dev/user");
-	if (pidc != nil)
+	if(user == nil)
+		user = readdev("/dev/user", "none");
+	if(pidc != nil)
 		pidc <-= pctl(FORKNS|NEWPGRP|NEWFD, list of {0,1,2,fd.fd});
 	else
 		pctl(NEWPGRP, nil);
@@ -212,12 +200,12 @@ fs(pidc: chan of int, fd: ref FD)
 	tree.create(Qroot, newdir("ndb", 8r444, Qndb));
 	nullfile: ref File;
 	files = Table[ref File].new(103, nullfile);
-	for (;;) {
+	for(;;) {
 		req := <-reqc;
-		if (req == nil)
+		if(req == nil)
 			break;
 		rep := fsreq(srv, tree, req);
-		if (rep == nil)
+		if(rep == nil)
 			srv.default(req);
 		else
 			srv.reply(rep);
@@ -231,7 +219,7 @@ init(nil: ref Draw->Context, args: list of string)
 {
 	sys = load Sys Sys->PATH;
 	err = load Error Error->PATH;
-	err->init();
+	err->init(sys);
 	str = checkload(load String String->PATH, String->PATH);
 	styx = checkload(load Styx Styx->PATH, Styx->PATH);
 	styxs = checkload(load Styxservers Styxservers->PATH, Styxservers->PATH);
@@ -239,6 +227,7 @@ init(nil: ref Draw->Context, args: list of string)
 	nametree->init();
  	daytime = checkload(load Daytime Daytime->PATH, Daytime->PATH);
 	tbl = checkload(load Tbl Tbl->PATH, Tbl->PATH);
+	io = checkload(load Io Io->PATH, Io->PATH);
 	env = checkload(load Env Env->PATH, Env->PATH);
 	netget = checkload(load Netget Netget->PATH, Netget->PATH);
 	arg = checkload(load Arg Arg->PATH, Arg->PATH);
@@ -266,26 +255,26 @@ init(nil: ref Draw->Context, args: list of string)
 		}
 	}
 	args = arg->argv();
-	if (len args < 1)
+	if(len args < 1)
 		usage();
 	argv0 = hd args;
 	(nil, s2) := splitr(argv0, "/");
-	if (s2 != nil && s2 != "")
+	if(s2 != nil && s2 != "")
 		argv0 = s2;
 	dis := "/dis/" + (hd args) + ".dis";
 	spooler = checkload(load Spooler dis, dis);
 	spooler->init(tl args);
 	spooler->debug = debug;
-	if (mnt == nil)
+	if(mnt == nil)
 		fs(nil, fildes(0));
 	else {
 		pfds := array[2] of ref FD;
-		if (pipe(pfds) < 0)
+		if(pipe(pfds) < 0)
 			error(sprint("%s: pipe: %r", argv0));
 		pidc := chan of int;
 		spawn fs(pidc, pfds[0]);
 		<-pidc;
-		if (mount(pfds[1], nil, mnt, flag, nil) < 0)
+		if(mount(pfds[1], nil, mnt, flag, nil) < 0)
 			error(sprint("%s: mount: %r", argv0));
 		pfds[0] = nil;
 	}

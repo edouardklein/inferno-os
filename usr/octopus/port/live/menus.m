@@ -12,6 +12,7 @@ Menus: module {
 
 	Menu: adt {
 		opts:		array of  Opt;
+		nsects:		int;					# number of sectors
 		∆φ:		real;					# angle for each opt.
 		r:		Draw->Rect;				# for menu image
 		sr:		Draw->Rect;				# used in screen

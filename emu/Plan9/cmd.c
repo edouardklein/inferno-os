@@ -116,7 +116,7 @@ oscmd(char **args, int nice, char *dir, int *fd)
 	t->fd[2] = fd2[1];
 	t->wfd = wfd[1];
 	t->spin = spinptr;
-	switch(rfork(RFPROC|RFMEM|RFREND|RFNOTEG|RFFDG|RFNAMEG|RFENVG)) {
+	switch(rfork(RFPROC|RFMEM|RFREND|RFNOTEG|RFFDG|RFENVG)) { // no  RFNAMEG (nemo)
 	case -1:
 		goto Error;
 	case 0:

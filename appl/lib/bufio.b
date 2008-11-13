@@ -126,6 +126,8 @@ Iobuf.close(b: self ref Iobuf)
 
 Iobuf.flush(b: self ref Iobuf): int
 {
+	if (sys == nil)
+		sys = load Sys Sys->PATH;
 	if (b.fd == nil)
 		return ERROR;
 	if (b.lastop == OREAD){
@@ -148,6 +150,8 @@ Iobuf.seek(b: self ref Iobuf, off: big, start: int): big
 {
 	npos: big;
 
+	if (sys == nil)
+		sys = load Sys Sys->PATH;
 	if (b.fd == nil){
 		if(filler(b) != nil)
 			return big ERROR;
@@ -201,6 +205,8 @@ write2read(b: ref Iobuf): int
 
 Iobuf.read(b: self ref Iobuf, buf: array of byte, n: int): int
 {
+	if (sys == nil)
+		sys = load Sys Sys->PATH;
 	if (b.mode == OWRITE)
 		return ERROR;
 	if (b.lastop != OREAD){
@@ -229,6 +235,8 @@ Iobuf.read(b: self ref Iobuf, buf: array of byte, n: int): int
 
 Iobuf.getb(b: self ref Iobuf): int
 {
+	if (sys == nil)
+		sys = load Sys Sys->PATH;
 	if(b.lastop != OREAD){
 		if(b.mode == OWRITE)
 			return ERROR;
@@ -257,6 +265,8 @@ Iobuf.getc(b: self ref Iobuf): int
 {
 	r, i, s:	int;
 
+	if(sys == nil)
+		sys = load Sys Sys->PATH;
 	if(b.lastop != OREAD){
 		if(b.mode == OWRITE)
 			return ERROR;
@@ -289,6 +299,8 @@ Iobuf.getc(b: self ref Iobuf): int
 
 Iobuf.ungetc(b: self ref Iobuf): int
 {
+	if(sys == nil)
+		sys = load Sys Sys->PATH;
 	if(b.index == 0 || b.mode == OWRITE || b.lastop != OREAD)
 		return ERROR;
 	stop := b.index - Sys->UTFmax;
@@ -343,6 +355,8 @@ Iobuf.gets(b: self ref Iobuf, term: int): string
 {
 	i: int;
 
+	if (sys == nil)
+		sys = load Sys Sys->PATH;
 	if(b.mode == OWRITE)
 		return nil;
 	if(b.lastop != OREAD && write2read(b) < 0)
@@ -402,6 +416,8 @@ read2write(b: ref Iobuf)
 
 Iobuf.write(b: self ref Iobuf, buf: array of byte, n: int): int
 {
+	if (sys == nil)
+		sys = load Sys Sys->PATH;
 	if(b.lastop != OWRITE) {
 		if(b.mode == OREAD)
 			return ERROR;
@@ -429,6 +445,8 @@ Iobuf.write(b: self ref Iobuf, buf: array of byte, n: int): int
 
 Iobuf.putb(b: self ref Iobuf, c: byte): int
 {
+	if (sys == nil)
+		sys = load Sys Sys->PATH;
 	if(b.lastop != OWRITE) {
 		if(b.mode == OREAD)
 			return ERROR;
@@ -449,6 +467,8 @@ Iobuf.putb(b: self ref Iobuf, c: byte): int
 
 Iobuf.putc(b: self ref Iobuf, c: int): int
 {
+	if (sys == nil)
+		sys = load Sys Sys->PATH;
 	if(b.lastop != OWRITE) {
 		if (b.mode == OREAD)
 			return ERROR;
@@ -470,6 +490,8 @@ Iobuf.putc(b: self ref Iobuf, c: int): int
 
 Iobuf.puts(b: self ref Iobuf, s: string): int
 {
+	if (sys == nil)
+		sys = load Sys Sys->PATH;
 	if(b.lastop != OWRITE) {
 		if (b.mode == OREAD)
 			return ERROR;

@@ -123,7 +123,7 @@ pinit(p: ref Panel)
 	}
 	p.implid = i;
 	panels[i] = ref Pdraw(nil, "");
-	p.minsz = Point(48,48);
+	p.minsz = p.maxsz = Point(48,48);
 }
 
 pterm(p: ref Panel)
@@ -285,7 +285,7 @@ dfillpoly(canvas: ref Image, args: list of string): Point
 	return max;
 }
 
-drawcmds(p: ref Panel, s: string, canvas: ref Image): Point
+drawcmds(nil: ref Panel, s: string, canvas: ref Image): Point
 {
 	max := Point(0,0);
 	(nil, cmds) := tokenize(s, "\n");
@@ -294,7 +294,7 @@ drawcmds(p: ref Panel, s: string, canvas: ref Image): Point
 		if(nargs > 0){
 			for(i := 0; i < len dcmds; i++)
 				if(dcmds[i].name == hd args){
-					if(canvas != nil && p.debug('D')){
+					if(canvas != nil && debug['D']){
 						for(l := args; l != nil; l = tl l)
 							fprint(stderr, "'%s' ", hd l);
 						fprint(stderr, "\n");
@@ -326,7 +326,7 @@ pupdate(p: ref Panel, d: array of byte)
 	pi.dcmds = string d;
 	if(pi.canvas != nil)
 		pi.canvas = nil;
-	p.minsz = drawcmds(p, pi.dcmds, nil);	# compute size
+	p.minsz = p.maxsz = drawcmds(p, pi.dcmds, nil);	# compute size
 	r := Rect((0,0), p.minsz);
 	cback := panelback(p.parent);
 	ncanvas := dpy.newimage(r, c, 0, Draw->White);

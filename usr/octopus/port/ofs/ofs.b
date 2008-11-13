@@ -192,8 +192,6 @@ ofsreq(srv: ref Styxserver, req: ref Tmsg)
 		else
 			srv.reply(ref Rmsg.Write(m.tag, cnt));
 	Flush =>
-		# BUG: we accept concurrent requests.
-		# a flush should cancel them, as said in flush(5).
 		stop->flush(m.tag, m.oldtag);
 		srv.reply(ref Rmsg.Flush(m.tag));
 	Clunk =>
@@ -422,7 +420,7 @@ init(nil: ref Draw->Context, args: list of string)
 {
 	sys = load Sys Sys->PATH;
 	err = load Error Error->PATH;
-	err->init();
+	err->init(sys);
 	styx = checkload(load Styx Styx->PATH, Styx->PATH);
 	styxs = checkload(load Styxservers Styxservers->PATH, Styxservers->PATH);
 	env = checkload(load Env Env->PATH, Env->PATH);

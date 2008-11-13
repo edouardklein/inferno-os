@@ -1,10 +1,10 @@
-.TH MUX 4
+.TH VOICE 4
 .SH NAME
 voice \- voice output file system
 .SH SYNOPSIS
-.B voice
+.B o/voice
 [
-.B \-abcd
+.B -abcd
 ]
 [
 .B -m

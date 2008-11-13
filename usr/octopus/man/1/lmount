@@ -22,7 +22,7 @@ Creating a file with name
 .BI !!LAT= N
 is a more convenient way of adjusting the delay to
 .I N
-milliseconds. One the service is mounted, and its file tree populated, a
+milliseconds. Once the service is mounted, and its file tree populated, a
 .EX
 touch /mnt/!!LAT=n
 .EE

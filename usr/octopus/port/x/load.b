@@ -107,14 +107,14 @@ loadedit(tr: ref Tree, path: string, nm: string)
 	loadtreeedit(tr, path, hd l);
 }
 
-loadui(path: string): chan of list of string
+loadui(path: string): chan of ref Panels->Pev
 {
 	path = names->rooted(workdir->init(), path);
 	path = names->cleanname(path);
 	ui = Panel.init(path);
 	if(ui == nil)
 		fatal("o/x: failed to load ui");
-	evc := ui.eventc();
+	evc := ui.evc();
 	(dirs, n) := readdir->init(path, readdir->NONE);
 	if(n < 0)
 		fatal("o/x: failed to load ui");

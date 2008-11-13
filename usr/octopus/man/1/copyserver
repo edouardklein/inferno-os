@@ -1,15 +1,12 @@
-.TH COPYSERVER
-
+.TH COPYSERVER 1
 .SH NAME
 copyserver \- file copying between a source and a destination
-
 .SH SYNOPSIS
 .B copyserver
 [
 .B \-d
 ]
 .I mntdir
-
 .SH DESCRIPTION
 .I copyserver
 starts a 

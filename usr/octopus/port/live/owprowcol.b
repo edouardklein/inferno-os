@@ -2,8 +2,8 @@ implement Pimpl;
 include "mods.m";
 mods, debug, win, tree: import dat;
 
-Qrow, Qcol, Pmore, Phide, Ptag, Pshown, Predraw, Pdirties, Pinsist,
-Playout, Pdirty, intag, Panel: import wpanel;
+Qrow, Qcol, Pmore, Phide, Ptag, Pshown, Predraw, Pdirties, Pinsist, Pfocus,
+Playout, Pdirty, intag, Pjump, Panel: import wpanel;
 Bback, Cpointer, Taght,
 bord, drawtag, Tagwid, Inset, terminate, borderkind, lastxy, panelback: import gui;
 panelctl, panelkbd, panelmouse, tagmouse, More, Max, Full, Tree: import wtree;
@@ -100,18 +100,20 @@ pdraw(p: ref Panel)
 
 	max := Point(0, 0);
 	last := 0;
+	focus := 0;
 	for(i := 0; i < len p.child; i++){
 		np := p.child[i];
 		npr := np.rect;
 		nr := npr;
-		dirty |= (np.flags&Pdirty);
+		dirty |= np.flags&Pdirty;
+		focus |= np.flags&Pfocus;
 		if(np.flags&Phide)
 			continue;
 		if(npr.dx() == 0 || npr.dy() == 0) # did not have room. ignore.
 			continue;
 		#clear space unused by component.
 		max = npr.max;
-		if(p.debug('L') > 1)
+		if(debug['L'] > 1)
 			fprint(stderr, "\tnpr [%d %d %d %d]\n",
 			npr.min.x, npr.min.y, npr.max.x, npr.max.y);
 		if(p.rowcol == Qcol){
@@ -208,7 +210,12 @@ pdraw(p: ref Panel)
 	win.image.draw(r, bord[Bback][k], nil, (0,0));
 
 	# border and tag
-	win.image.border(p.rect, 1, gui->cols[gui->BORD], (0,0));
+	bc := gui->cols[gui->BORD];
+	if(p.flags&Playout)
+		bc = gui->cols[gui->TEXT];
+	if(focus)
+		bc = gui->cols[gui->FBORD];
+	win.image.border(p.rect, 1, bc, (0,0));
 	if(has)
 		drawtag(p);
 
@@ -216,18 +223,13 @@ pdraw(p: ref Panel)
 
 pmouse(p: ref Panel, m: ref Cpointer, mc: chan of ref Cpointer)
 {
-	# CAUTION: the panel is busy in the tree but we must rlse it
-	# by hand once we know it's not a menu operation, to be able
-	# to call tree ops without deadlocks; Hence the else.
 	if(p.flags&Ptag)
 		tagmouse(tree, p, m, mc);
-	else
-		tree.donec <-= p;
 }
 
 zoomto(p: ref Panel, ndir: string)
 {
-	tree.layout(ndir, 0);
+	tree.layout(tree.walk(ndir), 0);
 	pt := p.rect.min.add((Tagwid/2, Taght/2));
 	win.wmctl("ptr " + string pt.x + " " + string pt.y);
 }
@@ -262,32 +264,34 @@ pkbd(p: ref Panel, r: int)
 
 	case r {
 	Keyboard->Up =>
-		if(p.debug('E'))
+		if(debug['E'])
 			fprint(stderr, "o/live: rowcol up\n");
 		if(intag(p, lastxy()))
-			tree.size(tree.path(p), Full);
+			tree.size(p, Full);
 		else
 			shl(p);
-		tree.tags("/");
+		p.flags |= Pjump;
+		tree.tags();
 		tree.layout(nil, 0);
 	Keyboard->Down =>
-		if(p.debug('E'))
+		if(debug['E'])
 			fprint(stderr, "o/live: rowcol down\n");
 		if(intag(p, lastxy()))
-			tree.size(tree.path(p), More);
+			tree.size(p, More);
 		else
 			shr(p);
-		tree.tags("/");
+		p.flags |= Pjump;
+		tree.tags();
 		tree.layout(nil, 0);
 	Keyboard->Left =>
-		if(p.debug('E'))
+		if(debug['E'])
 			fprint(stderr, "o/live: rowcol left\n");
 		if(tree.slash == tree.dslash)	# top level
 			return;
 		ndir := tree.path(tree.dslash);
 		zoomto(p, names->dirname(ndir));
 	Keyboard->Right =>
-		if(p.debug('E'))
+		if(debug['E'])
 			fprint(stderr, "o/live: rowcol right\n");
 		if(len p.path <= len tree.dslash.path)
 			return;
@@ -303,44 +307,16 @@ pkbd(p: ref Panel, r: int)
 		else
 			ndir = "/" + hd els;
 		zoomto(p, ndir);
-	Keyboard->Esc =>
-		if(p.debug('E'))
-			fprint(stderr, "o/live: rowcol esc\n");
-		p.ctl("hide");
-		p.fsctl("hide", 1);
-		tree.tags("/");
-		tree.layout(nil, 0);
 	'\n' =>
-		if(p.debug('E'))
+		if(debug['E'])
 			fprint(stderr, "o/live: rowcol nl\n");
 		if(p == tree.dslash)
 			zoomto(p, "/");
 		else
 			zoomto(p, tree.path(p));
-	Keyboard->Ins =>
-		if(p.debug('E'))
-			fprint(stderr, "o/live: rowcol ins\n");
-		p.fsctl("exec New", 1);
 	Keyboard->Del =>
-		if(p.debug('E'))
+		if(debug['E'])
 			fprint(stderr, "o/live: rowcol del\n");
 		p.fsctl("interrupt", 1);
-	'\b' =>
-		if(p.debug('E'))
-			fprint(stderr, "o/live: rowcol bs\n");
-		if(p.flags&(Pdirties|Pdirty))
-			if(!(p.flags&Pinsist)){
-				p.fsctl("exec !echo never with BS and dirty panels.", 1);
-				return;
-			}
-		if(tree.slash != p && tree.dslash != p)
-			p.fsctl("exec Close", 1);
-		else
-			terminate(nil);
-	'\t' =>
-		if(p.debug('E'))
-			fprint(stderr, "o/live: rowcol tab\n");
-		tree.layout(nil, 1);
-		
 	}
 }

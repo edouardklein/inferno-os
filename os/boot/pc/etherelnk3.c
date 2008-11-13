@@ -49,7 +49,6 @@
 
 #include "etherif.h"
 
-#define coherence()
 #define XCVRDEBUG		if(0)print
 
 enum {
@@ -1893,6 +1892,10 @@ elnk3reset(Ether* ether)
 	ether->attach = attach;
 	ether->transmit = transmit;
 	ether->interrupt = interrupt;
+
+	return 0;
+}
+rupt;
 
 	return 0;
 }

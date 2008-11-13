@@ -14,7 +14,7 @@ The octopus inherits most ideas from Plan B and therefore from Plan 9 and Infern
 Thus, it would be appropriate to read the
 .IR intro (1)
 manual page from Inferno before proceeding with this one. See also
-.BR http://lsub.org/octopus .
+.BR http://lsub.org/ls/octopus.html .
 .PP
 The octopus
 mounts file systems across network links with
@@ -24,7 +24,7 @@ are used to connect devices (found in the Internet) to the central PC.
 A machine providing one or more devices to the central computer is known as a
 .IR terminal .
 The central computer is known as the
-.I "personal computer"
+.I "personal computer
 or the
 .IR PC ,
 and
@@ -42,7 +42,7 @@ cooperate using the
 .I Op
 file protocol, described in section
 .I O
-of this manual.
+of this manual. Only in particular cases do they use Styx to talk to each other.
 .PP
 Usually, two (network) connections are set up between the
 .I PC
@@ -66,7 +66,7 @@ the central computer do so using
 and the same happens for exporting the central computer name space to terminal devices.
 .PP
 The computing environment as seen by the user is that of the central computer. In the
-current implementation, it would be an Inferno computing environment or perhaps a Plan B
+current implementation, it would be an Inferno computing environment or perhaps a Plan 9
 computing environment. It depends on which machine is designated as the central computer and
 which software does it run.
 .PP
@@ -75,7 +75,7 @@ The central computer is implemented by an Inferno system running the
 start-up script, described in
 .IR pcrc (1).
 This script starts listeners providing network services expected at the PC, and makes the PC
-able to import terminal devices and to export a central name space. The central comptuer adapts
+able to import terminal devices and to export a central name space. The central computer adapts
 to changes in device availability. This way, the central name space changes depending on the
 set of devices available and the name space as configured by the user. See
 .IR mux (4)
@@ -103,9 +103,14 @@ are Styx (i.e., Inferno) file servers. Only
 and
 .IR ofs (4)
 need to speak Op, when Inferno is being used on both terminals and the PC.
+.PP
+On each manual page, the
+.I Platform
+section describes which platform the command or module is meant for. This
+is needed because some commands may be implemented only for certain hosts
+or terminals. When this section is missing, the command or module is
+considered portable enough to run at any supported platform.
 .SH SEE ALSO
 .IR intro (O),
 .BR http://lsub.org/octopus ,
 and various papers mentioned there.
-.SH BUGS
-Just born, still evolving.

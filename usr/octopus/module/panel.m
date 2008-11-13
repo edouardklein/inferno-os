@@ -3,15 +3,31 @@
 Panels: module {
 	PATH: con "/dis/o/panel.dis";
 
+	Elook:	con "look";
+	Eexec:	con "exec";
+	Eclose:	con "close";
+	Eclean:	con "clean";
+	Edirty:	con "dirty";
+	Eintr:	con "interrupt";
+	Eclick:	con "click";
+	Ekeys:	con "keys";
+	Efocus:	con "focus";
+
+	Pev: adt {
+		id:	int;
+		path:	string;
+		ev:	string;
+		arg:	string;
+	};
+
 	Panel: adt {
 		id:	int;
 		name: 	string;
 		path:	string;
-		cfd:	ref Sys->FD;
-		dfd:	ref Sys->FD;
+		gcfd:	ref Sys->FD;
 		rpid:	int;
 		init:	fn(name: string): ref Panel;
-		eventc:	fn(p: self ref Panel): chan of list of string;
+		evc:	fn(p: self ref Panel): chan of ref Pev; #(path id ev ...)
 		new:	fn(p: self ref Panel, name: string, id: int): ref Panel;
 		newnamed:	fn(p: self ref Panel, name: string, id: int): ref Panel;
 		ctl:	fn(p: self ref Panel, ctl: string): int;
@@ -35,8 +51,11 @@ Panels: module {
 	};
 
 	init:	fn();
+	userscreen:	fn(): string;
 	screens:	fn(): list of string;
 	cols:	fn(scr: string): list of string;
+	rows:	fn(scr: string): list of string;
+	sel:	fn(): string;
 	omero:	string;
 
 };

@@ -23,7 +23,7 @@ init(w: string)
 {
 	sys = load Sys Sys->PATH;
 	err = load Error Error->PATH;
-	err->init();
+	err->init(sys);
 	regs = checkload(load Registries Registries->PATH, Registries->PATH);
 	regs->init();
 	what =  "/terms/" + w;

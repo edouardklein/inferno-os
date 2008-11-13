@@ -9,21 +9,22 @@ util := load Netutil Netutil->PATH;
 Client, Server: con iota;
 
 netmkaddr: fn(addr, net, svc: string): string;
-authfd:	fn(fd: ref Sys->FD, role: int, alg, kfile, addr: string): (ref Sys->FD, string);
+authfd:	fn(fd: ref Sys->FD, role: int, alg, kfile, addr: string):
+		(ref Sys->FD, string);
 .EE
 .SH DESCRIPTION
-.B Netutil
+.I Netutil
 provides functions used in many programs providing or using network
 services.
 .PP
-.B Netmkaddr
+.I Netmkaddr
 is similar to the Plan 9 function of the same name. It builds a network address given
 a default network to use,
 .I net ,
 and a default service name,
 .I svc .
 .PP
-.B Authfd
+.I Authfd
 performs
 .B Client
 or

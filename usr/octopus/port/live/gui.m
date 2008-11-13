@@ -16,6 +16,7 @@ Gui: module {
 	BACK0,		# to emphasize container nesting
 
 	HBORD,		# highlight border (modified tag)
+	FBORD,		# focus border
 
 	SET,		# gauges set color
 	CLEAR,		# gauges clear color
@@ -79,8 +80,11 @@ Gui: module {
 	borderkind:	fn(p: ref Wpanel->Panel): int;
 	panelback:	fn(p: ref Wpanel->Panel): ref Draw->Image;
 	maxpt:	fn(p1, p2: Draw->Point): Draw->Point;
+	minpt:	fn(p1, p2: Draw->Point): Draw->Point;
 	readsnarf:	fn(): string;
 	writesnarf:	fn(s: string);
 	cols: 	array of ref Draw->Image;
 	bord: 	array of array of ref Draw->Image;
+
+	exiting:	int;
 };

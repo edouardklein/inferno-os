@@ -11,13 +11,16 @@ clean:V:
 
 man.pdf:V:
 	@{
+	troff -ms -mpictures title
 	for (i in 1 2 4 O){
 		cd $i
 		for (m in `{ls | grep -v html}){
-			troff -man $m
+			troff -mano $m
 		}
 		cd ..
 	}
-	} | lp -dstdout | ps2pdf > man.pdf
-	plumb man.pdf
+	} > man.out
+	cat man.out| lpfonts >man.fonts
+	ps2pdf man.fonts > man.pdf
+	rm man.out man.fonts
 

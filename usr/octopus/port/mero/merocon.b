@@ -195,7 +195,7 @@ pack(l: list of ref Event): list of ref Event
 	# for each element in l, remove events that refer to suffixes if
 	# both events are the same. This coallesces multiple update
 	# and close events.
-	if(debug>1) dumpel("pack", l);
+	if(debug>2) dumpel("pack", l);
 	evs := array[len l] of ref Event;
 	for(i := 0; l != nil; l = tl l)
 		evs[i++] = hd l;
@@ -216,7 +216,7 @@ pack(l: list of ref Event): list of ref Event
 	for(i = 0; i < len evs; i++)
 		if(evs[i].m != nil)
 			nl = evs[i]::nl;
-	if(debug>1) dumpel("packed", nl);
+	if(debug>2) dumpel("packed", nl);
 	return nl;
 }
 
@@ -478,19 +478,25 @@ conproc()
 				c := hd cl;
 				mine:= names->isprefix(e.m.path, c.top);
 				mine |= names->isprefix(c.top, e.m.path);
-				if(mine)
+				if(!mine)
+					pick cm := e.m {
+					Ctl => if(cm.ctl == "focus")
+						mine = 1;
+					}
+				if(mine && c.top != "/")
 					c.evs = append(c.evs, e);
 			}
 		}
 		for(cl := cons; cl != nil; cl = tl cl){
 			c := hd cl;
-			if(c.req != nil)
+			if(c.req != nil && c.top != "/")
 				fsread(c);
 		}
 		rc <-= 0;
 
 	(c, m) := <- writec =>
 		# keep user writes for ctls done from o/live
+		# they are procesed by asking ctlc for a new ctl request.
 		c.wblk.put(m.data);
 	(c, rc) := <- ctlc =>
 		# return next ctl made by o/live or nil

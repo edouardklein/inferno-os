@@ -1,34 +1,9 @@
-This is oxport and ofs as used in the Octopus.
+This includes oxport and ofs as used in the Octopus.
 These programs can be used on Inferno as distributed.
 
 See man/4/oxport and man/4/ofs for details and examples.
 A copy of the manual is at http://lsub.org/sys/oman
 
-Easy way to install both binaries and sources:
-
-	1. get op.src.tgz and op.dis.tgz
-	2. extract at the / of your inferno system
-		cd /
-		mkdir usr/octopus dis/o
-		tar zxv < op.src.tgz
-		tar zxv < op.dis.tgz
-	(will create usr/octopus, which source and man, and
-	also dis/o, with .dis files for the modules).
-
-Installing just binaries:
-
-	cd /
-	mkdir /dis/o
-	tar xv < op.dis.tgz
-	(creates just files within dis/o ).
-
-Compiling from source:
-	cd /usr/octopus
-	OCTOPUS=/usr/octopus
-	cd port
-	mk install
-	...
-	mk clean
-	...
-	mk
+You may install the octopus (or just its binaries) and then use just Op,
+if you want to. See INSTALL.Octopus
 

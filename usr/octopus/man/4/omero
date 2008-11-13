@@ -379,6 +379,10 @@ it keeps at most 16Kbytes of text).
 puts the panel in no-scroll mode (the default, keeping all the text
 placed in the panel and preserving the position shown by the frame
 despite appends of new text).
+.TP
+.B temp
+prevents the panel from becoming dirty. The panel is considered as
+scratch space.
 .PD
 .PP
 The following requests are understood for text panels but are not
@@ -605,5 +609,3 @@ report that panel does not have  (or does) unsaved changes.
 .IR olive (1),
 and
 .IR ox (1).
-.SH BUGS
-For sure.

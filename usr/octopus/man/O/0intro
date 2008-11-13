@@ -1,6 +1,6 @@
 .TH INTRO O
 .SH NAME
-intro \- introduction to the Octopus File Protocol, Op
+intro \- introduction to the Octopus File Protocol
 .SH DESCRIPTION
 The octopus mounts file systems across network links with
 bad latency. Links exhibiting RTT times from 50 to 120 milliseconds

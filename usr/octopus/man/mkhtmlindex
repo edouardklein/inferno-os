@@ -16,7 +16,7 @@ case 4
 case O
 	echo -n Protocol
 }
-echo '</H2>'
+echo ' (2nd ed.)</H2>'
 echo '<HR>'
 echo '<DL>'
 for (i in [a-z0-9:]*) {

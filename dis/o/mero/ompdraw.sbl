@@ -537,41 +537,39 @@ Stat:153.2,6 72
 1
 8:stat:154.3,7 @0
 
-aPanels->Panel 12:27.1,57.2 44
-11
-0:id:28.2,4 i
-4:aid:29.2,5 i
-8:pid:30.2,5 i
-12:name:31.2,6 s
-16:impl:32.2,6 mPimpl
-97.0,104.1 0
+aPanels->Panel 12:26.1,59.2 52
+13
+0:id:27.2,4 i
+4:aid:28.2,5 i
+8:pid:29.2,5 i
+12:name:30.2,6 s
+16:impl:31.2,6 mPimpl
+95.0,102.1 0
 
-20:container:33.2,11 i
-24:editions:34.2,10 i
-28:data:35.2,6 Ab
-32:edits:36.2,7 s
-36:repl:37.2,6 AR@9
+20:container:32.2,11 i
+24:editions:33.2,10 i
+28:editing:34.2,9 i
+32:data:35.2,6 Ab
+36:evers:36.2,7 i
+40:edits:37.2,7 s
+44:repl:38.2,6 AR@9
 
-40:nrepl:38.2,7 i
-aPanels->Repl 67.1,82.2 56
-12
-0:id:68.2,4 i
-4:pos:69.2,5 i
-8:dirvers:70.2,9 i
-12:datavers:71.2,10 i
-16:ctlvers:72.2,9 i
-20:odirvers:73.2,10 i
-24:odatavers:74.2,11 i
-28:octlvers:75.2,10 i
-32:tree:76.2,6 i
-36:path:77.2,6 s
-40:dirq:78.2,6 B
-48:attrs:79.2,7 A@10
+48:nrepl:39.2,7 i
+aPanels->Repl 69.1,80.2 40
+8
+0:id:70.2,4 i
+4:pos:71.2,5 i
+8:dvers:72.2,7 i
+12:cvers:73.2,7 i
+16:tree:74.2,6 i
+20:path:75.2,6 s
+24:dirq:76.2,6 B
+32:attrs:77.2,7 A@10
 
-aPanels->Attr 59.1,62.2 8
+aPanels->Attr 61.1,64.2 8
 2
-0:v:60.2,3 s
-4:overs:61.2,7 i
+0:v:62.2,3 s
+4:vers:63.2,6 i
 aDcmd 0:34.0,37.1 8
 2
 0:name:35.1,5 s
@@ -617,7 +615,7 @@ Rt8.2
 9:1.0,13.1 0
 
 48:panels:7:18.1,7 mPanels
-12:3.0,92.1 0
+12:3.0,90.1 0
 
 56:slash:7:5.1,6 B
 64:srv:9.1,4 R@2
@@ -754,7 +752,7 @@ t12.3
 9:1.0,13.1 0
 
 48:panels:7:18.1,7 mPanels
-12:3.0,92.1 0
+12:3.0,90.1 0
 
 56:slash:7:5.1,6 B
 64:srv:9.1,4 R@2

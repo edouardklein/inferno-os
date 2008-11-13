@@ -289,11 +289,11 @@ extern	int	encodefmt(Fmt*);
  */
 typedef
 struct Lock {
-	ulong	val;
+	int	val;
 	int	pid;
 } Lock;
 
-extern ulong	_tas(ulong*);
+extern int	_tas(int*);
 
 extern	void	lock(Lock*);
 extern	void	unlock(Lock*);
@@ -479,7 +479,7 @@ struct FPU
 extern	void		sleep(int);
 
 /* Set up private thread space */
-extern	_declspec(thread) Proc*	up;
+extern	__declspec(thread) Proc*	up;
 #define Sleep	NTsleep
 
 typedef jmp_buf osjmpbuf;

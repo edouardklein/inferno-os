@@ -152,7 +152,11 @@ Tblk.ins(blks: self ref Tblk, t: string, pos: int)
 	if(i == len blks.b){
 		nb = array[len blks.b + 1] of ref Str;
 		nb[i] = blks.b[i];
-	} else {
+		nb[0:] = blks.b[0:i];
+		blks.b = nb;
+	} else if (blks.b[i] == nil)
+		blks.b[i] = ns;
+	else {
 		nb = array[len blks.b + 2] of ref Str;
 		ns2 := ref Str(blks.b[i].s[pos:]);
 		blks.b[i].s = blks.b[i].s[0:pos];
@@ -161,9 +165,9 @@ Tblk.ins(blks: self ref Tblk, t: string, pos: int)
 		nb[i+2] = ns2;
 		if(i + 1 < len blks.b)
 			nb[i+3:] = blks.b[i+1:];
+		nb[0:] = blks.b[0:i];
+		blks.b = nb;
 	}
-	nb[0:] = blks.b[0:i];
-	blks.b = nb;
 }
 
 Tblk.del(blks: self ref Tblk, n: int, pos: int): string

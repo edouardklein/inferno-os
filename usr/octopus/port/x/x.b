@@ -3,11 +3,14 @@ implement Ox;
 # applications using o/mero
 
 include "mods.m";
-fsname, seled, debug, findpanel, findseled,
+fsname, seled, debug, findpanel, findseled, Csam, Crc, Csh, Ccmd, 
 sharedns, scroll, trees, ui, Tree, Edit: import oxedit;
 Xcmd, deledit, newedit, msg, fatal, putedit: import oxex;
 editcmd: import sam;
 drop: import str;
+
+include "wait.m";
+wait: Wait;
 
 Ox: module
 {
@@ -23,14 +26,32 @@ dump()
 		(hd trl).dump();
 }
 
-mkhome(s: string)
+mkhome(s: string): (ref Tree, ref Edit)
 {
-	home := Tree.new(s);
-	home.mk(nil);
-	newedit(home, s, 0, 0);
+	t: ref Tree;
+	e: ref Edit;
+	t = nil;
+	e = nil;
+	scrs := panels->screens();
+	if(scrs == nil)
+		fatal("o/x: no screens");
+	for(; scrs != nil; scrs = tl scrs){
+		scr := hd scrs;
+		home := Tree.new(s);
+		home.mk(scr);
+		ne := newedit(home, s, 0, 1);
+		if(ne != nil && e == nil)
+			(t, e) = (home, ne);
+	}
+	if(t != nil){
+		fd := open("/mnt/snarf/sel", OWRITE|OTRUNC);
+		if(fd != nil)
+			fprint(fd, "/%s/row:wins/col:1\n", t.scr);
+	}
+	return (t, e);
 }
 
-mkui(dir: string): chan of list of string
+mkui(dir: string): (ref Tree, ref Edit, chan of ref Pev)
 {
 	dir = names->rooted(workdir->init(), dir);
 	dir = names->cleanname(dir);
@@ -38,16 +59,16 @@ mkui(dir: string): chan of list of string
 	if(ui == nil)
 		fatal(sprint("o/x: can't create ui: %r"));
 	ui.ctl("hold\n");
-	mkhome(dir);
+	(t, e) := mkhome(dir);
 	ui.ctl("release\n");
-	return ui.eventc();
+	return (t, e, ui.evc());
 }
 
 look(tr: ref Tree, ed: ref Edit, what: string)
 {
 	if(ed != nil)
 		ed.lru = now();
-	run(tr, ed, "Open " + what);
+	run(tr, ed, "Open " + what, 1);
 }
 
 lookfile(tr: ref Tree, dir, what: string)
@@ -71,12 +92,15 @@ lookfile(tr: ref Tree, dir, what: string)
 		else
 			addr = nil;
 	}
-	if(e < 0)
-		msg(tr, dir, sprint("%s: %s\n", what, err));
-	else {
+	if(e >= 0){
+		logcmd("look", dir, path);
 		ned := newedit(tr, path, 0, 0);
-		if(addr != nil && ned != nil)
-			editcmd(ned, addr + "\n");
+		if(ned != nil){
+			if(addr != nil)
+				editcmd(ned, addr + "\n");
+			if(ned.body != nil)
+				ned.body.ctl("focus");
+		}
 	}
 }
 
@@ -94,9 +118,19 @@ done(tr: ref Tree): int
 	return 0;
 }
 
-# These commands go to samcmd.b, sharing code both for the command language and
-# for the menus.
-run(tr: ref Tree, ed: ref Edit, what: string)
+logcmd(c, dir, what: string)
+{
+	fd := open("/mnt/ports/post", OWRITE);
+	if(fd != nil){
+		(s, nil) := splitl(what, "\n");
+		if(s != nil)
+			what = s;
+		fprint(fd, "%s: %s#%s\n", c, what, dir);
+	}
+	fd = nil;
+}
+
+run(tr: ref Tree, ed: ref Edit, what: string, istag: int)
 {
 	stderr = fildes(2);
 	dir: string;
@@ -106,6 +140,7 @@ run(tr: ref Tree, ed: ref Edit, what: string)
 	} else
 		dir = tr.path;
 	what = drop(what, " \t\n");
+	logcmd("exec", dir, what);
 	(nwargs, wargs) := tokenize(what, " \t\n");
 	if(nwargs < 1)
 		return;
@@ -123,7 +158,6 @@ run(tr: ref Tree, ed: ref Edit, what: string)
 	"" =>
 		; # ignore
 	"End" =>
-		if(!persist)
 		do {
 			if(trees == nil){
 				ui.ctl("release\n");
@@ -195,41 +229,43 @@ run(tr: ref Tree, ed: ref Edit, what: string)
 				ctl += " " + hd wargs;
 			ed.body.ctl(ctl  + "\n");
 		}
-			
 	"Edit" or "Rc" or "Sh" =>
-		ned := newedit(tr, sprint("[%s]", cmd), 1, 0);
-		ned.body.ctl("nousel\n");
+		if(ed == nil)
+			msg(tr, dir, "no current edit\n");
+		else
+			case cmd {
+			"Edit" =>	ed.dfltcmd = Csam;
+			"Rc" =>	ed.dfltcmd = Crc;
+			"Sh" =>	ed.dfltcmd = Csh;
+			}
 	* =>
 		# external command; it always refers to seled.
 		cmd=drop(cmd, " \t\n");
 		ck := cmd[0];
-		if(ed != nil)
-			case ed.path {
-			"[Edit]" =>	ck = 'x';
-			"[Rc]" =>	ck = ';';
-			"[Sh]" =>	ck = '%';
-			}
+		if(ed != nil && !istag)
+		if(ck != Csam && ck != Crc && ck != Csh && ck != Ccmd)
+			ck = ed.dfltcmd;
 		file := "";
 		if(seled != nil){
 			dir = seled.dir;
 			file = seled.path;
 		}
-		if(ck == '!'){
+		if(ck == Ccmd){
 			if(oxedit->fsdir != "")
-				ck = ';';
+				ck = Crc;
 			else
-				ck = '%';
+				ck = Csh;
 			what = what[1:];
 		}
 		case ck {
-		';' =>
-			if(cmd[0] == ';')
+		Crc =>
+			if(cmd[0] == Crc)
 				what = what[1:];
 			if(debug)
 				fprint(stderr, "host cmd %s\n", what);
 			Xcmd.new(what, file, dir, nil, nil, tr.tid, 1);
-		'%' =>
-			if(cmd[0] == '%')
+		Csh =>
+			if(cmd[0] == Csh)
 				what = what[1:];
 			if(debug)
 				fprint(stderr, "inferno cmd %s\n", what);
@@ -244,7 +280,20 @@ run(tr: ref Tree, ed: ref Edit, what: string)
 
 }
 
-edevent(ed: ref Edit, op: string, arg: string)
+ofocus: ref Edit;
+nfocus(ed: ref Edit)
+{
+	nfocus: ref Panel;
+	if(ed != nil)
+		nfocus = ed.tag;
+	if(ofocus != nil && ofocus.tag != nil && ofocus.tag != nfocus)
+		ofocus.tag.ctl("font B\n");
+	if(nfocus != nil)
+		nfocus.ctl("font I\n");
+	ofocus = ed;
+}
+
+edevent(ed: ref Edit, op: string, arg: string, istag: int)
 {
 	tr := Tree.find(ed.tid);
 	if(debug)
@@ -253,14 +302,16 @@ edevent(ed: ref Edit, op: string, arg: string)
 	"look" =>
 		look(tr, ed, arg);
 	"exec" or "apply" =>
-		run(tr, ed, arg);
-	"close" or "interrupt" =>
+		run(tr, ed, arg, istag);
+	"close" =>
 		ed.close();
 	"clean" or "dirty" =>
 		pick edp := ed {
 		File =>
 			edp.dirty = (op == "dirty");
 		}
+	"focus" =>
+		nfocus(ed);
 	}
 	if(debug)
 		dump();
@@ -274,8 +325,8 @@ trevent(tr: ref Tree, op: string, arg: string)
 	"look" =>	;
 		look(tr, nil, arg);
 	"exec" or "apply" =>
-		run(tr, nil, arg);
-	"close" or "interrupt" =>
+		run(tr, nil, arg, 1);
+	"close"  =>
 		tr.close();
 	}
 }
@@ -292,7 +343,7 @@ updatecmdstag(tr: ref Tree)
 	ui.ctl("release\n");
 }
 
-eventproc(evc: chan of list of string, xc: chan of int)
+eventproc(evc: chan of ref Pev, xc: chan of int)
 {
 	if(debug)
 		fprint(stderr, "\necho killgrp >/prog/%d/ctl\n\n", pctl(0, nil));
@@ -301,26 +352,91 @@ eventproc(evc: chan of list of string, xc: chan of int)
 		ev := <-evc =>
 			if(ev == nil)
 				break;
-			if(len ev < 3)
-				error("bad event length");
-			id := int hd ev;
-			what := hd tl tl ev;
-			evarg := "";
-			if(len ev == 4)
-				evarg = hd tl tl tl ev;
-			(tr, ed) := findpanel(id);
-			if(tr == nil)
-				if(hd tl tl ev != "close")
+			(nil, p) := splitstrl(ev.path, "/tag:");
+			istag := p != nil;
+			if(ev.arg == nil)
+				ev.arg = "";
+			(tr, ed) := findpanel(ev.id);
+			if(tr == nil){
+				# external event
+				# could use focus events to locate
+				# a tree where the user selected
+				# something last.
+				if(ev.ev != "close")
 					tr = hd trees;
+			}
 			if(tr != nil)
 			if(ed != nil)
-				edevent(ed, what, evarg);
+				edevent(ed, ev.ev, ev.arg, istag);
 			else
-				trevent(tr, what, evarg);
+				trevent(tr, ev.ev, ev.arg);
 		tid := <-xc =>
 			tr := Tree.find(tid);
 			if(tr != nil)
 				updatecmdstag(tr);
+		}
+	}
+}
+
+oxproc(pidc: chan of int, fsdir, uidir, cmd: string)
+{
+	pidc <-= pctl(NEWPGRP, nil);
+	stderr = fildes(2);
+	os->init();
+	panels->init();
+	oxedit->init(dat, fsdir);
+	regx->init(dat);
+	sam->init(dat);
+	samcmd->init(dat);
+	samlog->init(dat);
+	xc := chan[10] of int;	# see xcmdproc 
+	oxex->init(dat, xc);
+	tblks->init(sys, str, err, 0);
+	oxload->init(dat);
+	scroll = 1;
+	evc: chan of ref Pev;
+	t: ref Tree;
+	e: ref Edit;
+	t = nil;
+	e = nil;
+	if(uidir == nil){
+		dir := getenv("home");
+		if(getenv("OCTOPUS") != nil && fsdir == "")
+			dir = "/pc" + dir;
+		else if(dir == nil)
+			dir = "/";
+		(t, e, evc) = mkui(dir);
+	} else
+		evc = oxload->loadui(uidir);
+	if(t != nil && cmd != nil){
+		if(debug)fprint(stderr, "o/x: initcmd: %s\n", cmd);
+		run(t, e, cmd, 1);
+	}
+	eventproc(evc, xc);
+}
+
+oxmain(fsdir, uidir, cmd: string)
+{
+	pid := pctl(NEWPGRP, nil);
+	stderr = fildes(2);
+	pidc := chan of int;
+	wfd := open(sprint("/prog/%d/wait", pid), OREAD);
+	stime := now();
+	spawn oxproc(pidc, fsdir, uidir, cmd);
+	oxpid := <-pidc;
+	if(persist){
+		wait->init();
+		for(;;){
+			(spid, nil, sts) := wait->read(wfd);
+			if(spid != oxpid)
+				continue;
+			fprint(stderr, "o/x: restart: %d exited: %s\n", spid, sts);
+			t := now();
+			if(t - stime < 10)
+				error("o/x exiting. aborting\n");
+			stime = t;
+			spawn oxproc(pidc, fsdir, uidir, nil);
+			oxpid = <-pidc;
 		}
 	}
 }
@@ -333,10 +449,11 @@ init(nil: ref Draw->Context, argv: list of string)
 	dat = checkload(load Oxdat Oxdat->PATH, Oxdat->PATH);
 	dat->loadmods(sys, err);
 	initmods(dat->mods);
+	wait = checkload(load Wait Wait->PATH, Wait->PATH);
 	arg = checkload(load Arg Arg->PATH, Arg->PATH);
 	arg->init(argv);
-	arg->setusage("o/x [-9dnp] [-o dir] [-l dir]");
-	uidir: string;
+	arg->setusage("o/x [-9dnp] [-o dir] [-l dir] [-i cmd]");
+	uidir, cmd: string;
 	fsdir := "";
 	while((opt := arg->opt()) != 0) {
 		case opt {
@@ -352,6 +469,8 @@ init(nil: ref Draw->Context, argv: list of string)
 			persist = 1;
 		'l' =>
 			uidir = arg->earg();
+		'i' =>
+			cmd = arg->earg();
 		* =>
 			arg->usage();
 		}
@@ -360,29 +479,5 @@ init(nil: ref Draw->Context, argv: list of string)
 	if(len argv > 0)
 		arg->usage();
 	setenv("omero", omero);
-	pctl(NEWPGRP, nil);
-	stderr = fildes(2);
-	os->init();
-	panels->init();
-	oxedit->init(dat, fsdir);
-	regx->init(dat);
-	sam->init(dat);
-	samcmd->init(dat);
-	samlog->init(dat);
-	xc := chan[10] of int;	# see xcmdproc 
-	oxex->init(dat, xc);
-	tblks->init(sys, str, err, 0);
-	oxload->init(dat);
-	scroll = 1;
-	evc: chan of list of string;
-	if(uidir == nil){
-		dir := getenv("home");
-		if(getenv("OCTOPUS") != nil && fsdir == "")
-			dir = "/pc" + dir;
-		else if(dir == nil)
-			dir = "/";
-		evc = mkui(dir);
-	} else
-		evc = oxload->loadui(uidir);
-	spawn eventproc(evc, xc);
+	spawn oxmain(fsdir, uidir, cmd);
 }

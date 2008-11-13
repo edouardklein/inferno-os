@@ -8,3 +8,5 @@ clean:V: clean-subdir
 	for j in $DIRS {
 		 cd $j; mk $MKFLAGS $stem
 	}
+
+

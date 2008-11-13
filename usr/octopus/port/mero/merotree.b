@@ -171,46 +171,41 @@ pchilds(r: ref Repl) : array of (ref Panel, ref Repl)
 }
 
 # returns everything if vers < 0. The format is:
-# Use olive vers instead of regular Qid.vers because
-# ins/del data is already sent via events and we do not want to
-# resend the data.
 # Must report updates for parents before their childs.
+# Must also report the edit vers for the panel, for ins/del ops.
 pchanges(p: ref Panel, r: ref Repl, vers: int): (list of ref Merop->Msg, int)
 {
-	if(r.odirvers <= vers)
+	pvers := r.dvers;
+	if(pvers < r.cvers)
+		pvers = r.cvers;
+	if(pvers <= vers)
 		return (nil, vers);
-	uvers := r.odirvers;
-	m := ref Msg.Update(r.path, r.datavers, nil, nil, nil);
-	if(r.octlvers > vers){
+	if(debug)
+		fprint(stderr, "\tpchanges %s d%d c%d e%d v%d\n",
+			p.name, r.dvers, r.cvers, p.evers, vers);
+	m := ref Msg.Update(r.path, p.evers, nil, nil, nil);
+	if(r.cvers > vers)
 		m.ctls = r.ctlstr(vers);
-		if(r.octlvers > uvers)
-			uvers = r.octlvers;
-	}
-	if(r.odatavers > vers){
+	if(r.dvers > vers){
 		m.data = p.data;
-		if(p.edits != nil)
-			m.edits = p.edits;
-		if(r.odatavers  > uvers)
-			uvers = r.odatavers;
+		m.edits = p.edits;
 	}
 	childs := pchilds(r);
 	l: list of ref Merop->Msg;
 	l = m::nil;
 	for(i := 0; i < len childs; i++){
 		(cp, cr) := childs[i];
-		(cl, nvers) := pchanges(cp, cr, vers);
+		(cl, cvers) := pchanges(cp, cr, vers);
 		l = concat(l, cl);
-		if(nvers > uvers)
-			uvers = nvers;
+		if(pvers < cvers)
+			pvers = cvers;
 	}
-	return (l, uvers);
+	return (l, pvers);
 }
 
 # See the comment at merocon.b:/^eventproc
 pheldupd(p: ref  Panel, vers: int)
 {
-	if(debug)
-		fprint(stderr, "pheldupd %s %d\n", p.name, vers);
 	vgen++;
 	if(vgen <= 0)
 		fprint(stderr, "o/mero: vgen overflow; use a big\n");
@@ -221,19 +216,14 @@ _pheldupd(p: ref Panel, vers: int)
 	for(i := 0; i < len p.repl; i++){
 		r := p.repl[i];
 		if(r != nil){
-			if(debug)
-			fprint(stderr, "\t%s\td%d c%d d%d v%d\n",
-			p.name, r.odirvers, r.octlvers, r.odatavers, vgen);
-			if(r.odirvers > vers)
-				r.odirvers = vgen;
-			if(r.octlvers > vers){
-				r.octlvers = vgen;
+			if(r.dvers > vers)
+				r.dvers = vgen;
+			if(r.cvers > vers){
+				r.cvers = vgen;
 				for(a := 0; a < len r.attrs; a++)
-					if(r.attrs[a].overs > vers)
-					r.attrs[a].overs = vgen;
+					if(r.attrs[a].vers > vers)
+					r.attrs[a].vers = vgen;
 			}
-			if(r.odatavers  > vers)
-				r.odatavers = vgen;
 		}
 	}
 	if(p.repl[0] != nil){
@@ -246,40 +236,21 @@ _pheldupd(p: ref Panel, vers: int)
 	}
 }
 
-# BUG: there's no need to update the ctl here.
-# updating an attr is already updating its version.
-# Also, we are keeping too many versions.
-pchanged(p: ref Panel, data: int, ctl: int, olivetoo: int)
-{
-	vgen++;
-	if(vgen <= 0)
-		fprint(stderr, "o/mero: vgen overflow; use a big\n");
-	_pchanged(p, data, ctl, olivetoo, 0);
-}
-
-_pchanged(p: ref Panel, data: int, ctl: int, olivetoo: int, fwdup: int)
+pchanged(p: ref Panel)
 {
 	if(len p.repl == 0 || p.repl[0] == nil)	# can happen for screens
 		return;
 	e: string;
 	d:= sys->nulldir;
 	d.mtime = now();
-	if(data)
-		p.repl[0].datavers++;
-	if(ctl)
-		p.repl[0].ctlvers++;
-	p.repl[0].dirvers++;
 	for(i := 0; i < len p.repl; i++){
 		r := p.repl[i];
 		if(r != nil){
 			(pid, rid, nil) := qid2ids(r.dirq);
-			if(data){
-				if(olivetoo)
-					r.odatavers = vgen;
-				r.datavers = p.repl[0].datavers;
-				d.qid.vers = r.datavers;
-				d.length = big len p.data;
+			if(!p.container){
 				dataf := mkqid(pid, rid, Qdata);
+				d.qid.vers = p.evers;
+				d.length = big len p.data;
 				fwstat(dataf, d); # ignore errors
 			}
 			if(p.editions){
@@ -288,29 +259,17 @@ _pchanged(p: ref Panel, data: int, ctl: int, olivetoo: int, fwdup: int)
 				d.length = big len p.edits;
 				fwstat(editsf, d);
 			}
-			if(ctl){
-				if(olivetoo)
-					r.octlvers = vgen;
-				r.ctlvers = p.repl[0].ctlvers;
-				d.qid.vers = r.ctlvers;
-				d.length = big len p.ctlstr(r);
-				ctlf := mkqid(pid, rid, Qctl);
-				if((e = fwstat(ctlf, d)) != nil)
-					continue;	# panel being removed
-			}
-			if(olivetoo)
-				r.odirvers = vgen;
-			r.dirvers = p.repl[0].dirvers;
-			d.qid.vers = r.dirvers;
+			d.qid.vers = r.cvers;
+			d.length = big len p.ctlstr(r); # could cache this
+			ctlf := mkqid(pid, rid, Qctl);
+			if((e = fwstat(ctlf, d)) != nil)
+				continue;	# panel being removed
+			d.qid.vers = r.dvers;
+			if(d.qid.vers < r.cvers)
+				d.qid.vers = r.cvers;
 			d.length = (sys->nulldir).length;
 			if((e = fwstat(r.dirq, d)) != nil)
-					continue;	# panel being removed
-			# propagate changes to the update, up to /
-			if(fwdup){
-				(pp, pr) := pparent(r);
-				if(pr != nil && pr != r && pr.dirq != slash)
-					_pchanged(pp, 0, 0, olivetoo, fwdup);
-			}
+				continue;	# panel being removed
 		}
 	}
 }
@@ -334,8 +293,9 @@ neworder(dr: ref Repl)
 		s += childs[i].t0.name + " ";
 	}
 	if(old != s){
-		dr.attrs[Aorder] = (s, ++vgen);
-		dr.octlvers = vgen;
+		vers := ++vgen;
+		dr.attrs[Aorder] = (s, vers);
+		dr.cvers = vers;
 	}
 }
 
@@ -362,7 +322,7 @@ chpos(p: ref Panel, r: ref Repl, pos: int)
 		return;
 	newreplpos(r, pos);
 	(dp, nil) := pparent(r);
-	pchanged(dp, 0, 1, 1);
+	pchanged(dp);
 	dp.vpost(p.pid, "update");
 }
 
@@ -372,6 +332,15 @@ mkcol(p: ref Panel, r: ref Repl)
 		(p, r) = pparent(r);
 	if(!p.container)
 		panic("mkcol");
+	while(r.attrs[Aappl].v != "layout"){
+		(pp, rr) := pparent(r);
+		if(rr.dirq == slash)
+			break;
+		if(rr.attrs[Aappl].v == "layout")
+			break;
+		p = pp;
+		r = rr;
+	}
 	name := sprint("col:user.%d", rand->rand(10000));
 	np := pcreate(p, r, name);
 	np.ctl(nil, "layout");
@@ -398,7 +367,6 @@ mkscreen(dp: ref Panel)
 	ps := pcreate(dp, nil, "row:stats");
 	ps.ctl(nil, "layout");
 		pc := pcreate(ps, nil, "row:cmds");
-		pc.ctl(nil, "layout");
 		for(i := 0; i < len menu; i++)
 			pcreate(pc, nil, "button:" + menu[i]);
 
@@ -434,10 +402,13 @@ pcreaterepl(dr: ref Repl, p: ref Panel, sizes: array of int): ref Repl
 	childs := pchilds(dr);
 	r.pos = len childs;
 	d := newdir(p.name, DMDIR|8r775, r.dirq);
-	d.qid.vers = r.dirvers;
+	vers := r.cvers;
+	if(vers < r.dvers)
+		vers = r.dvers;
+	d.qid.vers = vers;
 	fcreate(dr.dirq, d);
 	neworder(dr);
-	dirvers := array[] of { r.datavers, r.ctlvers, r.datavers};
+	dirvers := array[] of {vers, r.cvers, r.dvers};
 	for(i := 0; i < len dirents; i++){
 		if(p.container && dirents[i].qtype == Qdata)
 			continue;
@@ -477,7 +448,7 @@ pcreate(dp: ref Panel, dr: ref Repl, name: string): ref Panel
 				mkscreen(p);
 			} else if(d != appl){
 				(drp, drr) := pparent(r);
-				pchanged(drp, 0, 1, 1);
+				pchanged(drp);
 				if(dr.tree == Trepl)
 					post(p.pid, drp, drr, "update");
 			}
@@ -525,7 +496,7 @@ _premove(p: ref Panel, rr: ref Repl)
 			(pp, pr) := pparent(r);
 			fremove(r.dirq);	# removes childs as well
 			neworder(pr);
-			pchanged(pp, 0, 1, 1);
+			pchanged(pp);
 			post(p.pid, p, r, "close");
 		}
 	if(rr.id == 0)
@@ -583,12 +554,12 @@ fixmovedrepl(p: ref Panel, r: ref Repl, spath, dpath: string)
 {
 	rel := names->relative(r.path, spath);
 	r.path = rooted(dpath, rel);
-	for(i := 0; i < len r.attrs; i++)
-		r.attrs[i].overs = vgen;
-	r.octlvers = vgen;
 	# It's new at its new location. We must forze o/lives
-	# to re-read all the subtree.
-	_pchanged(p, 1, 1, 1, 0);
+	# to re-read all the subtree.  vgen was already incrtd.
+	for(i := 0; i < len r.attrs; i++)
+		r.attrs[i].vers = vgen;
+	r.dvers = r.cvers = vgen;
+	pchanged(p);
 
 	if(p.container){
 		childs := pchilds(r);
@@ -622,9 +593,9 @@ moveto(p: ref Panel, r: ref Repl, path: string, pos: int): string
 
 	fixmovedrepl(p, r, pr.path, dr.path);
 
-	pchanged(p, 0, 1, 1);
-	pchanged(dp, 0, 1, 1);
-	pchanged(pp, 0, 1, 1);
+	pchanged(p);
+	pchanged(dp);
+	pchanged(pp);
 	dp.vpost(p.pid, "update");
 	return nil;
 }
@@ -654,8 +625,8 @@ copyto(p: ref Panel, r: ref Repl, path: string, pos: int): string
 		return e;
 	nr := _copyto(dp, dr, p, r);
 	newreplpos(nr, pos);
-	pchanged(dp, 0, 1, 1);
-	pchanged(p, 0, 1, 1);
+	pchanged(dp);
+	pchanged(p);
 	dp.vpost(p.pid, "update");
 	return nil;
 }

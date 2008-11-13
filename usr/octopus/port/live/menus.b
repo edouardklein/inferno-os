@@ -23,10 +23,10 @@ Menu.new(opts: array of string): ref Menu
 {
 	mn:= ref nullmenu;
 	mn.opts = array[len opts] of Opt;
-	nopts := len opts;
-	if(nopts%2)
-		nopts++;
-	mn.∆φ = (2.0 * Math->Pi) / real nopts;
+	mn.nsects = len opts;
+	if(mn.nsects % 2)
+		mn.nsects++;
+	mn.∆φ = (2.0 * Math->Pi) / real mn.nsects;
 	φ := 0.0;
 	for(i := 0; i < len opts; i++){
 		mn.opts[i] = Opt(opts[i], φ, nil, nil, (0,0), ((0,0), (0,0)) );
@@ -98,17 +98,23 @@ Menu.draw(mn: self ref Menu, min: Point, set, first: int)
 Menu.optat(mn: self ref Menu, pt: Point): int
 {
 	# pt in sector [opt.φ - ∆φ/2, opt.φ + ∆φ/2 ]
-	if(pt.y == 0)
-		pt.y = 1;
-	if(pt.x == 0)
-		pt.x = 1;
-	φ := math->atan2(real - pt.y, real - pt.x) + Math->Pi; # φ in [0, 2π]
+	ptcos := real - pt.x / math->sqrt(real (pt.x*pt.x +pt.y*pt.y));
+	φ := math->acos(ptcos);
+	if(pt.y > 0)
+		φ = -φ;
+	φ += Math->Pi;	# φ in [0, 2π]
 
-	if(φ > 2.0*Math->Pi)
-		φ -= 2.0*Math->Pi;
-	x := int (φ / mn.∆φ);
+	#fprint(stderr, "φ %f ptcos %f x: %d y: %d\n", φ, ptcos, pt.x, pt.y);
 
-	# fprint(stderr, "φ %g n %d\n", φ, int (φ / mn.∆φ));
+	φ += mn.∆φ;
+	if(φ > 2.0 * Math->Pi)
+		φ -= 2.0 * Math->Pi;
+	
+	x := int (φ / mn.∆φ) - 1;
+	if(x < 0)
+		x += mn.nsects;
+
+	#fprint(stderr, "φ %g n %d ∆φ %g\n", φ, x, mn.∆φ);
 	# might consider doing nothing when the angle is not clear enough
 	# to avoid mistakes.
 	if(x < 0 || x > len mn.opts -1)

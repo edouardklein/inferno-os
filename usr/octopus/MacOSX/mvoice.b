@@ -24,7 +24,7 @@ speakcmd(text: string): (ref FD, string)
 	cmd : string;
 	r := getenv("emuroot");
 	if (r == nil)
-		r = "/usr/inferno";
+		r = "/Users/inferno";
 	r +=  "/tmp/tmp.voice";
 	fd := create("/tmp/tmp.voice", OWRITE, 8r664);
 	fprint(fd, "Say \"%s\"\n", text);
@@ -37,7 +37,7 @@ speak(text: string): string
 	if (sys == nil){
 		sys = load Sys Sys->PATH;
 		err = load Error Error->PATH;
-		err->init();
+		err->init(sys);
 		env = checkload(load Env Env->PATH, Env->PATH);
 	}
 	(fd, cmd) := speakcmd(text);

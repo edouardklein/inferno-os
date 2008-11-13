@@ -41,6 +41,7 @@ on the
 file is considered an event. Events are supposed to be small enough to fit in a single write, and
 they are handled as strings by
 .IR ports .
+All events should terminate with a new-line character. Multiple events can be written together.
 .PP
 To listen for events, additional files may be created in the directory served. Each file created
 represents a listener for events. Once created, a regular expression in the format supported by

@@ -71,7 +71,7 @@ debug: int;			# print msgs sent/received and other state info
 
 dprint(msg: string)
 {
-	if (debug)
+	if(debug)
 		sys->fprint(sys->fildes(2), "%s\n", msg);
 }
 
@@ -82,7 +82,7 @@ buildDir(name: string, perm: int, qid: big): Sys->Dir
 	d.qid.path = qid;
 	d.uid = "*"; 
 	d.gid = "*";
-	if (perm & Sys->DMDIR)
+	if(perm & Sys->DMDIR)
 		d.qid.qtype = Sys->QTDIR;
 	else 
 		d.qid.qtype = Sys->QTFILE; 
@@ -96,7 +96,7 @@ buildDir(name: string, perm: int, qid: big): Sys->Dir
 printCopyOps()
 {
 	s := "ongoing copy ops: ";
-	for (cl := cpopsl; cl != nil; cl = tl cl) 
+	for(cl := cpopsl; cl != nil; cl = tl cl) 
 		s = s + sys->sprint("%s ",(hd cl).ctlfname);
 	s = s + "~";
 	dprint(s);
@@ -118,8 +118,8 @@ rmvCopyOp(cpop: ref CopyOpDesc)
 	cpopslnew: list of ref CopyOpDesc;
 
 	cpopslnew = nil;
-	for (cl := cpopsl; cl != nil; cl = tl cl)
-		if (hd cl != cpop)
+	for(cl := cpopsl; cl != nil; cl = tl cl)
+		if(hd cl != cpop)
 			cpopslnew = hd cl :: cpopslnew;
 	cpopsl = cpopslnew;
 	printCopyOps();
@@ -127,24 +127,24 @@ rmvCopyOp(cpop: ref CopyOpDesc)
 
 fndCopyOpByName(ctlfname: string): int
 {
-	for (cl := cpopsl; cl != nil; cl = tl cl)
-		if ((hd cl).ctlfname == ctlfname)
+	for(cl := cpopsl; cl != nil; cl = tl cl)
+		if((hd cl).ctlfname == ctlfname)
 			return(1);
 	return(0);
 }
 
 fndCopyOpByQid(qid: big): ref CopyOpDesc
 {
-	for (cl := cpopsl; cl != nil; cl = tl cl)
-		if ((hd cl).qid == qid)
+	for(cl := cpopsl; cl != nil; cl = tl cl)
+		if((hd cl).qid == qid)
 			return(hd cl);
 	return(nil); 
 }
 
 fndCopyOpByTag(mtag: int): ref CopyOpDesc
 {
-	for (cl := cpopsl; cl != nil; cl = tl cl)
-		if ((hd cl).mtag == mtag)
+	for(cl := cpopsl; cl != nil; cl = tl cl)
+		if((hd cl).mtag == mtag)
 			return(hd cl);
 	return(nil); 
 }
@@ -155,11 +155,11 @@ fndCopyOpByTag(mtag: int): ref CopyOpDesc
 runcmd(ctxt: ref Draw->Context, cmdline: string): string
 {
 	sh = load Sh Sh->PATH;
-	if (sh == nil)
+	if(sh == nil)
 		return(sys->sprint("could not load Sh module: %r"));
 
 	(n, args) := sys->tokenize(cmdline, " \t\n");
-	if (n == 0)
+	if(n == 0)
 		return sys->sprint("empty command line string\n");
 
 	c := chan of int;
@@ -177,10 +177,10 @@ runcmd(ctxt: ref Draw->Context, cmdline: string): string
 	do {
 		n = sys->read(fd, buf, len buf);
 		waitstr = string buf[0:n];
-	} while (!str->prefix(pidstr, waitstr));
+	} while(!str->prefix(pidstr, waitstr));
 
 	(res, d) := sys->fstat(fds[0]);
-	if (d.length == big 0) { return(nil); } 
+	if(d.length == big 0) { return(nil); } 
 
 	n = sys->read(fds[0], buf, len buf);
 	return(string buf[0:n]);
@@ -199,7 +199,7 @@ doruncmd(ctxt: ref Draw->Context, args: list of string, errfd: ref sys->FD, c: c
 
 unmount(opt, mnt: string)
 {
-	if (opt != nil) {
+	if(opt != nil) {
 		runcmd(nil, "unmount "+mnt);
 		runcmd(nil, "rm "+mnt);
 	}
@@ -210,29 +210,29 @@ mount_open(mntopt, addr, mntdir, fname: string, off: big, mode : int): (string, 
 {
 	fpath := fname;
 
-	if (fpath[0] != '/')
+	if(fpath[0] != '/')
 		fpath = "/" + fpath;
 
-	if (mntopt != nil) {
+	if(mntopt != nil) {
 
 		err := runcmd(nil, "mkdir " + mntdir);
-		if (err != nil)
+		if(err != nil)
 			return((err, nil));
 
 		authopt := "";
-		if (str->in('A', mntopt))
+		if(str->in('A', mntopt))
 			authopt = "-A";
 
-		if (str->in('o', mntopt))
+		if(str->in('o', mntopt))
 			err = runcmd(nil, "o/ofs" + " -m " + mntdir + " " + authopt + " " + addr + " /");
-		else if (str->in('s', mntopt))
+		else if(str->in('s', mntopt))
 			err = runcmd(nil, "mount" + " " + authopt + " " + addr + " " + mntdir);
 		else {
 			sys->fprint(sys->fildes(2), "copy server fatal: illegal option: %s", mntopt);
 			raise "fatal:mntopt";
 		}
 
-		if (err != nil) {
+		if(err != nil) {
 			runcmd(nil, "rm " + mntdir);
 			return((err, nil));
 		}
@@ -242,14 +242,14 @@ mount_open(mntopt, addr, mntdir, fname: string, off: big, mode : int): (string, 
 	}
 
 	fd: ref sys->FD;
-	if (mode == sys->OREAD)
+	if(mode == sys->OREAD)
 		fd = sys->open(fpath, mode);
-	else if (mode == sys->OWRITE)
+	else if(mode == sys->OWRITE)
 		fd = sys->create(fpath, mode, 8r777);
 		#BUG:
 		# ownership and access rights when creating a file?
 	
-	if (fd == nil) {
+	if(fd == nil) {
 		err := sys->sprint("could not open %s: %r", fname);
 		unmount(mntopt, mntdir);
 		return ((err, nil));
@@ -283,31 +283,31 @@ isValidBig(num: string): (int, big)
 
 parseFileSpec(cmdlist: list of string): (string, string, string, string, big, list of string)
 {
-	if (cmdlist == nil)
+	if(cmdlist == nil)
 		return (("no file name", nil, nil, nil, big 0, nil));
 	fname := hd cmdlist; cmdlist = tl cmdlist;
 	opt := string nil;
 	addr := string nil;
  
-	if (fname[0] == '-') {
+	if(fname[0] == '-') {
 		opt = fname;
-		if (!isValidMntOption(opt))
+		if(!isValidMntOption(opt))
 			return (("invalid mount option", nil, nil, nil, big 0, nil));
 		
-		if (cmdlist == nil)
+		if(cmdlist == nil)
 			return (("no dial address", nil, nil, nil, big 0, nil));
 		addr = hd cmdlist; cmdlist = tl cmdlist;
 		
-		if (cmdlist == nil)
+		if(cmdlist == nil)
 			return (("no file name", nil, nil, nil, big 0, nil));
 		fname = hd cmdlist; cmdlist = tl cmdlist;
 	}	
 	
-	if (cmdlist == nil)
+	if(cmdlist == nil)
 		return (("no offset", nil, nil, nil, big 0, nil));
 
 	(ok, off) := isValidBig(hd cmdlist); cmdlist = tl cmdlist;
-	if (!ok)
+	if(!ok)
 		return (("invalid offset", nil, nil, nil, big 0, nil));
 
 	return((nil, opt, addr, fname, off, cmdlist)); 
@@ -319,11 +319,11 @@ parseCmd(cmdline: string): (string, ref CopyOpDesc)
 
 	(n, cmdlist) := sys->tokenize(cmdline, " \n"); 
 	
-	if (cmdlist == nil)
+	if(cmdlist == nil)
 		return (("empty cmd string", nil));
 	
 	cmd := hd cmdlist; cmdlist = tl cmdlist;
-	if (cmd != "copy")
+	if(cmd != "copy")
 		return (("copy expected", nil));
 
 	cpop := ref CopyOpDesc(nil, nil, nil, big 0, nil, nil, nil, big 0, big 0, 0, 0, nil,
@@ -332,28 +332,28 @@ parseCmd(cmdline: string): (string, ref CopyOpDesc)
 	err: string;
 
 	(err, cpop.srcmntopt, cpop.srcaddr, cpop.srcfname, cpop.srcoff, cmdlist) = parseFileSpec(cmdlist);
-	if (err != nil)
+	if(err != nil)
 		return (("source: " + err, nil));
 
 	(err, cpop.dstmntopt, cpop.dstaddr, cpop.dstfname, cpop.dstoff, cmdlist) = parseFileSpec(cmdlist);
-	if (err != nil)
+	if(err != nil)
 		return (("dest: " + err, nil));
 	
-	if (len cmdlist != 4)
+	if(len cmdlist != 4)
 		return (("nof bytes, iounit, delay and ctlfname expected", nil));
 
 	ok: int;
 
 	(ok, cpop.nofbytes) = isValidBig(hd cmdlist); cmdlist = tl cmdlist;
-	if (!ok)
+	if(!ok)
 		return (("invalid nofbytes", nil));
 
 	(ok, cpop.iounit) = isValidInt(hd cmdlist); cmdlist = tl cmdlist;
-	if (!ok)
+	if(!ok)
 		return (("invalid iounit", nil));
 
 	(ok, cpop.delay) = isValidInt(hd cmdlist); cmdlist = tl cmdlist;
-	if (!ok)
+	if(!ok)
 		return (("invalid delay", nil));
 
 	cpop.ctlfname = hd cmdlist; cmdlist = tl cmdlist;
@@ -368,22 +368,22 @@ startCopyThread(filetree: ref Tree, msg: ref Tmsg.Write): string
 {
 	(err, cpop) := parseCmd(string msg.data);
 	
-	if (err != nil) 
+	if(err != nil) 
 		return(err); 
 
-	if ((cpop.ctlfname == "ctl") || fndCopyOpByName(cpop.ctlfname))
+	if((cpop.ctlfname == "ctl") || fndCopyOpByName(cpop.ctlfname))
 		return("ctl file name already in use");
 
 	cpop.srcmntdir = SRCMNT + "_" + cpop.ctlfname;
 	(err, cpop.srcfd) = mount_open(cpop.srcmntopt, cpop.srcaddr, cpop.srcmntdir, 
 	                               cpop.srcfname, cpop.srcoff, sys->OREAD);
-	if (err != nil)
+	if(err != nil)
 		return(err);
 
 	cpop.dstmntdir = DSTMNT + "_" + cpop.ctlfname;
 	(err, cpop.dstfd) = mount_open(cpop.dstmntopt, cpop.dstaddr, cpop.dstmntdir, 
 	                               cpop.dstfname, cpop.dstoff, sys->OWRITE);
-	if (err != nil) {
+	if(err != nil) {
 		unmount(cpop.srcmntopt, cpop.srcmntdir); 
 		return(err);
 	}
@@ -411,24 +411,24 @@ copyThread(cpop: ref CopyOpDesc)
 	
 	dprint(sys->sprint("copyThread started: %s", cpop.ctlfname));
   
-	while (cpop.state == RUNNING) {
+	while(cpop.state == RUNNING) {
 		rcnt := len data;
-		if ((cpop.nofbytes > big 0) && (big rcnt > cpop.nofbytes - cnt)) 
+		if((cpop.nofbytes > big 0) && (big rcnt > cpop.nofbytes - cnt)) 
 				rcnt = int (cpop.nofbytes - cnt); 
 		
 		n1 := sys->read(cpop.srcfd, data, rcnt);
-		if (n1 < 0) {
+		if(n1 < 0) {
 			cpop.reply = ref Rmsg.Error(cpop.mtag, sys->sprint("read error: %r"));
 			cpop.state = RWERR;
 			break;
 		}
-		else if (n1 == 0) {
+		else if(n1 == 0) {
 			cpop.state = EOF;
 			break;
 		}
 		
 		n2:= sys->write(cpop.dstfd, data, n1);
-		if (n2 != n1) {
+		if(n2 != n1) {
 			cpop.reply = ref Rmsg.Error(cpop.mtag, sys->sprint("write error: %r")); 
 			cpop.state = RWERR;
 			break;
@@ -443,7 +443,7 @@ copyThread(cpop: ref CopyOpDesc)
 		# so the main server thread may read invalid data
 		# see BUG comment in function handleTMsg
 
-		if (cnt == cpop.nofbytes) {
+		if(cnt == cpop.nofbytes) {
 			cpop.state = DONE;
 			break;
 		}
@@ -451,7 +451,7 @@ copyThread(cpop: ref CopyOpDesc)
 		sys->sleep(cpop.delay);
 	}
 	
-	if (cpop.state == KILL)
+	if(cpop.state == KILL)
 		cpop.reply = ref Rmsg.Error(cpop.mtag, sys->sprint("killed after %bd bytes", cnt));
 	nfy <- = cpop; # termination signal to main server thread
 
@@ -470,7 +470,7 @@ gcCopyOp(srv: ref Styxserver, filetree: ref Tree, cpop: ref CopyOpDesc)
 	rmvCopyOp(cpop);
 
 	# send reply msg to unblock client
-	if (cpop.state != ABORT)
+	if(cpop.state != ABORT)
 		srv.reply(cpop.reply);
 } 
 
@@ -482,10 +482,10 @@ killCopyThread(cpop: ref CopyOpDesc, cmd: int)
 
 killAllCopyThreads(srv: ref Styxserver, filetree: ref Tree, cmd: int)
 {
-	for (cl := cpopsl; cl != nil; cl = tl cl)
+	for(cl := cpopsl; cl != nil; cl = tl cl)
 		killCopyThread(hd cl, cmd);
 		
-	while (cpopsl != nil) {
+	while(cpopsl != nil) {
 		cpop := <- nfy;
 		gcCopyOp(srv, filetree, cpop);
 	}
@@ -497,7 +497,7 @@ killAllCopyThreads(srv: ref Styxserver, filetree: ref Tree, cmd: int)
 
 handleTmsg(srv: ref Styxserver, filetree: ref Tree, msg: ref Tmsg)
 {
-	if (msg == nil) {
+	if(msg == nil) {
 		killAllCopyThreads(srv, filetree, ABORT);
 		dprint("stopping copy server");
 		srv.default(msg);   # kills this process
@@ -507,8 +507,8 @@ handleTmsg(srv: ref Styxserver, filetree: ref Tree, msg: ref Tmsg)
 	pick m := msg {
 		Open => {
 			fid := srv.open(m);
-			if (fid != nil) {
-				if ((fid.path != Qctrl) && (fid.path != Qroot) && 
+			if(fid != nil) {
+				if((fid.path != Qctrl) && (fid.path != Qroot) && 
 				   ((cpop:=fndCopyOpByQid(fid.path)) != nil))
 					# cache for subsequent reads on this fid
 					fid.data = array of byte sys->sprint("%bd",cpop.bytecnt);
@@ -519,20 +519,20 @@ handleTmsg(srv: ref Styxserver, filetree: ref Tree, msg: ref Tmsg)
 		}
 		Write => {
 			(fid, err) := srv.canwrite(m);
-			if (err != nil) 
+			if(err != nil) 
 				srv.reply(ref Rmsg.Error(m.tag, err)); 
-			else if (fid.path == Qctrl) {
+			else if(fid.path == Qctrl) {
 				err = startCopyThread(filetree, m); 
-				if (err != nil)
+				if(err != nil)
 					srv.reply(ref Rmsg.Error(m.tag, err));
 				# if all went well, we do not reply to block the client
 			}
 			else {
 				(n,cmd) := sys->tokenize(string m.data, " \n");
-              			if ((n != 1) || (hd cmd != "kill"))
+              			if((n != 1) || (hd cmd != "kill"))
 					srv.reply(ref Rmsg.Error(m.tag,"usage: kill")); 
 				else {
-					if ((cpop:=fndCopyOpByQid(fid.path)) != nil)
+					if((cpop:=fndCopyOpByQid(fid.path)) != nil)
 						killCopyThread(cpop, KILL);
 					srv.reply(ref Rmsg.Write(m.tag, len m.data));
 					# killing a terminated copy op succeeds as well
@@ -541,16 +541,16 @@ handleTmsg(srv: ref Styxserver, filetree: ref Tree, msg: ref Tmsg)
 		}
 		Read => {
 			(fid, err) := srv.canread(m);
-			if (err != nil)
+			if(err != nil)
 				srv.reply(ref Rmsg.Error(m.tag, err)); 
-			else if ((fid.path == Qctrl) || (fid.path == Qroot)) 
+			else if((fid.path == Qctrl) || (fid.path == Qroot)) 
 				srv.default(msg);
 			else 
 				srv.reply(styxservers->readbytes(m, fid.data));
 		}
 		Flush => {
 			srv.default(msg);
-			if ((cpop:=fndCopyOpByTag(m.oldtag)) != nil)
+			if((cpop:=fndCopyOpByTag(m.oldtag)) != nil)
 				killCopyThread(cpop, ABORT);
 		}
 		* => { srv.default(msg); }
@@ -584,7 +584,7 @@ serve(fd: ref sys->FD, c: chan of int)
 
 	c <- = pid;
 
-	while (1) {
+	while(1) {
 		alt {
 			tmsg := <- tchan =>
 				handleTmsg(srv, filetree, tmsg); 			
@@ -603,16 +603,16 @@ init(nil: ref Draw->Context, args: list of string)
 	sys = load Sys Sys->PATH;
 	str = load String String->PATH;
 
-	if ((len args < 2) || (len args > 3)) {
+	if((len args < 2) || (len args > 3)) {
 		sys->print("usage: copyserver [-d] mnt\n"); 
 		exit;
 	} 
 	
-	if (len args == 2) {
+	if(len args == 2) {
 		debug = 0;
 		dirname = hd tl args;
 	}
-	else if (hd tl args == "-d") { 
+	else if(hd tl args == "-d") { 
 		debug = 1; 
 		dirname = hd tl tl args;
 	}
@@ -634,7 +634,7 @@ init(nil: ref Draw->Context, args: list of string)
 	fds[0] = nil;
 
 	res := sys->mount(fds[1], nil, dirname, sys->MREPL, nil);
-	if (res == -1) {
+	if(res == -1) {
 		sys->print("could not mount: %r\n"); 
 		exit;
 	} 

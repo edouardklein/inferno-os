@@ -24,6 +24,10 @@ include "string.m";
 include "names.m";
 	names: Names;
 	basename: import names;
+include "io.m";
+	io: Io;
+	readdev: import io;
+
 include "panel.m";
 
 apid: int;
@@ -37,6 +41,7 @@ init()
 	readdir = checkload(load Readdir Readdir->PATH, Readdir->PATH);
 	names = checkload(load Names Names->PATH, Names->PATH);
 	str = checkload(load String String->PATH, String->PATH);
+	io = checkload(load Io Io->PATH, Io->PATH);
 	random = checkload(load Random Random->PATH, Random->PATH);
 	omero = getenv("omero");
 	if(omero == nil){
@@ -70,7 +75,7 @@ Panel.init(nm: string): ref Panel
 		remove(path);
 		return nil;
 	}
-	p := ref Panel(0, name, path, cfd, nil, -1);
+	p := ref Panel(0, name, path, cfd, -1);
 	p.ctl(sprint("appl 0 %d\n", apid));
 	return p;
 }
@@ -87,7 +92,7 @@ eparsearg(s: string): (string, string)
 	return (arg, s);
 }
 
-eparse(s: string): list of string
+eparse(s: string): ref Pev
 {
 	Pref: con "o/mero: ";
 	path, id, ev, arg: string;
@@ -114,16 +119,16 @@ eparse(s: string): list of string
 	"look" or "exec" or "apply" or "click" or "keys" =>
 		if(arg == nil)
 			return nil;
-	"close" or "interrupt" or "clean" or "dirty" =>
+	"close" or "interrupt" or "clean" or "dirty" or "focus" =>
 		if(arg != nil)
 			return nil;
 	* =>
 		return nil;
 	}
-	return list of {id, path, ev, arg};
+	return ref Pev(int id, path, ev, arg);
 }
 
-reader(fd: ref FD, ec: chan of list of string, pc: chan of int)
+reader(fd: ref FD, ec: chan of ref Pev, pc: chan of int)
 {
 	pc <-= pctl(0, nil);
 	buf := array[4096] of byte;	# enough for application events
@@ -133,15 +138,15 @@ reader(fd: ref FD, ec: chan of list of string, pc: chan of int)
 			ec <-= nil;
 			break;
 		}
-		args := eparse(string buf[0:nr]);
-		if(args == nil)
+		ev := eparse(string buf[0:nr]);
+		if(ev == nil)
 			fprint(stderr, "panel: reader: bad event: %s\n", string buf[0:nr]);
 		else
-			ec <-= args;
+			ec <-= ev;
 	}
 }
 
-Panel.eventc(p: self ref Panel): chan of list of string
+Panel.evc(p: self ref Panel): chan of ref Pev
 {
 	fd := create("/mnt/ports/" + p.name, ORDWR|ORCLOSE, 8r664);
 	if(fd == nil)
@@ -149,7 +154,7 @@ Panel.eventc(p: self ref Panel): chan of list of string
 	expr := array of byte sprint("o/mero: %s.*", p.path[len omero:]);
 	write(fd, expr, len expr);
 	pc := chan of int;
-	ec := chan of list of string;
+	ec := chan of ref Pev;
 	spawn reader(fd, ec, pc);
 	p.rpid = <-pc;
 	fd = nil;
@@ -180,13 +185,10 @@ Panel.new(p: self ref Panel, nm: string, id: int): ref Panel
 	if(fd == nil)
 		return nil;
 	fd = nil;
-	pn := ref Panel(id, name, path, nil, nil, -1);
-	if(id != 0){
-		pn.cfd = open(path+"/ctl", OWRITE);
-		ctl := array of byte sprint("appl %d %d\n", id, apid);
-		if(write(pn.cfd, ctl, len ctl) != len ctl)
-			fprint(stderr, "panel: new: appl: %r\n");
-	}
+	pn := ref Panel(id, name, path, nil, -1);
+	if(id != 0)
+		if(pn.ctl(sprint("appl %d %d\n", id, apid)) < 0)
+			fprint(stderr, "panel: new: ctl: %r\n");
 	return pn;
 }
 
@@ -195,29 +197,28 @@ Panel.close(p: self ref Panel)
 	if(p.rpid >= 0)
 		kill(p.rpid, "kill");	# BUG?
 	remove(p.path);
-	p.cfd = nil;
-	p.dfd = nil;
-	p.path = p.name = nil;	# poison
+	p.gcfd = nil;	# ORCLOSE for top-level
+	p.path = nil;	# poison
 	p.rpid = -1;
 }
 
 Panel.ctl(p: self ref Panel, ctl: string): int
 {
-	fd := p.cfd;
-	if(fd == nil)
-		fd = open(p.path+"/ctl", OWRITE);
+	if(p.path == nil){
+		fprint(stderr, "panel: ctl %s on closed panel %s\n", ctl, p.name);
+		return -1;
+	}
+	fd := open(p.path+"/ctl", OWRITE);
 	if(fd == nil)
 		return -1;
 	data := array of byte ctl;
-	nw := write(fd, data, len data);
+	nw := sys->write(fd, data, len data);
 	data = nil;
-	if(p.cfd == nil)
-		fd = nil;
+	fd = nil;
 	return nw;
 }
 
 nullattrs: Attrs;
-
 Panel.attrs(p: self ref Panel): ref Attrs
 {
 	fd := open(p.path+"/ctl", OREAD);
@@ -252,7 +253,7 @@ Panel.attrs(p: self ref Panel): ref Attrs
 			attrs.applid = attrs.applpid = -1;
 		"sel" =>
 			if(nargs >= 3)
-				attrs.sel = (int hd tl args, int hd tl tl args);
+				attrs.sel =(int hd tl args, int hd tl tl args);
 		"font" =>
 			if(nargs >= 2)
 				attrs.font = (hd tl args)[0];
@@ -269,6 +270,16 @@ Panel.attrs(p: self ref Panel): ref Attrs
 	return attrs;
 }
 
+userscreen(): string
+{
+	path := io->readdev("/mnt/snarf/sel", nil);
+	if(len path > 1){
+		(path, nil) = splitl(path[1:], "/");
+		return path;
+	}
+	return nil;
+}
+
 screens(): list of string
 {
 	(dirs, n) := readdir->init(omero, NAME|DESCENDING);
@@ -282,12 +293,69 @@ screens(): list of string
 
 cols(scr: string): list of string
 {
-	path := scr + "/" + "row:wins";
-	(dirs, nd) := readdir->init(omero+"/"+path, NAME|DESCENDING);
+	path := "/" + scr + "/" + "row:wins";
+	fd := open(omero+"/"+path+"/ctl", OREAD);
+	if(fd == nil)
+		return nil;
+	buf := array[1024] of byte;
+	nr := read(fd, buf, len buf);
+	if(nr < 0)
+		return nil;
+	(nil, al) := tokenize(string buf[0:nr], "\n");
+	cl: list of string;
+	for(; al != nil; al = tl al){
+		(nil, cl) = tokenize(hd al, " \t\n");
+		if(cl != nil && hd cl == "order"){
+			cl = tl cl;
+			break;
+		}
+	}
+	res: list of string;
+	if(cl != nil)
+		for(; cl != nil; cl = tl cl)
+			res = (path + "/" + hd cl) :: res;
+	if(res != nil){
+		cl = nil;
+		for(; res != nil; res = tl res)
+			cl = hd res::cl;
+		res = cl;
+	}
+	return res;
+}
+
+rows(scr: string): list of string
+{
+	path := "/" + scr;
+	(dirs, nd) := readdir->init(omero+path, NAME|DESCENDING);
 	res: list of string;
 	for(i := 0; i < nd; i++)
 		if(dirs[i].qid.qtype&QTDIR)
+		if(dirs[i].name != "row:wins")
 			res = (path + "/" + dirs[i].name) :: res;
 	return res;
 }
 
+sel(): string
+{
+	path := io->readdev("/mnt/snarf/sel", nil);
+	if(path == nil)
+		return nil;
+	fd := open(omero + path + "/data", OREAD);
+	if(fd == nil)
+		return nil;
+	data := io->readfile(fd);
+	if(data == nil)
+		return nil;
+	txt := string data;
+	p := ref Panel;
+	p.path = omero + path;
+	attrs := p.attrs();
+	if(attrs == nil)
+		return nil;
+	if(attrs.sel.t0 != attrs.sel.t1 &&
+	  attrs.sel.t0 >= 0 && attrs.sel.t0 < len txt &&
+	  attrs.sel.t1 >= 0 && attrs.sel.t1 <= len txt)
+		return txt[attrs.sel.t0:attrs.sel.t1];
+	else
+		return "";
+}

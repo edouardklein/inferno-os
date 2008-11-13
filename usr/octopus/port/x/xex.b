@@ -1,7 +1,9 @@
 implement Oxex;
 include "mods.m";
 	fsdir, sharedns, fsname, ui, trees, seled, debug, Tree, Edit: import oxedit;
+	tolower, splitr: import str;
 	copy: import io;
+	basename: import names;
 
 # Xcmd start and end events are coordinated by eventproc, that means
 # that it is safe to use xcmds within a direct call from eventproc. However,
@@ -142,20 +144,33 @@ pipeout(): (ref FD, chan of string)
 	return (p[1], rc);
 }
 
+voicedone()
+{
+	fd := open("/mnt/voice/speak", OWRITE);
+	if(fd != nil)
+		fprint(fd, "completed\n");
+	fd = nil;
+}
+
 xoutwriteproc(x: ref Xcmd, c: chan of string)
 {
 	edfd: ref FD;
 	name := sprint("[%s %s %d]", x.dir, cmdname(x.cmd), x.pid);
+	some := 0;
+	when := now();
 	for(;;){
 		s := <-c;
 		if(s == nil)
 			break;
 		ns: string;
+		done := 0;
 		do {
 			alt {
 			ns = <-c =>
 				if(ns != nil)
 					s += ns;
+				else
+					done = 1;
 			* =>
 				ns = nil;
 			}
@@ -174,13 +189,18 @@ xoutwriteproc(x: ref Xcmd, c: chan of string)
 				edfd = stderr;
 			seek(edfd, big 0, 2);
 			d := array of byte s;
+			some++;
 			nw := write(edfd, d, len d);
 			if(nw == len d)
 				break;
 			# try once more by recreating the panel
 			edfd = nil;
 		}
+		if(done)
+			break;
 	}
+	if(now() - when > 2)
+		spawn voicedone();
 }
 
 xoutproc(x: ref Xcmd, xfd: ref FD, c: chan of int)
@@ -305,7 +325,7 @@ ftext(short: int): string
 				(hd nl).pid, (hd nl).cmd);
 		else if(os->emuhost == "Plan9")
 			text  += sprint("!kill %s|rc\t# %d\n",
-			names->basename((hd nl).cmd, nil),(hd nl).pid);
+			basename((hd nl).cmd, nil),(hd nl).pid);
 		else
 			text  += sprint("!killall %s\t# %d\n",
 				(hd nl).cmd, (hd nl).pid);
@@ -327,12 +347,15 @@ Xcmd.ftext(short: int): string
 # Directories are always shown at the tree given.
 # Files from other trees are moved to the tree (and screen) given.
 # Otherwise, a new edit is created.
+# Some files, eg. pdfs, are copied to /mnt/view instead.
 newedit(tr: ref Tree, path: string, ismsg: int, force: int): ref Edit
 {
 	ed: ref Edit;
 	ed = nil;
 	if(!ismsg)
 		path = names->cleanname(path);
+	if(viewdoc(path))
+		return nil;
 	ed = tr.findedit(path);
 	if(ed == nil && !force)
 		for(trl := trees; trl != nil && ed == nil; trl = tl trl)
@@ -356,7 +379,8 @@ newedit(tr: ref Tree, path: string, ismsg: int, force: int): ref Edit
 	}
 	pick edp := ed {
 	Dir =>
-		ed.get();	# refresh contents
+		ed.get();		# refresh contents
+		tr.col.ctl("show\n");	# unhide, if hidden.
 	* =>
 		if(ed.tid != tr.tid){
 			otr := Tree.find(ed.tid);
@@ -374,6 +398,20 @@ newedit(tr: ref Tree, path: string, ismsg: int, force: int): ref Edit
 	return ed;
 }
 
+# ignore files that o/open should deal with.
+viewdoc(path: string): int
+{
+	(nil, ext) := splitr(tolower(path), ".");
+	if(ext != nil)
+		case tolower(ext) {
+		"pdf" or "ps" or "eps" or
+		"gif" or "jpg" or "jpeg" or "png" or "tiff" or
+		"doc" or "xls" or "ppt" =>
+			return 1;
+		}
+	return 0;
+}
+
 msgfd(tr: ref Tree, path: string): ref FD
 {
 	name := sprint("[%s]", path);
@@ -381,15 +419,18 @@ msgfd(tr: ref Tree, path: string): ref FD
 	if(ed == nil || ed.body == nil)
 		return stderr;
 	fd := open(ed.body.path + "/data", OWRITE);
-	seek(fd, big 0, 2);
-	if(fd == nil)
-		return stderr;
+	if(fd != nil)
+		seek(fd, big 0, 2);
 	return fd;
 }
 
 msg(tr: ref Tree, dir: string, s: string)
 {
 	fd :=msgfd(tr, dir);
+	if(fd == nil){
+		s = "(no panel, using stderr) " + s;
+		fd = stderr;
+	}
 	data := array of byte s;
 	write(fd, data, len data);
 }
@@ -411,10 +452,8 @@ putedit(ed: ref Edit, where: string)
 		cmd = "New";
 	if((e := ed.cleanto(cmd, where)) != nil)
 		msg(tr, ed.dir, sprint("%s: %s\n", ed.path, e));
-	else {
-		if(ed.put(where) < 0)
-			ed.close();
-	}
+	else
+		ed.put(where);
 }
 
 findedit(t: ref Edit, s: string): ref Edit

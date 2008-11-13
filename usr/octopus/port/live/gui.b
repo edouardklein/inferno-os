@@ -2,6 +2,8 @@ implement Gui;
 include "mods.m";
 mods, debug, win, tree: import dat;
 
+include "env.m";
+	env: Env;
 Menu: import menus;
 Ptag, Pline, Qatom, Qcol, Qrow, Pedit, Pdirties, Pdead, Pdirty,
 intag, Playout, Pmore, Pshown, Panel: import wpanel;
@@ -13,6 +15,7 @@ lxy: Point;
 
 terminate(msg: string)
 {
+	exiting = 1;
 	if(msg != nil){
 		initscr();
 		txt := "Exiting: " + msg;
@@ -23,8 +26,8 @@ terminate(msg: string)
 		win.image.text(pt, cols[TEXT], (0,0), font, txt);
 		sys->sleep(5 * 1000);
 	}
-	win.wmctl("exit");
 	kill(sys->pctl(0, nil),"killgrp");	# be sure to quit
+	win.wmctl("exit");
 	exit;
 }
 
@@ -172,7 +175,8 @@ kbdproc(w: ref Window, kbdc: chan of int)
 {
 	for(;;){
 		r := <- w.ctxt.kbd;
-		kbdc <-= r;
+		if(r != 0)
+			kbdc <-= r;
 	}
 }
 
@@ -413,6 +417,8 @@ drawtag(p: ref Panel)
 	r := Rect(p.rect.min, (p.rect.min.x+Tagwid, p.rect.min.y+Taght));
 	rr:= r;
 	rr.max.y += Taght;
+	(r, nil) = r.clip(p.rect);
+	(rr, nil) = rr.clip(p.rect);
 	case fl {
 	0 =>		win.image.draw(r, bord[Btag][k], nil, (0,0));
 	Pmore =>		win.image.draw(rr, bord[Bmtag][k], nil, (0,0));
@@ -420,6 +426,15 @@ drawtag(p: ref Panel)
 	Pmore|Pdirty =>	win.image.draw(rr, bord[Bdmtag][k], nil, (0,0));
 	}
 	
+}
+
+minpt(p1, p2: Point): Point
+{
+	if(p1.x > p2.x)
+		p1.x = p2.x;
+	if(p1.y > p2.y)
+		p1.y = p2.y;
+	return p1;
 }
 
 maxpt(p1, p2: Point): Point
@@ -479,6 +494,7 @@ loadcols()
 	cols[BACK2] = dpy.colormix(Draw->Paleyellow, Draw->White);
 	cols[BACK2].draw(cols[BACK2].r, cols[TEXT], shadow1, (0,0));
 	cols[HBORD] = dpy.color(Draw->Yellow);
+	cols[FBORD] = dpy.color(int 16rFFAA00FF);
 	cols[SET] = dpy.color(int 16r884400FF);
 	cols[CLEAR] = cols[BACK];
 	cols[MSET] = dpy.color(int 16rFFF000FF);
@@ -587,6 +603,14 @@ initscr()
 	}
 }
 
+debugging(): int
+{
+	for(i := 0; i < len debug; i++)
+		if(debug[i] != 0)
+			return 1;
+	return 0;
+}
+
 init(d: Livedat, ctx: ref Draw->Context): (chan of int, chan of ref Cpointer, chan of int)
 {
 	dat = d;
@@ -595,7 +619,11 @@ init(d: Livedat, ctx: ref Draw->Context): (chan of int, chan of ref Cpointer, ch
 		ctx = wmcli->makedrawcontext();
 	w := d->win = wmcli->window(ctx, "o/live", Wmclient->Appl);
 	sz := w.displayr.size();
-	sz = sz.sub((30,30));
+	if(debugging()){
+		sz.x /= 2;
+		sz.y /= 2;
+	} else
+		sz = sz.sub((30,30));
 	r := Rect(Point(0, 0), sz);
 	w.reshape(r);
 	w.onscreen("place");

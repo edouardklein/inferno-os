@@ -47,14 +47,14 @@ Tframe: module {
 		ins:	fn(fr: self ref Frame, pos: int, nr: int): int;
 		del:	fn(fr: self ref Frame, pos: int, nr: int);
 		sel:	fn(fr: self ref Frame, ss: int, se: int);
-		resize:	fn(fr: self ref Frame, r: Draw->Rect, i: ref Draw->Image);
+		resize:	fn(fr: self ref Frame, r: Draw->Rect, i: ref Draw->Image): int;
 		pt2pos:	fn(fr: self ref Frame, pt: Draw->Point): int;
 		pos2pt:	fn(fr: self ref Frame, pos: int): Draw->Point;
 		scroll:	fn(fr: self ref Frame, nlines: int);
 
 		# auxiliary tools
 		move:	fn(fr: self ref Frame, at: Draw->Point);
-		redraw:	fn(fr: self ref Frame);
+		redraw:	fn(fr: self ref Frame, force: int);
 
 		# implementation
 		fill:	fn(fr: self ref Frame);

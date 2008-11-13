@@ -649,6 +649,26 @@ openmode(o: int): int
 	return o;
 }
 
+# BUG: fgid not used because...
+# The purpose of perm. checks is to avoid
+# to get in touch with the server for things which
+# are going to fail.
+# But we  don't know about groups, and it is
+# too restrictive to fail without trying just
+# because the user is not the owner.
+# He might belong to the group. Thus, let's just try.
+# It would be better to read /adm/users from the file
+# server and then interpret groups as found there.
+# BUT: note that when group permissions actually
+# forbid to create a file (because we are not in the group)
+# and the user is clunking the Fd right after the creation,
+# the client might think that the file has been created
+# (no error has been reported back) but the file
+# has not been created. Unless further writers are
+# issued, the error would be unnoticed in this case.
+# The correct code for group perm checking would be
+# 	if(uname IN fgid && (t&(perm<<3)) == t)
+
 access := array[] of {8r400, 8r200, 8r600, 8r100};
 openok(uname: string, omode: int, perm: int, fuid: string, fgid: string): int
 {
@@ -658,9 +678,9 @@ openok(uname: string, omode: int, perm: int, fuid: string, fgid: string): int
 			return 0;
 		t |= 8r200;
 	}
-	if(uname == fuid && (t&perm) == t)
+	if(uname == fuid && (t&perm) == t)	#user
 		return 1;
-	if(uname == fgid && (t&(perm<<3)) == t)
+	if((t&(perm<<3)) == t)			#group
 		return 1;
-	return (t&(perm<<6)) == t;
+	return (t&(perm<<6)) == t;		#others
 }	

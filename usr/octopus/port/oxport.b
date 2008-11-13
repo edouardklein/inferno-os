@@ -518,7 +518,7 @@ init(nil: ref Draw->Context, args: list of string)
 {
 	sys = load Sys Sys->PATH;
 	err = load Error Error->PATH;
-	err->init();
+	err->init(sys);
 	names = checkload(load Names Names->PATH, Names->PATH);
 	op = checkload(load Op Op->PATH, Op->PATH);
 	util = checkload(load Netutil Netutil->PATH, Netutil->PATH);

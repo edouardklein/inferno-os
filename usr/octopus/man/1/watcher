@@ -1,18 +1,10 @@
 .TH WATCHER 1
 .SH NAME
-watcher \- octopus watcher for network gadget arrival and departure
+watcher \- octopus watcher for network resource arrival and departure
 .SH SYNOPSIS
 .B watcher
 [
 .B \-dv
-]
-[
-.B -i
-.I ival
-]
-[
-.B \-t
-.I tmout
 ]
 [
 .B -r
@@ -20,19 +12,15 @@ watcher \- octopus watcher for network gadget arrival and departure
 ]
 .SH DESCRIPTION
 .I Watcher
-watches out the registry to detect and notify of arrivals and departures of network gadgets
+watches out the registry to detect and notify of arrivals and departures of terminals
 in the octopus. It opens
 .B /mnt/registry/event
-to detect changes in the registry (or uses that at
+to detect changes in the registry (or uses the registry mounted at
 .I regdir
 when
 .B -r
-is given). Also, it scans the directory every
-.I ival
-milliseconds (60000 by default) to detect entries not refreshed (with modification time
-older than
-.I tmout
-seconds, 60 by default).
+is given)
+and scans the registry each time it changes.
 .PP
 For each new entry in the registry with value
 .B ofs
@@ -40,7 +28,7 @@ for the
 .B name
 attribute
 .I watcher
-plumbs a message notifying the arrival of the terminal whose name is reported by
+plumbs a message notifying of the arrival of the terminal whose name is reported by
 the
 .B sys
 attribute as found in the entry. When such entry is gone (either due to lack of refresh or
@@ -50,30 +38,23 @@ plumbs a message notifying the departure of the terminal. Messages are plumbed b
 via
 .IR plumber (8)
 and
-vid
+via
 .IR ports (4).
 .PP
-Also, upon departure of a terminal,
+Upon departure of a terminal, as reflected by a gone registry entry for
+.BR ofs ,
 .I watcher
 kills
 the entire process group of the process whose PID was reported in the
 .B pid
-attribue of the
+attribute of the
 .B ofs
 entry. This is done to force all resources imported from a (no longer working) gone
-terminal to be discarded. Besides,
+terminal to be discarded. Also,
 .I watcher
 tries to unmount the terminal from
 .B /devs
 (just in case).
-.PP
-Only entries with registry names starting with
-.B o!
-are timed out. That is the naming convention used by
-.IR netget (1)
-to register network gadgets. Giving zero in
-.I tmout
-disables the time out mechanism.
 .PP
 Flag
 .B -v

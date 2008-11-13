@@ -61,6 +61,8 @@ cmdtab = array[] of {
 	Cmdt ( '|',	0, 0, 0,	0,	aDot,	0,	linex,	C_pipe ),
 	Cmdt ( '>',	0, 0, 0,	0,	aDot,	0,	linex,	C_pipe ),
 	# deliberately unimplemented
+	# could perhaps implement '!' to execute the command in the current buffer
+	# as if it was executed in o/x by the user. Eg. "X ! Ctl tab 4"
 	# Cmdt ( 'b',	0, 0, 0,	0,	aNo,	0,	linex,	C_b ),
 	# Cmdt ( 'k',	0, 0, 0,	0,	aDot,	0,	nil,	C_k ),
 	# Cmdt ( 'q',	0, 0, 0,	0,	aNo,	0,	nil,	C_q ),
@@ -102,25 +104,19 @@ editwaitproc(pid : int, sync: chan of int, cwait: chan of string)
 
 # main loop: parsecmd and cmdexec for the edit.
 # The command is kept at cmdstartp[0:cmdendp],
-editthread(cwait: chan of string)
+editthread(nil: chan of string)
 {
 	cmdp: ref Cmd;
 
-	#mypid := sys->pctl(0, nil);
-	#sync := chan of int;
-	#spawn editwaitproc(mypid, sync, cwait);
-	#yourpid := <- sync;
 	while((cmdp=parsecmd(0)) != nil){
 		seled.getedits();
 		if(debug)
 			fprint(stderr, "%s: edit cmd %c\n",
 				seled.path, cmdp.cmdc);
-		r := cmdexec(seled, cmdp);
-		if(r == 0)
+		if(cmdexec(seled, cmdp) == 0)
 			break;
 	}
 	editerrc <-= nil;
-	#kill(yourpid, "kill");
 }
 
 puttag(ed: ref Edit)
@@ -139,30 +135,34 @@ puttag(ed: ref Edit)
 	fd = nil;
 }
 
+putededits(mtr: ref Tree, ed: ref Edit, dir: string)
+{
+	if(debug > 1)
+		fprint(stderr, "putedits ed %s flag %d elog %c q0 %d q1 %d\n",
+			ed.path, ed.edited, ed.elog.typex, ed.q0, ed.q1);
+	if(ed.elog != nil)
+		if(ed.elog.typex == Null)
+			elogterm(ed);
+		else if(ed.elog.typex != Empty){
+			if(elogapply(ed) < 0){
+				m := sprint("sam: %s: %r\n", ed.path);
+				msg(mtr, dir, m);
+			} else {
+				if(ed.edited&Ename)
+					puttag(ed);
+			}
+		}
+	if(ed.edited&Esel)
+		ed.body.ctl(sprint("sel %d %d\n", ed.q0, ed.q1));
+	ed.clredits();
+}
+
 putedits(mtr: ref Tree, dir: string)
 {
 	for(l := trees; l != nil; l = tl l){
 		tr := hd l;
-		for(eds := tr.eds; eds != nil; eds = tl eds){
-			ed := hd eds;
-			if (ed.elog != nil){
-				if(debug > 1)
-					fprint(stderr, "putedits ed %s elog %c\n",
-						ed.path, ed.elog.typex);
-				if(ed.elog.typex == Null)
-					elogterm(ed);
-				else if(ed.elog.typex != Empty)
-					if(elogapply(ed) < 0){
-						m := sprint("sam: %s: %r\n", ed.path);
-						msg(mtr, dir, m);
-					}
-			}
-			if(ed.edited&Esel)
-				ed.body.ctl(sprint("sel %d %d\n", ed.q0, ed.q1));
-			if(ed.edited&Ename)
-				puttag(ed);
-			ed.clredits();
-		}
+		for(eds := tr.eds; eds != nil; eds = tl eds)
+			putededits(mtr, hd eds, dir);
 	}
 }
 
@@ -324,7 +324,8 @@ getrhs(delim: int, cmd: int): string
 				c='\\';
 			}else if(c == 'n')
 				c='\n';
-			else if(c!=delim && (cmd=='s' || c!='\\'))	# s does its own
+			else if(c!=delim && (cmd=='s' || c!='\\'))
+				# s does its own
 				s[len s] = '\\';
 		}
 		s[len s] = c;
