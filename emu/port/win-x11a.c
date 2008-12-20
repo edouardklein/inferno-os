@@ -10,7 +10,6 @@
  */
 
 #define _GNU_SOURCE 1
-#define XTHREADS
 #include "dat.h"
 #include "fns.h"
 #undef log2
@@ -100,7 +99,7 @@ static void		xdestroy(XEvent*);
 static void		xselect(XEvent*, XDisplay*);
 static void		xproc(void*);
 static void		xinitscreen(int, int, ulong, ulong*, int*);
-static void		initmap(XWindow);
+static void		initmap(XWindow, ulong, ulong*, int*);
 static XGC		creategc(XDrawable);
 static void		graphicsgmap(XColor*, int);
 static void		graphicscmap(XColor*);
@@ -115,6 +114,8 @@ static XGC		xgc;
 static XImage 		*img;
 static int              is_shm;
 static XShmSegmentInfo	*shminfo;
+static int		realbuttons, fakebuttons;
+static int		lastx, lasty;
 
 static int putsnarf, assertsnarf;
 char *gkscanid = "emu_x11";
@@ -152,6 +153,7 @@ clean_errhandlers(void)
 uchar*
 attachscreen(Rectangle *r, ulong *chan, int *d, int *width, int *softscreen)
 {
+	ulong c;
 	int depth;
 
 	Xsize &= ~0x3;	/* ensure multiple of 4 */
@@ -161,8 +163,12 @@ attachscreen(Rectangle *r, ulong *chan, int *d, int *width, int *softscreen)
 	r->max.x = Xsize;
 	r->max.y = Ysize;
 
+	c = displaychan;
+	if(c == 0)
+		c = CMAP8;
+	
 	if(!triedscreen){
-		xinitscreen(Xsize, Ysize, displaychan, chan, d);
+		xinitscreen(Xsize, Ysize, c, chan, d);
 		/*
 		 * moved xproc from here to end since it could cause an expose event and
 		 * hence a flushmemscreen before xscreendata is initialized
@@ -210,7 +216,7 @@ attachscreen(Rectangle *r, ulong *chan, int *d, int *width, int *softscreen)
 		}
 		
 		if(img == nil) {
-			fprint(2, "emu: cannot allocate virtual screen buffer\n");
+			fprint(2, "emu: can not allocate virtual screen buffer\n");
 			cleanexit(0);
 		}
 		
@@ -247,7 +253,7 @@ attachscreen(Rectangle *r, ulong *chan, int *d, int *width, int *softscreen)
 
 		gscreendata = malloc(Xsize * Ysize * (displaydepth >> 3));
 		if(gscreendata == nil) {
-			fprint(2, "emu: cannot allocate screen buffer (%dx%dx%d)\n", Xsize, Ysize, displaydepth);
+			fprint(2, "emu: cannot allocate screen buffer (%dx%d)\n", Xsize*Ysize);
 			cleanexit(0);
 		}
 		xscreendata = (uchar*)img->data;
@@ -264,13 +270,13 @@ attachscreen(Rectangle *r, ulong *chan, int *d, int *width, int *softscreen)
 		gscreendata = malloc(Xsize * Ysize * (displaydepth >> 3));
 		xscreendata = malloc(Xsize * Ysize * (depth >> 3));
 		if(!gscreendata || !xscreendata) {
-			fprint(2, "emu: can not allocate virtual screen buffer (%dx%dx%d[%d])\n", Xsize, Ysize, displaydepth, depth);
+			fprint(2, "emu: can not allocate virtual screen buffer\n");
 			return 0;
 		}
 		img = XCreateImage(xdisplay, xvis, xscreendepth, ZPixmap, 0, 
 				   (char*)xscreendata, Xsize, Ysize, 8, Xsize * (depth >> 3));
 		if(img == nil) {
-			fprint(2, "emu: can not allocate virtual screen buffer (%dx%dx%d)\n", Xsize, Ysize, depth);
+			fprint(2, "emu: can not allocate virtual screen buffer\n");
 			return 0;
 		}
 		
@@ -290,7 +296,6 @@ flushmemscreen(Rectangle r)
 {
 	int x, y, width, height, dx;
 	uchar *p, *ep, *cp;
-	char chanbuf[16];
 
 	// Clip to screen
 	if(r.min.x < 0)
@@ -305,7 +310,7 @@ flushmemscreen(Rectangle r)
 	// is there anything left ...	
 	width = r.max.x-r.min.x;
 	height = r.max.y-r.min.y;
-	if(width <= 0 || height <= 0)
+	if((width < 1) | (height < 1))
 		return;
 
 	// Blit the pixel data ...
@@ -412,8 +417,7 @@ flushmemscreen(Rectangle r)
 		}
 	}
 	else{
-		fprint(2, "emu: bad display depth %d chan %s xscreendepth %d\n", displaydepth,
-			chantostr(chanbuf, displaychan), xscreendepth);
+		fprint(2, "emu: bad display depth %d\n", displaydepth);
 		cleanexit(0);
 	}
 
@@ -461,8 +465,7 @@ xkbdproc(void *arg)
 
 	/* BEWARE: the value of up is not defined for this proc on some systems */
 
-	XLockDisplay(xd);	/* should be ours alone */
-	XSelectInput(xd, xdrawable, KeyPressMask | KeyReleaseMask);		
+	XSelectInput(xd, xdrawable, KeyPressMask|KeyReleaseMask);		
 	for(;;){
 		XNextEvent(xd, &event);
 		xkeyboard(&event);
@@ -494,7 +497,6 @@ xproc(void *arg)
 		ExposureMask|
 		StructureNotifyMask;
 
-	XLockDisplay(xd);	/* should be ours alone */
 	XSelectInput(xd, xdrawable, mask);		
 	for(;;){
 		XNextEvent(xd, &event);
@@ -517,7 +519,7 @@ enum {
 
 typedef struct ICursor ICursor;
 struct ICursor {
-	int	inuse;
+	ulong	inuse;
 	int	modify;
 	int	hotx;
 	int	hoty;
@@ -658,6 +660,26 @@ xsetcursor(XEvent *e)
 }
 
 static void
+xfullscreen(int set)
+{
+	XClientMessageEvent e;
+
+	e.type = ClientMessage;
+	e.serial = 0;
+	e.send_event = True;
+	e.display = xdisplay;
+	e.window = xdrawable;
+	e.message_type = XInternAtom(xdisplay, "_NET_WM_STATE", False);
+	e.format = 32;
+	e.data.l[0] = set;
+	e.data.l[1] = XInternAtom(xdisplay, "_NET_WM_STATE_FULLSCREEN", False);
+	e.data.l[2] = None;
+	XSendEvent(xdisplay, DefaultRootWindow(xdisplay), False,
+			   SubstructureRedirectMask | SubstructureNotifyMask,
+			   (XEvent*)&e);
+}
+
+static void
 xinitscreen(int xsize, int ysize, ulong c, ulong *chan, int *d)
 {
 	char *argv[2];
@@ -670,15 +692,12 @@ xinitscreen(int xsize, int ysize, ulong c, ulong *chan, int *d)
 	XClassHint classhints;
 	XSizeHints normalhints;
 	XSetWindowAttributes attrs;
-	XPixmapFormatValues *pfmt;
-	int i, n;
  
 	xdrawable = 0;
 
 	dispname = getenv("DISPLAY");
 	if(dispname == nil)
 		dispname = "not set";
-	XInitThreads();
 	xdisplay = XOpenDisplay(NULL);
 	if(xdisplay == 0){
 		fprint(2, "emu: win-x11 open %r, DISPLAY is %s\n", dispname);
@@ -692,54 +711,8 @@ xinitscreen(int xsize, int ysize, ulong c, ulong *chan, int *d)
 	screen = DefaultScreenOfDisplay(xdisplay);
 	xcmap = DefaultColormapOfScreen(screen);
 
-	/*
-	 * xscreendepth is only the number of significant pixel bits,
-	 * not the total number of pixel bits.  We need to walk the
-	 * display list to find how many actual bits are used
-	 * per pixel.
-	 */
-	if(c == 0){
-		pfmt = XListPixmapFormats(xdisplay, &n);
-		for(i=0; i<n; i++)
-			if(pfmt[i].depth == xscreendepth){
-				*d = pfmt[i].bits_per_pixel;
-				break;
-			}
-		if(i == n){
-			fprint(2, "emu: win-x11 could not determine pixel format.\n");
-			cleanexit(0);
-		}
-			
-		switch(*d){
-		case 1:	/* untested */
-			*chan = GREY1;
-			break;
-		case 2:	/* untested */
-			*chan = GREY2;
-			break;
-		case 4:	/* untested */
-			*chan = GREY4;
-			break;
-		case 8:
-			*chan = CMAP8;
-			break;
-		case 15:
-			*chan = RGB15;
-			break;
-		case 16: /* how to tell RGB15? */
-			*chan = RGB16;
-			break;
-		case 24: /* untested (impossible?) */
-			*chan = RGB24;
-			break;
-		case 32:
-			*chan = XRGB32;
-			break;
-		}
-	}else{
-		*d = chantodepth(c);
-		*chan = c;		/* not every channel description will work */
-	}
+	*chan = CMAP8;
+	*d = 8;
 
 	if(xvis->class != StaticColor) {
 		if(TYPE(c) == CGrey)
@@ -748,10 +721,9 @@ xinitscreen(int xsize, int ysize, ulong c, ulong *chan, int *d)
 			graphicscmap(map);
 			graphicsrgbmap(mapr, mapg, mapb);
 		}
-		initmap(rootwin);
+		initmap(rootwin, c, chan, d);
 	}
 
-	memset(&attrs, 0, sizeof(attrs));
 	attrs.colormap = xcmap;
 	attrs.background_pixel = 0;
 	attrs.border_pixel = 0;
@@ -762,21 +734,16 @@ xinitscreen(int xsize, int ysize, ulong c, ulong *chan, int *d)
 	/*
 	 * set up property as required by ICCCM
 	 */
-	memset(&name, 0, sizeof(name));
 	name.value = (uchar*)"inferno";
 	name.encoding = XA_STRING;
 	name.format = 8;
 	name.nitems = strlen((char*)name.value);
-
-	memset(&normalhints, 0, sizeof(normalhints));
 	normalhints.flags = USSize|PMaxSize;
 	normalhints.max_width = normalhints.width = xsize;
 	normalhints.max_height = normalhints.height = ysize;
 	hints.flags = InputHint|StateHint;
 	hints.input = 1;
 	hints.initial_state = NormalState;
-
-	memset(&classhints, 0, sizeof(classhints));
 	classhints.res_name = "inferno";
 	classhints.res_class = "Inferno";
 	argv[0] = "inferno";
@@ -791,6 +758,7 @@ xinitscreen(int xsize, int ysize, ulong c, ulong *chan, int *d)
 		&classhints);		/* XA_WM_CLASS */
 
 	XMapWindow(xdisplay, xdrawable);
+	xfullscreen(1);
 	XFlush(xdisplay);
 
 	xgc = creategc(xdrawable);
@@ -912,7 +880,7 @@ graphicsrgbmap(XColor *mapr, XColor *mapg, XColor *mapb)
  * application.  Inferno gets the best colors here when it has the cursor focus.
  */  
 static void 
-initmap(XWindow w)
+initmap(XWindow w, ulong cc, ulong *chan, int *d)
 {
 	XColor c;
 	int i;
@@ -920,9 +888,7 @@ initmap(XWindow w)
 	if(xscreendepth <= 1)
 		return;
 
-	switch(xvis->class){
-	case TrueColor:
-	case DirectColor:
+	if(xvis->class == TrueColor || xvis->class == DirectColor) {
 		for(i = 0; i < 256; i++) {
 			c = map[i];
 			/* find out index into colormap for our RGB */
@@ -943,9 +909,12 @@ initmap(XWindow w)
 				infernobtox11[i] = (c.pixel>>0)&0xff;
 			}
 		}
-		break;
-
-	case PseudoColor:
+		if(TYPE(cc) != CGrey && cc != CMAP8 && xscreendepth >= 24){
+			*chan = XRGB32;
+			*d = 32;
+		}
+	}
+	else if(xvis->class == PseudoColor) {
 		if(xtblbit == 0){
 			xcmap = XCreateColormap(xdisplay, w, xvis, AllocAll); 
 			XStoreColors(xdisplay, xcmap, map, 256);
@@ -962,13 +931,12 @@ initmap(XWindow w)
 				infernotox11[map7to8[i][1]] = c.pixel;
 			}
 		}
-		break;
-
-	default:
+	}
+	else {
 		xtblbit = 0;
 		fprint(2, "emu: win-x11 unsupported visual class %d\n", xvis->class);
-		break;
 	}
+	return;
 }
 
 static void
@@ -1019,12 +987,34 @@ xkeyboard(XEvent *e)
 	int ind, md;
 	KeySym k;
 
-	if(gkscanq != nil && (e->type == KeyPress || e->type == KeyRelease)){
+	if(e->type == KeyPress && gkscanq != nil){
 		uchar ch = e->xkey.keycode;
 		if(e->xany.type == KeyRelease)
 			ch |= 0x80;
 		qproduce(gkscanq, &ch, 1);
 		return;
+	}
+
+	if(e->type == KeyPress || e->type == KeyRelease) {
+		int c = e->xkey.keycode;
+		if (c >= 72 && c <= 74) {
+			int b = c == 74? Button1Mask: c == 72? Button2Mask : Button3Mask;
+			if (e->type == KeyPress)
+				fakebuttons |= b;
+			else
+				fakebuttons &= ~b;
+			if (realbuttons&Button1Mask) {
+				c = 0;
+				if (fakebuttons&Button1Mask)
+					c |= 1;
+				if (fakebuttons&Button2Mask)
+					c |= 2;
+				if (fakebuttons&Button3Mask)
+					c |= 4;
+				mousetrack(c, lastx, lasty, 0);
+			}
+			return;
+		}
 	}
 
 	/*
@@ -1200,11 +1190,14 @@ xmouse(XEvent *e)
 			return;
 		x = be->x;
 		y = be->y;
-		s = be->state;
+		realbuttons = s = be->state;
 		if(be->button == lastb && be->time - lastt < DblTime)
 			dbl = 1;
 		lastb = be->button;
 		lastt = be->time;
+		if (fakebuttons)
+			s = fakebuttons;
+		else
 		switch(be->button){
 		case 1:
 			s |= Button1Mask;
@@ -1227,7 +1220,10 @@ xmouse(XEvent *e)
 		be = (XButtonEvent *)e;
 		x = be->x;
 		y = be->y;
-		s = be->state;
+		realbuttons = s = be->state;
+		if (fakebuttons)
+			s = 0;
+		else
 		switch(be->button){
 		case 1:
 			s &= ~Button1Mask;
@@ -1253,7 +1249,9 @@ xmouse(XEvent *e)
 		while(XCheckTypedWindowEvent(xmcon, xdrawable, MotionNotify, &motion) == True)
 			me = (XMotionEvent *) &motion;
 
-		s = me->state;
+		realbuttons = s = me->state;
+		if (fakebuttons)
+			s = fakebuttons;
 		x = me->x;
 		y = me->y;
 		break;
@@ -1275,6 +1273,8 @@ xmouse(XEvent *e)
 	if(dbl)
 		b |= 1<<8;
 
+	lastx = x;
+	lasty = y;
 	mousetrack(b, x, y, 0);
 }
 
@@ -1469,23 +1469,12 @@ if(0) iprint("xselect target=%d requestor=%d property=%d selection=%d\n",
 char*
 clipread(void)
 {
-	char *p;
-
-	if(xsnarfcon == nil)
-		return nil;
-	XLockDisplay(xsnarfcon);
-	p = _xgetsnarf(xsnarfcon);
-	XUnlockDisplay(xsnarfcon);
-	return p;
+	return _xgetsnarf(xsnarfcon);
 }
 
 int
 clipwrite(char *buf)
 {
-	if(xsnarfcon == nil)
-		return 0;
-	XLockDisplay(xsnarfcon);
 	_xputsnarf(xsnarfcon, buf);
-	XUnlockDisplay(xsnarfcon);
 	return 0;
 }
