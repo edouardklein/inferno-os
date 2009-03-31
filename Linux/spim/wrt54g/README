@@ -1,0 +1,5 @@
+This is an inferno emu which runs on linksys WRT54G and WRT54GL routers.
+A minimal file system is included, sufficient to contact an inferno
+file server and mount a full root fs from there.
+
+-- Richard Miller <miller@hamnavoe.com>
