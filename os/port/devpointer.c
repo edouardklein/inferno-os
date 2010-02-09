@@ -27,6 +27,7 @@ struct Pointer {
 	int	y;
 	int	b;
 	ulong	msec;
+	ulong	lastpress;
 };
 
 static struct
@@ -76,11 +77,11 @@ mousetrack(int b, int x, int y, int isdelta)
 	}
 	msec = TK2MS(MACHP(0)->ticks);
 	if(b && (mouse.b ^ b)&0x1f){
-		if(msec - mouse.msec < 300 && mouse.lastb == b
+		if(msec - mouse.lastpress < 300 && mouse.lastb == b
 		   && abs(mouse.x - x) < 12 && abs(mouse.y - y) < 12)
 			b |= 1<<8;
 		mouse.lastb = b & 0x1f;
-		mouse.msec = msec;
+		mouse.lastpress = msec;
 	}
 	if(x == mouse.x && y == mouse.y && mouse.b == b)
 		return;
