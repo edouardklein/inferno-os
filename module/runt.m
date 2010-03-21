@@ -9,3 +9,4 @@ include "keyring.m";
 include "loader.m";
 # include "readimage.m";
 include "freetype.m";
+include "re2.m";

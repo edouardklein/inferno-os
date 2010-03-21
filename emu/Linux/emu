@@ -29,6 +29,7 @@ lib
 	freetype
 	math
 	draw
+	re2wrap
 
 	memlayer
 	memdraw
@@ -50,6 +51,7 @@ mod
 	keyring
 	loader
 	freetype
+	re2
 
 port
 	alloc

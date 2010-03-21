@@ -24,6 +24,7 @@ dev
 lib
 	interp
 	math
+	re2wrap
 	keyring
 	sec
 	mp
@@ -38,6 +39,7 @@ mod
 	srv	srv
 	keyring
 	loader
+	re2
 
 port
 	alloc
