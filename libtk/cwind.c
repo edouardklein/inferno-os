@@ -64,15 +64,45 @@ tkcvswindsize(TkCitem *i)
 	i->p.bb.max.y = p.y + s->act.height + bw;
 }
 
-static int
-tkcvschkwfocus(TkCwind *w, Tk *tk)
+TkCitem*
+tkcvsfindwin(Tk *tk)
 {
-	if(w->focus == tk)
-		return 1;
-	for(tk = tk->slave; tk; tk = tk->next)
-		if(tkcvschkwfocus(w, tk))
-			return 1;
-	return 0;
+	Tk *parent, *sub;
+	TkCitem *i;
+	TkCanvas *c;
+	TkCwind *w;
+
+	sub = tkfindsub(tk);
+	if(sub == nil)
+		return nil;
+	parent = sub->parent;
+	if(parent->type != TKcanvas)
+		return nil;	/* inconsistent */
+	c = TKobj(TkCanvas, parent);
+	for(i = c->head; i != nil; i = i->next) {
+		if(i->type == TkCVwindow) {
+			w = TKobj(TkCwind, i);
+			if(w->sub == sub)
+				return i;
+		}
+	}
+	return nil;
+}
+
+void
+tkcvsforgetsub(Tk *sub, Tk *tk)
+{
+	TkCwind *w;
+	TkCitem *i;
+
+	i = tkcvsfindwin(sub);
+	if(i == nil)
+		return;
+	w = TKobj(TkCwind, i);
+	if(w->focus == tk) {
+if(0)print("tkcsvsforget sub %p %q focus %p %q\n", sub, tkname(sub), tk, tkname(tk));
+		w->focus = nil;
+	}
 }
 
 static void
@@ -94,11 +124,6 @@ tkcvswindgeom(Tk *sub, int x, int y, int w, int h)
 			if(win->sub == sub)
 				break;
 		}
-	}
-
-	if(win->focus != nil) {
-		if(tkcvschkwfocus(win, sub) == 0)
-			win->focus = nil;
 	}
 
 	tkbbmax(&c->update, &i->p.bb);
@@ -128,22 +153,25 @@ tkcvssubdestry(Tk *sub)
 	if(tk == nil)
 		return;
 
-	c = TKobj(TkCanvas, tk);
-	for(i = c->head; i; i = i->next) {
-		if(i->type == TkCVwindow) {
-			win = TKobj(TkCwind, i);
-			if(win->sub == sub) {
-				tkbbmax(&c->update, &i->p.bb);
-				tkcvssetdirty(tk);
-
-				win->focus = nil;
-				win->sub = nil;
-				sub->parent = nil;
-				sub->geom = nil;
-				return;
-			}
-		}
+if(0)print("tkcvssubdestry %p %q\n", sub, tkname(sub));
+	i = tkcvsfindwin(sub);
+	if(i == nil)
+		return;
+	win = TKobj(TkCwind, i);
+	if(win->sub != sub){
+		if(win->sub != nil)
+			print("inconsistent tkcvssubdestry %p %q\n", sub, tkname(sub));
+		return;
 	}
+
+	c = TKobj(TkCanvas, tk);
+	tkbbmax(&c->update, &i->p.bb);
+	tkcvssetdirty(tk);
+
+	win->focus = nil;
+	win->sub = nil;
+	sub->parent = nil;
+	sub->geom = nil;
 }
 
 Point
@@ -335,13 +363,13 @@ tkcvswindfree(TkCitem *i)
 
 	w = TKobj(TkCwind, i);
 	sub = w->sub;
-	if(w->focus == sub)
-		w->focus = nil;
 	if(sub != nil) {
 		sub->parent = nil;
 		sub->geom = nil;
 		sub->destroyed = nil;
 	}
+	w->focus = nil;
+	w->sub = nil;
 }
 
 void

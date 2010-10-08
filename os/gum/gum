@@ -10,7 +10,7 @@ dev
 	dup
 	ssl
 	cap
-	sign
+#	sign
 
 #	draw	screen
 #	pointer
@@ -60,6 +60,9 @@ mod
 #	draw
 #	tk
 	keyring
+	crypt
+	ipints
+
 
 port
 	alarm

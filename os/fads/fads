@@ -64,6 +64,9 @@ mod
 	tk
 	math
 	keyring
+	crypt
+	ipints
+
 
 port
 	alarm

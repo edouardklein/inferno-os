@@ -59,6 +59,9 @@ mod
 	draw
 	tk
 	keyring
+	crypt
+	ipints
+
 
 port
 	alarm

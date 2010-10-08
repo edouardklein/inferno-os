@@ -50,6 +50,9 @@ mod
 	prefab
 	tk
 	keyring
+	crypt
+	ipints
+
 
 link
 	pppmedium ppp compress

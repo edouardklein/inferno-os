@@ -150,7 +150,6 @@ tkinwindow(Tk *tk, Point p, int descend)
 			return tk;
 		tk = f;
 	}
-	return nil;	/* for compiler */
 }
 
 Tk*
@@ -386,29 +385,6 @@ tkmap(Tk *tk)
 	tkdeliver(tk, TkMap, nil);
 	return nil;
 //tkupdate(tk->env->top);
-}
-
-void
-tkclrfocus(Tk *master)
-{
-	TkCtxt *c;
-	Tk *tk;
-	TkTop *top;
-
-	if(master == nil)
-		return;
-	top = master->env->top;
-	c = top->ctxt;
-
-	tk = c->mgrab;
-	if(tkischild(master, tk))
-		tksetmgrab(top, nil);
-
-	tk = c->entered;
-	if(tkischild(master, tk)){
-		c->entered = nil;
-		tkdeliver(tk, TkLeave, nil);
-	}
 }
 
 void

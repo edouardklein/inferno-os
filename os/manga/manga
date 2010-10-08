@@ -41,6 +41,9 @@ mod
 	math
 	sys
 	keyring
+	crypt
+	ipints
+
 
 port
 	alarm

@@ -65,6 +65,9 @@ mod
 	draw
 	tk
 	keyring
+	crypt
+	ipints
+
 	math
 
 init
