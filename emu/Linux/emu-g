@@ -24,12 +24,12 @@ dev
 lib
 	interp
 	math
-	re2wrap
 	keyring
 	sec
 	mp
 
 	9
+	re2wrap
 
 link
 

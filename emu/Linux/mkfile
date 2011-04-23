@@ -33,7 +33,7 @@ LIBNAMES=${LIBS:%=lib%.a}
 HFILES=\
 
 CFLAGS='-DROOT="'$ROOT'"' -DEMU -I. -I../port -I$ROOT/$SYSTARG/$OBJTYPE/include -I$ROOT/include -I$ROOT/libinterp $CTHREADFLAGS $CFLAGS $EMUOPTIONS
-SYSLIBS= $X11LIBS -lm -lre2 -lstdc++ -lpthread
+SYSLIBS= $X11LIBS -lm -lre2 -lstdc++
 KERNDATE=`{$NDATE}
 
 default:V:	$O.$CONF

@@ -29,7 +29,6 @@ lib
 	freetype
 	math
 	draw
-	re2wrap
 
 	memlayer
 	memdraw
@@ -38,6 +37,7 @@ lib
 	mp
 
 	9
+	re2wrap
 
 link
 
