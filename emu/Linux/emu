@@ -52,6 +52,7 @@ mod
 	ipints
 	loader
 	freetype
+	cjson
 
 port
 	alloc

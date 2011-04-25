@@ -32,6 +32,7 @@ OFILES=\
 	das-$OBJTYPE.$O\
 	keyring.$O\
 	string.$O\
+	cjson.$O\
 
 HFILES=\
 	$ROOT/include/interp.h\
@@ -52,6 +53,7 @@ MODULES=\
 	../module/ipints.m\
 	../module/crypt.m\
 	keyringif.m\
+	../module/cjson.m\
 
 <$ROOT/mkfiles/mksyslib-$SHELLTYPE
 
@@ -91,6 +93,9 @@ benchmod.h:D: ../module/bench.m
 cryptmod.h:D:	$MODULES
 	rm -f $target && limbo -t Crypt -I../module ../module/runt.m > $target
 
+cjsonmod.h:D: $MODULES
+	rm -f $target && limbo -t CJSON -I../module ../module/runt.m > $target
+
 keyringif.h:D:	$MODULES keyringif.m
 	rm -f $target && limbo -a -I../module keyringif.m > $target
 
@@ -115,6 +120,7 @@ ipint.$O:	ipint.h ipintsmod.h
 loader.$O:	loadermod.h
 freetype.$O:	freetypemod.h $ROOT/include/freetype.h
 math.$O:	$ROOT/include/mathi.h
+cjson.$O: cjsonmod.h
 
 das-spim.c:N:	das-mips.c
 das-68000.c:N:	das-68020.c

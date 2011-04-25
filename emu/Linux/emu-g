@@ -40,6 +40,7 @@ mod
 	crypt
 	ipints
 	loader
+	cjson
 
 port
 	alloc
