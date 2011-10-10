@@ -297,6 +297,9 @@ cleanexit(int x)
 
 	if(dflag == 0)
 		termrestore();
+#if defined(FB_SUPPORT) 
+	fb_deinit();
+#endif
 
 	kill(0, SIGKILL);
 	exit(0);
@@ -319,7 +322,9 @@ libinit(char *imod)
 	Proc *p;
 	void *tos;
 	char sys[64];
-
+#if defined(FB_SUPPORT)
+	sigset_t mask;
+#endif
 	setsid();
 
 	gethostname(sys, sizeof(sys));
@@ -340,6 +345,11 @@ libinit(char *imod)
 	act.sa_handler = SIG_IGN;
 	sigaction(SIGCHLD, &act, nil);
 
+#if defined(FB_SUPPORT)
+	sigemptyset(&mask);
+	sigaddset(&mask, SIGIO);
+	sigprocmask(SIG_BLOCK, &mask, NULL);
+#endif
 	/*
 	 * For the correct functioning of devcmd in the
 	 * face of exiting slaves
