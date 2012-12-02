@@ -549,3 +549,13 @@ wmlib wmlib
 wmsrv wmsrv
 workdir workdir
 xml xml
+compile re2
+execute re2
+match re2
+matchnext re2
+quotemeta re2
+re re2
+re2 re2
+replace re2
+replaceall re2
+strpos re2
