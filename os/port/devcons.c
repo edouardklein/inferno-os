@@ -1,3 +1,4 @@
+ 
 #include	"u.h"
 #include	"../port/lib.h"
 #include	"mem.h"
@@ -8,7 +9,6 @@
 #include	"mp.h"
 #include	"libsec.h"
 #include	"keyboard.h"
-
 extern int cflag;
 extern int keepbroken;
 
@@ -218,12 +218,10 @@ print(char *fmt, ...)
 	int n;
 	va_list arg;
 	char buf[PRINTSIZE];
-
 	va_start(arg, fmt);
 	n = vseprint(buf, buf+sizeof(buf), fmt, arg) - buf;
 	va_end(arg);
 	putstrn(buf, n);
-
 	return n;
 }
 
@@ -554,12 +552,12 @@ kbdcr2nl(Queue *q, int ch)
 int
 kbdputc(Queue *q, int ch)
 {
+	//print("entered kbd\n");
 	int n;
 	char buf[3];
 	Rune r;
 	static Rune kc[15];
 	static int nk, collecting = 0;
-
 	r = ch;
 	if(r == Latin) {
 		collecting = 1;
@@ -581,7 +579,16 @@ kbdputc(Queue *q, int ch)
 		r = (Rune)c;
 	}
 	kbd.c = r;
-	n = runetochar(buf, &r);
+	
+	//print("setp2\n");
+	//n = runetochar(buf, &r);
+	//print("buf...%x,%x,%x\n", buf[0], buf[1], buf[2]);
+	//print("n...%d\n", n);
+	
+	
+	n = 1;
+	buf[0] = buf[1] = buf[2] = ch;
+	
 	if(n == 0)
 		return 0;
 	if(!isdbgkey(r)) {
@@ -589,6 +596,7 @@ kbdputc(Queue *q, int ch)
 		qproduce(q, buf, n);
 	}
 	return 0;
+	
 }
 
 void
