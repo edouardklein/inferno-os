@@ -258,7 +258,7 @@ layout(top: ref Tk->Toplevel)
 	if(r.dy() < 480)
 		h = tk->rect(top, ".b", Tk->Border|Tk->Required).dy();
 	cmd(top, ". configure -x " + string r.min.x +
-			" -y " + string (r.max.y - h) +
+			" -y 0" + # string (r.max.y - h) +
 			" -width " + string r.dx() +
 			" -height " + string h);
 	cmd(top, "update");
