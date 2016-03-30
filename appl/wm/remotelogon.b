@@ -38,14 +38,19 @@ cfg := array[] of {
 	"entry .ue -bg white",
 	"label .pl -text {Password:} -anchor w",
 	"entry .pe -bg white -show *",
+	"label .sl -text {Signer:} -anchor w",
+	"entry .se -bg white",
 	"frame .f -borderwidth 2 -relief raised",
 	"grid .ul .ue -in .f",
 	"grid .pl .pe -in .f",
+	"grid .sl .se -in .f",
 	"pack .p .f -fill x",
 	"bind .ue <Key-\n> {focus next}",
 	"bind .ue {<Key-\t>} {focus next}",
 	"bind .pe <Key-\n> {send cmd ok}",
 	"bind .pe {<Key-\t>} {focus next}",
+	"bind .se <Key-\n> {send cmd ok}",
+	"bind .se  {<Key-\t>} {focus next}",
 	"focus .e",
 };
 
@@ -77,19 +82,21 @@ init(ctxt: ref Draw->Context, args: list of string)
 		sys->fprint(stderr(), "logon: must be run as principal wm application\n");
 		raise "fail:lack of control";
 	}
-	addr: con "tcp!127.0.0.1!inflogin";
 	usr := "";
 	passwd := "";
+	signer := "";
 	arg := load Arg Arg->PATH;
 	if(arg != nil){
 		arg->init(args);
-		arg->setusage("usage: logon [-u user] [-p passwd] command [arg...]]\n");
+		arg->setusage("usage: logon [-u user] [-p passwd] [-s signer] command [arg...]]\n");
 		while((opt := arg->opt()) != 0){
 			case opt{
 			'u' =>
 				usr = arg->earg();
 			'p' =>
 				passwd = arg->earg();
+			's' =>
+				signer = arg->earg();
 			* =>
 				arg->usage();
 			}
@@ -101,7 +108,7 @@ init(ctxt: ref Draw->Context, args: list of string)
 	if(ctxt == nil)
 		sys->fprint(stderr(), "logon: must run under a window manager\n");
 
-	if (usr == nil || !logon(ctxt, usr, passwd, addr)) {
+	if (usr == nil || !logon(ctxt, usr, passwd, signer)) {
 		(panel, cmd) := makepanel(ctxt);
 		stop := chan of int;
 		spawn tkclient->handler(panel, stop);
@@ -114,8 +121,8 @@ init(ctxt: ref Draw->Context, args: list of string)
 				continue;
 			}
 			passwd = tk->cmd(panel, ".pe get");
-
-			if(logon(ctxt, usr, passwd, addr)) {
+			signer = tk->cmd(panel, ".se get");
+			if(logon(ctxt, usr, passwd, signer)) {
 				panel = nil;
 				stop <-= 1;
 				break;
@@ -156,6 +163,7 @@ makepanel(ctxt: ref Draw->Context): (ref Tk->Toplevel, chan of string)
 		sys->fprint(stderr(), "logon: tk error: %s\n", err);
 		raise "fail:config error";
 	}
+	tk->cmd(t, ".se insert end '$SIGNER");
 	tk->cmd(t, "update");
 	org: Point;
 	ir := tk->rect(t, ".", Tk->Border|Tk->Required);
@@ -196,15 +204,41 @@ exec(ctxt: ref Draw->Context, argv: list of string, errch: chan of string)
 	}
 }
 
-logon(ctxt: ref Draw->Context, uname, passwd, addr: string): int
+logon(ctxt: ref Draw->Context, uname, passwd, signer: string): int
 {
+	addr := "tcp!" + signer + "!inflogin";
 	(err, info) := login->login(uname, passwd, addr);
 	if(err != nil){
 		notice(ctxt, "Login failed:\n" + err);
 		return 0;
 	}
 
-	keys := "/usr/" + user() + "/keyring";
+	userdir := "/usr/"+uname;
+	if(sys->chdir(userdir) < 0) {
+		notice(ctxt, "There is no home directory for \""+
+			uname+"\"\nmounted on this machine");
+		return 0;
+	}
+
+	chmod("/chan", Sys->DMDIR|8r777, ctxt);
+	chmod("/chan/wmrect", 8r666, ctxt);
+	chmod("/chan/wmctl", 8r666, ctxt);
+
+	#
+	# Set the user id
+	#
+	fd := sys->open("/dev/user", sys->OWRITE);
+	if(fd == nil) {
+		notice(ctxt, sys->sprint("failed to open /dev/user: %r"));
+		return 0;
+	}
+	b := array of byte uname;
+	if(sys->write(fd, b, len b) < 0) {
+		notice(ctxt, "failed to write /dev/user\nwith error "+sys->sprint("%r"));
+		return 0;
+	}
+
+	keys := userdir + "/keyring";
 	if(sys->bind("#s", keys, Sys->MBEFORE) == -1){
 		notice(ctxt, sys->sprint("Cannot access keyring: %r"));
 		return 0;
@@ -224,6 +258,17 @@ logon(ctxt: ref Draw->Context, uname, passwd, addr: string): int
 	}
 
 	return 1;
+}
+
+chmod(file: string, mode: int, ctxt: ref Draw->Context): int
+{
+	d := sys->nulldir;
+	d.mode = mode;
+	if(sys->wstat(file, d) < 0){
+		notice(ctxt, sys->sprint("failed to chmod %s: %r", file));
+		return -1;
+	}
+	return 0;
 }
 
 notecmd := array[] of {
