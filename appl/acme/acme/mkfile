@@ -1,9 +1,8 @@
 <../../../mkconfig
 
-DIRS=\
-	acid\
+DIRS=  acid\
 	bin\
 	edit\
-	mail\
+	mail
 
 <$ROOT/mkfiles/mksubdirs

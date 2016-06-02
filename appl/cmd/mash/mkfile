@@ -60,13 +60,13 @@ $ROOT/dis/mash.dis:	mash.dis
 	rm -f $ROOT/dis/mash.dis && cp mash.dis $ROOT/dis/mash.dis
 
 $ROOT/dis/lib/mashlib.dis:	mashlib.dis
-	rm -f $ROOT/dis/mashlib.dis && cp mashlib.dis $ROOT/dis/lib/mashlib.dis
+	rm -f $ROOT/dis/mashlib.dis && mkdir -p $ROOT/dis/lib && cp mashlib.dis $ROOT/dis/lib/mashlib.dis
 
 $ROOT/dis/lib/mashparse.dis:	mashparse.dis
-	rm -f $ROOT/dis/mashparse.dis && cp mashparse.dis $ROOT/dis/lib/mashparse.dis
+	rm -f $ROOT/dis/mashparse.dis && mkdir -p $ROOT/dis/lib && cp mashparse.dis $ROOT/dis/lib/mashparse.dis
 
 $ROOT/dis/lib/mash/%.dis:	%.dis
-	rm -f $ROOT/dis/$stem.dis && cp $stem.dis $ROOT/dis/lib/mash/$stem.dis
+	rm -f $ROOT/dis/$stem.dis && mkdir -p $ROOT/dis/lib/mash && cp $stem.dis $ROOT/dis/lib/mash/$stem.dis
 
 %.dis:		$MODULES $SYS_MODULE
 mashlib.dis:	$LIBSRC

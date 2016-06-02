@@ -19,5 +19,8 @@ install:V:	$SHFILES
 %.install:V:	$DISBIN/%
 %.installall:V:	$DISBIN/%
 
+$DISBIN/:
+	mkdir -p $DISBIN
+
 $DISBIN/%:	%.sh
 	cp $stem.sh $target && chmod a+rx $target
