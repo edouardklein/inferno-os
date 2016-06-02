@@ -53,6 +53,8 @@ keydb/signed
 keydb/signerkey
 tmp/*
 MacOSX/386/*
+.log
+*.dis
 
 syntax: regexp
 ^appl/.*.dis
