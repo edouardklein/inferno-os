@@ -14,7 +14,12 @@ clean:V: 	clean-std
 nuke:V:		nuke-std
 
 $DISBIN/%.dis:	%.dis
-	rm -f $DISBIN/$stem.dis && cp $stem.dis $DISBIN/$stem.dis
+	rm -f $DISBIN/$stem.dis; \
+	if [ ! -d $(dirname $DISBIN/$stem.dis) ]; then \
+	   mkdir -p $(dirname $DISBIN/$stem.dis); \
+	fi; \
+	cp $stem.dis $DISBIN/$stem.dis
+	 
 
 %.dis:		$MODULES $SYS_MODULE
 
