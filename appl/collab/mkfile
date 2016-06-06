@@ -60,4 +60,6 @@ clean:NV:
 	rm -f *.dis *.sbl */*.dis */*.sbl
 
 nuke:NV: clean
-	cd $DEST && rm -f $ALL
+	if [ -d $DEST ] ;\
+	then cd $DEST && rm -f $ALL; \
+	fi

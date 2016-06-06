@@ -86,5 +86,5 @@ $ROOT/dis/acme.dis:	acme.dis
 
 acme.dis:	$MODULES $SYS_MODULES
 
-nuke:V:
-	rm -f $ROOT/dis/acme.dis
+#nuke:V:
+#	rm -f $ROOT/dis/acme.dis

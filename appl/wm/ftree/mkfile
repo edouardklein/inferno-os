@@ -32,5 +32,5 @@ $ROOT/dis/wm/ftree.dis:	ftree.dis
 
 install:V:	$ROOT/dis/wm/ftree.dis
 
-nuke:V:	nuke-std
-	cd $ROOT/dis/wm; rm -f ftree.dis
+#nuke:V:	nuke-std
+#	cd $ROOT/dis/wm; rm -f ftree.dis
