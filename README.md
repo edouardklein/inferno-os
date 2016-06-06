@@ -7,3 +7,5 @@ The system can be used to build portable client and server applications. It make
 Inferno can run 'native' on various ARM, PowerPC, SPARC and x86 platforms but also 'hosted', under an existing operating system (including FreeBSD, Irix, Linux, MacOS X, Plan 9, and Solaris), again on various processor types.
 
 This Bitbucket project includes source for the basic applications, Inferno itself (hosted and native), all supporting software, including the native compiler suite, essential executables and supporting files.
+
+![Screen Shot 2016-06-04 at 02.02.05.png](https://bitbucket.org/repo/bLA6dp/images/351158547-Screen%20Shot%202016-06-04%20at%2002.02.05.png)
