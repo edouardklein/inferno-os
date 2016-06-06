@@ -36,4 +36,6 @@ clean-std:V:
 	rm -f *.dis *.sbl
 
 nuke-std:V:	clean-std
-	[ -d $DISBIN ] && cd $DISBIN; rm -f $TARG
+	if [ -d $DISBIN ] ; \
+	then cd $DISBIN; rm -f $TARG; \
+	fi
