@@ -52,7 +52,7 @@ keydb/countersigned
 keydb/signed
 keydb/signerkey
 tmp/*
-MacOSX/386/*
+MacOSX/*
 .log
 *.dis
 
