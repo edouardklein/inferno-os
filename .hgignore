@@ -55,6 +55,26 @@ tmp/*
 MacOSX/*
 .log
 *.dis
+*.orig
+*.rej
+libinterp/cryptmod.h
+libinterp/ipintsmod.h
+libinterp/keyringif.h
+libinterp/runt.h
+libinterp/sysmod.h
+libinterp/keyring.h
+libinterp/drawmod.h
+libinterp/prefabmod.h
+libinterp/tkmod.h$
+libinterp/mathmod.h
+libinterp/loadermod.h
+libinterp/freetypemod.h
+libinterp/ipintsmod.h
+libinterp/benchmod.h
+libinterp/cryptmod.h
+libinterp/keyringif.h
+libinterp/bench.h
+
 
 syntax: regexp
 ^appl/.*.dis
@@ -63,6 +83,4 @@ syntax: regexp
 ^contrib/.*
 ^usr/\.*
 ^grid/.*
-^libinterp/cryptmod.h
-^libinterp/ipintsmod.h
-^libinterp/keyringif.h
+
