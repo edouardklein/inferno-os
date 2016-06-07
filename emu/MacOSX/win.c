@@ -4,7 +4,8 @@
 #define Rect _Rect
 
 #include <Carbon/Carbon.h>
-#include <QuickTime/QuickTime.h> // for full screen
+//#include <QuickTime/QuickTime.h> // for full screen
+#include <ApplicationServices/ApplicationServices.h>
 
 #undef Rect
 #undef Point
@@ -302,39 +303,6 @@ static Ptr fullScreenRestore;
 static int amFullScreen = 0;
 static WindowRef oldWindow = NULL;
 
-static void
-leave_full_screen(void)
-{
-	if(amFullScreen){
-		EndFullScreen(fullScreenRestore, 0);
-		theWindow = oldWindow;
-		ShowWindow(theWindow);
-		amFullScreen = 0;
-		window_resized();
-		Rectangle rect =  { { 0, 0 }, { bounds.size.width, bounds.size.height} };
-		drawqlock();
- 		flushmemscreen(rect);
- 		drawqunlock();
-	}
-}
-
-static void
-full_screen(void)
-{
-	if(!amFullScreen){
-		oldWindow = theWindow;
-		HideWindow(theWindow);
-		BeginFullScreen(&fullScreenRestore, 0, 0, 0, &theWindow, 0, 0);
-		amFullScreen = 1;
-		window_resized();
-		Rectangle rect =  { { 0, 0 },
- 							{ bounds.size.width,
- 							  bounds.size.height} };
-		drawqlock();
- 		flushmemscreen(rect);
- 		drawqunlock();
-	}
-}
 
 static OSStatus
 MainWindowEventHandler(EventHandlerCallRef nextHandler, EventRef event, void *userData)
@@ -360,7 +328,7 @@ MainWindowEventHandler(EventHandlerCallRef nextHandler, EventRef event, void *us
 							sizeof(macKeyModifiers), NULL, &macKeyModifiers);
         switch(kind) {
 		case kEventRawKeyModifiersChanged:
-			if (macKeyModifiers == (controlKey | optionKey)) leave_full_screen();
+                  //if (macKeyModifiers == (controlKey | optionKey)) leave_full_screen();
 
 			switch(macKeyModifiers & (optionKey | cmdKey)) {
 			case (optionKey | cmdKey):
@@ -510,7 +478,7 @@ MainWindowCommandHandler(EventHandlerCallRef nextHandler, EventRef event, void *
 			break;
 
 		case kFullScreenCmd:
-			full_screen();
+                  //full_screen();
 			break;
 
 		default:
