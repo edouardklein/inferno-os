@@ -185,8 +185,8 @@ enum
 {
 	MAXDIS	= ISELF+1,
 
-	XMAGIC	= 819248,	/* Normal magic */
-	SMAGIC	= 923426,	/* Signed module */
+	XMAGIC	= 819248,	/* Normal magic hex: 0x000c8030 */
+	SMAGIC	= 923426,	/* Signed module hex: 0x000e1722 */
 
 	AMP	= 0x00,		/* Src/Dst op addressing */
 	AFP	= 0x01,
