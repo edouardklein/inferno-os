@@ -12,6 +12,7 @@
 #define Window		WWindow
 
 #include	<windows.h>
+#include	<windowsx.h>
 
 #undef Colormap
 #undef Cursor
@@ -169,18 +170,10 @@ attachscreen(Rectangle *r, ulong *chan, int *d, int *width, int *softscreen)
 	if(attached)
 		goto Return;
 
-	/* Compute bodersizes */
-	memset(&bs, 0, sizeof(bs));
-	AdjustWindowRect(&bs, WS_OVERLAPPEDWINDOW, 0);
-	bsw = bs.right - bs.left;
-	bsh = bs.bottom - bs.top;
-	sx = GetSystemMetrics(SM_CXFULLSCREEN) - bsw;
-	Xsize -= Xsize % 4;	/* Round down */
-	if(Xsize > sx)
-		Xsize = sx;
-	sy = GetSystemMetrics(SM_CYFULLSCREEN) - bsh + 20;
-	if(Ysize > sy)
-		Ysize = sy;
+
+	Xsize = GetSystemMetrics(SM_CXFULLSCREEN);
+	Ysize = GetSystemMetrics(SM_CYFULLSCREEN);
+
 
 	logpal = malloc(sizeof(LOGPALETTE) + 256*sizeof(PALETTEENTRY));
 	if(logpal == nil)
@@ -307,6 +300,7 @@ WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 	HDC hdc;
 	LPMINMAXINFO mmi;
 	LONG x, y, w, h, b;
+	POINT p;
 	HCURSOR dcurs;
 
 	switch(msg) {
@@ -351,6 +345,16 @@ WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 				b |= 4;  //right button
 		}
 		mousetrack(b, x, y, 0);
+		break;
+	case WM_MOUSEWHEEL:
+		if(GET_WHEEL_DELTA_WPARAM(wparam) > 0)
+			b = 8;
+		else:
+			b = 16;
+		p.x = GET_X_LPARAM(lparam);
+		p.y = GET_Y_LPARAM(lparam);
+		if(MapWindowPoints(NULL, hwnd, &p, 1))
+			mousetrack(b, x, y, 0);
 		break;
 	case WM_SYSKEYDOWN:
 		if(gkscanq)
@@ -545,15 +549,7 @@ winproc(LPVOID x)
 	size.right = Xsize;
 	size.bottom = Ysize;
 
-	ws = WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX;
-
-	if(AdjustWindowRect(&size, ws, 0)) {
-		maxxsize = size.right - size.left;
-		maxysize = size.bottom - size.top;
-	}else{
-		maxxsize = Xsize + 40;
-		maxysize = Ysize + 40;
-	}
+	ws = WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN;
 
 	if(isunicode) {
 		window = CreateWindowExW(

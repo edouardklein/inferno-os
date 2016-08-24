@@ -875,7 +875,7 @@ initscreenimage(void)
 		return 0;
 	}
 
-	screenimage->width = width;
+	/*	screenimage->width = width; */
 	screenimage->clipr = r;
 	return 1;
 }

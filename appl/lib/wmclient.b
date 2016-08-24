@@ -95,8 +95,8 @@ window(ctxt: ref Draw->Context, title: string, buts: int): ref Window
 	top.wreq = nil;
 
 	w.ctl = titlebar->new(top, buts);
-	titlebar->settitle(top, title);
-	sizetb(w);
+	#titlebar->settitle(top, title);
+	#sizetb(w);
 	w.wmctl("fixedorigin");
 	return w;
 }
