@@ -434,7 +434,7 @@ poolalloc(Pool *p, ulong asize)
 {
 	Prog *prog;
 
-	if(p->cursize > p->ressize && (prog = currun()) != nil && prog->flags&Prestricted)
+	if(p->cursize > p->ressize && (prog = currun()) != nil && (prog->flags&Prestricted))
 		return nil;
 	return dopoolalloc(p, asize, getcallerpc(&p));
 }
