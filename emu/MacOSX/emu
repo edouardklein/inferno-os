@@ -14,24 +14,27 @@ dev
 	cmd	cmd
 	indir
 
-	draw	win
-	pointer
-	snarf
+		draw win-cocoa-objc
+		pointer
+		snarf
 
 	ip	ipif-posix ipaux
 	eia
 #	audio	audio
 	mem
 
+env
+	SYSLIBS=	$SYSLIBS -framework Cocoa
+
 lib
 	interp
-	tk
-	freetype
+		tk
+		freetype
 	math
-	draw
+		draw
 
-	memlayer
-	memdraw
+		memlayer
+		memdraw
 	keyring
 	sec
 	mp
@@ -42,16 +45,16 @@ link
 
 mod
 	sys
-	draw
+		draw
 
-	tk
+		tk
 	math
 	srv	srv
 	keyring
 	crypt
 	ipints
 	loader
-	freetype
+		freetype
 
 port
 	alloc
@@ -70,7 +73,7 @@ port
 	exportfs
 	inferno
 	latin1
-	main
+	main	os-cocoa-objc
 	parse
 	pgrp
 	print
@@ -83,6 +86,8 @@ port
 code
 	int	dontcompile = 1;
 	int macjit = 1;
+#		void setpointer(int x, int y){USED(x); USED(y);}
+#		ulong strtochan(char *s){USED(s); return ~0;}
 
 init
 	emuinit
