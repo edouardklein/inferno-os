@@ -5,7 +5,6 @@
 
 #include <Carbon/Carbon.h>
 //#include <QuickTime/QuickTime.h> // for full screen
-#include <ApplicationServices/ApplicationServices.h>
 
 #undef Rect
 #undef Point
