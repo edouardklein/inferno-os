@@ -10,6 +10,7 @@ y.output
 y.tab.[ch]
 y.debug
 *.a
+utils/mk/mk
 emu/*/*.root.[ch]
 emu/*/errstr.h
 emu/*/srv.h
