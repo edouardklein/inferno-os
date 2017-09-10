@@ -16,6 +16,9 @@ emu/*/*.root.[ch]
 emu/*/errstr.h
 emu/*/srv.h
 emu/*/srvm.h
+emu/NetBSD/emu.c
+emu/NetBSD/emu-g.c
+emu/NetBSD/o.*
 NetBSD/*/bin
 [A-Z]*/*/bin/?[acl]
 [A-Z]*/*/bin/5coff
