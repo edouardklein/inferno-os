@@ -4,9 +4,9 @@ PORTHFILES=\
 	$INCDIR/fcall.h\
 	$INCDIR/interp.h\
 	$INCDIR/draw.h\
-	$ROOT/emu/port/error.h\
-	$ROOT/emu/port/dat.h\
-	$ROOT/emu/port/fns.h\
+	$ARCDIR/port/error.h\
+	$ARCDIR/port/dat.h\
+	$ARCDIR/port/fns.h\
 
 LIBNAMES=${LIBS:%=lib%.a}
 LIBFILES=${LIBS:%=$LIBDIR/lib%.a}
@@ -22,8 +22,8 @@ $LIBDIR/lib%.a:N:	lib%.a
 %.$O:	%.c
 	$CC $CFLAGS $stem.c
 
-%.$O:		../port/%.c
-		$CC $CFLAGS -I. ../port/$stem.c
+%.$O:		$ARCDIR/port/%.c
+		$CC $CFLAGS -I. $ARCDIR/port/$stem.c
 
 %.$O:		../ip/%.c
 		$CC $CFLAGS -I. ../ip/$stem.c
@@ -43,7 +43,7 @@ i$CONF.acid:	i$CONF
 	{
 		for (i in `{srclist -ec -r $ROOT/ i$CONF}) {
 			echo '//FILE: ' $i
-			$CC -I. -I../port -I$ROOT/Inferno/$OBJTYPE/include -I$INCDIR '-DKERNDATE='$KERNDATE -a $i
+			$CC -I. -I$ARCDIR/port -I$ROOT/Inferno/$OBJTYPE/include -I$INCDIR '-DKERNDATE='$KERNDATE -a $i
 		}
 		echo 'include ("inferno");'
 	} >i$CONF.acid
@@ -102,11 +102,11 @@ nuke-rc nuke-nt:QV:
 nuke:V:		clean nuke-$SHELLTYPE
 		rm -f srv.h srvm.h
 
-$CONF.c:	../port/mkdevc $CONF
-		$SHELLNAME ../port/mkdevc $CONF > $CONF.c
+$CONF.c:	$ARCDIR/port/mkdevc $CONF
+		$SHELLNAME $ARCDIR/port/mkdevc $CONF > $CONF.c
 
-errstr.h:	../port/error.h
-		sed 's/extern //;s,;.*/\* , = ",;s, \*/,";,' < ../port/error.h > errstr.h
+errstr.h:	$ARCDIR/port/error.h
+		sed 's/extern //;s,;.*/\* , = ",;s, \*/,";,' < $ARCDIR/port/error.h > errstr.h
 
 ../init/%.dis:	../init/%.b
 		cd ../init; mk 'SHELLTYPE='$SHELLTYPE 'SYSTARG='$SYSTARG 'OBJTYPE='$OBJTYPE $stem.dis
@@ -118,7 +118,7 @@ $INCDIR/libinterp/runt.h:
 INTERP=$INCDIR/interp.h
 RUNT=$INCDIR/libinterp/runt.h		# for culling dependencies
 
-alloc.$O: ../../include/pool.h\
+alloc.$O: $INCDIR/pool.h\
 		$INTERP
 devcons.$O:	$INCDIR/version.h
 devdraw.$O:	$INCDIR/draw.h\
@@ -141,27 +141,27 @@ inferno.$O:	$INCDIR/libinterp/runt.h\
 		$INTERP
 devmnt.$O:      $INCDIR/fcall.h
 main.$O:	$INCDIR/version.h
-main.$O:	../port/error.h\
+main.$O:	$ARCDIR/port/error.h\
 		$INTERP
 proc.$O:	errstr.h\
 		$INTERP
 srv.$O:	        $INTERP
 devroot.$O:	errstr.h
-latin1.$O:	../port/latin1.h
-netif.$O:	../port/netif.h
+latin1.$O:	$ARCDIR/port/latin1.h
+netif.$O:	$ARCDIR/port/netif.h
 devprog.$O:	$RUNT
 devsrv.$O:	$RUNT
 exception.$O:	$RUNT
 inferno.$O:	$RUNT
-ipif-$SYSTARG.$O devip.$O:		../port/ip.h
+ipif-$SYSTARG.$O devip.$O:		$ARCDIR/port/ip.h
 
 devroot.$O:	$CONF.root.h
 $CONF.$O:	$CONF.root.h
-$CONF.root.c $CONF.root.h: $CONF ../port/mkroot $ROOTFILES
-	$SHELLNAME ../port/mkroot $CONF
+$CONF.root.c $CONF.root.h: $CONF $ARCDIR/port/mkroot $ROOTFILES
+	$SHELLNAME $ARCDIR/port/mkroot $CONF
 
-audio.c:N:	../port/audio-tbls.c
-audio.c:N:	../port/audio.h
+audio.c:N:	$ARCDIR/port/audio-tbls.c
+audio.c:N:	$ARCDIR/port/audio.h
 
 srv.$O:			srv.h srvm.h
 srv.h srvm.h:D:		$MODDIR/srvrunt.b $MODDIR/srv.m
