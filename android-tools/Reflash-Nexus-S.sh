@@ -10,7 +10,7 @@ sleep 5
 echo "Going for it!"
 echo Grabbing the current boot image...
 adb shell "cat /dev/mtd/mtd2 > /data/boot.img"
-adb pull /data/boot.img work/boot.img
+adb pull /data/boot.img work-nexus/boot.img
 
 echo Pushing the startup script
 adb shell "mount -o remount,rw /system"
@@ -27,15 +27,15 @@ echo Pushing the custom mediaserver
 adb push audio/mediaserver-inferno /system/bin
 
 echo Unpacking, modifying, and repacking the boot image
-cd work
+cd work-nexus
 ../unpack-bootimg.pl boot.img
 cp ../init.rc boot.img-ramdisk/init.rc
 ../repack-bootimg.pl boot.img-kernel.gz boot.img-ramdisk boot-inferno.img
 
 echo Rebooting into the bootloader
-adb reboot-bootloader
+#adb reboot-bootloader
 echo Flashing the ROM
-fastboot flash boot boot-inferno.img
+#fastboot flash boot boot-inferno.img
 
 echo Cleaning up. Will leave boot-inferno.img just in case.
-rm -r boot.img*
+# rm -r boot.img*
