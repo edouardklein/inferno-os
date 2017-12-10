@@ -18,9 +18,17 @@ grep -s 'SYSTARG=Plan9' mkconfig || . ./mkconfig
 
 PLAT=$ROOT/$SYSTARG/$OBJTYPE
 
+# remove -m32 flag from CC and LD if OBJTYPE is x86_64
+
+GCC32FLAG=-m32
+
+if [ "$OBJTYPE" = "amd64" ]; then
+	GCC32FLAG=
+fi
+
 # you might need to adjust the CC, LD, AR, and RANLIB definitions after this point
-CC="p gcc -m32 -c -I$PLAT/include -I$ROOT/include -I$ROOT/utils/include"
-LD="p gcc -m32"
+CC="p gcc $GCC32FLAG -c -I$PLAT/include -I$ROOT/include -I$ROOT/utils/include"
+LD="p gcc $GCC32FLAG"
 AR="p ar crvs"
 RANLIB=":"	# some systems still require `ranlib'
 
