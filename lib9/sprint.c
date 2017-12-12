@@ -17,16 +17,16 @@ int
 sprint(char *buf, char *fmt, ...)
 {
 	int n;
-	uint len;
+	uintptr len;
 	va_list args;
 
 	len = 1<<30;  /* big number, but sprint is deprecated anyway */
 	/*
 	 * the stack might be near the top of memory, so
-	 * we must be sure not to overflow a 32-bit pointer.
+	 * we must be sure not to overflow a 64-bit pointer.
 	 */
 	if((uintptr)buf+len < (uintptr)buf)
-		len = -(uint)buf-1;
+		len = -(uintptr)buf-1;
 
 	va_start(args, fmt);
 	n = vsnprint(buf, len, fmt, args);

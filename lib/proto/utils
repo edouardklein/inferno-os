@@ -39,6 +39,7 @@ lib9
 	getcallerpc-Hp-s800.s
 	getcallerpc-Irix-mips.s
 	getcallerpc-Linux-386.S
+	getcallerpc-Linux-amd64.S
 	getcallerpc-Linux-arm.S
 	getcallerpc-Linux-spim.S
 	getcallerpc-MacOSX-power.s
