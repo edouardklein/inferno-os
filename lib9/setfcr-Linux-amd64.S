@@ -1,32 +1,32 @@
 
 #define	FN(x)	.type x,@function; .global x; x
-#define	ENT	subl $16, %esp
-#define	RET	addl $16, %esp; ret
+#define	ENT	subq $32, %rsp
+#define	RET	addq $32, %rsp; retq
 
-	.file	"setfcr-Linux-amd64.S"
+	.file	"setfcr-Linux-386.S"
 FN(setfcr):
 	ENT
 	xorb	$0x3f, %al
-	movl	%eax, (%esp)
+	movq	%rax, (%rsp)
 	fwait
-	fldcw	(%esp)
+	fldcw	(%rsp)
 	RET
 
 FN(getfcr):
 	ENT
 	fwait
-	fstcw	(%esp)
-	movw	(%esp), %ax
-	andl	$0xffff, %eax
+	fstcw	(%rsp)
+	movw	(%rsp), %ax
+	andq	$0xffff, %rax
 	xorb	$0x3f, %al
 	RET
 
 FN(getfsr):
 	ENT
 	fwait
-	fstsw	(%esp)
-	movw	(%esp), %ax
-	andl	$0xffff, %eax
+	fstsw	(%rsp)
+	movw	(%rsp), %ax
+	andq	$0xffff, %rax
 	RET
 
 FN(setfsr):

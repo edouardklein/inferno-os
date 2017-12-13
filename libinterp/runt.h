@@ -3093,11 +3093,11 @@ struct F_Math_yn
 	REAL	x;
 };
 #define Math_PATH "$Math"
-#define Math_Infinity Infinity
-#define Math_NaN NaN
-#define Math_MachEps 2.220446049250313e-16
-#define Math_Pi 3.1415927410125732
-#define Math_Degree .01745329238474369
+#define Math_Infinity 0
+#define Math_NaN -0.064e+204
+#define Math_MachEps -1.09e+205
+#define Math_Pi -0.>e+205
+#define Math_Degree -0e+204
 #define Math_INVAL 1
 #define Math_ZDIV 2
 #define Math_OVFL 4

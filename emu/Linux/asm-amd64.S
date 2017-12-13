@@ -1,4 +1,4 @@
-	.file	"asm-Linux-386.S"
+	.file	"asm-Linux-amd64.S"
 	.text
 
 /*
@@ -8,44 +8,29 @@
 	.type	umult,@function
 	.global	umult
 umult:
-	pushl	%ebp
-	movl	%esp, %ebp
-	pushl	%ebx
+	movq 	%rdx, %r11 	// temporarily store hi
+	movq	%rdi, %rax
+	mulq	%rsi		// lo in rax, hi in rdx
+	movq	%rdx, (%r11)
+	retq
 
-	movl	8(%ebp), %eax
-	movl	12(%ebp), %ebx
-	mull	%ebx
-	movl	16(%ebp), %ebx
-	movl	%edx, (%ebx)
-
-	popl	%ebx
-	popl	%ebp
-	ret
 
 	.type	FPsave,@function
 	.global	FPsave
 FPsave:
-	pushl	%ebp
-	movl	%esp, %ebp
-	movl	8(%ebp), %eax
-	fstenv	(%eax)
-	popl	%ebp
-	ret
+	fstenv	(%rdi)
+	retq
 
 	.type	FPrestore,@function
 	.global	FPrestore
 FPrestore:
-	pushl	%ebp
-	movl	%esp, %ebp
-	movl	8(%ebp), %eax
-	fldenv	(%eax)
-	popl	%ebp
-	ret
+	fldenv	(%rdi)
+	retq
 
 	.type	_tas,@function
 	.globl	_tas
 _tas:
-	movl	$1, %eax
-	movl	4(%esp), %ecx
-	xchgl	%eax, 0(%ecx)
-	ret
+	movq	$1, %rax
+	movq	%rdi, %rcx
+	xchgq	%rax, (%rcx)
+	retq
