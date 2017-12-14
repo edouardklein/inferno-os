@@ -32,16 +32,26 @@
 #define Sign_Extend(a,b) if (b < 0) a |= 0xffff0000;
 
 #ifdef USE_FPdbleword
-#define word0(x) ((FPdbleword*)&x)->hi
-#define word1(x) ((FPdbleword*)&x)->lo
+	#define word0(x) ((FPdbleword*)&x)->hi
+	#define word1(x) ((FPdbleword*)&x)->lo
 #else
-#ifdef __LITTLE_ENDIAN
-#define word0(x) ((unsigned  long *)&x)[1]
-#define word1(x) ((unsigned  long *)&x)[0]
-#else
-#define word0(x) ((unsigned  long *)&x)[0]
-#define word1(x) ((unsigned  long *)&x)[1]
-#endif
+	#ifdef __LITTLE_ENDIAN
+		#ifdef __x86_64__
+			#define word0(x) ((unsigned  int *)&x)[1]
+			#define word1(x) ((unsigned  int *)&x)[0]
+		#else
+			#define word0(x) ((unsigned  long *)&x)[1]
+			#define word1(x) ((unsigned  long *)&x)[0]
+		#endif
+	#else
+		#ifdef __x86_64__
+			#define word0(x) ((unsigned  int *)&x)[0]
+			#define word1(x) ((unsigned  int *)&x)[1]
+		#else
+			#define word0(x) ((unsigned  long *)&x)[0]
+			#define word1(x) ((unsigned  long *)&x)[1]
+		#endif
+	#endif
 #endif
 
 /* #define P DBL_MANT_DIG */
