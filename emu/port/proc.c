@@ -3,6 +3,10 @@
 #include	"error.h"
 #include	"interp.h"
 
+#if __x86_64__
+  #define getcallerpc(...) __builtin_return_address(0)
+#endif
+
 Proc*
 newproc(void)
 {

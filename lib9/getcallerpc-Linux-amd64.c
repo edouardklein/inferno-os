@@ -1,8 +1,10 @@
 #include <lib9.h>
+#include <assert.h>
 
-uintptr
+uintptr __attribute__ ((noinline))
 getcallerpc(void *x)
 {
-    return __builtin_return_address(1);
+	assert(0);
+	return (uintptr)0;
 }
 

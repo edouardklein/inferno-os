@@ -3,6 +3,10 @@
 #include "interp.h"
 #include "error.h"
 
+#if __x86_64__
+  #define getcallerpc(...) __builtin_return_address(0)
+#endif
+
 enum
 {
 	MAXPOOL		= 4

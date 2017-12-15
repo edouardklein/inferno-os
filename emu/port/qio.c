@@ -4,6 +4,10 @@
 
 #define QDEBUG if(0)
 
+#if __x86_64__
+  #define getcallerpc(...) __builtin_return_address(0)
+#endif
+
 /*
  *  IO queues
  */

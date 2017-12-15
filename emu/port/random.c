@@ -1,6 +1,10 @@
 #include	"dat.h"
 #include	"fns.h"
 
+#if __x86_64__
+  #define getcallerpc(...) __builtin_return_address(0)
+#endif
+
 static struct
 {
 	QLock	l;

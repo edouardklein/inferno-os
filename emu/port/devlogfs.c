@@ -20,6 +20,10 @@
 #define offsetof(T,X) ((ulong)&(((T*)0)->X))
 #endif
 
+#if __x86_64__
+  #define getcallerpc(...) __builtin_return_address(0)
+#endif
+
 typedef struct Devlogfs Devlogfs;
 typedef struct DevlogfsSession DevlogfsSession;
 
