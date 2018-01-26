@@ -1,6 +1,25 @@
 #include <lib9.h>
 #include "styxserver.h"
 
+#ifdef ANDROID
+#undef malloc
+#undef free
+#undef realloc
+
+void* malloc_(size_t l){
+	return malloc(l);
+}
+
+void* realloc_(void*p, size_t l){
+	return realloc(p, l);
+}
+
+void free_(void* p) {
+	free(p);
+}
+#endif
+
+
 /*
  * An in-memory file server
  * allowing truncation, removal on closure, wstat and

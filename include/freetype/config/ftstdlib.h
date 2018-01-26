@@ -57,6 +57,7 @@
   /*                                                                    */
   /**********************************************************************/
 
+typedef unsigned short wchar_t;
 
 #include <lib9.h>
 #define UINT_MAX	0xffffffffU

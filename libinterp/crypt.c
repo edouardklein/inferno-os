@@ -3,6 +3,7 @@
 #include <isa.h>
 #include "interp.h"
 #include "runt.h"
+#include "cryptfoos.h"
 #include "cryptmod.h"
 #include <mp.h>
 #include <libsec.h>

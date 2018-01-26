@@ -160,7 +160,9 @@ kproc(char *name, void (*func)(void*), void *arg, int flags)
 		pthread_attr_setstacksize(&attr, 512*1024);	/* could be a parameter */
 	else if(KSTACK > 0)
 		pthread_attr_setstacksize(&attr, (KSTACK < PTHREAD_STACK_MIN? PTHREAD_STACK_MIN: KSTACK)+1024);
+#ifndef ANDROID
 	pthread_attr_setinheritsched(&attr, PTHREAD_INHERIT_SCHED);
+#endif
 	pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
 	if(pthread_create(&thread, &attr, tramp, p))
 		panic("thr_create failed\n");
@@ -206,12 +208,19 @@ kprocinit(Proc *p)
 		panic("set specific thread data failed");
 }
 
+#ifdef ANDROID
+#include <sched.h>
+#endif
 void
 osyield(void)
 {
 //	pthread_yield_np();
 	/* define pthread_yield to be sched_yield or pthread_yield_np if required */
+#ifndef ANDROID
 	pthread_yield();
+#else
+	sched_yield();
+#endif
 }
 
 void

@@ -8,6 +8,10 @@ static Decl* fndec;
 
 void checkraises(Node *n);
 
+
+#define rewind rewind_
+
+
 static void
 increfs(Decl *id)
 {

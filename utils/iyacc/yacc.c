@@ -2,6 +2,19 @@
 #include <bio.h>
 #include <ctype.h>
 
+#ifdef ANDROID
+#undef malloc
+#undef free
+
+void* malloc_(size_t l){
+	return malloc(l);
+}
+
+void free_(void* p) {
+	free(p);
+}
+#endif
+
 #define	Bungetrune	Bungetc		/* ok for now. */
 
 /*

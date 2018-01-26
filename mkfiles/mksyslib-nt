@@ -30,7 +30,7 @@ $LIBRARY(%.$O):N:	%.$O
 	$CC $CFLAGS $stem.c
 
 %.$O:	%.s
-	$AS $ASFLAGS $stem.s
+	$AS $ASFLAGS $stem.S
 
 y.tab.h y.tab.c:	$YFILES
 	$YACC $YFLAGS $prereq

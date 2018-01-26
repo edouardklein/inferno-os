@@ -1,3 +1,13 @@
+
+#ifdef ANDROID
+#define malloc malloc_
+#define free   free_
+#define realloc realloc_
+#define calloc  calloc_
+#define mallocz mallocz_
+#define msize   msize_
+#endif
+
 ulong	FPcontrol(ulong,ulong);
 ulong	FPstatus(ulong,ulong);
 void		FPsave(void*);

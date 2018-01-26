@@ -6,6 +6,10 @@
 #include	"libsec.h"
 #include	"keyboard.h"
 
+#ifdef ANDROID
+#define rand rand_
+#endif
+
 extern int cflag;
 int	exdebug;
 extern int keepbroken;

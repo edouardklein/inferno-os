@@ -240,6 +240,9 @@ extern	int	(*doquote)(int);
  * random number
  */
 extern	void	srand(long);
+#ifdef ANDROID
+#define rand rand_
+#endif
 extern	int	rand(void);
 extern	int	nrand(int);
 extern	long	lrand(void);

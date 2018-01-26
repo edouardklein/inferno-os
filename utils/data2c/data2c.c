@@ -1,6 +1,25 @@
 #include <lib9.h>
 #include <bio.h>
 
+#ifdef ANDROID
+#undef malloc
+#undef free
+#undef realloc
+
+void* malloc_(size_t l){
+	return malloc(l);
+}
+
+void* realloc_(void*p, size_t l){
+	return realloc(p, l);
+}
+
+void free_(void* p) {
+	free(p);
+}
+#endif
+
+
 void
 main(int argc, char *argv[])
 {

@@ -34,8 +34,11 @@
  */
 
 #ifndef KEYSYM2UCS_INCLUDED
-  
+
+#ifndef ANDROID  
 #include "keysym2ucs.h"
+#endif
+
 #define VISIBLE /* */
 
 #else

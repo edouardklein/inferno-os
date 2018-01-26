@@ -14,6 +14,19 @@
 #include "lib9.h"
 #include "fmtdef.h"
 
+
+#ifdef ANDROID
+#include <android/log.h>
+
+#define  LOG_TAG    "Inferno OS"
+#define  LOGI(...)  __android_log_print(ANDROID_LOG_INFO,LOG_TAG,__VA_ARGS__)
+#define  LOGW(...)  __android_log_print(ANDROID_LOG_WARN,LOG_TAG,__VA_ARGS__)
+#define  LOGE(...)  __android_log_print(ANDROID_LOG_ERROR,LOG_TAG,__VA_ARGS__)
+#endif
+
+
+
+
 /*
  * generic routine for flushing a formatting buffer
  * to a file descriptor
@@ -24,8 +37,19 @@ _fmtFdFlush(Fmt *f)
 	int n;
 
 	n = (char*)f->to - (char*)f->start;
+#ifndef ANDROID
 	if(n && write((int)f->farg, f->start, n) != n)
 		return 0;
+#else
+	switch((int)f->farg){
+		case 1:
+			LOGI("%s", (char*)f->start);
+			break;
+		case 2:
+			LOGE("%s", (char*)f->start);
+			break;
+	};
+#endif
 	f->to = f->start;
 	return 1;
 }
@@ -37,6 +61,9 @@ vfprint(int fd, char *fmt, va_list args)
 	char buf[256];
 	int n;
 
+//#ifdef ANDROID
+//  if(fd > 2){
+//#endif
 	fmtfdinit(&f, fd, buf, sizeof(buf));
 	va_copy(f.args, args);
 	n = dofmt(&f, fmt);
@@ -44,4 +71,9 @@ vfprint(int fd, char *fmt, va_list args)
 	if(n > 0 && _fmtFdFlush(&f) == 0)
 		return -1;
 	return n;
+//#ifdef ANDROID
+//  }else{
+//	return -1;
+//  }
+//#endif
 }

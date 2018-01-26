@@ -46,6 +46,9 @@
 FT_BEGIN_HEADER
 
 
+typedef unsigned short wchar_t;
+
+
   /*************************************************************************/
   /*                                                                       */
   /*               PLATFORM-SPECIFIC CONFIGURATION MACROS                  */

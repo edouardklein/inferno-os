@@ -63,6 +63,8 @@ TARG=\
 	wish.dis\
 	wm.dis\
 	wmplay.dis\
+	awm.dis\
+	atoolbar.dis\
 
 MODULES=\
 	wmdeb.m\
