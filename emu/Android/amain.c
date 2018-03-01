@@ -6,6 +6,7 @@
 #include	"draw.h"
 #include	"version.h"
 
+#include <stdio.h>
 	
 #include <android/log.h>
 	

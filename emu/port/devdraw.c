@@ -8,6 +8,11 @@
 #include	<cursor.h>
 //#include	"screen.h"
 
+#include "emu.h"
+#include "interp.h"
+
+
+
 enum
 {
 	Qtopdir		= 0,
@@ -922,6 +927,8 @@ drawopen(Chan *c, int omode)
 {
 	Client *cl;
 
+//print("<< %s: %d prog=%p, proc=%p, qid=%d\n", "drawopen", __LINE__, currun(), up, QID(c->qid));
+	
 	if(c->qid.type & QTDIR)
 		return devopen(c, omode, 0, 0, drawgen);
 
@@ -1029,6 +1036,9 @@ drawread(Chan *c, void *a, long n, vlong off)
 	ulong offset = off;
 	char buf[16];
 
+		
+//print("<< %s: %d prog=%p, proc=%p, qid=%d\n", "drawread", __LINE__, currun(), up, QID(c->qid));
+		
 	USED(offset);
 	if(c->qid.type & QTDIR)
 		return devdirread(c, a, n, 0, 0, drawgen);
@@ -1145,6 +1155,9 @@ drawwrite(Chan *c, void *a, long n, vlong off)
 	Client *cl;
 	int i, m, red, green, blue, x;
 	ulong offset = off;
+
+
+//print("<< %s: %d prog=%p, proc=%p, qid=%d\n", "drawwrite", __LINE__, currun(), up, QID(c->qid));
 
 	USED(offset);
 	if(c->qid.type & QTDIR)
