@@ -3,8 +3,15 @@
 #include "interp.h"
 #include "error.h"
 
+
+
 #if __x86_64__
   #define getcallerpc(...) __builtin_return_address(0)
+  #define QUANTA 63
+  #define DSIZE 15
+#else
+  #define QUANTA 31
+  #define DSIZE 7
 #endif
 
 enum
@@ -52,9 +59,9 @@ struct
 } table = {
 	3,
 	{
-		{ "main",  0, 	32*1024*1024, 31,  512*1024, 0, 31*1024*1024 },
-		{ "heap",  1, 	32*1024*1024, 31,  512*1024, 0, 31*1024*1024 },
-		{ "image", 2,   64*1024*1024+256, 31, 4*1024*1024, 1, 63*1024*1024 },
+		{ "main",  0, 	32*1024*1024, QUANTA,  512*1024, 0, QUANTA*1024*1024 },
+		{ "heap",  1, 	32*1024*1024, QUANTA,  512*1024, 0, QUANTA*1024*1024 },
+		{ "image", 2,   64*1024*1024+256, QUANTA, 4*1024*1024, 1, ((QUANTA*2)+1)*1024*1024 },
 	}
 };
 
@@ -384,7 +391,7 @@ dopoolalloc(Pool *p, ulong asize, ulong pc)
 		return nil;
 	}
 	/* Double alignment */
-	t = (Bhdr *)(((ulong)t + 7) & ~7);
+	t = (Bhdr *)(((ulong)t + DSIZE) & ~DSIZE);
 
 	if(p->chain != nil && (char*)t-(char*)B2LIMIT(p->chain)-ldr == 0){
 		/* can merge chains */
