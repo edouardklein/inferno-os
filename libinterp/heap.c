@@ -42,17 +42,17 @@ freeptrs(void *v, Type *t)
 	while(p < ep) {
 		c = *p;
 		if(c != 0) {
- 			if(BIT(c, 0) && (x = w[7]) != H) destroy(x);
-			if(BIT(c, 1) && (x = w[6]) != H) destroy(x);
- 			if(BIT(c, 2) && (x = w[5]) != H) destroy(x);
-			if(BIT(c, 3) && (x = w[4]) != H) destroy(x);
-			if(BIT(c, 4) && (x = w[3]) != H) destroy(x);
-			if(BIT(c, 5) && (x = w[2]) != H) destroy(x);
-			if(BIT(c, 6) && (x = w[1]) != H) destroy(x);
-			if(BIT(c, 7) && (x = w[0]) != H) destroy(x);
+ 			if(BIT(c, 0) && (x = ((WORD *)w)[7]) != H) destroy(x);
+			if(BIT(c, 1) && (x = ((WORD *)w)[6]) != H) destroy(x);
+ 			if(BIT(c, 2) && (x = ((WORD *)w)[5]) != H) destroy(x);
+			if(BIT(c, 3) && (x = ((WORD *)w)[4]) != H) destroy(x);
+			if(BIT(c, 4) && (x = ((WORD *)w)[3]) != H) destroy(x);
+			if(BIT(c, 5) && (x = ((WORD *)w)[2]) != H) destroy(x);
+			if(BIT(c, 6) && (x = ((WORD *)w)[1]) != H) destroy(x);
+			if(BIT(c, 7) && (x = ((WORD *)w)[0]) != H) destroy(x);
 		}
 		p++;
-		w += 8;
+		w = (WORD **)((char *)w + 32);
 	}
 }
 
@@ -291,11 +291,11 @@ incmem(void *vw, Type *t)
 
 	w = (WORD**)vw;
 	p = t->map;
-	for(i = 0; i < t->np; i++) {
+	for(i = 0; i < t->np; i += sizeof(void *)/4) {
 		c = *p++;
 		if(c != 0) {
 			q = w;
-			for(m = 0x80; m != 0; m >>= 1) {
+			for(m = 0x80; m != 0; m >>= sizeof(void *)/4) {
 				if((c & m) && (wp = *q) != H) {
 					h = D2H(wp);
 					h->ref++;
@@ -317,11 +317,11 @@ scanptrs(void *vw, Type *t, void (*f)(void*))
 
 	w = (WORD**)vw;
 	p = t->map;
-	for(i = 0; i < t->np; i++) {
+	for(i = 0; i < t->np; i = sizeof(void *)/4) {
 		c = *p++;
 		if(c != 0) {
 			q = w;
-			for(m = 0x80; m != 0; m >>= 1) {
+			for(m = 0x80; m != 0; m >>= sizeof(void *)/4) {
 				if((c & m) && (wp = *q) != H)
 					f(D2H(wp));
 				q++;
@@ -344,17 +344,17 @@ initmem(Type *t, void *vw)
 	while(p < ep) {
 		c = *p;
 		if(c != 0) {
- 			if(BIT(c, 0)) w[7] = H;
-			if(BIT(c, 1)) w[6] = H;
-			if(BIT(c, 2)) w[5] = H;
-			if(BIT(c, 3)) w[4] = H;
-			if(BIT(c, 4)) w[3] = H;
-			if(BIT(c, 5)) w[2] = H;
-			if(BIT(c, 6)) w[1] = H;
-			if(BIT(c, 7)) w[0] = H;
+ 			if(BIT(c, 0)) ((WORD *)w)[7] = H;
+			if(BIT(c, 1)) ((WORD *)w)[6] = H;
+			if(BIT(c, 2)) ((WORD *)w)[5] = H;
+			if(BIT(c, 3)) ((WORD *)w)[4] = H;
+			if(BIT(c, 4)) ((WORD *)w)[3] = H;
+			if(BIT(c, 5)) ((WORD *)w)[2] = H;
+			if(BIT(c, 6)) ((WORD *)w)[1] = H;
+			if(BIT(c, 7)) ((WORD *)w)[0] = H;
 		}
 		p++;
-		w += 8;
+		w = (WORD **)((char *)w + 32);
 	}
 }
 
@@ -509,8 +509,11 @@ newmp(void *dst, void *src, Type *t)
 
 	memmove(dst, src, t->size);
 	uld = dst;
-	for(i = 0; i < t->np; i++) {
-		c = t->map[i];
+	for(i = 0; i < t->np; i += sizeof(void *)/4) {
+		// ugh. so need to get c that is at 4th byte.
+		// but 4th byte you can't do h->t... so maybe
+		// we'd need to manually code for x64. But yes.
+		c = t->map[i * sizeof(void *)/4];
 		if(c != 0) {
 			m = 0x80;
 			q = uld;
@@ -524,10 +527,10 @@ newmp(void *dst, void *src, Type *t)
 						Setmark(h);
 					}
 				}
-				m >>= 1;
+				m >>= (sizeof(void *)/4);
 				q++;
 			}
 		}
-		uld += 8;
+		uld = (void **)((char *)uld + 32);
 	}
 }
