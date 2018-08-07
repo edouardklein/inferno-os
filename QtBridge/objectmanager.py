@@ -66,7 +66,7 @@ class ObjectManager(QObject):
         # filter    <id> <object> <event type>
         # process   <id>
         
-        space = command.find(" ")
+        space = command.find(b" ")
         if space == -1:
             return
         
@@ -120,7 +120,7 @@ class ObjectManager(QObject):
         try:
             obj = class_(*tuple(method_args))
             self.objects[name] = obj
-            self.names[obj] = name
+            self.names[id(obj)] = name
         except:
             pass
         
@@ -133,7 +133,7 @@ class ObjectManager(QObject):
         try:
             obj = self.objects[name]
             del self.objects[name]
-            del self.names[obj]
+            del self.names[id(obj)]
             
             # If the object being deleted is an event then look up its queue
             # in the pending events dictionary.
@@ -170,7 +170,7 @@ class ObjectManager(QObject):
             if keep_result:
                 name = "%s_%i_rv" % (value.__class__.__name__, self.counter)
                 self.objects[name] = value
-                self.names[value] = name
+                self.names[id(value)] = name
                 self.counter = (self.counter + 1) & 0xffffffff
                 return name
             
@@ -193,7 +193,7 @@ class ObjectManager(QObject):
             # in C++, so instead we create a receiver object to relay the
             # signal.
             receiver = SignalReceiver(id_, self)
-            self.debugMessage.emit("Connecting %s.%s" % (defs[src], signal_name))
+            self.debugMessage.emit("Connecting %s.%s" % (defs[id(src)], signal_name))
             signal.connect(receiver.dispatch)
         
         except AttributeError:
@@ -257,47 +257,55 @@ class ObjectManager(QObject):
         section = 0
         type_ = None
         length = 0
-        arg = ""
+        arg = b""
         n = 0
         
         for c in text:
         
             if section == 0:
                 # Read the type.
-                type_ = c
+                type_ = chr(c)
                 section = 1
-                arg = ""
+                arg = b""
             
             elif section == 1:
                 # Read the length:
-                if c != " ":
-                    arg += c
+                if c != 32:
+                    arg += bytes([c])
                 else:
                     length = int(arg)
                     section = 2
-                    arg = ""
+                    arg = b""
             
             elif section == 2:
                 # Read the value.
                 if len(arg) < length:
-                    arg += c
+                    arg += bytes([c])
                 else:
                     # Skip a character.
                     args.append(self.string_to_typed_value(arg, type_, defs))
                     section = 0
-                    arg = ""
+                    arg = b""
             
             n += 1
         
         return args, defs
     
-    str_to_type = {"s": str, "i": int, "f": float, "b": bytes}
+    str_to_type = {"i": int, "f": float}
     
     def string_to_typed_value(self, arg, type_, defs):
     
+        if type_ == "b":
+            return arg
+        elif type_ in "sIC":
+            arg = str(arg, "utf8")
+        
         # Check for data of various types.
         if type_ in self.str_to_type:
             return self.str_to_type[type_](arg)
+        
+        elif type_ == "s":
+            return arg
         
         elif type_ == "t":
             # Tuple
@@ -314,7 +322,7 @@ class ObjectManager(QObject):
         elif type_ == "I" and arg in self.objects:
             # Instance
             obj = self.objects[arg]
-            self.names[obj] = defs[obj] = arg
+            self.names[id(obj)] = defs[id(obj)] = arg
             return obj
         
         elif type_ == "C" and arg in self.classes:
@@ -358,8 +366,8 @@ class ObjectManager(QObject):
                 l.append(getattr(value, name)())
             return self.typed_value_to_string(tuple(l))
         
-        elif defs and value in defs:
-            s = defs[value]
+        elif defs and id(value) in defs:
+            s = defs[id(value)]
             return "I%i %s " % (len(s), s)
         
         elif value == None:
@@ -438,7 +446,7 @@ class ObjectManager(QObject):
         # until the next time the same type of event is dispatched for the
         # same object.
         self.objects[event_obj_name] = event
-        self.names[event] = event_obj_name
+        self.names[id(event)] = event_obj_name
         
         # Send a message with id = 1 to indicate that it is an event.
         message = self.typed_value_to_string("event") + \
@@ -504,3 +512,18 @@ class FilterObject(QObject):
     def addEventType(self, event_type):
     
         self.events.add(event_type)
+
+
+class Container:
+
+    def __init__(self, obj):
+    
+        self.obj = obj
+    
+    def __hash__(self):
+    
+        return hash(id(self.obj))
+    
+    def __cmp__(self, other):
+    
+        return cmp(id(self.obj), id(self.other))

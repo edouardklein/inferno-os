@@ -65,7 +65,7 @@ init(ctxt: ref Draw->Context, args: list of string)
     window.show();
 }
 
-newWindow(ch: chan of list of string)
+newWindow(ch: chan of ArgList)
 {
     for (;;) {
         # Discard the signal arguments.

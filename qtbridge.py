@@ -81,9 +81,13 @@ if __name__ == "__main__":
     def output_text(s):
         view.append("<b>output: </b><tt>%s</tt>\n" % html(repr(s)))
     
+    def pending_text(s):
+        view.append("<b>pending: </b><tt>%s</tt>\n" % html(repr(s)))
+    
     if debug:
         processHandler.commandReceived.connect(input_text)
         objectManager.debugMessage.connect(output_text)
+        objectManager.messagePending.connect(pending_text)
         processHandler.commandSent.connect(output_text)
     
     processHandler.commandReceived.connect(objectManager.handleCommand)

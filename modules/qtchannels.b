@@ -35,6 +35,7 @@ include "sys.m";
 include "qtchannels.m";
 
 consctl : ref sys->FD;
+f : ref sys->FD;
 
 Channels.init(): ref Channels
 {
@@ -42,15 +43,16 @@ Channels.init(): ref Channels
     str = load String String->PATH;
     lists = load Lists Lists->PATH;
     tables = load Tables Tables->PATH;
+    f = sys->create("tmp.txt", sys->OWRITE, 8r666);
     
     # Enable raw mode so that characters written to stdin are not automatically
     # echoed back to stdout without us seeing them.
     consctl = sys->open("/dev/consctl", sys->OWRITE);
-    sys->write(consctl, array of byte "rawon\n", 6);
+    sys->write(consctl, bytearray "rawon\n", 6);
 
-    response_hash := Table[chan of string].new(7, nil);
-    read_ch := chan of string;
-    write_ch := chan of string;
+    response_hash := Table[chan of bytearray].new(7, nil);
+    read_ch := chan of bytearray;
+    write_ch := chan of bytearray;
 
     c := ref Channels(0, 0, response_hash, read_ch, write_ch);
 
@@ -61,10 +63,10 @@ Channels.init(): ref Channels
     return c;
 }
 
-Channels.get(c: self ref Channels): (int, chan of string)
+Channels.get(c: self ref Channels): (int, chan of bytearray)
 {
     # Creates a new channel and registers it in the hash table.
-    response_ch := chan of string;
+    response_ch := chan of bytearray;
 
     c.counter = (c.counter + 1) % 1024;
     c.response_hash.add(c.counter, response_ch);
@@ -72,10 +74,10 @@ Channels.get(c: self ref Channels): (int, chan of string)
     return (c.counter, response_ch);
 }
 
-Channels.get_persistent(c: self ref Channels): (int, chan of string)
+Channels.get_persistent(c: self ref Channels): (int, chan of bytearray)
 {
     # Creates a new channel and registers it in the hash table.
-    response_ch := chan of string;
+    response_ch := chan of bytearray;
 
     c.persistent_counter = (c.persistent_counter + 1) % 1024;
     c.response_hash.add(1024 + c.persistent_counter, response_ch);
@@ -86,12 +88,13 @@ Channels.get_persistent(c: self ref Channels): (int, chan of string)
 Channels.reader(c: self ref Channels)
 {
     stdin := sys->fildes(0);
+    # Use a fixed buffer for reading from stdin and an extensible one for
+    # accumulating bytes.
     read_array := array[256] of byte;
-    current := "";
-    value_str : string;
+    current: bytearray;
+    # Looking for the start of a message. Expected at least one byte.
     in_message := 0;
-    input_expected := 0;
-    f := sys->create("tmp.txt", sys->OWRITE, 8r666);
+    input_expected := 1;
 
     for (;;) {
 
@@ -104,25 +107,41 @@ Channels.reader(c: self ref Channels)
         }
 
         # Convert the input to a string and append it to the current string.
-        current += string read_array[:read];
+        new_array := array[len current + read] of byte;
+        for (i := 0; i < len current; i++)
+            new_array[i] = current[i];
 
-        # Handle multiple commands while there .
+        for (i = 0; i < read; i++)
+            new_array[len current + i] = read_array[i];
+
+        current = new_array;
+
+        # Handle multiple commands while there is enough data to process.
         while (len current >= input_expected) {
+
+            type_: string;
+            token, rest: bytearray;
+            value_str: bytearray;
 
             if (in_message == 0) {
 
                 # Find a number followed by a space.
-                (length, rest) := str->splitstrl(current, " ");
+                i := 0;
+                while (i < len current && current[i] != byte 32)
+                    i++;
 
                 # If no space is found then read again.
-                if (rest == nil)
+                if (i == len current)
                     break;
 
+                token = current[:i];
+                rest = current[i + 1:];
+
                 # Convert the length string to a number.
-                input_expected = int length;
+                input_expected = int string token;
 
                 # Examine the rest of the input.
-                current = rest[1:];
+                current = rest;
                 in_message = 1;
             }
 
@@ -130,24 +149,23 @@ Channels.reader(c: self ref Channels)
             if (len current >= input_expected) {
 
                 value_str := current[:input_expected];
-                sys->write(f, array of byte (value_str + "\n"), len value_str + 1);
-                type_, token : string;
 
                 (type_, token, value_str) = parse_arg(value_str);
                 if (type_ != "s") {
-                    errstr := sprint("Read error: '%s' '%s' '%s'\n", type_, token, value_str);
+                    errstr := sprint("Read error: '%s' '%s' '%s'\n", type_, string token, string value_str);
                     fprint(sys->fildes(2), "%d %s", len errstr, errstr);
                     exit;
                 }
 
                 (type_, token, value_str) = parse_arg(value_str);
                 if (type_ != "i") {
-                    errstr := sprint("Read error: '%s' '%s' '%s'\n", type_, token, value_str);
+                    errstr := sprint("Read error: '%s' '%s' '%s'\n", type_, string token, string value_str);
                     fprint(sys->fildes(2), "%d %s", len errstr, errstr);
                     exit;
                 }
 
-                ch := c.response_hash.find(int token);
+                ch := c.response_hash.find(int string token);
+
                 if (ch != nil) {
                     # Send the command via the response channel.
                     ch <-= value_str;
@@ -158,7 +176,7 @@ Channels.reader(c: self ref Channels)
 
                 current = current[input_expected:];
                 in_message = 0;
-                input_expected = 0;
+                input_expected = 1;
 
             } else {
                 # Not enough data for the message body so read again.
@@ -174,13 +192,14 @@ Channels.writer(c: self ref Channels)
 
     for (;;) {
 
-        # Convert each string from the write channel to a byte array.
-        s := <- c.write_ch;
-        message_array := array of byte s;
+        # Read a byte array from the write channel.
+        message_array := <- c.write_ch;
         message_length := len message_array;
 
+    sys->write(f, message_array, message_length);
+
         # Prefix the message with its length and append a newline to it.
-        length_array := array of byte (string message_length + " ");
+        length_array := bytearray (string message_length + " ");
         length_length := len length_array;
 
         # Write the length and space to stdout.
@@ -197,27 +216,45 @@ Channels.writer(c: self ref Channels)
     }
 }
 
-Channels.request(c: self ref Channels, action: string, args: list of string,
-                 return_value_expected: int): string
+Channels.request(c: self ref Channels, action: bytearray, args: list of bytearray,
+                 return_value_expected: int): bytearray
 {
     # Obtain a channel to use to receive a response.
     (id_, response_ch) := c.get();
 
+    pieces := array[2 + len args] of bytearray;
+
+    pieces[0] = action;
+    pieces[1] = enc_int(id_);
+
+    l := len action + len pieces[1];
+    i := 2;
+
+    for (; args != nil; args = tl args) {
+        arg := hd args;
+        pieces[i++] = arg;
+        l += len arg;
+    }
+
+    message := array[l] of byte;
+    i = 0;
+
+    for (p := 0; p < len pieces; p++) {
+        piece := pieces[p];
+        for (j := 0; j < len piece; j++) {
+            message[i++] = piece[j];
+        }
+    }
+
+    if (message[len message - 1] == byte ' ')
+        message[len message - 1] = byte '\n';
+
     # Send the call request and receive the response.
-    message := sprint("%s%s", action, enc_int(id_));
-    for (; args != nil; args = tl args)
-        message += hd args;
-
-    if (message[len message - 1] == ' ')
-        message[len message - 1] = '\n';
-
     c.write_ch <-= message;
 
-    value: string;
+    value: bytearray;
     if (return_value_expected)
         value = <- response_ch;
-    else
-        value = nil;
 
     # Delete the entry for the response in the response hash.
     c.response_hash.del(id_);
@@ -225,29 +262,36 @@ Channels.request(c: self ref Channels, action: string, args: list of string,
     return value;
 }
 
-enc(s, t: string): string
+enc(s, t: string): bytearray
 {
-    return t + (string len s) + " " + s + " ";
+    b := bytearray(t + (string len s) + " " + s + " ");
+    return b;
 }
 
-enc_str(s: string): string
+enc_str(s: string): bytearray
 {
     return enc(s, "s");
 }
 
-enc_int(i: int): string
+enc_bytes(b: bytearray): bytearray
+{
+    ba := bytearray("b" + (string len b) + " ");
+    return join_arrays(ba::b::(bytearray " ")::nil);
+}
+
+enc_int(i: int): bytearray
 {
     s := string i;
     return enc(s, "i");
 }
 
-enc_real(r: real): string
+enc_real(r: real): bytearray
 {
     s := string r;
     return enc(s, "f");
 }
 
-enc_bool(i: int): string
+enc_bool(i: int): bytearray
 {
     if (i != 0)
         return enc("True", "B");
@@ -255,90 +299,96 @@ enc_bool(i: int): string
         return enc("False", "B");
 }
 
-enc_enum(name: string, value: int): string
+enc_enum(name: string, value: int): bytearray
 {
     # Create a pair of encoded values: C<length> <name> i<length> <value>
-    s := enc(name, "C") + enc_int(value);
+    ba := join_arrays(enc(name, "C")::enc_int(value)::nil);
     # Wrap them in an enum value specifier: e<length> ...
-    return sprint("v%d %s ", len s, s);
+    s := sprint("v%d ", len ba);
+    return join_arrays((bytearray s)::ba::(bytearray " ")::nil);
 }
 
-enc_value(name: string, values: list of string): string
+enc_value(name: string, values: list of bytearray): bytearray
 {
     # Wrap the encoded values in a value class specifier: v<length> ...
-    s := enc(name, "C");
+    ba := enc(name, "C");
     for (; values != nil; values = tl values)
-        s += hd values;
-    return sprint("v%d %s ", len s, s);
+        ba = join_arrays(ba::(hd values)::nil);
+
+    s := sprint("v%d ", len ba);
+    return join_arrays((bytearray s)::ba::(bytearray " ")::nil);
 }
 
-enc_inst[T](instance: T): string
+enc_inst[T](instance: T): bytearray
     for { T => _get_proxy: fn(w: self T): string; }
 {
     return enc(instance._get_proxy(), "I");
 }
 
-parse_arg(s: string): (string, string, string)
+parse_arg(b: bytearray): (string, bytearray, bytearray)
 {
     # Obtain the type and length.
-    type_ := s[:1];
-    token : string;
+    type_ := string b[:1];
+    token: bytearray;
 
-    (token, s) = str->splitstrl(s[1:], " ");
-    length := int token;
+    i := 1;
+    while (i < len b) {
+        if (b[i] == byte 32)
+            break;
+        i++;
+    }
+
+    token = b[1:i];
+    length := int string token;
 
     # Return the type, argument and remaining string.
-    token = s[1:1 + length];
-    return (type_, token, s[length + 2:]);
+    token = b[i + 1:i + 1 + length];
+    return (type_, token, b[i + length + 2:]);
 }
 
-dec_str(s: string): string
+dec_str(b: bytearray): string
 {
-    (type_, token, rest) := parse_arg(s);
-    return token;
+    (type_, token, rest) := parse_arg(b);
+    return string token;
 }
 
-dec_int(s: string): int
+dec_int(b: bytearray): int
 {
-    (type_, token, rest) := parse_arg(s);
-    return int token;
+    (type_, token, rest) := parse_arg(b);
+    return int string token;
 }
 
-dec_bool(s: string): int
+dec_bool(b: bytearray): int
 {
-    (type_, token, rest) := parse_arg(s);
-    if (token == "True")
+    (type_, token, rest) := parse_arg(b);
+    if (string token == "True")
         return 1;
     else
         return 0;
 }
 
-parse_2tuple(s: string): (string, string)
+parse_2tuple(b: bytearray): (string, string)
 {
-    type_, contents, token0, token1: string;
-    (type_, contents, s) = parse_arg(s);
+    type_: string;
+    contents, token0, token1: bytearray;
+
+    (type_, contents, b) = parse_arg(b);
     (type_, token0, contents) = parse_arg(contents);
     (type_, token1, contents) = parse_arg(contents);
-    return (token0, token1);
+    return (string token0, string token1);
 }
 
-parse_ntuple(s: string): list of string
+parse_args(b: bytearray): ArgList
 {
-    type_, contents, token: string;
+    l: list of bytearray;
+    type_: string;
+    token: bytearray;
 
-    (type_, contents, s) = parse_arg(s);
-    return parse_args(contents);
-}
-
-parse_args(s: string): list of string
-{
-    l: list of string;
-    type_, token: string;
-
-    while (s != nil) {
-        (type_, token, s) = parse_arg(s);
+    while (len b > 0) {
+        (type_, token, b) = parse_arg(b);
         l = token::l;
     }
+
     return lists->reverse(l);
 }
 
@@ -346,4 +396,23 @@ debug_msg(s: string)
 {
     msg := sprint("s5 debug i4 9999 s%d '%s'", len s + 2, s);
     sys->print("%d %s", len msg, msg);
+}
+
+join_arrays(arrays: list of bytearray): bytearray
+{
+    l := 0;
+    al := arrays;
+    for (; al != nil; al = tl al)
+        l += len hd al;
+
+    ba := array[l] of byte;
+    i := 0;
+
+    for (; arrays != nil; arrays = tl arrays) {
+        a := hd arrays;
+        for (j := 0; j < len a; j++)
+            ba[i++] = a[j];
+    }
+
+    return ba;
 }

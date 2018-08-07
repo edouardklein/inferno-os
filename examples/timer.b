@@ -25,7 +25,7 @@ include "sys.m";
 include "qtwidgets.m";
     qt: QtWidgets;
     QApplication, QLabel, QTimer: import qt;
-    connect, forget: import qt;
+    connect, forget, qdebug: import qt;
 
 Timer: module
 {
@@ -49,7 +49,7 @@ init(ctxt: ref Draw->Context, args: list of string)
     label.show();
 }
 
-time_out(ch: chan of list of string, label: ref QLabel)
+time_out(ch: chan of ArgList, label: ref QLabel)
 {
     i := 0;
 

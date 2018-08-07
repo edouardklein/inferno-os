@@ -1,8 +1,10 @@
 include "qtchannels.m";
     qtchannels: QtChannels;
-    Channels, enc, enc_bool, enc_int, enc_real, enc_str, enc_enum: import qtchannels;
-    enc_value, enc_inst, parse_arg, dec_bool, dec_str, dec_int: import qtchannels;
-    parse_2tuple, parse_ntuple, parse_args, debug_msg: import qtchannels;
+    Channels, enc, enc_bool, enc_bytes, enc_int, enc_real: import qtchannels;
+    enc_str, enc_enum, enc_value, enc_inst: import qtchannels;
+    dec_bool, dec_str, dec_int: import qtchannels;
+    parse_arg, parse_2tuple, parse_args, debug_msg: import qtchannels;
+    ArgList, bytearray, join_arrays: import qtchannels;
 
 QtWidgets: module
 {
@@ -15,12 +17,6 @@ QtWidgets: module
     # responses.
     tr_counter : int;
 
-    Invokable: type ref fn(args: list of string);
-    EventHandler: type ref fn(proxy: string);
-
-    signal_hash : ref Strhash[list of Invokable];
-    event_hash : ref Strhash[EventHandler];
-
     init: fn();
     get_channels: fn(): ref Channels;
 
@@ -29,7 +25,7 @@ QtWidgets: module
     forget: fn[T](obj: T)
         for { T => _get_proxy: fn(w: self T): string; };
 
-    connect: fn[T](src: T, signal: string): chan of list of string
+    connect: fn[T](src: T, signal: string): chan of ArgList
         for { T => _get_proxy: fn(w: self T): string; };
 
     rconnect: fn[T,U](src: T, signal: string, dest: U, slot: string)
@@ -40,12 +36,22 @@ QtWidgets: module
         for { T => _get_proxy: fn(w: self T): string; };
 
     Qt: adt {
+        # Alignment
         AlignLeft, AlignRight, AlignHCenter, AlignJustify, AlignAbsolute: con (1 << iota);
         AlignCenter: con 16r84;
         AlignTop, AlignBottom, AlignVCenter, AlignBaseline: con (16r20 << iota);
 
         Widget, Window: con iota;
         Dialog, Sheet, Drawer, Popup, Tool, ToolTip, SplashScreen, Desktop, SubWindow: con ((iota + 1) * 2);
+
+        # ImageConversionFlags
+        AutoColor: con 0;
+
+        # AspectRatioMode
+        IgnoreAspectRatio, KeepAspectRatio, KeepAspectRatioByExpanding: con iota;
+
+        # TransformationMode
+        FastTransformation, SmoothTransformation: con iota;
     };
 
     QAction: adt {
@@ -65,7 +71,7 @@ QtWidgets: module
 
     QBrush: adt {
         color: QColor;
-        enc: fn(w: self QBrush): string;
+        enc: fn(w: self QBrush): bytearray;
     };
 
     QCheckBox: adt {
@@ -77,7 +83,7 @@ QtWidgets: module
 
     QColor: adt {
         red, green, blue, alpha: int;
-        enc: fn(w: self QColor): string;
+        enc: fn(w: self QColor): bytearray;
     };
 
     QDialog: adt {
@@ -219,6 +225,18 @@ QtWidgets: module
         setSpacing: fn(w: self ref QHBoxLayout, spacing: int);
     };
 
+    QImage: adt {
+        proxy: string;
+        _get_proxy: fn(w: self ref QImage): string;
+
+        Invalid, Mono, MonoLSB, Indexed8, RGB32, ARGB32, ARGB32_Premultiplied: con iota;
+
+        new: fn(): ref QImage;
+        newFromData: fn(data: array of byte, width, height: int, format: int): ref QImage;
+        scaled: fn(image: self ref QImage, width, height: int,
+                   aspectRatioMode, transformMode: int): ref QImage;
+    };
+
     QLabel: adt {
         proxy: string;
         _get_proxy: fn(w: self ref QLabel): string;
@@ -320,7 +338,7 @@ QtWidgets: module
     QPen: adt {
         color: QColor;
         width: int;
-        enc: fn(w: self QPen): string;
+        enc: fn(w: self QPen): bytearray;
     };
 
     QPixmap: adt {
@@ -329,6 +347,9 @@ QtWidgets: module
 
         new: fn(width, height: int): ref QPixmap;
         fill: fn(w: self ref QPixmap, color: QColor);
+        fromImage: fn(image: ref QImage, flags: int): ref QPixmap;
+        loadFromData: fn(w: self ref QPixmap, data: array of byte,
+                         format: string, flags: int): int;
         size: fn(w: self ref QPixmap): (int, int);
     };
 

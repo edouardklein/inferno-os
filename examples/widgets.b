@@ -28,7 +28,7 @@ include "string.m";
 include "qtwidgets.m";
     qt: QtWidgets;
     QApplication, QAction, QFileDialog, QMainWindow, QMenu, QMenuBar: import qt;
-    QTextEdit, connect, Invokable, qdebug: import qt;
+    QTextEdit, connect, qdebug: import qt;
 
 Widgets: module
 {
@@ -72,23 +72,22 @@ init(ctxt: ref Draw->Context, args: list of string)
     read_ch := qt->get_channels().read_ch;
 
     for (;;) alt {
-        s := <- read_ch =>
-            sys->print("unhandled: %s\n", s);
+        b := <- read_ch =>
+            sys->print("unhandled: %s\n", string b);
     }
 }
 
-handle_exit(ch: chan of list of string)
+handle_exit(ch: chan of list of bytearray)
 {
     <- ch;
     window.close();
 }
 
-handle_open(ch: chan of list of string)
+handle_open(ch: chan of ArgList)
 {
     for (;;) {
         # Discard the signal arguments.
         <- ch;
-        qdebug("in handle_open");
 
         (file_name, filter) := QFileDialog.getOpenFileName(
             window, "Open File", "", "*.txt");

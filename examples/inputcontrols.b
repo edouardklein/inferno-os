@@ -85,7 +85,7 @@ init(ctxt: ref Draw->Context, args: list of string)
     read_ch := qt->get_channels().read_ch;
 
     for (;;) alt {
-        s := <- read_ch =>
-            sys->print("unhandled: %s\n", s);
+        b := <- read_ch =>
+            sys->print("unhandled: %s\n", string b);
     }
 }

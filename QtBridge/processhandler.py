@@ -20,13 +20,13 @@
 # FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 # DEALINGS IN THE SOFTWARE.
 
-from PyQt5.QtCore import QCoreApplication, QByteArray, QObject, QProcess, \
+from PyQt5.QtCore import QByteArray, QCoreApplication, QObject, QProcess, \
                          QThread, pyqtSignal
 
 class ProcessHandler(QObject):
 
-    commandReceived = pyqtSignal(str)
-    commandSent = pyqtSignal(str)
+    commandReceived = pyqtSignal(bytes)
+    commandSent = pyqtSignal(bytes)
     processFinished = pyqtSignal()
     processError = pyqtSignal(str)
     
@@ -44,7 +44,7 @@ class ProcessHandler(QObject):
         self.process.finished.connect(self.processFinished)
         self.pendingInput = QByteArray()
         self.in_message = False
-        self.inputExpected = 0
+        self.inputExpected = 1
         self.pendingOutput = QByteArray()
         self.process.start(self.executable)
         
@@ -88,8 +88,8 @@ class ProcessHandler(QObject):
                     
                     self.pendingInput = self.pendingInput.mid(self.inputExpected)
                     self.in_message = False
-                    self.inputExpected = 0
-                    self.commandReceived.emit(str(command, "utf8"))
+                    self.inputExpected = 1
+                    self.commandReceived.emit(bytes(command))
                 
                 elif self.process.bytesAvailable() > 0:
                     self.pendingInput += self.process.readAllStandardOutput()
@@ -116,4 +116,4 @@ class ProcessHandler(QObject):
             # Handle the rest of the output.
             self.pendingOutput = self.pendingOutput.mid(written)
         
-        self.commandSent.emit(message)
+        self.commandSent.emit(bytes(message, "utf8"))

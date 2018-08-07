@@ -56,7 +56,7 @@ qdebug(s: string)
     qtchannels->debug_msg(s);
 }
 
-create(class: string, args: list of string): string
+create(class: string, args: list of bytearray): string
 {
     # Refer to the object using something that won't be reduced to an integer
     # because the Qt bridge uses a dictionary mapping strings to objects.
@@ -79,31 +79,31 @@ forget_proxy(proxy: string)
     channels.request(enc_str("forget"), enc_str(proxy)::nil, NoReturnValue);
 }
 
-call(proxy, method: string, args: list of string): string
+call(proxy, method: string, args: list of bytearray): bytearray
 {
     return channels.request(enc_str("call"),
         enc_str("")::enc(proxy, "I")::enc_str(method)::args, ReturnValue);
 }
 
-call_static(proxy, method: string, args: list of string): string
+call_static(proxy, method: string, args: list of bytearray): bytearray
 {
     return channels.request(enc_str("call"),
         enc_str("")::enc(proxy, "C")::enc_str(method)::args, ReturnValue);
 }
 
-call_keep(proxy, method: string, args: list of string): string
+call_keep(proxy, method: string, args: list of bytearray): bytearray
 {
     return channels.request(enc_str("call"),
         enc_str("k")::enc(proxy, "I")::enc_str(method)::args, ReturnValue);
 }
 
-call_static_keep(proxy, method: string, args: list of string): string
+call_static_keep(proxy, method: string, args: list of bytearray): bytearray
 {
     return channels.request(enc_str("call"),
         enc_str("k")::enc(proxy, "C")::enc_str(method)::args, ReturnValue);
 }
 
-call_value(proxy, method: string, args: list of string, unpack_names: list of string): string
+call_value(proxy, method: string, args: list of bytearray, unpack_names: list of string): bytearray
 {
     # Encode the names of members of the return value in the flags string.
     # For example: v,width,height
@@ -117,15 +117,15 @@ call_value(proxy, method: string, args: list of string, unpack_names: list of st
 
 # Signal-slot connection and dispatch
 
-connect[T](src: T, signal: string): chan of list of string
+connect[T](src: T, signal: string): chan of ArgList
     for { T => _get_proxy: fn(w: self T): string; }
 {
     # Obtain a channel to use to receive a response.
     (id_, response_ch) := channels.get_persistent();
 
     # Send the call request and receive the response.
-    message := enc_str("connect") + enc_int(id_) + enc_inst(src) + enc_str(signal);
-    message[len message - 1] = '\n';
+    message := join_arrays(enc_str("connect")::enc_int(id_)::enc_inst(src)::enc_str(signal)::nil);
+    message[len message - 1] = byte '\n';
 
     channels.write_ch <-= message;
 
@@ -134,27 +134,27 @@ connect[T](src: T, signal: string): chan of list of string
     value := <- response_ch;
 
     # Create a channel that the slot uses to receive signals.
-    slot_ch := chan of list of string;
+    slot_ch := chan of ArgList;
 
     spawn signal_dispatcher(id_, response_ch, slot_ch);
 
     return slot_ch;
 }
 
-signal_dispatcher(id_: int, signal_ch: chan of string, slot_ch: chan of list of string)
+signal_dispatcher(id_: int, signal_ch: chan of bytearray, slot_ch: chan of ArgList)
 {
     for (;;) alt {
-        s := <- signal_ch =>
+        b := <- signal_ch =>
 
-            args := parse_args(s);
+            args := parse_args(b);
             slot_ch <-= args;
 
             # Inform Qt that the signal has been processed. This is similar to
             # how the event dispatcher tidies up after calling an event handler.
             # We create the message ourselves in order to use the identifier we
             # acquired for the connection.
-            message := enc_str("process") + enc_int(id_);
-            message[len message - 1] = '\n';
+            message := join_arrays(enc_str("process")::enc_int(id_)::nil);
+            message[len message - 1] = byte '\n';
             channels.write_ch <-= message;
 
             # Although we send the process message almost immediately after
@@ -186,8 +186,9 @@ filter_event[T](src: T, event_type: int): chan of string
     (id_, response_ch) := channels.get_persistent();
 
     # Send the call request and receive the response.
-    message := enc_str("filter") + enc_int(id_) + enc_inst(src) + enc_int(event_type);
-    message[len message - 1] = '\n';
+    message := join_arrays(enc_str("filter")::enc_int(id_)::
+                           enc_inst(src)::enc_int(event_type)::nil);
+    message[len message - 1] = byte '\n';
 
     channels.write_ch <-= message;
 
@@ -203,7 +204,7 @@ filter_event[T](src: T, event_type: int): chan of string
     return handler_ch;
 }
 
-event_dispatcher(id_: int, event_ch, handler_ch: chan of string)
+event_dispatcher(id_: int, event_ch: chan of bytearray, handler_ch: chan of string)
 {
     for (;;) alt {
         s := <- event_ch =>
@@ -249,7 +250,7 @@ QApplication.quit(w: self ref QApplication)
     call(w.proxy, "quit", nil);
 }
 
-QBrush.enc(w: self QBrush): string
+QBrush.enc(w: self QBrush): bytearray
 {
     return enc_value("QBrush", w.color.enc()::nil);
 }
@@ -265,7 +266,7 @@ QCheckBox.new(text: string): ref QCheckBox
     return ref QCheckBox(proxy);
 }
 
-QColor.enc(w: self QColor): string
+QColor.enc(w: self QColor): bytearray
 {
     values := enc_int(w.red)::enc_int(w.green)::enc_int(w.blue)::enc_int(w.alpha)::nil;
     return enc_value("QColor", values);
@@ -626,6 +627,31 @@ QHBoxLayout.setSpacing(w: self ref QHBoxLayout, spacing: int)
     call(w.proxy, "setSpacing", enc_int(spacing)::nil);
 }
 
+QImage._get_proxy(w: self ref QImage): string
+{
+    return w.proxy;
+}
+
+QImage.new(): ref QImage
+{
+    proxy := create("QImage", nil);
+    return ref QImage(proxy);
+}
+
+QImage.newFromData(data: array of byte, width, height: int, format: int): ref QImage
+{
+    proxy := create("QImage", enc_bytes(data)::enc_int(width)::enc_int(height)::enc_int(format)::nil);
+    return ref QImage(proxy);
+}
+
+QImage.scaled(image: self ref QImage, width, height: int,
+              aspectRatioMode, transformMode: int): ref QImage
+{
+    proxy := dec_str(call_keep(image.proxy, "scaled",
+        enc_int(width)::enc_int(height)::enc_int(aspectRatioMode)::enc_int(transformMode)::nil));
+    return ref QImage(proxy);
+}
+
 QLabel._get_proxy(w: self ref QLabel): string
 {
     return w.proxy;
@@ -872,7 +898,7 @@ QPainter.setRenderHint(w: self ref QPainter, hint: int)
     call(w.proxy, "setRenderHint", enc_int(hint)::nil);
 }
 
-QPen.enc(w: self QPen): string
+QPen.enc(w: self QPen): bytearray
 {
     return enc_value("QPen", w.color.enc()::enc_int(w.width)::nil);
 }
@@ -891,6 +917,21 @@ QPixmap.new(width, height: int): ref QPixmap
 QPixmap.fill(w: self ref QPixmap, color: QColor)
 {
     call(w.proxy, "fill", color.enc()::nil);
+}
+
+QPixmap.fromImage(image: ref QImage, flags: int): ref QPixmap
+{
+    proxy := dec_str(call_static_keep("QPixmap",
+        "fromImage", enc_inst(image)::enc_enum("ImageConversionFlags", flags)::nil));
+    return ref QPixmap(proxy);
+}
+
+QPixmap.loadFromData(w: self ref QPixmap, data: array of byte, format: string,
+                     flags: int): int
+{
+    value := call(w.proxy, "loadFromData",
+        enc_bytes(data)::enc_str(format)::enc_enum("ImageConversionFlags", flags)::nil);
+    return dec_bool(value);
 }
 
 QPixmap.size(w: self ref QPixmap): (int, int)
