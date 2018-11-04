@@ -19,18 +19,18 @@ dev
 	ip	bootp ip ipv6 ipaux iproute arp netlog ptclbsum386 iprouter plan9 nullmedium pktmedium
 	ether		netif netaux ethermedium
 
-#	ata
+#	ata # Breaks on Linux/amd64
 	audio		dma
 	uart
-#	floppy	dma
+	floppy	dma
 	tinyfs
-#	mouse
-#	dbg	x86break
+#	mouse # Breaks on Linux/amd64
+	dbg	x86break
 ip
 	tcp
 	udp
-#	rudp
-#	igmp
+#	rudp # Breaks on Linux/amd64
+#	igmp # Breaks on Linux/amd64
 	ipifc
 	icmp
 	icmp6
@@ -48,13 +48,14 @@ lib
 	kern
 
 link
+	ether79c970	pci
 	ether2114x	pci
-#	ether82557	pci
+	ether82557	pci
 	ether83815	pci
 	etherelnk3	pci
 	ps2mouse
 	ethermedium
-#	pppmedium ppp compress
+#	pppmedium ppp compress # Breaks on Linux/amd64
 
 misc
 	vgas3	+cur vgasavage
@@ -70,6 +71,7 @@ mod
 	math
 
 init
+#	shell
 	wminit
 
 code
@@ -79,7 +81,7 @@ code
 	int image_pool_pcnt = 40;
 	int cflag=0;
 	int swcursor=0;
-	int consoleprint=0;
+	int consoleprint=1;
 
 port
 	alarm
@@ -113,8 +115,8 @@ root
 	/dis
 	/env	/
 	/fd	/
-	/n
-	/n/remote
+	/n	/
+	/n/remote	/
 	/net	/
 	/nvfs	/
 	/prog	/
@@ -137,3 +139,5 @@ root
 	/dis/lib/daytime.dis
 	/dis/lib/auth.dis
 	/dis/lib/ssl.dis
+	/dis/lib/arg.dis
+	/dis/lib/filepat.dis
