@@ -1,6 +1,8 @@
 syntax: glob
 *~
 .log*
+ID
+ktrace.out
 *.[8qkv5967o]
 *.obj
 [8qkv965o].out
