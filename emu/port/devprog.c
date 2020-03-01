@@ -93,8 +93,8 @@ typedef struct Heapqry Heapqry;
 struct Heapqry
 {
 	char	fmt;
-	ulong	addr;
-	ulong	module;
+	uintptr	addr;
+	uintptr	module;
 	int	count;
 };
 
@@ -122,10 +122,10 @@ struct Progctl
 };
 
 #define	QSHIFT		4		/* location in qid of pid */
-#define	QID(q)		(((ulong)(q).path&0x0000000F)>>0)
+#define	QID(q)		(((uintptr)(q).path&0x0000000F)>>0)
 #define QPID(pid)	(((pid)<<QSHIFT))
 #define	PID(q)		((q).vers)
-#define PATH(q)		((ulong)(q).path&~((1<<QSHIFT)-1))
+#define PATH(q)		((uintptr)(q).path&~((1<<QSHIFT)-1))
 
 static char *progstate[] =			/* must correspond to include/interp.h */
 {
@@ -157,7 +157,7 @@ proggen(Chan *c, char *name, Dirtab *tab, int ntab, int s, Dir *dp)
 	Prog *p;
 	char *e;
 	Osenv *o;
-	ulong pid, path, perm, len;
+	uintptr pid, path, perm, len;
 
 	USED(ntab);
 
@@ -167,7 +167,7 @@ proggen(Chan *c, char *name, Dirtab *tab, int ntab, int s, Dir *dp)
 		return 1;
 	}
 
-	if((ulong)c->qid.path == Qdir) {
+	if((uintptr)c->qid.path == Qdir) {
 		if(name != nil){
 			/* ignore s and use name to find pid */
 			pid = strtoul(name, &e, 0);
@@ -189,7 +189,7 @@ proggen(Chan *c, char *name, Dirtab *tab, int ntab, int s, Dir *dp)
 			pid = p->pid;
 		}
 		o = p->osenv;
-		sprint(up->genbuf, "%lud", pid);
+		sprint(up->genbuf, "%llud", pid);
 		if(name != nil && strcmp(name, up->genbuf) != 0){
 			release();
 			return -1;
@@ -523,10 +523,10 @@ progfds(Osenv *o, char *va, int count, long offset)
 Inst *
 pc2dispc(Inst *pc, Module *mod)
 {
-	ulong l, u, m, v;
-	ulong *tab = mod->pctab;
+	uintptr l, u, m, v;
+	uintptr *tab = mod->pctab;
 
-	v = (ulong)pc - (ulong)mod->prog;
+	v = (uintptr)pc - (uintptr)mod->prog;
 	l = 0;
 	u = mod->nprog-1;
 	while(l < u){
@@ -568,11 +568,11 @@ progstack(REG *reg, int state, char *va, int count, long offset)
 
 	while(fp != nil) {
 		f = (Frame*)fp;
-		n += snprint(va+n, count-n, "%.8lux %.8lux %.8lux %.8lux %d %s\n",
-				(ulong)f,		/* FP */
-				(ulong)(pc - m->prog),	/* PC in dis instructions */
-				(ulong)m->MP,		/* MP */
-				(ulong)m->prog,	/* Code for module */
+		n += snprint(va+n, count-n, "%.8llux %.8llux %.8llux %.8llux %d %s\n",
+				(uintptr)f,		/* FP */
+				(uintptr)(pc - m->prog),	/* PC in dis instructions */
+				(uintptr)m->MP,		/* MP */
+				(uintptr)m->prog,	/* Code for module */
 				m->compiled && m->m->pctab == nil,	/* True if native assembler: fool stack utility for now */
 				m->m->path);	/* File system path */
 
@@ -611,7 +611,7 @@ calldepth(REG *reg)
 }
 
 static int
-progheap(Heapqry *hq, char *va, int count, ulong offset)
+progheap(Heapqry *hq, char *va, int count, uintptr offset)
 {
 	WORD *w;
 	void *p;
@@ -621,7 +621,7 @@ progheap(Heapqry *hq, char *va, int count, ulong offset)
 	Module *m;
 	Modlink *ml;
 	Channel *c;
-	ulong addr;
+	uintptr addr;
 	String *ss;
 	union { REAL r; LONG l; WORD w[2]; } rock;
 	int i, s, n, len, signed_off;
@@ -636,7 +636,7 @@ progheap(Heapqry *hq, char *va, int count, ulong offset)
 		case 'W':
 			if(addr & 3)
 				return -1;
-			n += snprint(va+n, count-n, "%d\n", *(WORD*)addr);
+			n += snprint(va+n, count-n, "%lld\n", *(WORD*)addr);
 			s = sizeof(WORD);
 			break;
 		case 'B':
@@ -669,7 +669,7 @@ progheap(Heapqry *hq, char *va, int count, ulong offset)
 					break;
 			if(m == nil)
 				error(Ebadctl);
-			addr = (ulong)(m->prog+addr);
+			addr = (uintptr)(m->prog+addr);
 			n += snprint(va+n, count-n, "%D\n", (Inst*)addr);
 			s = sizeof(Inst);
 			break;
@@ -689,7 +689,7 @@ progheap(Heapqry *hq, char *va, int count, ulong offset)
 			hd = *(List**)addr;
 			if(hd == H || D2H(hd)->t != &Tlist)
 				return -1;
-			n += snprint(va+n, count-n, "%lux.%lux\n", (ulong)&hd->tail, (ulong)hd->data);
+			n += snprint(va+n, count-n, "%llux.%llux\n", (uintptr)&hd->tail, (uintptr)hd->data);
 			s = sizeof(WORD);
 			break;
 		case 'A':
@@ -701,7 +701,7 @@ progheap(Heapqry *hq, char *va, int count, ulong offset)
 			else {
 				if(D2H(a)->t != &Tarray)
 					return -1;
-				n += snprint(va+n, count-n, "%d.%lux\n", a->len, (ulong)a->data);
+				n += snprint(va+n, count-n, "%lld.%llux\n", a->len, (uintptr)a->data);
 			}
 			s = sizeof(WORD);
 			break;
@@ -743,9 +743,9 @@ progheap(Heapqry *hq, char *va, int count, ulong offset)
 				if(t != &Tchannel && t != Trdchan && t != Twrchan)
 					return -1;
 				if(c->buf == H)
-					n += snprint(va+n, count-n, "0.%lux\n", (ulong)c);
+					n += snprint(va+n, count-n, "0.%llux\n", (uintptr)c);
 				else
-					n += snprint(va+n, count-n, "%d.%lux.%d.%d\n", c->buf->len, (ulong)c->buf->data, c->front, c->size);
+					n += snprint(va+n, count-n, "%lld.%llux.%d.%d\n", c->buf->len, (uintptr)c->buf->data, c->front, c->size);
 			}
 			break;
 			
@@ -807,7 +807,7 @@ int2flag(int flag, char *s)
 }
 
 static char*
-progtime(ulong msec, char *buf, char *ebuf)
+progtime(uintptr msec, char *buf, char *ebuf)
 {
 	int tenths, sec;
 
@@ -824,7 +824,7 @@ progread(Chan *c, void *va, long n, vlong offset)
 	Prog *p;
 	Osenv *o;
 	Mntwalk *mw;
-	ulong grpid;
+	uintptr grpid;
 	char *a = va;
 	Progctl *ctl;
 	char mbuf[64], timebuf[12];
@@ -985,7 +985,7 @@ mntscan(Mntwalk *mw, Pgrp *pg)
 	Mount *t;
 	Mhead *f;
 	int nxt, i;
-	ulong last, bestmid;
+	uintptr last, bestmid;
 
 	rlock(&pg->ns);
 
@@ -1397,7 +1397,7 @@ dbgxec(Prog *p)
 	R.MP = R.M->MP;
 
 	R.IC = p->quanta;
-	if((ulong)R.IC > ctl->step)
+	if((uintptr)R.IC > ctl->step)
 		R.IC = ctl->step;
 	if(ctl->stop)
 		R.IC = 0;
@@ -1414,8 +1414,8 @@ dbgxec(Prog *p)
 
 	while(R.IC != 0) {
 		if(0)
-			print("step: %lux: %s %4ld %D\n",
-				(ulong)p, R.M->m->name, R.PC-R.M->prog, R.PC);
+			print("step: %llux: %s %4lld %D\n",
+				(uintptr)p, R.M->m->name, R.PC-R.M->prog, R.PC);
 
 		dec[R.PC->add]();
 		op = R.PC->op;

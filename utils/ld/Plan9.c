@@ -52,7 +52,7 @@ mysbrk(ulong size)
 }
 
 void
-setmalloctag(void*, ulong)
+setmalloctag(void*, uvlong)
 {
 }
 

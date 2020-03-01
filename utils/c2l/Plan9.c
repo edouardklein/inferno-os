@@ -103,6 +103,6 @@ myfork(void)
 }
 
 void
-setmalloctag(void*, ulong)
+setmalloctag(void*, uvlong)
 {
 }

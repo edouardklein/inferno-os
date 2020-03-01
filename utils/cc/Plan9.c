@@ -109,6 +109,6 @@ myaccess(char *f)
 }
 
 void
-setmalloctag(void*, ulong)
+setmalloctag(void*, uvlong)
 {
 }

@@ -9,7 +9,7 @@ extern	Pool*	imagmem;
 extern void	(*memmonitor)(int, ulong, ulong, ulong);
 
 static void	cpxec(Prog *);
-static void memprof(int, void*, ulong);
+static void memprof(int, void*, uintptr);
 static void memprofmi(int, ulong, ulong, ulong);
 
 extern	Inst*	pc2dispc(Inst*, Module*);
@@ -667,7 +667,7 @@ enum{
 };
 
 static void
-memprof(int c, void *v, ulong n)
+memprof(int c, void *v, uintptr n)
 {
 	int i, j, k;
 	ulong kk, *b;
