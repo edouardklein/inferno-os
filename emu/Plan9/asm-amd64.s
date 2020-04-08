@@ -1,34 +1,33 @@
 
-MODE $32
 TEXT	tramp(SB),$0
-	MOVL	nsp+0(FP), BX		/* new stack */
-	MOVL	fn+4(FP), CX		/* func to exec */
-	MOVL	arg+8(FP),DX
+	MOVQ	nsp+0(FP), BX		/* new stack */
+	MOVQ	fn+8(FP), CX		/* func to exec */
+	MOVQ	arg+16(FP),DX
 
-	LEAL	-8(BX), SP		/* new stack */
-	PUSHL	DX
+	SUBQ	$0x10, SP		/* new stack */
+	PUSHQ	DX
 	CALL	*CX
-	POPL	AX
+	POPQ	AX
 
-	PUSHL	$0
+	PUSHQ	$0
 	CALL	_exits(SB)
-	POPL	AX
+	POPQ	AX
 	RET
 
 TEXT	vstack(SB),$0
-	MOVL	arg+0(FP), AX
-	MOVL	ustack(SB), SP
-	PUSHL	AX
+	MOVQ	arg+0(FP), AX
+	MOVQ	ustack(SB), SP
+	PUSHQ	AX
 	CALL	exectramp(SB)
-	POPL	AX			/* dammit ken! */
+	POPQ	AX			/* dammit ken! */
 	RET
 
 TEXT	FPsave(SB), 1, $0
-	MOVL	fpu+0(FP), AX
+	MOVQ	fpu+0(FP), AX
 	FSTENV	0(AX)
 	RET
 
 TEXT	FPrestore(SB), 1, $0
-	MOVL	fpu+0(FP), AX
+	MOVQ	fpu+0(FP), AX
 	FLDENV	0(AX)
 	RET
