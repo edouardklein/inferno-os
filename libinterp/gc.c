@@ -25,11 +25,11 @@ struct Ptrhash
 	int	mutator = 0;
 	int	gccolor = 3;
 
-	ulong	gcnruns;
-	ulong	gcsweeps;
-	ulong	gcbroken;
-	ulong	gchalted;
-	ulong	gcepochs;
+	uintptr	gcnruns;
+	uintptr	gcsweeps;
+	uintptr	gcbroken;
+	uintptr	gchalted;
+	uintptr	gcepochs;
 	uvlong	gcdestroys;
 	uvlong	gcinspects;
 
@@ -43,12 +43,12 @@ extern	Pool*	heapmem;
 static	Ptrhash	*ptrtab[PTRHASH];
 static	Ptrhash	*ptrfree;
 
-#define	HASHPTR(p)	(((ulong)(p) >> 6) & (PTRHASH - 1))
+#define	HASHPTR(p)	(((uintptr)(p) >> 6) & (PTRHASH - 1))
 
 void
 ptradd(Heap *v)
 {
-	int h;
+	uvlong h;
 	Ptrhash *p;
 
 	if ((p = ptrfree) != nil)
@@ -282,7 +282,7 @@ domflag(Heap *h)
 	int i;
 	Module *m;
 
-	print("sweep h=0x%lux t=0x%lux c=%d", (ulong)h, (ulong)h->t, h->color);
+	print("sweep h=0x%lux t=0x%lux c=%d", (uintptr)h, (uintptr)h->t, h->color);
 	for(m = modules; m != nil; m = m->link) {
 		for(i = 0; i < m->ntype; i++) {
 			if(m->type[i] == h->t) {

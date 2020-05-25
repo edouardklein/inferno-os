@@ -8,7 +8,7 @@
  */
 
 int
-verifysigner(uchar *sign, int len, uchar *data, ulong ndata)
+verifysigner(uchar *sign, int len, uchar *data, uintptr ndata)
 {
 	USED(sign);
 	USED(len);
@@ -19,7 +19,7 @@ verifysigner(uchar *sign, int len, uchar *data, ulong ndata)
 }
 
 int
-mustbesigned(char *path, uchar *code, ulong length, Dir *dir)
+mustbesigned(char *path, uchar *code, uintptr length, Dir *dir)
 {
 	USED(path);
 	USED(code);

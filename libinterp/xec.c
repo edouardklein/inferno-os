@@ -1043,7 +1043,7 @@ csendalt(Channel *c, void *ip, Type *t, int len)
 }
 
 List*
-cons(ulong size, List **lp)
+cons(uintptr size, List **lp)
 {
 	Heap *h;
 	List *lv, *l;

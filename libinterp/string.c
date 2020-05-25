@@ -114,7 +114,7 @@ r:
 }
 
 String*
-slicer(ulong start, ulong v, String *ds)
+slicer(uintptr start, ulong v, String *ds)
 {
 	String *ns;
 	int l, nc;

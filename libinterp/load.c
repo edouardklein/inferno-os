@@ -125,7 +125,7 @@ brpatch(Inst *ip, Module *m)
 }
 
 Module*
-parsemod(char *path, uchar *code, ulong length, Dir *dir)
+parsemod(char *path, uchar *code, uintptr length, Dir *dir)
 {
 	Heap *h;
 	Inst *ip;

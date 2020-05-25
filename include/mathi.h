@@ -59,7 +59,7 @@ extern int ilogb(double);
 extern double __ieee754_j0(double);
 extern double __ieee754_j1(double);
 extern double __ieee754_jn(int, double);
-extern double __ieee754_lgamma_r(double,int*);
+extern double __ieee754_lgamma_r(double,intptr*);
 extern double __ieee754_log(double);
 extern double __ieee754_log10(double);
 extern double log1p(double);

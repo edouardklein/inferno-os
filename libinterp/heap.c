@@ -22,7 +22,7 @@ Type Treal = { 1, 0, 0, sizeof(REAL) };
 extern	Pool*	heapmem;
 extern	int	mutator;
 
-void	(*heapmonitor)(int, void*, ulong);
+void	(*heapmonitor)(int, void*, uintptr);
 
 #define	BIT(bt, nb)	(bt & (1<<nb))
 

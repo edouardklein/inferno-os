@@ -10,6 +10,9 @@
 #include "raise.h"
 #include "ipint.h"
 
+/* amd64 band aid */
+typedef struct{char *name; long sig; void (*fn)(void*); int size; int np; uchar map[16];} Runtab;
+
 #define	MPX(x)	checkIPint((void*)(x))
 
 static Type*	TDigestState;
@@ -419,6 +422,11 @@ void
 cryptmodinit(void)
 {
 	ipintsmodinit();	/* TIPint */
+	/*
+	band aid for amd64
+	*/
+	Runtab *Cryptmodtab;;
+	//int Cryptmodlen = 0;
 
 	TDigestState = dtype(freeheap, sizeof(XDigestState), DigestStatemap, sizeof(DigestStatemap));
 	TAESstate = dtype(freeheap, sizeof(XAESstate), AESstatemap, sizeof(AESstatemap));
@@ -437,7 +445,11 @@ cryptmodinit(void)
 	TPKrsa = dtype(freeheap, Crypt_PK_RSA_size, RSApkmap, sizeof(RSApkmap));
 	TPKsigrsa = dtype(freeheap, Crypt_PKsig_RSA_size, RSAsigmap, sizeof(RSAsigmap));
 
-	builtinmod("$Crypt", Cryptmodtab, Cryptmodlen);
+	/*
+	band aid for amd64
+	*/
+	builtinmod("$Crypt", Cryptmodtab, 0);
+	/*builtinmod("$Crypt", Cryptmodtab, Cryptmodlen);*/
 }
 
 void

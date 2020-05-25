@@ -1,6 +1,6 @@
 typedef uchar		BYTE;		/* 8  bits */
-typedef int		WORD;		/* 32 bits */
-typedef unsigned int	UWORD;		/* 32 bits */
+typedef intptr		WORD;		/* size of pointer */
+typedef uintptr	UWORD;		/* size of pointer */
 typedef vlong		LONG;		/* 64 bits */
 typedef uvlong		ULONG;		/* 64 bits */
 typedef double		REAL;		/* 64 double IEEE754 */
@@ -249,7 +249,7 @@ struct Prog
 	char*		killstr;	/* kill string buffer when needed */
 	int		pid;		/* unique Prog id */
 	int		quanta;		/* time slice */
-	ulong	ticks;		/* time used */
+	uintptr	ticks;		/* time used */
 	int		flags;		/* error recovery flags */
 	Prog*		prev;
 	Prog*		next;
@@ -269,9 +269,9 @@ struct Module
 {
 	int	ref;		/* Use count */
 	int	compiled;	/* Compiled into native assembler */
-	ulong	ss;		/* Stack size */
-	ulong	rt;		/* Runtime flags */
-	ulong	mtime;		/* Modtime of dis file */
+	uintptr	ss;		/* Stack size */
+	uintptr	rt;		/* Runtime flags */
+	uintptr	mtime;		/* Modtime of dis file */
 	Qid		qid;		/* Qid of dis file */
 	ushort	dtype;		/* type of dis file's server*/
 	uint	dev;	/* subtype of dis file's server */
@@ -288,7 +288,7 @@ struct Module
 	Link*	ext;		/* External dynamic links */
 	Import**	ldt;	/* Internal linkage descriptor tables */
 	Handler*	htab;	/* Exception handler table */
-	ulong*	pctab;	/* dis pc to code pc when compiled */
+	uintptr*	pctab;	/* dis pc to code pc when compiled */
 	void*	dlm;		/* dynamic C module */
 };
 
@@ -314,9 +314,9 @@ struct Modlink
 struct Heap
 {
 	int	color;		/* Allocation color */
-	ulong	ref;
+	uintptr	ref;
 	Type*	t;
-	ulong	hprof;	/* heap profiling */
+	uintptr	hprof;	/* heap profiling */
 };
 
 struct	Atidle
@@ -335,15 +335,15 @@ struct Import
 struct Except
 {
 	char*	s;
-	ulong	pc;
+	uintptr	pc;
 };
 
 struct Handler
 {
-	ulong	pc1;
-	ulong	pc2;
-	ulong	eoff;
-	ulong	ne;
+	uintptr	pc1;
+	uintptr	pc2;
+	uintptr	eoff;
+	uintptr	ne;
 	Type*	t;
 	Except*	etab;
 };
@@ -409,7 +409,7 @@ extern	Prog*		delrun(int);
 extern	void		delrunq(Prog*);
 extern	Prog*		delruntail(int);
 extern	void		destroy(void*);
-extern	void		destroyimage(ulong);
+extern	void		destroyimage(uintptr);
 extern	void		destroylinks(Module*);
 extern	void		destroystack(REG*);
 extern	void		drawmodinit(void);
@@ -430,13 +430,13 @@ extern	void		freeptrs(void*, Type*);
 extern	void		freestring(Heap*, int);
 extern	void		freetype(Type*);
 extern	void		freetypemodinit(void);
-extern	long	getdbreg();
+extern	intptr	getdbreg();
 extern	int		gfltconv(Fmt*);
 extern	void		go(Module*);
 extern	int		handler(char*);
 extern	Heap*	heap(Type*);
 extern	Heap*	heaparray(Type*, int);
-extern	void		(*heapmonitor)(int, void*, ulong);
+extern	void		(*heapmonitor)(int, void*, uintptr);
 extern	int		heapref(void*);
 extern	Heap*		heapz(Type*);
 extern	int		hmsize(void*);
@@ -453,7 +453,7 @@ extern	Modlink*	linkmod(Module*, Import*, int);
 extern	Modlink*	mklinkmod(Module*, int);
 extern	Module*		load(char*);
 extern	Module*		lookmod(char*);
-extern	long	magic(void);
+extern	intptr	magic(void);
 extern	void		markarray(Type*, void*);
 extern	void		markchan(Type*, void*);
 extern	void		markheap(Type*, void*);
@@ -467,7 +467,7 @@ extern	WORD		modstatus(REG*, char*, int);
 extern	void		movp(void);
 extern	void		movtmp(void);
 extern	void		movtmpsafe(void);
-extern	int			mustbesigned(char*, uchar*, ulong, Dir*);
+extern	int			mustbesigned(char*, uchar*, uintptr, Dir*);
 extern	Module*		newmod(char*);
 extern	Module*		newdyncode(int, char*, Dir*);
 extern	void		newdyndata(Modlink*);
@@ -479,8 +479,8 @@ extern	Heap*		nheap(int);
 extern	void		noptrs(Type*, void*);
 extern	int		nprog(void);
 extern	void		opinit(void);
-extern	Module*		parsemod(char*, uchar*, ulong, Dir*);
-extern	Module*		parsedmod(char*, int, ulong, Qid);
+extern	Module*		parsemod(char*, uchar*, uintptr, Dir*);
+extern	Module*		parsedmod(char*, int, uintptr, Qid);
 extern	void		prefabmodinit(void);
 extern	Prog*		progn(int);
 extern	Prog*		progpid(int);
@@ -516,7 +516,7 @@ extern	void		tkmodinit(void);
 extern	void		unextend(Frame*);
 extern	void		unframe(void);
 extern	void		unload(Module*);
-extern	int		verifysigner(uchar*, int, uchar*, ulong);
+extern	int		verifysigner(uchar*, int, uchar*, uintptr);
 extern	void		xec(Prog*);
 extern	void		xecalt(int);
 extern	int		xprint(Prog*, void*, void*, String*, char*, int);
@@ -527,14 +527,14 @@ extern	String*		newstring(int);
 extern	int		runeslen(Rune*, int);
 extern	String*		c2string(char*, int);
 extern	char*		string2c(String*);
-extern	List*		cons(ulong, List**);
-extern	String*		slicer(ulong, ulong, String*);
+extern	List*		cons(uintptr, List**);
+extern	String*		slicer(uintptr, ulong, String*);
 extern	String*		addstring(String*, String*, int);
 extern	int		brpatch(Inst*, Module*);
 extern	void		readimagemodinit(void);
 
-#define	O(t,e)		((long)(&((t*)0)->e))
-#define	OA(t,e)		((long)(((t*)0)->e))
+#define	O(t,e)		((intptr)(&((t*)0)->e))
+#define	OA(t,e)		((intptr)(((t*)0)->e))
 
 #pragma	varargck	type	"D"	Inst*
 #pragma varargck argpos errorf 1
