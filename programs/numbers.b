@@ -28,4 +28,10 @@ init(ctxt: ref Draw->Context, args: list of string)
     math := load Math Math->PATH;
 
     x := y := 0;
+
+    s := big "123";
+    sys->print("big: %bd\n", s);
+    t := "abc";
+    u := big t;
+    sys->print("big: %bd\n", u);
 }
