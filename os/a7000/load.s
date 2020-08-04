@@ -68,3 +68,13 @@ TEXT getvduvars(SB), $-4
 
     MOVM.IA.W (R13),[R0,R1]
     MOVW    R14,PC
+
+TEXT readmodevar(SB), $-4
+    MOVM.DB.W [R1-R2],(R13)
+    MOVW    R0,R1
+    MOVW    $-1,R0
+    SWI     ,0x35
+
+    MOVW    R2,R0
+    MOVM.IA.W (R13),[R1-R2]
+    MOVW    R14,PC

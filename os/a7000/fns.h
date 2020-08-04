@@ -65,7 +65,7 @@ void	irqenable(int, void (*)(Ureg*, void*), void*);
 
 void	mmuinit1(void);
 void	mmuinvalidateaddr(u32int);
-void	screeninit(u32int);
+void	screeninit(u32int, u32int, u32int, u32int);
 void	setpower(int, int);
 void	clockcheck(void);
 void	armtimerset(int);
@@ -94,3 +94,4 @@ int 	dmawait(int);
 /* Debugging */
 extern void _putc(char);
 extern void getvduvars(unsigned int[], unsigned int[]);
+extern unsigned int readmodevar(unsigned int);

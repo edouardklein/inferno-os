@@ -14,6 +14,9 @@ Mach *m = (Mach*)MACHADDR;
 Proc *up = 0;
 static unsigned int screen_addr;
 static unsigned int screen_end;
+static unsigned int screen_width = 800;
+static unsigned int screen_height = 600;
+static unsigned int screen_depth = 16;
 
 extern int main_pool_pcnt;
 extern int heap_pool_pcnt;
@@ -33,6 +36,10 @@ void get_screen_info(void)
 
     screen_addr = dest[0];
     screen_end = screen_addr + dest[2];
+
+    screen_width = readmodevar(11) + 1;
+    screen_height = readmodevar(12) + 1;
+    screen_depth = 1 << readmodevar(9);
 }
 
 void showcpsr(void)
@@ -122,7 +129,7 @@ void main(int, char *[])
 
     /* Initialise the screen before traps to provide better visual feedback on
        booting progress. See screen.c for the function. */
-    screeninit(screen_addr);
+    screeninit(screen_addr, screen_width, screen_height, screen_depth);
     trapinit();
     /* in trap.c */
     timersinit();

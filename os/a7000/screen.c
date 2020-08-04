@@ -34,9 +34,6 @@ Cursor  arrow = {
 enum {
     Tabstop = 4,
     Scroll  = 8,
-    Wid     = 800,
-    Ht      = 600,
-    Depth   = 16,
 };
 
 /* The following two structures are defined in include/memdraw.h: */
@@ -88,14 +85,40 @@ static void screenwin(void);
 
 /* Initialisation function called by main with the framebuffer base address */
 
-void screeninit(unsigned int addr)
+void screeninit(unsigned int addr, unsigned int width, unsigned int height,
+                unsigned int depth)
 {
+    ulong chanformat = BGR24;
+
+    switch (depth) {
+    case 4:
+        chanformat = GREY4;
+        break;
+    case 8:
+        chanformat = GREY8;
+        break;
+    case 16:
+        chanformat = BGR15;
+        break;
+    case 32:
+        chanformat = BGR24;
+        break;
+    }
+
+    xgscreen.r.max.x = width;
+    xgscreen.r.max.y = height;
+    xgscreen.clipr.max.x = width;
+    xgscreen.clipr.max.y = height;
+    xgscreen.depth = depth;
+    xgscreen.chan = chanformat;
+
     /* Set the pixel format for the channel used to write data to the screen. */
-    memsetchan(&xgscreen, BGR15);
+    memsetchan(&xgscreen, chanformat);
 
     conf.monitor = 1;
     xgdata.bdata = (uchar*)addr;
     xgdata.ref	= 1;
+
     gscreen = &xgscreen;
     gscreen->width = wordsperline(gscreen->r, gscreen->depth);
 
