@@ -904,8 +904,8 @@ PP = p;
 
 		r = p->to.reg;
 		if(p->as == AMOVB) {
-			o2 = oprrr(ASLL, p->scond & ~C_PBIT);
-			o3 = oprrr(ASRA, p->scond & ~C_PBIT);
+			o2 = oprrr(ASLL, p->scond & ~(C_PBIT | C_WBIT));
+			o3 = oprrr(ASRA, p->scond & ~(C_PBIT | C_WBIT));
 			o2 |= (24<<7)|(r)|(r<<12);
 			o3 |= (24<<7)|(r)|(r<<12);
 		} else {
