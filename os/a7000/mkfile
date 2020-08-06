@@ -21,6 +21,7 @@ OBJ=\
 	intr.$O\
 	kbd.$O\
 	main.$O\
+	mouse.$O\
 	fpi.$O\
 	fpiarm.$O\
 	fpimem.$O\

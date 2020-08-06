@@ -43,10 +43,6 @@ void get_screen_info(void)
     screen_depth = 1 << readmodevar(9);
 
     vidc20_base = readvidc20baseaddr();
-
-    /* Set two cursor palette entries (5 and 6, but not 7). */
-    *vidc20_base = 0x50ffffff;
-    *vidc20_base = 0x60000000;
 }
 
 void showcpsr(void)
@@ -134,11 +130,11 @@ void main(int, char *[])
     /* in port/alloc.c */
     poolsizeinit();
 
+    trapinit();
+    /* in trap.c */
     /* Initialise the screen before traps to provide better visual feedback on
        booting progress. See screen.c for the function. */
     screeninit(screen_addr, screen_width, screen_height, screen_depth);
-    trapinit();
-    /* in trap.c */
     timersinit();
     /* in port/portclock.c */
     clockinit();
@@ -154,6 +150,7 @@ void main(int, char *[])
 */
 
     kbdinit();
+    mouseinit();
 
     procinit();
     /* in port/proc.c */

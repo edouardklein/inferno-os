@@ -69,8 +69,12 @@ trapinit(void)
     /* Disable analogue to digital interrupts. */
     ctlregs *atod = (ctlregs*)ATOD_ADDR;
     atod->control = 0;
-    /* Disable DMA interrupts. */
-    irqregs *dma = (irqregs*)DMA_ADDR;
+
+    /* Enable video DMA. */
+    *(u32int *)VIDCR |= VIDCR_ENABLE;
+
+    /* Disable sound DMA interrupts. */
+    irqregs *dma = (irqregs*)SOUND_DMA_ADDR;
     dma->mask = 0;
 }
 
@@ -93,7 +97,7 @@ fiq(Ureg *)
 	coherence();*/
 }
 
-extern unsigned int temptemp1;
+extern const char hwcursor[128];
 
 /* called by trap to handle irq interrupts. */
 static void
@@ -108,12 +112,26 @@ irq(Ureg* ureg)
         irqA->request |= IRQA_TIMER0;
     }
 
+    if (irqA->request & IRQA_FLYBACK) {
+        /* Handle the clock tick and clear the timer 0 interrupt. */
+        *((u32int *)CURSINIT) = (u32int)hwcursor;
+        irqA->request |= IRQA_FLYBACK;
+    }
+
     /* Check for the keyboard interrupt. */
     irqregs *irqB = (irqregs*)IRQB_ADDR;
 
     if (irqB->request & IRQB_KEYBD_RX) {
         /* Handle the interrupt, which cannot be cleared. */
         kbdintr();
+    }
+
+    /* Check for the mouse interrupt. */
+    irqregs *irqD = (irqregs*)IRQD_ADDR;
+
+    if (irqD->request & IRQD_MOUSE_RX) {
+        /* Handle the interrupt, which cannot be cleared. */
+        mouseintr();
     }
 }
 

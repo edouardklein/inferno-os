@@ -122,19 +122,7 @@ kbtabesc1[] = {
 [0x80]	No,	No,	No,	No
 };
 
-static	int	keybuttons;
-static	uchar	ccc;
 static	int	shift;
-
-struct kbdregs
-{
-    int data;
-    u32int control;
-};
-
-typedef struct kbdregs kbdregs;
-
-#define KEYBOARD_ADDR 0x03200004;
 
 void
 kbdintr(void)
@@ -255,6 +243,10 @@ kbdintr(void)
 void
 kbdinit(void)
 {
+    /* Enable the keyboard in the control register. */
+    kbdregs *kbd = (kbdregs *)KEYBOARD_ADDR;
+    kbd->control |= KEYBOARD_ENABLE;
+
     /* Unmask the keyboard receive interrupt. */
     irqregs *irqB = (irqregs *)IRQB_ADDR;
     irqB->mask |= IRQB_KEYBD_RX;

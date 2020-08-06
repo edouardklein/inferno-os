@@ -44,6 +44,9 @@ void	kbdrepeat(int);
 void	kbdinit(void);
 void	kbdintr(void);
 
+void	mouseinit(void);
+void	mouseintr(void);
+
 void	coherence(void);
 void	clockinit(void);
 void    clockintr(Ureg *ureg, void *);
