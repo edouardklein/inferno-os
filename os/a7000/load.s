@@ -69,6 +69,8 @@ TEXT getvduvars(SB), $-4
     MOVM.IA.W (R13),[R0,R1]
     MOVW    R14,PC
 
+/* Reads the variable passed as an argument and returns the corresponding value. */
+
 TEXT readmodevar(SB), $-4
     MOVM.DB.W [R1-R2],(R13)
     MOVW    R0,R1
@@ -76,5 +78,18 @@ TEXT readmodevar(SB), $-4
     SWI     ,0x35
 
     MOVW    R2,R0
+    MOVM.IA.W (R13),[R1-R2]
+    MOVW    R14,PC
+
+/* Reads the base address of the VIDC20 controller.
+   See PRM 5a-70 (OS_Memory 9) for details. */
+
+TEXT readvidc20baseaddr(SB), $-4
+    MOVM.DB.W [R1-R2],(R13)
+    MOVW    $9,R0
+    MOVW    $0x300,R1           /* VIDC20 base address */
+    SWI     ,0x68
+
+    MOVW    R1,R0
     MOVM.IA.W (R13),[R1-R2]
     MOVW    R14,PC

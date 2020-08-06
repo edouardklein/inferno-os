@@ -17,6 +17,7 @@ static unsigned int screen_end;
 static unsigned int screen_width = 800;
 static unsigned int screen_height = 600;
 static unsigned int screen_depth = 16;
+unsigned int *vidc20_base;
 
 extern int main_pool_pcnt;
 extern int heap_pool_pcnt;
@@ -40,6 +41,12 @@ void get_screen_info(void)
     screen_width = readmodevar(11) + 1;
     screen_height = readmodevar(12) + 1;
     screen_depth = 1 << readmodevar(9);
+
+    vidc20_base = readvidc20baseaddr();
+
+    /* Set two cursor palette entries (5 and 6, but not 7). */
+    *vidc20_base = 0x50ffffff;
+    *vidc20_base = 0x60000000;
 }
 
 void showcpsr(void)

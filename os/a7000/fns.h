@@ -95,3 +95,4 @@ int 	dmawait(int);
 extern void _putc(char);
 extern void getvduvars(unsigned int[], unsigned int[]);
 extern unsigned int readmodevar(unsigned int);
+extern unsigned int *readvidc20baseaddr(void);
