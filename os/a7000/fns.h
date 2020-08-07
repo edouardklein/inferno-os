@@ -46,6 +46,7 @@ void	kbdintr(void);
 
 void	mouseinit(void);
 void	mouseintr(void);
+void	mouseupdate(void);
 
 void	coherence(void);
 void	clockinit(void);

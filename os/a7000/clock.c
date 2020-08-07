@@ -31,6 +31,7 @@ struct Systimers {
 void
 clockintr(Ureg *ureg, void *)
 {
+    m->ticks++;
     timerintr(ureg, 0);
 }
 

@@ -97,8 +97,6 @@ fiq(Ureg *)
 	coherence();*/
 }
 
-extern const char hwcursor[128];
-
 /* called by trap to handle irq interrupts. */
 static void
 irq(Ureg* ureg)
@@ -114,8 +112,8 @@ irq(Ureg* ureg)
 
     if (irqA->request & IRQA_FLYBACK) {
         /* Handle the clock tick and clear the timer 0 interrupt. */
-        *((u32int *)CURSINIT) = (u32int)hwcursor;
         irqA->request |= IRQA_FLYBACK;
+        mouseupdate();
     }
 
     /* Check for the keyboard interrupt. */
