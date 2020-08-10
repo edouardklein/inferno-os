@@ -4,6 +4,7 @@
 #include "mem.h"
 #include "fns.h"
 #include "version.h"
+#include "io.h"
 
 #include "../port/uart.h"
 PhysUart* physuart[1];
@@ -36,6 +37,9 @@ void confinit(void)
     conf.nproc = 100 + ((conf.npage*BY2PG)/MB)*5;
     conf.nmach = 1;
 
+    active.machs = 1;
+    active.exiting = 0;
+
     /*print("Conf: top=%lud, npage0=%lud, ialloc=%lud, nproc=%lud\n",
             conf.topofmem, conf.npage0,
             conf.ialloc, conf.nproc);*/
@@ -56,28 +60,34 @@ static void poolsizeinit(void)
 
 void main(int argc, char *argv[])
 {
+/*
     console_puts("Entered main() at ");
     console_addr(&main, 0);
     console_puts(" with SP=");
     console_addr((void *)getsp(), 1);
 
     console_puts("Clearing Mach at: ");
+*/
     memset(m, 0, sizeof(Mach));
+/*
     console_addr((char *)m,        0); console_puts("-");
     console_addr((char *)(m+1),    1);
 
     console_puts("Clearing edata: ");
+*/
     memset(edata, 0, end-edata);
+/*
     console_addr((char *)&edata,    0); console_puts("-");
     console_addr((char *)&end,    1);
+*/
 
-    conf.nmach = 1;
     serwrite = &console_serputs;
-
+    quotefmtinstall();
     confinit();
     xinit();                    /* in port/xalloc.c */
     poolinit();                 /* in port/alloc.c */
     poolsizeinit();
+    hwinit();                   /* in archmx51.c */
     trapinit();                 /* in trap.c */
 
     if (argc == 2) {
@@ -89,10 +99,11 @@ void main(int argc, char *argv[])
                      "Not initialising screen or keyboard.\n");
     }
 
+    timersinit();               /* in port/portclock.c */
+    clockinit();                /* in clock.c */
     printinit();                /* in port/devcons.c */
-/*    clockinit();*/                /* in clock.c */
 
-/*    print("\nARM %ld MHz id %8.8lux\n", (m->cpuhz+500000)/1000000, getcpuid());*/
+    print("\nARM id %8.8lux\n", getcpuid());
     print("Inferno OS %s Vita Nuova\n", VERSION);
 
     procinit();                 /* in port/proc.c */
@@ -104,7 +115,7 @@ void main(int argc, char *argv[])
     userinit();
     schedinit();                /* in port/proc.c and should never return */
 
-    console_puts("to infinite loop\n\n");
+    print("to infinite loop\n\n");
     for (;;);
 }
 
@@ -176,9 +187,6 @@ void    idlehands(void) { return; }
 
 void    exit(int) { return; }
 void    halt(void) { return; }
-
-Timer*    addclock0link(void (*)(void), int) { return 0; }
-void    clockcheck(void) { return; }
 
 void    fpinit(void) {}
 void    FPsave(void*) {}

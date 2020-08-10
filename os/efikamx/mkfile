@@ -2,7 +2,7 @@
 
 CONF=efikamx
 CONFLIST=efikamx
-loadaddr=0x90800000
+loadaddr=0x90008000
 
 SYSTARG=$OSTARG
 OBJTYPE=arm
@@ -14,13 +14,16 @@ INSTALLDIR=$ROOT/Inferno/$OBJTYPE/bin
 
 OBJ=\
 	load.$O\
-	archmx.$O\
+	archmx51.$O\
 	armv7.$O\
-#	clock.$O\
+	clock.$O\
 	dump.$O\
 	trap.$O\
 	intr.$O\
 	main.$O\
+	fpi.$O\
+	fpiarm.$O\
+	fpimem.$O\
 	ub_console.$O\
 	$IP\
 	$DEVS\
@@ -39,17 +42,18 @@ HFILES=\
 	dat.h\
 	fns.h\
 	io.h\
+	fpi.h\
 
-CFLAGS=-wFV -I$ROOT/Inferno/$OBJTYPE/include -I$ROOT/include -I$ROOT/libinterp
+CFLAGS=-wFV -I./include -I$ROOT/include -I$ROOT/libinterp
 KERNDATE=`{$NDATE}
 
 default:V: i$CONF
 
 i$CONF: $OBJ $CONF.c $CONF.root.h $LIBNAMES
 	$CC $CFLAGS -DKERNDATE=$KERNDATE $CONF.c
-	$LD -H0 -l -s -o $target -R4 -T$loadaddr $OBJ $CONF.$O $LIBFILES
+	$LD -f -H0 -l -s -o $target -R4 -T$loadaddr $OBJ $CONF.$O $LIBFILES
 
 <../port/portmkfile
 
-main.$O:	$ROOT/Inferno/$OBJTYPE/include/ureg.h
+main.$O:	include/ureg.h
 

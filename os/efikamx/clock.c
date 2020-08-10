@@ -1,114 +1,97 @@
+#include "u.h"
+#include "../port/lib.h"
+#include "mem.h"
+#include "dat.h"
+#include "fns.h"
+#include "io.h"
+#include "ureg.h"
 
-#include "../port/portclock.c"
-
-/* MCIMX51 is the MCIMX51 Multimedia Applications Processor Reference Manual */
-
-/* See page 2-3 of MCIMX51 for this constant: */
-#define EPIT1       0x73fac000
-
-enum {
-	SystimerFreq    = 1*Mhz,
-	MaxPeriod   = SystimerFreq/HZ,
-	MinPeriod   = SystimerFreq/(100*HZ)
-};
-
-typedef struct Systimers Systimers;
-typedef struct EPITimer EPITimer;
-
-/* See table 29-2, page 29-3 of MCIMX51 for this layout: */
-struct EPITimer {
-	u32int  cr;
-	u32int  sr;
-	u32int  lr;
-	u32int  cmpr;
-	u32int  cnr;
-};
+#include "archmx51.h"
 
 enum {
-	CntPrescaleShift    = 16,       /* freq is sys_clk/(prescale+1) */
-	CntPrescaleMask     = 0xFF,
-	CntEnable           = 1<<9,
-	TmrDbgHalt          = 1<<8,
-	TmrEnable           = 1<<7,
-	TmrIntEnable        = 1<<5,
-	TmrPrescale1        = 0x00<<2,
-	TmrPrescale16       = 0x01<<2,
-	TmrPrescale256      = 0x02<<2,
-	CntWidth16          = 0<<1,
-	CntWidth32          = 1<<1
+    SystimerFreq    = 32768,
+    MaxPeriod       = SystimerFreq/HZ,
+    MinPeriod       = SystimerFreq/(100*HZ)
 };
 
 static void
 clockintr(Ureg * ureg, void *)
 {
-	Systimers *tn;
+    EPITimer *tm = (EPITimer *)EPIT1;
 
-	tn = (Systimers*)SYSTIMERS;
-	/* dismiss interrupt */
-	tn->cs = 1<<3;
-	timerintr(ureg, 0);
+    /* Clear the OCIF bit in EPIT1SR. */
+    tm->sr |= EPIT1SR_OCIF;
+
+    m->ticks++;
+    //timerintr(ureg, 0);
+    hzclock(ureg);
 }
 
 void
 clockinit(void)
 {
-	Systimers *tn;
-	Armtimer *tm;
-	u32int t0, t1;
-	u32int tstart, tend;
+    EPITimer *tm = (EPITimer *)EPIT1;
 
-	tn = (Systimers*)SYSTIMERS;
-	tm = (Armtimer*)ARMTIMER;
-	tm->load = 0;
-	tm->ctl = TmrPrescale1|CntEnable|CntWidth32;
+    /* Disable the timer, output modes and interrupts. */
+    tm->cr &= ~(EPIT1CR_EN | EPIT1CR_OM) | EPIT1CR_OCIEN;
 
-	tstart = tn->clo;
-	do{
-		t0 = lcycles();
-	}while(tn->clo == tstart);
-	tend = tstart + 10000; /* 10 msecs */
-	do{
-		t1 = lcycles();
-	}while(tn->clo != tend);
-	t1 -= t0;
-	m->cpuhz = 100 * t1;
+    /* Reset the clock. */
+    tm->cr |= EPIT1CR_SWR;
+    while (tm->cr & EPIT1CR_SWR);
 
-	tn->c3 = tn->clo - 1;
-	irqenable(IRQtimer3, clockintr, nil);
+    /* Set the clock source */
+    tm->cr &= ~EPIT1CR_CLKSRC;
+    tm->cr |= EPIT1CR_IPG_CLK_32K;
+
+    /* Set the load register to cause the clock to wrap around to 327 so that
+       the 32 kHz timer fires an interrupt every 1 cs. */
+    tm->lr = 327;
+
+    /* Enable counter reload and counter overwrite features. */
+    tm->cr |= EPIT1CR_RLD | EPIT1CR_IOVW;
+
+    /* Clear the status register (set to clear). */
+    tm->sr |= EPIT1SR_OCIF;
+
+    /* Enable the output compare interrupt. */
+    tm->cr |= EPIT1CR_OCIEN;
+
+    /* Reset the counter. */
+    tm->cr |= EPIT1CR_ENMOD;
+
+    /* Enable the clock */
+    tm->cr |= EPIT1CR_EN;
+
+    /* Enable the EPIT IRQ (40). */
+    TZIC_ENSET(1, TZIC_EPIT_IRQ40);
+
+    irqenable(&tm->sr, EPIT1SR_OCIF, clockintr, nil);
 }
 
 void
-clockcheck(void) { return; }
+clockcheck(void)
+{
+    return;
+}
 
 uvlong
 fastticks(uvlong *hz)
 {
-	Systimers *tn;
-	ulong lo, hi;
-
-	tn = (Systimers*)SYSTIMERS;
-	if(hz)
-		*hz = SystimerFreq;
-	do{
-		hi = tn->chi;
-		lo = tn->clo;
-	}while(tn->chi != hi);
-	m->fastclock = (uvlong)hi<<32 | lo;
-	return m->fastclock;
+    if(hz)
+        *hz = HZ;
+    return m->ticks;
 }
 
 void
 timerset(uvlong next)
 {
-	Systimers *tn;
-	vlong now, period;
+    uvlong now;
+    long period;
 
-	tn = (Systimers*)SYSTIMERS;
-	now = fastticks(nil);
-	period = next - fastticks(nil);
-	if(period < MinPeriod)
-		next = now + MinPeriod;
-	else if(period > MaxPeriod)
-		next = now + MaxPeriod;
-	tn->c3 = (ulong)next;
+    now = fastticks(nil);
+    period = next - now;
+    if (period < MinPeriod)
+        period = MinPeriod;
+    else if (period > MaxPeriod)
+        period = MaxPeriod;
 }

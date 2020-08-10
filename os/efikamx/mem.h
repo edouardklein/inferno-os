@@ -1,3 +1,8 @@
+#define HZ      	(100)       /*! clock frequency */
+#define MS2HZ       (1000/HZ)   /*! millisec per clock tick */
+#define TK2SEC(t)   ((t)/HZ)    /*! ticks to seconds */
+#define MS2TK(t)    ((t)/MS2HZ) /*! milliseconds to ticks */
+
 #define KiB             1024u       /*! Kibi 0x0000000000000400 */
 #define MiB             1048576u    /*! Mebi 0x0000000000100000 */
 #define GiB             1073741824u /*! Gibi 000000000040000000 */
@@ -13,7 +18,7 @@
 
 #define FIQSTKTOP       (KZERO+0x4000)      /* FIQ stack */
 #define L1              (KZERO+0x4000)      /* tt ptes: 16KiB aligned */
-#define KTZERO          (KZERO+0x80000)     /* kernel text start */
+#define KTZERO          (KZERO+0x8000)      /* kernel text start */
 
 #define ROUND(s,sz)     (((s)+(sz-1))&~(sz-1))
 #define PGROUND(s)      ROUND(s, BY2PG)
@@ -26,5 +31,4 @@
 #define KSTKSIZE    (8*KiB)
 #define KSTACK      KSTKSIZE
 
-#define VIRTIO		0x20000000
 #define HVECTORS	0x90000000

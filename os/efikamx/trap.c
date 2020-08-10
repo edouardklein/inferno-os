@@ -6,9 +6,8 @@
 #include "io.h"
 #include "ureg.h"
 #include "armv7.h"
+#include "archmx51.h"
 #include "../port/error.h"
-
-#define INTREGS		0xe0000000
 
 static char *trapnames[PsrMask+1] = {
 	[ PsrMusr ] "user mode",
@@ -45,7 +44,6 @@ typedef struct Vctl Vctl;
 
 struct Vctl {
 	Vctl	*next;
-	int		irq;
 	u32int	*reg;
 	u32int	mask;
 	void	(*f)(Ureg*, void*);
@@ -54,33 +52,18 @@ struct Vctl {
 static Vctl *vctl, *vfiq;
 
 void
-intrsoff(void)
-{
-	Intregs *ip;
-	int disable;
-
-	ip = (Intregs*)INTREGS;
-	disable = ~0;
-	ip->GPUdisable[0] = disable;
-	ip->GPUdisable[1] = disable;
-	ip->ARMdisable = disable;
-	ip->FIQctl = 0;
-}
-
-void
 trapinit(void)
 {
+    /* Interrupts are already off. */
+
     Vpage0 *vpage0;
 
     set_vectors_base(HVECTORS);
-
-    /*	intrsoff();*/
 
     /* set up the exception vectors */
     vpage0 = (Vpage0*)HVECTORS;
     memmove(vpage0->vectors, vectors, sizeof(vpage0->vectors));
     memmove(vpage0->vtable,  vtable,  sizeof(vpage0->vtable));
-/*    cacheuwbinv();    Caches aren't enabled at this point, so don't do this. */
 
     setr13(PsrMfiq, (u32int*)(FIQSTKTOP));
     setr13(PsrMirq, m->irqstack+nelem(m->irqstack));
@@ -94,9 +77,9 @@ trapinit(void)
  * called direct from intr.s to handle fiq interrupt.
  */
 void
-fiq(Ureg *ureg)
+fiq(Ureg *)
 {
-	Vctl *v;
+/*	Vctl *v;
 
 	v = vfiq;
 	if(v == nil)
@@ -106,58 +89,46 @@ fiq(Ureg *ureg)
 	ureg->pc -= 4;
 	coherence();
 	v->f(ureg, v->a);
-	coherence();
+	coherence();*/
 }
 
 void
-irqenable(int irq, void (*f)(Ureg*, void*), void* a)
+irqenable(u32int *reg, u32int mask, void (*f)(Ureg*, void*), void* a)
 {
-	Vctl *v;
-	Intregs *ip;
-	u32int *enable;
+    Vctl *v;
 
-	ip = (Intregs*)INTREGS;
-	v = (Vctl*)malloc(sizeof(Vctl));
-	if(v == nil)
-		panic("irqenable: no mem");
-	v->irq = irq;
-	if(irq >= IRQbasic){
-		enable = &ip->ARMenable;
-		v->reg = &ip->ARMpending;
-		v->mask = 1 << (irq - IRQbasic);
-	}else{
-		enable = &ip->GPUenable[irq/32];
-		v->reg = &ip->GPUpending[irq/32];
-		v->mask = 1 << (irq % 32);
-	}
-	v->f = f;
-	v->a = a;
-	if(irq == IRQfiq){
-		assert((ip->FIQctl & Fiqenable) == 0);
-		assert((*enable & v->mask) == 0);
-		vfiq = v;
-		ip->FIQctl = Fiqenable | irq;
-	}else{
-		v->next = vctl;
-		vctl = v;
-		*enable = v->mask;
-	}
+    v = (Vctl*)malloc(sizeof(Vctl));
+    if(v == nil)
+        panic("irqenable: no mem");
 
-	//print("Enabled irq %d\n", irq);
+    v->reg = reg;
+    v->mask = mask;
+    v->f = f;
+    v->a = a;
+
+    v->next = vctl;
+    vctl = v;
+
+//    print("Enabled IRQ reg=%ux mask=%ux\n", reg, mask);
 }
 
 /* called by trap to handle irq interrupts. */
 static void
 irq(Ureg* ureg)
 {
-	Vctl *v;
-	for(v = vctl; v; v = v->next) {
-		if(*v->reg & v->mask) {
-			coherence();
-			v->f(ureg, v->a);
-			coherence();
-		}
-	}
+    Vctl *v;
+    for(v = vctl; v; v = v->next) {
+//      print("reg(%ux)=%ux mask=%ux\n", v->reg, *v->reg, v->mask);
+        if(*v->reg & v->mask) {
+            coherence();
+            v->f(ureg, v->a);
+            coherence();
+        }
+    }
+
+    /* Clear the interrupt sources. */
+    for (int i = 0; i < 4; ++i)
+        TZIC_SRCCLEAR(i, 0xffffffff);
 }
 
 void
@@ -204,8 +175,9 @@ trap(Ureg *ureg)
 	int rem, itype, t;
 
 	if(up != nil)
-		rem = ((char*)ureg)-up->kstack;
-	else rem = ((char*)ureg)-(char*)m->stack;
+	    rem = ((char*)ureg)-up->kstack;
+	else
+            rem = ((char*)ureg)-(char*)m->stack;
 
 	if(ureg->type != PsrMfiq && rem < 256) {
 		dumpregs(ureg);
@@ -216,11 +188,13 @@ trap(Ureg *ureg)
 	}
 
 	itype = ureg->type;
+
 	/*	All interrupts/exceptions should be resumed at ureg->pc-4,
 		except for Data Abort which resumes at ureg->pc-8. */
 	if(itype == PsrMabt+1)
-		ureg->pc -= 8;
-	else ureg->pc -= 4;
+	    ureg->pc -= 8;
+	else
+	    ureg->pc -= 4;
 
 	if(up){
 		up->pc = ureg->pc;
@@ -232,10 +206,12 @@ trap(Ureg *ureg)
 		t = m->ticks;		/* CPU time per proc */
 		up = nil;		/* no process at interrupt level */
 		irq(ureg);
-		m->inidle = 0;
+                m->inidle = 0;
 		up = m->proc;
+                /* The number of clock ticks is partly used to determine
+                   preemption. */
 		preemption(m->ticks - t);
-		m->intr++;
+                m->intr++;
 		break;
 
 	case PsrMund:
@@ -266,10 +242,10 @@ trap(Ureg *ureg)
 			dumpregs(ureg);
 			panic("%s", up->env->errstr);
 		}
-/*		if(!fpiarm(ureg)) {
+		if(!fpiarm(ureg)) {
 			dumpregs(ureg);
 			sys_trap_error(ureg->type);
-		}*/
+		}
 		poperror();
 		break;
 
@@ -310,3 +286,29 @@ faultpanic:
 	if(up)
 		up->dbgreg = 0;		/* becomes invalid after return from trap */
 }
+
+static void
+linkproc(void)
+{
+	spllo();
+	if (waserror())
+		print("error() underflow: %r\n");
+	else
+		(*up->kpfun)(up->arg);
+	pexit("end proc", 1);
+}
+
+void
+kprocchild(Proc *p, void (*func)(void*), void *arg)
+{
+	p->sched.pc = (ulong)linkproc;
+	p->sched.sp = (ulong)p->kstack+KSTACK-8;
+
+	p->kpfun = func;
+	p->arg = arg;
+}
+
+void
+validaddr(void*, ulong, int) {}
+
+void    reboot(void) { return; }

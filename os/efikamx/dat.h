@@ -1,9 +1,4 @@
 
-#define HZ      	(100)       /*! clock frequency */
-#define MS2HZ       (1000/HZ)   /*! millisec per clock tick */
-#define TK2SEC(t)   ((t)/HZ)    /*! ticks to seconds */
-#define MS2TK(t)    ((t)/MS2HZ) /*! milliseconds to ticks */
-
 #define MACHP(n)    (n == 0 ? (Mach*)(MACHADDR) : (Mach*)0)
 
 typedef struct ISAConf ISAConf;
@@ -147,3 +142,9 @@ struct Mach
 extern Mach *m;
 extern Proc *up;
 
+struct
+{
+	Lock;
+	int machs;          /* bitmap of active CPUs */
+	int exiting;        /* shutdown */
+} active;

@@ -16,6 +16,7 @@ lib
 	memlayer
 	memdraw
 	math
+	mp
 	kern
 	sec
 
@@ -38,10 +39,12 @@ port
 	exportfs
 	inferno
 	latin1
+	mul64fract
 	nocache
 	nodynld
 	parse
 	pgrp
+	portclock
 	print
 	proc
 	qio
@@ -49,6 +52,7 @@ port
 	random
 	sysfile
 	taslock
+	tod
 	xalloc
 
 code

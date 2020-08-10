@@ -122,6 +122,24 @@ TEXT usb_kbd_getc_invoke(SB), $-4
     MOVW    (R12),PC
 
 
+TEXT ub_reset(SB), $-4
+    MOVM.DB.W [R8,R11,R14],(R13)
+    ADD     $4,R13,R11
+    SUB     $8,R13
+
+    MOVW    $5, R0
+    MOVW    $0, R1
+    MOVW    $global_r8(SB), R8
+    MOVW    (R8),R8
+
+    BL      syscall_invoke(SB)
+
+    SUB     $4,R11,R13
+    MOVM.IA.W (R13),[R8,R11,R14]
+    MOVW    $setR12(SB), R12
+    MOVW    R14,PC
+
+
 DATA    syscall_ptr+0(SB)/4, $0xaff79490;
 GLOBL   syscall_ptr(SB), $4
 

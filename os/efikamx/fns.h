@@ -7,6 +7,7 @@
 #define waserror()	(up->nerrlab++, setlabel(&up->errlab[up->nerrlab-1]))
 #define procsave(p)	/* Save the mach part of the current */
 			/* process state, no need for one cpu */
+#define kmapinval()
 
 void	(*serwrite)(char*, int);
 void    (*screenputs)(char*, int);
@@ -56,7 +57,7 @@ void	setpanic(void);
 void	dumpregs(Ureg*);
 void	dumparound(uint addr);
 int	(*breakhandler)(Ureg*, Proc*);
-void	irqenable(int, void (*)(Ureg*, void*), void*);
+void    irqenable(u32int *, u32int, void (*)(Ureg*, void*), void*);
 #define intrenable(i, f, a, b, n) irqenable((i), (f), (a))
 
 void	cachedwbinv(void);
@@ -91,6 +92,8 @@ uintptr dmaaddr(void *va);
 void 	dmastart(int, int, int, void*, void*, int);
 int 	dmawait(int);
 
+/* Efika MX specific hardware setup */
+void    hwinit(void);
+
 #define PTR2UINT(p)     ((uintptr)(p))
 #define UINT2PTR(i)     ((void*)(i))
-
