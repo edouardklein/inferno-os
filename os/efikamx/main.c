@@ -19,16 +19,13 @@ extern int image_pool_pcnt;
 
 void confinit(void)
 {
-    ulong base;
-    conf.topofmem = 0x97000000;
+    ulong base = PGROUND((ulong)end);
 
-    base = PGROUND((ulong)end);
+    /* U-Boot appears to allocate a framebuffer in the DRAM above 0xae000000,
+       so set the top of memory just below this. */
+    conf.topofmem = 0xae000000;
     conf.base0 = base;
 
-    console_puts("end=");
-    console_uint((unsigned int)end, 0);
-    console_puts(" base=");
-    console_uint(base, 1);
     conf.npage1 = 0;
     conf.npage0 = (conf.topofmem - base)/BY2PG;
     conf.npage = conf.npage0 + conf.npage1;
@@ -39,14 +36,6 @@ void confinit(void)
 
     active.machs = 1;
     active.exiting = 0;
-
-    /*print("Conf: top=%lud, npage0=%lud, ialloc=%lud, nproc=%lud\n",
-            conf.topofmem, conf.npage0,
-            conf.ialloc, conf.nproc);*/
-    console_puts("Conf: top="); console_uint(conf.topofmem, 0);
-    console_puts(", npage0="); console_uint(conf.npage0, 0);
-    console_puts(", ialloc="); console_uint(conf.ialloc, 0);
-    console_puts(", nproc="); console_uint(conf.nproc, 1);
 }
 
 static void poolsizeinit(void)
@@ -60,28 +49,9 @@ static void poolsizeinit(void)
 
 void main(int argc, char *argv[])
 {
-/*
-    console_puts("Entered main() at ");
-    console_addr(&main, 0);
-    console_puts(" with SP=");
-    console_addr((void *)getsp(), 1);
-
-    console_puts("Clearing Mach at: ");
-*/
     memset(m, 0, sizeof(Mach));
-/*
-    console_addr((char *)m,        0); console_puts("-");
-    console_addr((char *)(m+1),    1);
-
-    console_puts("Clearing edata: ");
-*/
     memset(edata, 0, end-edata);
-/*
-    console_addr((char *)&edata,    0); console_puts("-");
-    console_addr((char *)&end,    1);
-*/
 
-    serwrite = &console_serputs;
     quotefmtinstall();
     confinit();
     xinit();                    /* in port/xalloc.c */
@@ -94,9 +64,6 @@ void main(int argc, char *argv[])
         ulong addr = strtoul(argv[1], 0, 16);
         serwrite = 0;
         screeninit(addr);       /* in screen.c */
-    } else {
-        console_puts("Incorrect number of boot arguments supplied.\n"
-                     "Not initialising screen or keyboard.\n");
     }
 
     timersinit();               /* in port/portclock.c */
