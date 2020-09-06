@@ -24,7 +24,12 @@ OBJ=\
 	fpi.$O\
 	fpiarm.$O\
 	fpimem.$O\
-	ub_console.$O\
+#	kbd.$O\
+#	ub_console.$O\
+	board.$O\
+	gpio.$O\
+	iomux.$O\
+	power.$O\
 	$IP\
 	$DEVS\
 	$ETHERS\

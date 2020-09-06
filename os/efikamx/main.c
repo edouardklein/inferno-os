@@ -69,9 +69,13 @@ void main(int argc, char *argv[])
     timersinit();               /* in port/portclock.c */
     clockinit();                /* in clock.c */
     printinit();                /* in port/devcons.c */
+    powerinit();                /* in power.c */
 
     print("\nARM id %8.8lux\n", getcpuid());
+    print("Board revision %d\n", board_revision());
     print("Inferno OS %s Vita Nuova\n", VERSION);
+
+//    kbdinit();
 
     procinit();                 /* in port/proc.c */
     links();                    /* in the generated efikamx.c file */
