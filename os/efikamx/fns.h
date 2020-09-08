@@ -68,6 +68,7 @@ void	cacheiinvse(void*, int);
 void	cacheiinv(void);
 void	cacheuwbinv(void);
 
+void    kbdinit(void);
 void	mmuinit1(void);
 void	mmuinvalidateaddr(u32int);
 void	screeninit(ulong);

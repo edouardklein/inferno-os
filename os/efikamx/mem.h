@@ -32,3 +32,13 @@
 #define KSTACK      KSTKSIZE
 
 #define HVECTORS	0x90000000
+
+/* Memory map */
+
+#define MEMORY_TOP      0xae000000
+/* USB workspace */
+/* qTD structures must be 32 byte aligned, data buffers must be 4K aligned. */
+#define MEMORY_QH_LIST  0xae000000
+#define MEMORY_QTD_LIST 0xae001000
+#define MEMORY_USB_BUF  0xae002000
+#define MEMORY_USB_DATA 0xae003000

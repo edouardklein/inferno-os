@@ -23,7 +23,7 @@ void confinit(void)
 
     /* U-Boot appears to allocate a framebuffer in the DRAM above 0xae000000,
        so set the top of memory just below this. */
-    conf.topofmem = 0xae000000;
+    conf.topofmem = MEMORY_TOP;
     conf.base0 = base;
 
     conf.npage1 = 0;
@@ -75,7 +75,7 @@ void main(int argc, char *argv[])
     print("Board revision %d\n", board_revision());
     print("Inferno OS %s Vita Nuova\n", VERSION);
 
-//    kbdinit();
+    kbdinit();
 
     procinit();                 /* in port/proc.c */
     links();                    /* in the generated efikamx.c file */
