@@ -65,6 +65,73 @@ uint port_speed(USBregs *regs, uint port)
     return (portscx >> 26) & 3;
 }
 
+void dump_QH(QH *qh)
+{
+    print("QH: %ux\n", qh);
+    print("next: %ux\n", qh->next);
+    print("nak=%d ", qh->chars >> 28);
+    print("ce=%d ", (qh->chars >> 27) & 1);
+    print("maxp=%d ", (qh->chars >> 16) & 0x7ff);
+    print("head=%d ", (qh->chars >> 15) & 1);
+    print("data=%ux ", (qh->chars >> 14) & 1);
+    print("speed=");
+    switch ((qh->chars >> 12) & 3) {
+        case 0: print("F "); break;
+        case 1: print("L "); break;
+        case 2: print("H "); break;
+        default: print("? "); break;
+    }
+    print("endp=%d ", (qh->chars >> 8) & 0xf);
+    print("dev=%d\n", qh->chars & 0x7f);
+    print("mult=%d ", qh->caps >> 30);
+    print("port=%d ", (qh->caps >> 23) & 0x7f);
+    print("hub=%d\n", (qh->caps >> 16) & 0x7f);
+    print("current: %ux\n", qh->current);
+}
+
+void dump_TD(TD *qtd)
+{
+    print("TD: %ux\n", qtd);
+    print("next: %ux\n", qtd->next);
+    print("alt: %ux\n", qtd->alt);
+    print("size=0x%ux ", (qtd->token >> 16) & 0x7ff);
+    print("retr=%d ", (qtd->token >> 10) & 3);
+    print("pid=");
+    switch (qtd->token & 0x300) {
+    case 0:
+        print("OUT "); break;
+    case 0x100:
+        print("IN "); break;
+    case 0x200:
+        print("SETUP "); break;
+    default:
+        print("? "); break;
+    }
+    print("stat=");
+    if (qtd->token & 0x80)
+        print("A");
+    if (qtd->token & 0x40)
+        print("H");
+    if (qtd->token & 0x20)
+        print("Db");
+    if (qtd->token & 0x10)
+        print("Bb");
+    if (qtd->token & 0x08)
+        print("Te");
+    if (qtd->token & 0x04)
+        print("Mm");
+    if (qtd->token & 0x02)
+        print("Se");
+    if (qtd->token & 0x01)
+        print("Pe");
+
+    print("\nbuf:");
+    for (int i = 0; i < 5; i++) {
+        print(" %ux", qtd->buffers[i]);
+    }
+    print("\n");
+}
+
 void dump_device_descriptor(DeviceDescriptor *dd)
 {
     if (dd->length != 0x12)
@@ -281,6 +348,7 @@ ConfigDescriptor *get_config_descriptor(USBDevice *device)
     if (!cd) return 0;
 
     /* Request the full descriptor. */
+    //print("Requesting full configuration descriptor\n");
     cd = (ConfigDescriptor *)get_descriptor(device,
         ConfigurationDesc, 0, cd->totallength);
 
@@ -295,4 +363,68 @@ PortStatus *get_hub_port_status(USBDevice *device)
     //print("Requesting hub port status\n");
     return usbcmd(device->hub, InType | ClassType | OtherRec, GetStatus,
                   0, device->port, data, 4);
+}
+
+BootProtocol *get_hid_protocol(USBDevice *device)
+{
+    /* Send a Setup request, Get Protocol, to set the HID protocol. */
+    void *data = (void *)MEMORY_USB_DATA;
+
+    print("Getting boot protocol\n");
+    void *r = usbcmd(device, InType | ClassType | InterfaceRec,
+                  HIDGetProtocol, 0, device->interface, data, 1);
+    if (!r) {
+        dump_QH(qh_list);
+    }
+
+    return r;
+}
+
+uint set_protocol(USBDevice *device, HIDBootProtocolType type)
+{
+    /* Send a Setup request, Set Protocol, to set the HID protocol. */
+    void *data = (void *)MEMORY_USB_DATA;
+
+    print("Setting boot protocol\n");
+    void *r = usbcmd(device, OutType | ClassType | InterfaceRec,
+                HIDSetProtocol, type, device->interface, data, 0);
+    if (!r) {
+        dump_QH(qh_list);
+        dump_TD(qh_list->current);
+        return 0;
+    }
+
+    return 1;
+}
+
+uint set_idle(USBDevice *device, uint duration_ms)
+{
+    /* Send a Setup request, Set Idle. */
+    void *data = (void *)MEMORY_USB_DATA;
+
+    print("Setting idle time\n");
+    void *r = usbcmd(device, OutType | ClassType | InterfaceRec, HIDSetIdle,
+                ((duration_ms/4) << 8), device->interface, data, 0);
+    if (!r) {
+        dump_QH(qh_list);
+        dump_TD(qh_list->current);
+        return 0;
+    }
+
+    return 1;
+}
+
+KbdReport *get_report(USBDevice *device)
+{
+    /* Send a Setup request, Get Report, requesting an HID Report. */
+    void *data = (void *)MEMORY_USB_DATA;
+
+    print("Getting report\n");
+    void *r = usbcmd(device, InType | ClassType | InterfaceRec, HIDGetReport,
+                  (HIDReportInput << 8) | 0, device->interface, data, 8);
+    if (!r) {
+        dump_QH(qh_list);
+    }
+
+    return r;
 }

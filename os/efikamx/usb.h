@@ -339,6 +339,8 @@ struct USBDevice
     uint interval;
     uint toggle;
     uint report_length;
+    DeviceDescriptor dev_desc;
+    ConfigDescriptor *cfg_desc;
 };
 
 /* Functions */
@@ -349,6 +351,10 @@ QH *make_QH(QH *qh, QH *next, USBDevice *device, uint speed, uint head, TD *qtd,
             uint endp);
 uint port_speed(USBregs *regs, uint port);
 PortStatus *get_hub_port_status(USBDevice *device);
+BootProtocol *get_hid_protocol(USBDevice *device);
+uint set_protocol(USBDevice *device, HIDBootProtocolType type);
+uint set_idle(USBDevice *device, uint duration_ms);
+KbdReport *get_report(USBDevice *device);
 
 void *get_descriptor(USBDevice *device, DescriptorType type, uint desc_index,
                      uint size);
