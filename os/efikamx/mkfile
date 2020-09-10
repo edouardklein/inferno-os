@@ -57,7 +57,7 @@ default:V: i$CONF
 
 i$CONF: $OBJ $CONF.c $CONF.root.h $LIBNAMES
 	$CC $CFLAGS -DKERNDATE=$KERNDATE $CONF.c
-	$LD -f -H0 -l -s -o $target -R4 -T$loadaddr $OBJ $CONF.$O $LIBFILES
+	$LD -H0 -l -s -o $target -R4 -T$loadaddr $OBJ $CONF.$O $LIBFILES
 
 <../port/portmkfile
 
