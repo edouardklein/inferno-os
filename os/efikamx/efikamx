@@ -73,35 +73,53 @@ init
 root
 	/chan	/
 	/dev	/
-	/dis	/
+	/dis
+	/lib	/
 	/env	/
-	/fd		/
-	/n	/
+	/fd	/
 	/net	/
 	/prog	/
+	/n	/
+	/tmp	/
 	/dis/lib
 	/dis/disk
 	/osinit.dis
 
-# For development work (from cerf1110/cerf):
-	/dis/sh.dis	/dis/tiny/sh.dis
+	/dis/sh.dis
+	/dis/env.dis
+	/dis/tiny/sh.dis
 	/dis/ls.dis
+	/dis/mc.dis
+	/dis/lc
+	/dis/ps.dis
+	/dis/ns.dis
 	/dis/cat.dis
 	/dis/bind.dis
 	/dis/mount.dis
+	/dis/mntgen.dis
+	/dis/listen.dis
+	/dis/export.dis
+	/dis/unmount.dis
+	/dis/sleep.dis
 	/dis/pwd.dis
 	/dis/echo.dis
 	/dis/cd.dis
-	/dis/xd.dis
-	/dis/cp.dis
-	/dis/mkdir.dis
-	/dis/rm.dis
-	/dis/p.dis
-	/dis/ps.dis
+	/dis/netstat.dis
+	/dis/styxlisten.dis
+	/dis/time.dis
+	/dis/lib/arg.dis
+	/dis/lib/auth.dis
+	/dis/lib/env.dis
+	/dis/lib/lock.dis
+	/dis/lib/rand.dis
+	/dis/lib/random.dis
+	/dis/lib/dial.dis
+	/dis/lib/bufio.dis
+	/dis/lib/timers.dis
+	/dis/lib/string.dis
+	/dis/lib/filepat.dis
 	/dis/lib/readdir.dis
 	/dis/lib/workdir.dis
 	/dis/lib/daytime.dis
-	/dis/lib/auth.dis
-	/dis/lib/ssl.dis
-	/dis/lib/bufio.dis
-	/dis/lib/string.dis
+	/dis/lib/nametree.dis
+	/dis/lib/styxservers.dis
