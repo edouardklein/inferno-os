@@ -370,7 +370,7 @@ BootProtocol *get_hid_protocol(USBDevice *device)
     /* Send a Setup request, Get Protocol, to set the HID protocol. */
     void *data = (void *)MEMORY_USB_DATA;
 
-    print("Getting boot protocol\n");
+    //print("Getting boot protocol\n");
     void *r = usbcmd(device, InType | ClassType | InterfaceRec,
                   HIDGetProtocol, 0, device->interface, data, 1);
     if (!r) {
@@ -385,7 +385,7 @@ uint set_protocol(USBDevice *device, HIDBootProtocolType type)
     /* Send a Setup request, Set Protocol, to set the HID protocol. */
     void *data = (void *)MEMORY_USB_DATA;
 
-    print("Setting boot protocol\n");
+    //print("Setting boot protocol\n");
     void *r = usbcmd(device, OutType | ClassType | InterfaceRec,
                 HIDSetProtocol, type, device->interface, data, 0);
     if (!r) {
@@ -402,7 +402,7 @@ uint set_idle(USBDevice *device, uint duration_ms)
     /* Send a Setup request, Set Idle. */
     void *data = (void *)MEMORY_USB_DATA;
 
-    print("Setting idle time\n");
+    //print("Setting idle time\n");
     void *r = usbcmd(device, OutType | ClassType | InterfaceRec, HIDSetIdle,
                 ((duration_ms/4) << 8), device->interface, data, 0);
     if (!r) {
@@ -419,7 +419,7 @@ KbdReport *get_report(USBDevice *device)
     /* Send a Setup request, Get Report, requesting an HID Report. */
     void *data = (void *)MEMORY_USB_DATA;
 
-    print("Getting report\n");
+    //print("Getting report\n");
     void *r = usbcmd(device, InType | ClassType | InterfaceRec, HIDGetReport,
                   (HIDReportInput << 8) | 0, device->interface, data, 8);
     if (!r) {
