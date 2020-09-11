@@ -235,10 +235,16 @@ int get_key(uchar keycode, uchar modifiers)
         return 0;
 
     if (keycode < 0x53) {
+        int c;
         if (modifiers & 0x22)
-            return keys[1][keycode];
+            c = keys[1][keycode];
         else
-            return keys[0][keycode];
+            c = keys[0][keycode];
+
+        if (modifiers & (LeftCtrl | RightCtrl))
+            c &= 0x1f;
+
+        return c;
     }
 
     return 0;
@@ -266,7 +272,7 @@ void dump_kbd_report(void *data)
     print("\n");
 }
 
-static ullong kbd_data;
+static KbdReport kbd_data;
 
 /* Interrupt handler */
 static void
@@ -279,14 +285,35 @@ kbdintr(Ureg * ureg, void *)
     if (!report)
         return;
 
-    if (*(ullong *)report == kbd_data)
+    /* Cast to 64-bit primitive types on this architecture to compare values. */
+    if (*(ullong *)report == *(ullong *)&kbd_data)
         return;
 
-    kbd_data = *(ullong *)report;
+    /* old data: kbd_data   o0 o1 o2 o3 o4 o5
+       new data: report     n0 n1 n2 n3 n4 n5 */
 
-    int c = get_key(report->keys[0], report->modifiers);
-    if (c)
-        kbdputc(kbdq, c);
+    for (uint i = 0; i < 6; i++) {
+        uchar nc = report->keys[i];
+        if (nc == 0) break;             /* Stop processing at the first 0. */
+
+        uint j;
+        for (j = 0; j < 6; j++) {
+            uchar oc = kbd_data.keys[j];
+            if (oc == 0) {
+                j = 6;                  /* Stop processing at the first 0 */
+                break;
+            } else if (oc == nc)        /* or if the key is already pressed. */
+                break;
+        }
+
+        if (j == 6) {
+            int c = get_key(nc, report->modifiers);
+            if (c)
+                kbdputc(kbdq, c);
+        }
+    }
+
+    memcpy(&kbd_data, report, sizeof(KbdReport));
 }
 
 void
@@ -340,7 +367,7 @@ kbdinit(void)
     if (!report)
         return;
 
-    kbd_data = *(ullong *)report;
+    memcpy(&kbd_data, (ullong *)report, sizeof(KbdReport));
 
     BootProtocol *proto = 0;
     proto = get_hid_protocol(&device);
