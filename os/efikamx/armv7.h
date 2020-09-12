@@ -173,3 +173,9 @@
 		WORD $(0xec400000|(rn)<<16|(rd)<<12|(coproc)<<8|(op)<<4|(crm))
 
 #define LVECTORS	0x00000000
+
+/* Coprocessor Access Control - set using CpCPaccess */
+#define CP11_ENABLE 0x00c00000
+#define CP10_ENABLE 0x00300000
+
+#define Fpenabled 1 << 30

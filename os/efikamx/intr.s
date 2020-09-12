@@ -33,11 +33,6 @@ TEXT vtable(SB), $-4
     WORD    $_virq(SB)      /* IRQ, switch to svc mode */
     WORD    $_vfiq(SB)      /* FIQ, switch to svc mode */
 
-TEXT _vund(SB), $-4
-    MOVM.DB     [R0-R3], (SP)
-    MOVW        $PsrMund, R0
-    B           _vswitch
-
 TEXT _vsvc(SB), $-4
     MOVW.W      R14, -4(SP)
     MOVW        CPSR, R14
@@ -49,27 +44,32 @@ TEXT _vsvc(SB), $-4
     MOVW.W      R14, -4(SP)
     B           _vsaveu
 
+TEXT _vund(SB), $-4
+    MOVM.IA     [R0-R3], (SP)
+    MOVW        $PsrMund, R0
+    B           _vswitch
+
 TEXT _vpab(SB), $-4
-    MOVM.DB     [R0-R3], (R13)
+    MOVM.IA     [R0-R3], (R13)
     MOVW        $PsrMabt, R0
     B           _vswitch
 
 TEXT _vdab(SB), $-4
-    MOVM.DB     [R0-R3], (R13)
+    MOVM.IA     [R0-R3], (R13)
     MOVW        $(PsrMabt+1), R0
     B           _vswitch
 
 TEXT _vfiq(SB), $-4                 /* FIQ */
-    MOVM.DB     [R0-R3], (R13)
+    MOVM.IA     [R0-R3], (R13)
     MOVW        $PsrMfiq, R0
     B           _vswitch
 
 TEXT _virq(SB), $-4                 /* IRQ */
-    MOVM.DB     [R0-R3], (R13)      /* Save R0-R3 via R13_irq */
+    MOVM.IA     [R0-R3], (R13)      /* Save R0-R3 via R13_irq */
                                     /* without updating R13_irq */
     MOVW        $PsrMirq, R0
 
-_vswitch:                    /* Switch to SVC32 */
+_vswitch:                           /* Switch to SVC32 */
 
     MOVW    SPSR, R1                /* Keep the saved CPSR, */
     MOVW    R14, R2                 /* return address and */
@@ -88,7 +88,7 @@ _vswitch:                    /* Switch to SVC32 */
 
     /* R13_svc now points to [type, SPSR_irq, pc (return address)] */
 
-    MOVM.DB (R3), [R0-R3]       /* Restore the original R0-R3 from R13_irq */
+    MOVM.IA (R3), [R0-R3]       /* Restore the original R0-R3 from R13_irq */
 
 _vsaveu:                            /* Save Registers */
 

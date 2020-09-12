@@ -42,6 +42,17 @@ TEXT coherence(SB), $-4
 	BARRIERS
 	RET
 
+// Coprocessor access control
+
+TEXT getac(SB), $-4
+	MRC     CpSC, 0, R0, C(CpCONTROL), C(0), CpCPaccess
+	RET
+
+TEXT setac(SB), $-4
+	MCR     CpSC, 0, R0, C(CpCONTROL), C(0), CpCPaccess
+	BARRIERS
+	RET
+
 // See splhi man page for information about these functions:
 
 TEXT splhi(SB), $-4
@@ -238,3 +249,16 @@ TEXT _idlehands(SB), $-4
 	MOVW	R3, CPSR			/* splx */
 	RET
 
+/* Floating point */
+
+TEXT getfpsid(SB), $-4
+    WORD $0xeef00a10                        /* FP ctrl register 0 (FPSID) to R0 */
+    RET
+
+TEXT getfpexc(SB), $-4
+    WORD $(0xeef00a10 | 0x0000 | 0x80000)   /* FP ctrl register 8 (FPEXC) to R0 */
+    RET
+
+TEXT setfpexc(SB), $-4
+    WORD $(0xeee00a10 | 0x0000 | 0x80000)   /* R0 to FP ctrl register 8 (FPEXC) */
+    RET

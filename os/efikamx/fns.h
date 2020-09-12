@@ -29,6 +29,11 @@ void set_vectors_base(unsigned int);
 
 ulong	getsp(void);
 ulong   getsc(void);
+ulong   getac(void);
+void    setac(ulong);
+ulong   getfpexc(void);
+void   setfpexc(ulong);
+ulong   getfpsid(void);
 ulong	getpc(void);
 ulong	getcpsr(void);
 ulong	getspsr(void);

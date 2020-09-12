@@ -235,6 +235,7 @@ trap(Ureg *ureg)
 		}
 		if(up == nil) goto faultpanic;
 		spllo();
+                print("Undefined %d\n", waserror());
 		if(waserror()) {
 			if(waslo(ureg->psr) && up->type == Interp)
 				disfault(ureg, up->env->errstr);

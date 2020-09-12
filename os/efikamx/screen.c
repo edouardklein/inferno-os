@@ -270,3 +270,13 @@ static void screenputc(char *buf)
         break;
     }
 }
+
+void
+cursorenable(void)
+{
+}
+
+void
+cursordisable(void)
+{
+}

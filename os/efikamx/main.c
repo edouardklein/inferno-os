@@ -9,6 +9,8 @@
 #include "../port/uart.h"
 PhysUart* physuart[1];
 
+#include "armv7.h"
+
 Conf conf;
 Mach *m = (Mach*)MACHADDR;
 Proc *up = 0;
@@ -73,6 +75,20 @@ void main(int argc, char *argv[])
 
     print("\nARM id %8.8lux\n", getcpuid());
     print("Board revision %d\n", board_revision());
+    /* Enable privileged mode access to coprocessors. */
+    setac(getac() | CP11_ENABLE | CP10_ENABLE);
+    {
+        print("Coprocessors enabled: ");
+        uint cpstate = getac();
+        if (cpstate & CP11_ENABLE)
+            print("NEON ");
+        if (cpstate & CP11_ENABLE)
+            print("VFP ");
+        print("\n");
+        print("NEON status: %8.8ux\n", *(uint *)0x73fd8010);
+        print("FPID: %8.8ux\n", getfpsid());
+        print("FPEXC: %8.8ux\n", getfpexc());
+    }
     print("Inferno OS %s Vita Nuova\n", VERSION);
 
     kbdinit();
@@ -159,6 +175,10 @@ void    idlehands(void) { return; }
 void    exit(int) { return; }
 void    halt(void) { return; }
 
-void    fpinit(void) {}
+void    fpinit(void)
+{
+    setfpexc(Fpenabled);
+}
+
 void    FPsave(void*) {}
 void    FPrestore(void*) {}
