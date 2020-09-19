@@ -470,6 +470,7 @@ fpiarm(Ureg *ur)
 	}
 	for(n=0;;n++){
 		op = getulong(ur->pc);
+                print("> %8.8lux\n", op);
 		o = (op>>24) & 0xF;
 		if(((op>>8) & 0xF) != 1 || o != 0xE && (o&~1) != 0xC)
 			break;

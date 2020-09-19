@@ -140,6 +140,7 @@ dumpregs(Ureg* ureg)
 		ureg->r9, ureg->r8, ureg->r7, ureg->r6, ureg->r5);
 	print("R4  %8.8uX R3  %8.8uX R2  %8.8uX R1  %8.8uX R0  %8.8uX\n",
 		ureg->r4, ureg->r3, ureg->r2, ureg->r1, ureg->r0);
+        print("CPU flags: "); dump_flags();
 	print("Stack is at: %8.8luX\n", ureg);
 	print("PC %8.8lux LINK %8.8lux\n", (ulong)ureg->pc, (ulong)ureg->link);
         print("Instruction: %ux\n", *((uint *)ureg->pc));
@@ -153,4 +154,37 @@ dumpregs(Ureg* ureg)
 	dumplongs("stack", (ulong *)(ureg + 1), 16);
 	_dumpstack(ureg);
 	dumparound(ureg->pc);
+}
+
+void
+dump_flags(void)
+{
+    ulong c = getcpsr();
+    if (c & 0x80000000) print("N"); else print(" ");
+    if (c & 0x40000000) print("Z"); else print(" ");
+    if (c & 0x20000000) print("C"); else print(" ");
+    if (c & 0x10000000) print("V"); else print(" ");
+    if (c & 0x08000000) print("Q"); else print(" ");
+    print(" ");
+    if (c & 0x01000000) print("J"); else print(" ");
+    print(" ");
+    print("GE=%2.2ux", (c & 0x000f0000) >> 16);
+    print(" ");
+    if (c & 0x00000200) print("E"); else print(" ");
+    if (c & 0x00000100) print("A"); else print(" ");
+    if (c & 0x00000080) print("I"); else print(" ");
+    if (c & 0x00000040) print("F"); else print(" ");
+    if (c & 0x00000020) print("T"); else print(" ");
+    switch (c & 0x1f) {
+    case 0x10: print(" USR\n"); break;
+    case 0x11: print(" FIQ\n"); break;
+    case 0x12: print(" IRQ\n"); break;
+    case 0x13: print(" SVC\n"); break;
+    case 0x17: print(" ABORT\n"); break;
+    case 0x1b: print(" UNDEF\n"); break;
+    case 0x1f: print(" MON\n"); break;
+    case 0x16: print(" SECMON\n"); break;
+    default:
+        print(" mode=%2.2ux\n", c & 0x1f); break;
+    }
 }

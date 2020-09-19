@@ -10,6 +10,7 @@
 PhysUart* physuart[1];
 
 #include "armv7.h"
+#include "board.h"
 
 Conf conf;
 Mach *m = (Mach*)MACHADDR;
@@ -51,6 +52,7 @@ static void poolsizeinit(void)
 
 void main(int argc, char *argv[])
 {
+    /* Mach is defined in dat.h, edata and end are in port/lib.h */
     memset(m, 0, sizeof(Mach));
     memset(edata, 0, end-edata);
 
@@ -73,23 +75,12 @@ void main(int argc, char *argv[])
     printinit();                /* in port/devcons.c */
     powerinit();                /* in power.c */
 
-    print("\nARM id %8.8lux\n", getcpuid());
+    print("ARM id %8.8lux\n", getcpuid());
+    print("Cache info %8.8lux\n", getcacheinfo());
+    print("Control %8.8lux\n", get_control_register());
     print("Board revision %d\n", board_revision());
-    /* Enable privileged mode access to coprocessors. */
-    setac(getac() | CP11_ENABLE | CP10_ENABLE);
-    {
-        print("Coprocessors enabled: ");
-        uint cpstate = getac();
-        if (cpstate & CP11_ENABLE)
-            print("NEON ");
-        if (cpstate & CP11_ENABLE)
-            print("VFP ");
-        print("\n");
-        print("NEON status: %8.8ux\n", *(uint *)0x73fd8010);
-        print("FPID: %8.8ux\n", getfpsid());
-        print("FPEXC: %8.8ux\n", getfpexc());
-    }
-    print("Inferno OS %s Vita Nuova\n", VERSION);
+    print("CPU mode "); dump_flags();
+    print("\nInferno OS %s Vita Nuova\n", VERSION);
 
     kbdinit();
 
@@ -169,7 +160,12 @@ userinit(void)
     ready(p);
 }
 
-void    segflush(void*, ulong) { return; }
+void    segflush(void *p, ulong n)
+{
+    cachedwbinvse(p,n);
+    cacheiinvse(p,n);
+}
+
 void    idlehands(void) { return; }
 
 void    exit(int) { return; }
@@ -177,8 +173,66 @@ void    halt(void) { return; }
 
 void    fpinit(void)
 {
+    /* Enable privileged mode access to coprocessors. */
+    setac(getac() | CP11_ENABLE | CP10_ENABLE);
+/*
+    print("Coprocessors enabled: ");
+    uint cpstate = getac();
+    if (cpstate & CP11_ENABLE)
+        print("NEON ");
+    if (cpstate & CP11_ENABLE)
+        print("VFP ");
+    print("\n");
+    print("NEON status: %8.8ux\n", *(uint *)0x73fd8010);
+    print("FPID: %8.8lux\n", getfpsid());
+    print("FPEXC: %8.8lux\n", getfpexc());
+*/
     setfpexc(Fpenabled);
+
+    /* We should perform a check to make sure that FP is enabled and panic
+       otherwise. */
 }
 
-void    FPsave(void*) {}
-void    FPrestore(void*) {}
+/* See Plan 9's 9/teg2/vfp3.c and coproc.c for the inspiration behind these: */
+
+typedef void (*saverestfn)(uvlong *);
+
+saverestfn savefns[32] = {
+    savefp0, savefp1, savefp2, savefp3, savefp4, savefp5, savefp6, savefp7,
+    savefp8, savefp9, savefp10, savefp11, savefp12, savefp13, savefp14, savefp15,
+    savefp16, savefp17, savefp18, savefp19, savefp20, savefp21, savefp22, savefp23,
+    savefp24, savefp25, savefp26, savefp27, savefp28, savefp29, savefp30, savefp31,
+};
+
+saverestfn restfns[32] = {
+    restfp0, restfp1, restfp2, restfp3, restfp4, restfp5, restfp6, restfp7,
+    restfp8, restfp9, restfp10, restfp11, restfp12, restfp13, restfp14, restfp15,
+    restfp16, restfp17, restfp18, restfp19, restfp20, restfp21, restfp22, restfp23,
+    restfp24, restfp25, restfp26, restfp27, restfp28, restfp29, restfp30, restfp31,
+};
+
+void
+FPsave(FPenv *fps)
+{
+    fps->control = fps->status = getfpscr();
+
+    for (int n = 0; n < 32; n++) {
+        int s = splhi();
+        savefns[n]((uvlong *)fps->regs[n]);
+        splx(s);
+        coherence();
+    }
+}
+
+void
+FPrestore(FPenv *fps)
+{
+    setfpscr(fps->control);
+
+    for (int n = 0; n < 32; n++) {
+        int s = splhi();
+        restfns[n]((uvlong *)fps->regs[n]);
+        coherence();
+        splx(s);
+    }
+}

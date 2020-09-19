@@ -46,12 +46,14 @@ enum
 	FPILLEGAL= 0x100,
 };
 
+/* In Plan 9 this struct is called FPsave: */
 struct FPenv
 {
 	ulong	status;
 	ulong   control;
-	ushort  fpistate;   /* emulated fp */
-	ulong   regs[8][3]; /* emulated fp */
+	ulong   regs[Maxfpregs][3];
+	int     fpistate;
+        uintptr pc;
 };
 
 struct FPU
