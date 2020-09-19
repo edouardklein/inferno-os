@@ -347,9 +347,9 @@ kbdinit(void)
         if (device.class != 0)
             continue;
 
-        print("Device: addr=%d class=%d product=%ux:%ux port=%d hub=%d\n",
-            device.address, device.class, device.dev_desc.vendor,
-            device.dev_desc.product, device.port, device.hub->address);
+        //print("Device: addr=%d class=%d product=%ux:%ux port=%d hub=%d\n",
+        //    device.address, device.class, device.dev_desc.vendor,
+        //    device.dev_desc.product, device.port, device.hub->address);
 
         endpoint = check_hid(&device);
         if (endpoint != 0)
@@ -361,7 +361,7 @@ kbdinit(void)
 
     kbd_device = i;
 
-    print("addr=%d interface=%d interval=%d\n", device.address, device.interface, device.interval);
+    //print("addr=%d interface=%d interval=%d\n", device.address, device.interface, device.interval);
 
     KbdReport *report = get_report(&device);
     if (!report)
@@ -380,7 +380,7 @@ kbdinit(void)
     if (!set_idle(&device, 500))
         return;
 
-    print("Configured keyboard\n");
+    //print("Configured keyboard\n");
 
     /* Add another interrupt handler to the EPITimer interrupt. */
     EPITimer *tm = (EPITimer *)EPIT1;
