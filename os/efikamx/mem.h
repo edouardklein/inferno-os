@@ -31,8 +31,6 @@
 #define KSTKSIZE    (8*KiB)
 #define KSTACK      KSTKSIZE
 
-#define HVECTORS	0x90000000
-
 /* Memory map */
 
 #define MEMORY_TOP      0xae000000
