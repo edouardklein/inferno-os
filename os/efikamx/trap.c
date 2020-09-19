@@ -58,8 +58,6 @@ trapinit(void)
 
     Vpage0 *vpage0;
 
-    set_vectors_base(HVECTORS);
-
     /* set up the exception vectors */
     vpage0 = (Vpage0*)HVECTORS;
     memmove(vpage0->vectors, vectors, sizeof(vpage0->vectors));

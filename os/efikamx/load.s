@@ -19,12 +19,20 @@ TEXT _start(SB), 1, $0
     MOVW    R1, CPSR
 
     /* disable the mmu and L1 caches, invalidate caches and tlb */
-/*
     MRC     CpSC, 0, R1, C(CpCONTROL), C(0), CpMainctl
     BIC     $(CpCdcache|CpCicache|CpCpredict|CpCmmu), R1
     MCR     CpSC, 0, R1, C(CpCONTROL), C(0), CpMainctl
     ISB
-*/
+
+    /* Set high vectors */
+    MOVW    $HVECTORS, R1
+    MCR     CpSC, 0, R1, C(CpVECS), C(0), 0
+    ISB
+
+    /* Restore R0 (argc) and R1 (argv) before calling main */
+    MOVW    4(R13),R0
+    MOVW    8(R13),R1
+
     B      ,main(SB)
 dead:
     B       dead
