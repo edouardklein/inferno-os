@@ -54,7 +54,7 @@ static Vctl *vctl, *vfiq;
 void
 trapinit(void)
 {
-    /* Interrupts are already off. */
+    /* Interrupts were switched off and vectors placed high in load.s. */
 
     Vpage0 *vpage0;
 
@@ -242,6 +242,7 @@ trap(Ureg *ureg)
 			panic("%s", up->env->errstr);
 		}
 		if(!fpiarm(ureg)) {
+                        print("FP failed\n");
 			dumpregs(ureg);
 			sys_trap_error(ureg->type);
 		}

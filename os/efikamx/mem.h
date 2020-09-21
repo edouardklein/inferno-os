@@ -31,9 +31,10 @@
 #define KSTKSIZE    (8*KiB)
 #define KSTACK      KSTKSIZE
 
-/* Memory map */
+/* Memory map - starts at 0x90000000, ends at 0xafffffff (512MB) */
+#define MEMORY_TOP      0xae000000  /* End of memory Inferno can use */
+                                    /* Framebuffer is created by U-Boot above this */
 
-#define MEMORY_TOP      0xae000000
 /* USB workspace */
 /* qTD structures must be 32 byte aligned, data buffers must be 4K aligned. */
 #define MEMORY_QH_LIST  0xae000000

@@ -156,6 +156,7 @@ dumpregs(Ureg* ureg)
 	dumparound(ureg->pc);
 }
 
+/* See B1.3.3 of the ARMv7-A Architecture Reference Manual */
 void
 dump_flags(void)
 {
