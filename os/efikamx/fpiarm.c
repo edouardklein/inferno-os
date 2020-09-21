@@ -5,21 +5,29 @@
  * the FP trap status isn't updated.
  */
 #include "u.h"
-#include	"../port/lib.h"
-#include	"mem.h"
-#include	"dat.h"
-#include	"fns.h"
-#include	"io.h"
+#include "../port/lib.h"
+#include "mem.h"
+#include "dat.h"
+#include "fns.h"
+#include "io.h"
 
-#include	"ureg.h"
+#include "ureg.h"
 
 #include "fpi.h"
+#include "armv7.h"
 
-// #define	R13OK	undef this if correct kernel r13 isn't in Ureg; check calculation in fpiarm below
+/* undef this if correct kernel r13 isn't in Ureg; check calculation in fpiarm below */
+//#define	R13OK
+
+#define ARM7500			/* emulate old pre-VFP opcodes */
 
 #define	REG(x) (*(long*)(((char*)(ur))+roff[(x)]))
 #define	FPENV	(*(ufp))
+#ifdef ARM7500
 #define	FR(x) (*(Internal*)(ufp)->regs[(x)&7])
+#else
+#define	FR(x) (*(Internal*)(ufp)->regs[(x)&(Nfpregs - 1)])
+#endif
 
 /* BUG: check fetch (not worthwhile in Inferno) */
 #define	getubyte(a) (*(uchar*)(a))
@@ -47,7 +55,7 @@ enum {
 	REGPC = 15,
 };
 
-int	fpemudebug = 0;
+int	fpemudebug = 1;
 
 #undef OFR
 #define	OFR(X)	((ulong)&((Ureg*)0)->X)
@@ -63,7 +71,7 @@ static	int	roff[] = {
 #endif
 };
 
-static Internal fpconst[8] = {	/* indexed by op&7 */
+static Internal fpconst[8] = {		/* indexed by op&7 (ARM 7500 FPA) */
 	/* s, e, l, h */
 	{0, 0x1, 0x00000000, 0x00000000}, /* 0.0 */
 	{0, 0x3FF, 0x00000000, 0x08000000},	/* 1.0 */
@@ -162,6 +170,10 @@ frnd(Internal *m, Internal *d)
 			d->h &= ~((1<<(FractBits-e))-1);
 	}
 }
+
+/*
+ * ARM 7500 FPA opcodes
+ */
 
 static	FP1	optab1[16] = {	/* Fd := OP Fm */
 [0]	{"MOVF",	fmov},
@@ -450,7 +462,7 @@ fpemu(ulong pc, ulong op, Ureg *ur, FPenv *ufp)
 int
 fpiarm(Ureg *ur)
 {
-	ulong op, o;
+	ulong op, o, cp;
 	FPenv *ufp;
 	int n;
 
@@ -460,9 +472,14 @@ fpiarm(Ureg *ur)
 #endif
 	if (up == nil)
 		panic("fpiarm not in a process");
-	ufp = &up->env->fpu;	/* because all the state is in Osenv, it need not be saved/restored */
-	if(ufp->fpistate != FPACTIVE) {
-		ufp->fpistate = FPACTIVE;
+	ufp = &up->env->fpu;
+        /* because all the state is in Osenv, it need not be saved/restored */
+        switch (ufp->fpistate) {
+        case FPACTIVE:
+        case FPINACTIVE:
+                panic("illegal instruction: emulated fpu opcode in VFP mode");
+        case FPINIT:
+		ufp->fpistate = FPEMU;
 		ufp->control = 0;
 		ufp->status = (0x01<<28)|(1<<12);	/* software emulation, alternative C flag */
 		for(n = 0; n < 8; n++)
@@ -470,9 +487,10 @@ fpiarm(Ureg *ur)
 	}
 	for(n=0;;n++){
 		op = getulong(ur->pc);
-                print("> %8.8lux\n", op);
+                if (fpemudebug) print("> %8.8lux %d\n", op, anyhigher());
 		o = (op>>24) & 0xF;
-		if(((op>>8) & 0xF) != 1 || o != 0xE && (o&~1) != 0xC)
+		cp = (op>>8) & 0xF;
+		if(!ISFPAOP(cp, o))
 			break;
 		if(condok(ur->psr, op>>28))
 			fpemu(ur->pc, op, ur, ufp);
