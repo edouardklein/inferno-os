@@ -77,9 +77,10 @@ void main(int argc, char *argv[])
 
     print("ARM id %8.8lux\n", getcpuid());
     print("Cache info %8.8lux\n", getcacheinfo());
-    print("Control %8.8lux\n", get_control_register());
     print("Board revision %d\n", board_revision());
     print("CPU mode "); dump_flags();
+    print("System control %8.8lux\n", getsc());
+    print("Instruction set %8.8lux\n", getisac());
     print("\nInferno OS %s Vita Nuova\n", VERSION);
 
     kbdinit();
@@ -162,8 +163,9 @@ userinit(void)
 
 void    segflush(void *p, ulong n)
 {
+    //print("segflush: %p %8.8lux\n", p, n);
     cachedwbinvse(p,n);
-    cacheiinvse(p,n);
+    cacheiinv();
 }
 
 void    idlehands(void) { return; }
@@ -175,12 +177,13 @@ void    fpinit(void)
 {
     /* Enable privileged mode access to coprocessors. */
     setac(getac() | CP11_ENABLE | CP10_ENABLE);
+    setnsac(getnsac() | (1 << 11) | (1 << 10));
 /*
     print("Coprocessors enabled: ");
     uint cpstate = getac();
     if (cpstate & CP11_ENABLE)
         print("NEON ");
-    if (cpstate & CP11_ENABLE)
+    if (cpstate & CP10_ENABLE)
         print("VFP ");
     print("\n");
     print("NEON status: %8.8ux\n", *(uint *)0x73fd8010);
@@ -188,6 +191,8 @@ void    fpinit(void)
     print("FPEXC: %8.8lux\n", getfpexc());
 */
     setfpexc(Fpenabled);
+    print("Access Control %8.8lux\n", getac());
+    print("NS Access Control %8.8lux\n", getnsac());
 
     /* We should perform a check to make sure that FP is enabled and panic
        otherwise. */

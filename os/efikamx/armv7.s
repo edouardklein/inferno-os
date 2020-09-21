@@ -30,6 +30,13 @@ TEXT getsc(SB), $-4
 	MRC     CpSC, 0, R0, C(CpCONTROL), C(0), CpMainctl
 	RET
 
+TEXT setsc(SB), $-4
+        MRC 15, 0, R1, C1, C0, 0
+        ORR R0,R1
+        MCR 15, 0, R1, C1, C0, 0
+        ISB
+        RET
+
 TEXT getcpsr(SB), $-4
 	MOVW	CPSR, R0
 	RET
@@ -51,6 +58,19 @@ TEXT getac(SB), $-4
 TEXT setac(SB), $-4
 	MCR     CpSC, 0, R0, C(CpCONTROL), C(0), CpCPaccess
 	BARRIERS
+	RET
+
+TEXT getnsac(SB), $-4
+	MRC     CpSC, 0, R0, C(CpCONTROL), C(1), CpCPaccess
+	RET
+
+TEXT setnsac(SB), $-4
+	MCR     CpSC, 0, R0, C(CpCONTROL), C(1), CpCPaccess
+	BARRIERS
+	RET
+
+TEXT getisac(SB), $-4
+	MRC     CpSC, 0, R0, C(CpID), C(2), 4
 	RET
 
 // See splhi man page for information about these functions:
@@ -110,19 +130,8 @@ TEXT lcycles(SB), $-4
 	MRC CpSC, 0, R0, C(CpSPM), C(CpSPMperf), CpSPMcyc
 	RET
 
-TEXT get_control_register(SB), $-4
-    MRC 15, 0, R0, C1, C0, 0
-    RET
-
 TEXT get_vectors_base(SB), $-4
     MRC 15, 0, R0, C12, C0, 0
-    RET
-
-TEXT set_control_register(SB), $-4
-    MRC 15, 0, R1, C1, C0, 0
-    ORR R0,R1
-    MCR 15, 0, R1, C1, C0, 0
-    ISB
     RET
 
 TEXT set_vectors_base(SB), $-4
@@ -145,15 +154,30 @@ TEXT cachedwbinv(SB), 1, $-4
  *   drain write buffer
  *   writeback and invalidate data cache range [va, va+n)
  */
-TEXT cachedwbinvse(SB), 1, $-4
-	MOVW	R0, R1		/* DSB clears R0 */
-	DSB
-	MOVW	n+4(FP), R2
-	ADD	R1, R2
-	SUB	$1, R2
-	BIC	$(CACHELINESZ-1), R1
-	BIC	$(CACHELINESZ-1), R2
-	MCRR(CpSC, 0, 2, 1, CpCACHERANGEdwbi)
+TEXT cachedwbinvse(SB), $-4			/* D writeback+invalidate SE */
+	MOVW	R0, R2
+
+	MOVW	CPSR, R3
+	CPSID					/* splhi */
+
+	BARRIERS			/* force outstanding stores to cache */
+	MOVW	R2, R0
+	MOVW	4(FP), R1
+	ADD	R0, R1				/* R1 is end address */
+	BIC	$(CACHELINESZ-1), R0		/* cache line start */
+_dwbinvse:
+	MCR	CpSC, 0, R0, C(CpCACHE), C(CpCACHEwbi), CpCACHEse
+	/* can't have a BARRIER here since it zeroes R0 */
+	ADD	$CACHELINESZ, R0
+	CMP.S	R0, R1
+	BGT	_dwbinvse
+_wait:						/* drain write buffer */
+	BARRIERS
+	/* drain L1 write buffer, also drains L2 eviction buffer on sheeva */
+	MCR	CpSC, 0, R0, C(CpCACHE), C(CpCACHEwb), CpCACHEwait
+	ISB
+
+	MOVW	R3, CPSR			/* splx */
 	RET
 
 /*
@@ -199,6 +223,7 @@ TEXT cachedinvse(SB), 1, $-4
         SUB     $1, R2
         BIC     $(CACHELINESZ-1), R1
         BIC     $(CACHELINESZ-1), R2
+        // MCRR coproc=p15, op=0, rd=2, rn=1, crm=6
         MCRR(CpSC, 0, 2, 1, CpCACHERANGEinvd)
         RET
 
@@ -210,7 +235,9 @@ TEXT cachedinvse(SB), 1, $-4
 TEXT cacheuwbinv(SB), 1, $-4
 	BARRIERS
 	MOVW	$0, R0
+        //      15           7           14             0
 	MCR	CpSC, 0, R0, C(CpCACHE), C(CpCACHEwbi), CpCACHEall
+        //      15           7           5               0
 	MCR	CpSC, 0, R0, C(CpCACHE), C(CpCACHEinvi), CpCACHEall
 	RET
 
