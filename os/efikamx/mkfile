@@ -25,7 +25,6 @@ OBJ=\
 	fpiarm.$O\
 	fpimem.$O\
 	kbd.$O\
-#	ub_console.$O\
 	board.$O\
 	gpio.$O\
 	iomux.$O\
@@ -54,6 +53,9 @@ CFLAGS=-wFV -I./include -I$ROOT/include -I$ROOT/libinterp
 KERNDATE=`{$NDATE}
 
 default:V: i$CONF
+
+# Omitting the -f option leads to instructions being generated in the kernel
+# that need FP emulation.
 
 i$CONF: $OBJ $CONF.c $CONF.root.h $LIBNAMES
 	$CC $CFLAGS -DKERNDATE=$KERNDATE $CONF.c
