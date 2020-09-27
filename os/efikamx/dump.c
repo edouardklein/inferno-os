@@ -144,6 +144,7 @@ dumpregs(Ureg* ureg)
 	print("Stack is at: %8.8luX\n", ureg);
 	print("PC %8.8lux LINK %8.8lux\n", (ulong)ureg->pc, (ulong)ureg->link);
         print("Instruction: %ux\n", *((uint *)ureg->pc));
+        print("Possible call instruction: %ux\n", *((uint *)(ureg->link - 4)));
 
 	if(up)
 		print("Process stack:  %8.8lux-%8.8lux\n",

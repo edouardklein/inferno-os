@@ -160,6 +160,7 @@ faultarm(Ureg *ureg)
 		dumpregs(ureg);
 		for(;;);
 	}
+		dumpregs(ureg);
 	disfault(ureg, buf);
 }
 
