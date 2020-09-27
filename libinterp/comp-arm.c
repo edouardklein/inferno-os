@@ -175,6 +175,8 @@ enum
 
 #define DPI(C, Op, Rn, Rd, RO, O)	*code++ = (C<<28)|(1<<25)|(Op<<21)|\
 					  (Rn<<16)|(Rd<<12)|(RO<<8)|((O)&0xff)
+#define DPI12(C, Op, Rn, Rd, O)	        *code++ = (C<<28)|(1<<25)|(Op<<21)|\
+					  (Rn<<16)|(Rd<<12)|((O)&0xfff)
 #define DP(C, Op, Rn, Rd, Sh, Ro)	*code++ = (C<<28)|(Op<<21)|(Rn<<16)|\
 					  (Rd<<12)|((Sh)<<4)|Ro
 #define CMPI(C, Rn, Rd, RO, O)	*code++ = (C<<28)|(1<<25)|(Cmp<<21)|(1<<20)|\
@@ -215,8 +217,8 @@ enum
 #define CCALL(C,o)				gen(BRAW((C), ((ulong)(o)-(ulong)code-8)>>2)|(1<<24))
 #define CALLMAC(C,o)			gen(BRAW((C), (IA(macro, o)-(ulong)code-8)>>2)|(1<<24))
 #define RELPC(pc)			(ulong)(base+(pc))
-#define RETURN				DPI(AL, Add, RLINK, R15, 0, 0)				
-#define CRETURN(C)				DPI(C, Add, RLINK, R15, 0, 0)				
+#define RETURN				DPI(AL, Add, RLINK, R15, 0, 0)
+#define CRETURN(C)				DPI(C, Add, RLINK, R15, 0, 0)
 #define PATCH(ptr)			*ptr |= (((ulong)code-(ulong)(ptr)-8)>>2) & 0x00ffffff
 
 #define MOV(src, dst)			DP(AL, Mov, 0, dst, 0, src)
@@ -364,6 +366,25 @@ static void
 gen(ulong w)
 {
 	*code++ = w;
+}
+
+static void
+lcall(void (*fn)(void))
+{
+    long long offset = ((ulong)(fn)-(ulong)code-8);
+    if ((offset < -0x2000000) || (offset > 0x1fffffc)) {
+        /* Store the pipelined PC (current address + 8) plus an offset in
+           the link register. */
+        DPI12(AL, Add, R15, R14, 4);
+        //print("%ux %ux | %ux ", (ulong)code - 4, fn, *(ulong *)((ulong)code - 4));
+        /* Encode a load instruction with the address to load immediately
+           following it - see A8.8.65 of the ARMv7-AR manual. */
+        *code++ = (AL<<28)|(5<<24)|(1<<20)|(15<<16)|(R15<<12)|4;
+        //print("%ux ", *(ulong *)((ulong)code - 4));
+        *code++ = (ulong)fn;
+        //print("%ux\n", *(ulong *)((ulong)code - 4));
+    } else
+        CALL(fn);
 }
 
 static long
@@ -749,7 +770,7 @@ punt(Inst *i, int m, void (*fn)(void))
 	}
 	mem(Stw, O(REG, FP), RREG, RFP);
 
-	CALL(fn);
+	lcall(fn);
 
 	con((ulong)&R, RREG, 1);
 	if(m & TCHECK) {
@@ -1169,6 +1190,7 @@ comp(Inst *i)
 	}
 	flushchk();
 
+        //print("%ux %d ", code, i->op);
 	switch(i->op) {
 	default:
 		snprint(buf, sizeof buf, "%s compile, no '%D'", mod->name, i);
@@ -2270,6 +2292,7 @@ compile(Module *m, int size, Modlink *ml)
 	m->prog = (Inst*)base;
 	m->compiled = 1;
 	segflush(base, n*sizeof(*base));
+        //print("compiled: %s %ux %ux %ux\n", m->name, patch, m->entry, m->prog);
 	return 1;
 bad:
 	free(patch);
