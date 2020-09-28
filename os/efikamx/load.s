@@ -30,11 +30,11 @@ TEXT _start(SB), 1, $0
     ISB
 
     /* Enable caches */
-/*  MRC     CpSC, 0, R0, C(CpCONTROL), C(0), CpMainctl
+    MRC     CpSC, 0, R0, C(CpCONTROL), C(0), CpMainctl
     ORR     $(CpCdcache|CpCicache), R0
     MCR     CpSC, 0, R0, C(CpCONTROL), C(0), CpMainctl
     ISB
-*/
+
     /* Restore R0 (argc) and R1 (argv) before calling main */
     MOVW    4(R13),R0
     MOVW    8(R13),R1
