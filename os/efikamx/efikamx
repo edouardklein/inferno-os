@@ -11,6 +11,7 @@ dev
 	draw screen
 	pointer
 	backlight backlight
+	leds leds
 
 lib
 	interp

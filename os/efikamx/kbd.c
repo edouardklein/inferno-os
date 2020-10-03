@@ -8,6 +8,7 @@
 
 #include "usb.h"
 #include "archmx51.h"
+#include "leds.h"
 
 extern void* memcpy(void*, void*, ulong);
 
@@ -229,14 +230,21 @@ static const uchar keys[2][0x53] = {
 },
 };
 
+static int caps_on = 0;
+
 int get_key(uchar keycode, uchar modifiers)
 {
     if (keycode == 0x65)
         return 0;
+    else if (keycode == 0x39) {
+        caps_on = 1 - caps_on;
+        leds_set_caps(caps_on);
+        return 0;
+    }
 
     if (keycode < 0x53) {
         int c;
-        if (modifiers & 0x22)
+        if (modifiers & 0x22 || caps_on)
             c = keys[1][keycode];
         else
             c = keys[0][keycode];
