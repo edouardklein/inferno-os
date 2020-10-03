@@ -12,9 +12,10 @@ void backlight_init(void)
     /* Set up the backlight pulse width modulator pin to ALT1 mode. */
     set_iomux_register((unsigned int *)IOMUXC_BACKLIGHT_PWM_MUX, 1);
 
-    /* Set up the PWM with the 32 kHz clock, period of 32 and sample of 16. */
+    /* Set up the PWM with the 32 kHz clock, period of 256 (254 + 2) and sample
+       of 64. */
     *(unsigned int *)PWM0_CR = PWM0_CLK32;
-    *(unsigned int *)PWM0_PR = 256;
+    *(unsigned int *)PWM0_PR = 254;
     *(unsigned int *)PWM0_SAR = 64;
 
     /* Start the PWM. */
