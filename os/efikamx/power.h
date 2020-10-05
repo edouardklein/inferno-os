@@ -87,4 +87,4 @@ void power_bluetooth(int enable);
 void power_off(void);
 
 /* Entry point from main */
-void powerinit(void);
+void power_init(void);

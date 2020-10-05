@@ -28,7 +28,6 @@ OBJ=\
 	board.$O\
 	gpio.$O\
 	iomux.$O\
-	power.$O\
 	usb.$O\
 	$IP\
 	$DEVS\

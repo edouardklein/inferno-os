@@ -85,7 +85,7 @@ powerintr(Ureg * ureg, void *)
 }
 
 /* Entry point from main */
-void powerinit(void)
+void power_init(void)
 {
     power_init_gpio();
 

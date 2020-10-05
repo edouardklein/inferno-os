@@ -58,7 +58,7 @@ void	_idlehands(void);
 void	coherence(void);
 void	clockinit(void);
 void	trapinit(void);
-void    powerinit(void);
+void    power_init(void);
 char *	trapname(int psr);
 int	isvalid_va(void *v);
 int	isvalid_wa(void *v);

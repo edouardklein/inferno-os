@@ -12,6 +12,7 @@ dev
 	pointer
 	backlight backlight
 	leds leds
+	power power
 
 lib
 	interp

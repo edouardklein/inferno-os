@@ -73,7 +73,7 @@ void main(int argc, char *argv[])
     timersinit();               /* in port/portclock.c */
     clockinit();                /* in clock.c */
     printinit();                /* in port/devcons.c */
-    powerinit();                /* in power.c */
+    power_init();                /* in power.c */
 
     print("ARM id %8.8lux\n", getcpuid());
     print("Cache info %8.8lux\n", getcacheinfo());
