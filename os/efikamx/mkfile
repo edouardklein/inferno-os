@@ -25,7 +25,7 @@ OBJ=\
 	fpiarm.$O\
 	fpimem.$O\
 	kbd.$O\
-	board.$O\
+	efika/board.$O\
 	gpio.$O\
 	iomux.$O\
 	usb.$O\
@@ -40,6 +40,9 @@ OBJ=\
 
 LIBNAMES=${LIBS:%=lib%.a}
 LIBDIRS=$LIBS
+
+# Strip off the efika prefix of any object paths.
+NOPREFIXOBJ=${OBJ:efika/%=%}
 
 HFILES=\
 	mem.h\
@@ -58,7 +61,7 @@ default:V: i$CONF
 
 i$CONF: $OBJ $CONF.c $CONF.root.h $LIBNAMES
 	$CC $CFLAGS -DKERNDATE=$KERNDATE $CONF.c
-	$LD -f -H0 -l -s -o $target -R4 -T$loadaddr $OBJ $CONF.$O $LIBFILES
+	$LD -f -H0 -l -s -o $target -R4 -T$loadaddr $NOPREFIXOBJ $CONF.$O $LIBFILES
 
 <../port/portmkfile
 

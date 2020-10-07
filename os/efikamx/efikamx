@@ -10,8 +10,8 @@ dev
 	uart
 	draw screen
 	pointer
-	backlight backlight
-	leds leds
+	backlight efika/backlight
+	leds efika/leds
 	power power
 
 lib

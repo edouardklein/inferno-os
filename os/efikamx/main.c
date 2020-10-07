@@ -10,7 +10,7 @@
 PhysUart* physuart[1];
 
 #include "armv7.h"
-#include "board.h"
+#include "efika/board.h"
 
 Conf conf;
 Mach *m = (Mach*)MACHADDR;
