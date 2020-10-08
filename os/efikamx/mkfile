@@ -26,8 +26,6 @@ OBJ=\
 	fpimem.$O\
 	kbd.$O\
 	efika/board.$O\
-	gpio.$O\
-	iomux.$O\
 	usb.$O\
 	$IP\
 	$DEVS\
@@ -51,7 +49,7 @@ HFILES=\
 	io.h\
 	fpi.h\
 
-CFLAGS=-wFV -I./include -I$ROOT/include -I$ROOT/libinterp
+CFLAGS=-wFV -I./include -I./efika -I$ROOT/include -I$ROOT/libinterp
 KERNDATE=`{$NDATE}
 
 default:V: i$CONF

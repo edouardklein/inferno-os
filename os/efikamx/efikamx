@@ -10,9 +10,9 @@ dev
 	uart
 	draw screen
 	pointer
-	backlight efika/backlight
-	leds efika/leds
-	power power
+	backlight efika/backlight efika/gpio efika/iomux
+	leds efika/leds efika/gpio efika/iomux
+	power efika/power efika/gpio efika/iomux
 
 lib
 	interp
