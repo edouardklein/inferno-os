@@ -24,7 +24,7 @@ OBJ=\
 	fpi.$O\
 	fpiarm.$O\
 	fpimem.$O\
-	kbd.$O\
+	efika/kbd.$O\
 	efika/board.$O\
 	efika/usb.$O\
 	$IP\
