@@ -74,13 +74,14 @@ void main(int argc, char *argv[])
     clockinit();                /* in clock.c */
     printinit();                /* in port/devcons.c */
     power_init();                /* in power.c */
-
+/*
     print("ARM id %8.8lux\n", getcpuid());
     print("Cache info %8.8lux\n", getcacheinfo());
     print("Board revision %d\n", board_revision());
     print("CPU mode "); dump_flags();
     print("System control %8.8lux\n", getsc());
     print("Instruction set %8.8lux\n", getisac());
+*/
     print("\nInferno OS %s Vita Nuova\n", VERSION);
 
     kbdinit();
@@ -191,9 +192,10 @@ void    fpinit(void)
     print("FPEXC: %8.8lux\n", getfpexc());
 */
     setfpexc(Fpenabled);
+/*
     print("Access Control %8.8lux\n", getac());
     print("NS Access Control %8.8lux\n", getnsac());
-
+*/
     /* We should perform a check to make sure that FP is enabled and panic
        otherwise. */
 }
