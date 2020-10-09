@@ -8,7 +8,7 @@
 
 #include "usb.h"
 #include "archmx51.h"
-#include "efika/leds.h"
+#include "leds.h"
 
 extern void* memcpy(void*, void*, ulong);
 

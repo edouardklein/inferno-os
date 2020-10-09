@@ -8,7 +8,7 @@
 #include    "fns.h"
 #include    "../port/error.h"
 
-#include "efika/power.h"
+#include "power.h"
 
 enum{
     Qdir,

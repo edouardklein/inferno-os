@@ -26,7 +26,7 @@ OBJ=\
 	fpimem.$O\
 	kbd.$O\
 	efika/board.$O\
-	usb.$O\
+	efika/usb.$O\
 	$IP\
 	$DEVS\
 	$ETHERS\
