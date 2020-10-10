@@ -72,6 +72,7 @@ void power_off(void)
 static void
 powerintr(Ureg * ureg, void *)
 {
+    USED(ureg);
     /* During development this handler checks for the power button being
        pressed and resets the machine if so. Note that it doesn't clear the
        status flag because the routine is prepended to the IRQ list that
