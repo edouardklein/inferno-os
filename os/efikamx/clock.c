@@ -95,3 +95,19 @@ timerset(uvlong next)
     else if (period > MaxPeriod)
         period = MaxPeriod;
 }
+
+void mdelay(uint delay)
+{
+    unsigned int now = *(unsigned int *)EPIT1CNR;
+    unsigned int next = now + (32 * delay) + (7 * delay/10);
+
+    if (next > 327) {
+        /* Wait until the clock resets - this only works for one reset. */
+        next -= 327;
+        while (*(unsigned int *)EPIT1CNR > now)
+            ;
+    }
+
+    while (*(unsigned int *)EPIT1CNR < next)
+        ;
+}

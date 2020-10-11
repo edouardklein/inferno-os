@@ -90,6 +90,7 @@ void	clockcheck(void);
 void	armtimerset(int);
 void	links(void);
 int	fpiarm(Ureg*);
+void	mdelay(uint);
 
 char*	getconf(char*);
 char *	getethermac(void);

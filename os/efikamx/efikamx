@@ -13,6 +13,7 @@ dev
 	backlight efika/backlight efika/gpio efika/iomux
 	leds efika/leds efika/gpio efika/iomux
 	power efika/power efika/gpio efika/iomux
+	sdhc efika/sdhc efika/clocks
 
 lib
 	interp
@@ -164,6 +165,7 @@ root
 	/module	/
 	/locale	/
 	/services	/
+	/n/sdhc	/
 
 	/dis/lib/tkclient.dis
 	/dis/lib/titlebar.dis
