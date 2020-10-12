@@ -14,13 +14,15 @@ enum{
     Qdir,
     Qctl,
     Qdata,
+    Qinfo,
 };
 
 static
 Dirtab sdhctab[]={
-    ".",    {Qdir, 0, QTDIR}, 0, 0555, /* entry for "." must be first if devgen used */
-    "ctl",  {Qctl, 0},       0, 0666,
-    "data", {Qdata, 0},       0, 0666,
+    ".",    {Qdir, 0,   QTDIR}, 0, 0555, /* entry for "." must be first if devgen used */
+    "ctl",  {Qctl, 0},  0, 0666,
+    "data", {Qdata, 0}, 0, 0666,
+    "info", {Qinfo, 0}, 0, 0444,
 };
 
 /* Use a static instance for now. */
@@ -69,14 +71,22 @@ sdhcclose(Chan* c)
 static long
 sdhcread(Chan* c, void* a, long n, vlong offset)
 {
-    char lbuf[12];
+    char lbuf[94];
 
     switch((ulong)c->qid.path){
     case Qdir:
         return devdirread(c, a, n, sdhctab, nelem(sdhctab), devgen);
-    case Qctl:
-        snprint(lbuf, 12, "version %ux", (unsigned int)sdhc_host_version(&sdhc0) + 0x10);
+    case Qinfo:
+        snprint(lbuf, 12, "version %ux\n", (unsigned int)sdhc_host_version(&sdhc0) + 0x10);
+        snprint(lbuf + 11, 38, "cid %8.8ux%8.8ux%8.8ux%8.8ux\n",
+            sdhc0.cid[3], sdhc0.cid[2], sdhc0.cid[1], sdhc0.cid[0]);
+        snprint(lbuf + 48, 38, "csd %8.8ux%8.8ux%8.8ux%8.8ux\n",
+            sdhc0.csd[3], sdhc0.csd[2], sdhc0.csd[1], sdhc0.csd[0]);
+        snprint(lbuf + 85, 9, "rca %4.4ux", sdhc0.rca);
+
         return readstr(offset, a, n, lbuf);
+    case Qctl:
+        error(Eperm);
     case Qdata:
 /*	sdhc_read(&sdhc0, offset, 
 	return readstr(offset, a, n, lbuf);*/

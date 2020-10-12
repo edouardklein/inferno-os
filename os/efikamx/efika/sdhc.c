@@ -179,7 +179,8 @@ unsigned int sdhc_send_command(sdhc_interface *sdhc, unsigned int command,
     /* Set the transfer type. */
     unsigned int xfertyp = (command << ESDHC_XFERTYP_CMDINX_SHIFT);
 
-    /* Also set DMAEN when reading or writing data. */
+    /* Also set DMAEN when reading or writing data using internal DMA (see
+       section 31.5.1 of the MCIMX51 guide). */
     if (sdhc->dma) xfertyp |= ESDHC_XFERTYP_DMAEN;
 
     switch (command) {
@@ -197,6 +198,17 @@ unsigned int sdhc_send_command(sdhc_interface *sdhc, unsigned int command,
         ;
     }
 
+    /* Mask IRQs. */
+    sdhc_write_reg(sdhc, ESDHC_IRQSIGEN, 0);
+
+    /* Enable DMA, transaction complete and timeout status reporting. */
+    sdhc_write_reg(sdhc, ESDHC_IRQSTATEN,
+        sdhc_read_reg(sdhc, ESDHC_IRQSTATEN) | ESDHC_IRQSTAT_FINISHED
+                                             | ESDHC_IRQSTAT_CC);
+
+    /* Clear the status bits. */
+    sdhc_write_reg(sdhc, ESDHC_IRQSTAT, ESDHC_IRQSTAT_ALL);
+
     unsigned int resp = response_types[command];
     xfertyp |= xferinfo[resp];
 /*
@@ -207,23 +219,18 @@ unsigned int sdhc_send_command(sdhc_interface *sdhc, unsigned int command,
 */
     sdhc_write_reg(sdhc, ESDHC_XFERTYP, xfertyp);
 
-    /* Mask IRQs. */
-    sdhc_write_reg(sdhc, ESDHC_IRQSIGEN, 0);
+    /* Wait for the command to be sent or time out. */
+    sdhc_wait_until_set(sdhc, ESDHC_IRQSTAT, ESDHC_IRQSTAT_CC | ESDHC_IRQSTAT_CTOE);
 
-    sdhc_wait_until_set(sdhc, ESDHC_IRQSTAT, ESDHC_IRQSTAT_CC);
-
-    /* Clear the interrupt bits by writing the contents of the register back
-       into itself. Bits in this register are w1c (write 1 to clear). */
-    unsigned int irqstat = sdhc_read_reg(sdhc, ESDHC_IRQSTAT);
-    sdhc_write_reg(sdhc, ESDHC_IRQSTAT, irqstat);
 /*
     if (command == ESDHC_CMD_READ_MULTIPLE_BLOCK) {
         ub_puts(" irqstat = ");
         console_uint(irqstat, 1);
     }
 */
-    /* Return 0 if successful or the contents of IRQSTAT otherwise. */
-    return ((irqstat & ~ESDHC_IRQSTAT_CC) == 0) ? 0 : irqstat;
+
+    unsigned int irqstat = sdhc_read_reg(sdhc, ESDHC_IRQSTAT);
+    return irqstat & ESDHC_IRQSTAT_CTOE;
 }
 
 unsigned int sdhc_go_idle(sdhc_interface *sdhc)
@@ -349,18 +356,16 @@ unsigned int sdhc_identify_cards(sdhc_interface *sdhc)
         sdhc->cid[1] = sdhc_read_reg(sdhc, ESDHC_CMDRSP1);
         sdhc->cid[2] = sdhc_read_reg(sdhc, ESDHC_CMDRSP2);
         sdhc->cid[3] = sdhc_read_reg(sdhc, ESDHC_CMDRSP3);
-        print("CID = %8.8ux%8.8ux%8.8ux%8.8ux\n", sdhc->cid[3], sdhc->cid[2],
-                                                  sdhc->cid[1], sdhc->cid[0]);
 
         /* https://www.cameramemoryspeed.com/sd-memory-card-faq/reading-sd-card-cid-serial-psn-internal-numbers/ */
-        print("man=%ud\n", sdhc->cid[3] >> 16);
+/*        print("man=%ud\n", sdhc->cid[3] >> 16);
         print("oemid=%ux\n", sdhc->cid[3] & 0xffff);
         print("name=");
         unsigned int v = sdhc->cid[2];
         for (int i = 24; i >= 0; i -= 8)
             print("%c", (v >> i) & 0xff);
 
-        print("%c\n", sdhc->cid[1] >> 24);
+        print("%c\n", sdhc->cid[1] >> 24);*/
 
         /* Request the Relative Card Address (RCA) and keep it for future
            reference. */
@@ -368,7 +373,6 @@ unsigned int sdhc_identify_cards(sdhc_interface *sdhc)
         if (err) return 1;
 
         sdhc->rca = (sdhc_read_reg(sdhc, ESDHC_CMDRSP0) >> 16) & 0xffff;
-        print("RCA = %ux\n", sdhc->rca);
     }
 
     /* Indicate success. */
@@ -386,8 +390,6 @@ unsigned int sdhc_send_csd(sdhc_interface *sdhc)
     sdhc->csd[1] = sdhc_read_reg(sdhc, ESDHC_CMDRSP1);
     sdhc->csd[2] = sdhc_read_reg(sdhc, ESDHC_CMDRSP2);
     sdhc->csd[3] = sdhc_read_reg(sdhc, ESDHC_CMDRSP3);
-    print("CSD = %8.8ux%8.8ux%8.8ux%8.8ux\n", sdhc->csd[3], sdhc->csd[2],
-                                              sdhc->csd[1], sdhc->csd[0]);
 
     /* Indicate success. */
     return 0;
@@ -413,7 +415,7 @@ unsigned int sdhc_read_blocks(sdhc_interface *sdhc, unsigned long card_addr,
     sdhc_write_reg(sdhc, ESDHC_DSADDR, (unsigned int)mem_addr);
 
     /* Disable the buffer read ready bit. */
-    sdhc_write_reg(sdhc, ESDHC_IRQSTATEN, sdhc_read_reg(sdhc, ESDHC_IRQSTATEN) & ~ESDHC_IRQSTATEN_BRRSEN);
+    /* sdhc_write_reg(sdhc, ESDHC_IRQSTATEN, sdhc_read_reg(sdhc, ESDHC_IRQSTATEN) & ~ESDHC_IRQSTATEN_BRRSEN); */
 
     if (sectors == 1)
         return sdhc_send_command(sdhc, ESDHC_CMD_READ_SINGLE_BLOCK, (unsigned int)card_addr, 0);
@@ -541,5 +543,14 @@ unsigned int sdhc_read(sdhc_interface *sdhc, unsigned long card_addr,
     if (err) return err;
 
     /* Read data. */
-    return sdhc_read_blocks(sdhc, card_addr, mem_addr, sectors);
+    err = sdhc_read_blocks(sdhc, card_addr, mem_addr, sectors);
+    if (err) return err;
+
+    /* Wait for a complete transfer or a DMA error. */
+    sdhc_wait_until_set(sdhc, ESDHC_IRQSTAT, ESDHC_IRQSTAT_FINISHED);
+
+    if (sdhc_read_reg(sdhc, ESDHC_IRQSTAT) & ESDHC_IRQSTAT_DMAE)
+        return 1;
+
+    return 0;
 }

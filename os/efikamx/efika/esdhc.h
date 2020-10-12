@@ -73,7 +73,10 @@ typedef enum _esdhc_xfertyp {
     ESDHC_XFERTYP_DTDSEL        = 0x10,
     ESDHC_XFERTYP_AC12EN        = 4,
     ESDHC_XFERTYP_BCEN          = 2,
-    ESDHC_XFERTYP_DMAEN         = 1
+    ESDHC_XFERTYP_DMAEN         = 1,
+
+    ESDHC_XFERTYP_RESPONSE      = ESDHC_XFERTYP_CICEN | ESDHC_XFERTYP_CCCEN
+
 } esdhc_xfertyp;
 
 typedef enum _esdhc_prsstat {
@@ -106,7 +109,15 @@ typedef enum _esdhc_sysctl {
 } esdhc_sysctl;
 
 typedef enum _esdhc_irqstat {
-    ESDHC_IRQSTAT_CC            = 1
+    ESDHC_IRQSTAT_DMAE          = 0x10000000,
+    ESDHC_IRQSTAT_CTOE          = 0x10000,
+    ESDHC_IRQSTAT_DINT          = 8,
+    ESDHC_IRQSTAT_TC            = 2,
+    ESDHC_IRQSTAT_CC            = 1,
+
+    ESDHC_IRQSTAT_ERRMASK       = ESDHC_IRQSTAT_DMAE | ESDHC_IRQSTAT_CTOE,
+    ESDHC_IRQSTAT_FINISHED      = ESDHC_IRQSTAT_ERRMASK | ESDHC_IRQSTAT_TC,
+    ESDHC_IRQSTAT_ALL           = 0x117f01ff
 } esdhc_irqstat;
 
 typedef enum _esdhc_irqstaten {
