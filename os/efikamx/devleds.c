@@ -8,6 +8,7 @@
 #include    "fns.h"
 #include    "../port/error.h"
 
+#include "leds.h"
 
 enum{
     Qdir,
