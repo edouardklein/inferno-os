@@ -98,7 +98,7 @@ root
 	/dis/tiny/sh.dis
 	/dis/ls.dis
 	/dis/mc.dis
-	/dis/lc
+	/dis/xd.dis
 	/dis/ps.dis
 	/dis/ns.dis
 	/dis/cat.dis
@@ -156,6 +156,9 @@ root
 	/dis/disk/prep.dis
 	/dis/lib/disks.dis
 	/dis/lib/styx.dis
+
+# partition access
+	/dis/partfs.dis
 
 # structure
 	/boot	/
