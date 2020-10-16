@@ -385,7 +385,7 @@ unsigned int sdhc_send_csd(sdhc_interface *sdhc)
     err = sdhc_send_command(sdhc, ESDHC_CMD_SEND_CSD, sdhc->rca << 16, 0);
     if (err) return err;
 
-    /* Keep the CID for future use. */
+    /* Keep the CSD for future use. */
     sdhc->csd[0] = sdhc_read_reg(sdhc, ESDHC_CMDRSP0);
     sdhc->csd[1] = sdhc_read_reg(sdhc, ESDHC_CMDRSP1);
     sdhc->csd[2] = sdhc_read_reg(sdhc, ESDHC_CMDRSP2);
@@ -395,18 +395,31 @@ unsigned int sdhc_send_csd(sdhc_interface *sdhc)
     return 0;
 }
 
-unsigned int sdhc_select_card(sdhc_interface *sdhc)
-{
-    return sdhc_send_command(sdhc, ESDHC_CMD_SELECT_CARD, sdhc->rca << 16, 0);
-}
-
 unsigned int sdhc_set_block_length(sdhc_interface *sdhc)
 {
     return sdhc_send_command(sdhc, ESDHC_CMD_SET_BLOCKLEN, sdhc->blocklen, 0);
 }
 
+static sdhc_interface *sdhc_selected;
+
+unsigned int sdhc_select_card(sdhc_interface *sdhc)
+{
+    if (sdhc_selected == sdhc)
+        return 0;
+
+    unsigned int err = sdhc_send_command(sdhc, ESDHC_CMD_SELECT_CARD, sdhc->rca << 16, 0);
+    if (!err)
+        sdhc_selected = sdhc;
+    else
+        return err;
+
+    /* Set the block length. */
+    sdhc->blocklen = 512;
+    return sdhc_set_block_length(sdhc);
+}
+
 unsigned int sdhc_read_blocks(sdhc_interface *sdhc, unsigned long card_addr,
-                              unsigned long *mem_addr, unsigned long sectors)
+                              void *mem_addr, unsigned long sectors)
 {
     /* Set the eSDHC block size. */
     sdhc_write_reg(sdhc, ESDHC_BLKATTR, ((sectors & 0xffff) << ESDHC_BLKCNT_SHIFT) | sdhc->blocklen);
@@ -513,8 +526,8 @@ int sdhc_init(sdhc_interface *sdhc)
     err = sdhc_send_csd(sdhc);
     if (err) return err;
 
-    unsigned int sector_size = 1 << read_csd(sdhc->csd, 80, 83);
-    print("sector size = %ud\n", sector_size);
+    sdhc->sector_size = 1 << read_csd(sdhc->csd, 80, 83);
+    print("sector size = %ud\n", sdhc->sector_size);
     print("CSD structure = %ud\n", read_csd(sdhc->csd, 126, 127));
     print("speed = %ud\n", read_csd(sdhc->csd, 96, 103));
 
@@ -529,17 +542,13 @@ int sdhc_init(sdhc_interface *sdhc)
 }
 
 unsigned int sdhc_read(sdhc_interface *sdhc, unsigned long card_addr,
-                       unsigned long *mem_addr, unsigned long sectors)
+                       void *mem_addr, unsigned long sectors)
 {
     unsigned int err;
+    print("sdhc_read %lud %lud %lud\n", card_addr, mem_addr, sectors);
 
     /* Select the card. */
     err = sdhc_select_card(sdhc);
-    if (err) return err;
-
-    /* Set the block length. */
-    sdhc->blocklen = 512;
-    err = sdhc_set_block_length(sdhc);
     if (err) return err;
 
     /* Read data. */

@@ -91,7 +91,9 @@ typedef struct {
     unsigned int cid[4];
     unsigned int csd[4];
     unsigned int rca;
+    unsigned int selected;
     unsigned int blocklen;
+    unsigned int sector_size;
 } sdhc_interface;
 
 sdhc_interface *sdhc_open_interface(unsigned int base);
@@ -103,4 +105,4 @@ void sdhc_write_reg(sdhc_interface *sdhc, unsigned int offset,
                     unsigned int value);
 
 unsigned int sdhc_read(sdhc_interface *sdhc, unsigned long card_addr,
-                       unsigned long *mem_addr, unsigned long sectors);
+                       void *mem_addr, unsigned long sectors);
