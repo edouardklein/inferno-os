@@ -241,6 +241,7 @@ Disk.open(name: string, mode: int, noctl: int): ref Disk
 	d := ref Disk;
 	d.rdonly = mode == Sys->OREAD;
 	d.fd = sys->open(name, Sys->OREAD);
+        d.offset = big 0;
 	if(d.fd == nil)
 		return nil;
 
