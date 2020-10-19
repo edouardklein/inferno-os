@@ -8,11 +8,12 @@ include "sys.m";
     sys: Sys;
     print, bind: import sys;
 
+include "sh.m";
+    sh: Sh;
+
 include "draw.m";
     draw: Draw;
     Context, Display, Image, Point, Rect: import draw;
-
-include "sh.m";
 
 #include "bufio.m";
 #    bufio: Bufio;
@@ -32,7 +33,10 @@ dobind(f, t: string, flags: int) {
 init(context: ref Context, nil: list of string)
 {
     sys = load Sys Sys->PATH;
+    sh = load Sh Sh->PATH;
 #    bufio = load Bufio Bufio->PATH;
+
+    sh->system(nil, "mount -c {mntgen} /n");
 	
     print("**\n** Inferno\n** Vita Nuova\n**\n");
 
@@ -44,9 +48,10 @@ init(context: ref Context, nil: list of string)
     #
     bind("#c", "/dev", sys->MREPL);		# console
 #   bind("#t", "/dev", sys->MAFTER);		# serial port
-    dobind("#B", "/dev", sys->MAFTER);            # backlight
-    dobind("#L", "/dev", sys->MAFTER);            # LEDs
-    dobind("#↓", "/dev", sys->MAFTER);            # power
+    bind("#B", "/dev", sys->MAFTER);            # backlight
+    bind("#L", "/dev", sys->MAFTER);            # LEDs
+    bind("#↓", "/dev", sys->MAFTER);          # power
+    bind("#S", "/n/sd", sys->MAFTER);           # SDHC card
     bind("#p", "/prog", sys->MREPL);		# prog device
 
 # A simple nested loop test:
@@ -58,14 +63,14 @@ init(context: ref Context, nil: list of string)
 #    }
 
 # Use the Draw module to draw on the screen.
-    draw = load Draw Draw->PATH;
-    display := draw->Display.allocate(nil);
-    for (b := 0; b < 256; b += 15) {
-        display.image.draw(Rect(Point(b*2, 584), Point(b*2 + 30, 588)), display.rgb(b, 0, 0), display.opaque, Point(0, 0));
-        display.image.draw(Rect(Point(b*2, 588), Point(b*2 + 30, 592)), display.rgb(0, b, 0), display.opaque, Point(0, 0));
-        display.image.draw(Rect(Point(b*2, 592), Point(b*2 + 30, 596)), display.rgb(0, 0, b), display.opaque, Point(0, 0));
-        display.image.draw(Rect(Point(b*2, 596), Point(b*2 + 30, 600)), display.rgb(b, b, b), display.opaque, Point(0, 0));
-    }
+#    draw = load Draw Draw->PATH;
+#    display := draw->Display.allocate(nil);
+#    for (b := 0; b < 256; b += 15) {
+#        display.image.draw(Rect(Point(b*2, 584), Point(b*2 + 30, 588)), display.rgb(b, 0, 0), display.opaque, Point(0, 0));
+#        display.image.draw(Rect(Point(b*2, 588), Point(b*2 + 30, 592)), display.rgb(0, b, 0), display.opaque, Point(0, 0));
+#        display.image.draw(Rect(Point(b*2, 592), Point(b*2 + 30, 596)), display.rgb(0, 0, b), display.opaque, Point(0, 0));
+#        display.image.draw(Rect(Point(b*2, 596), Point(b*2 + 30, 600)), display.rgb(b, b, b), display.opaque, Point(0, 0));
+#    }
 
 #    print("Starting a shell...\n");
     shell := load Sh "/dis/sh.dis";
