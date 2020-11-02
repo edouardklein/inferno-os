@@ -32,6 +32,7 @@
 #define KSTACK      KSTKSIZE
 
 /* Memory map - starts at 0x90000000, ends at 0xafffffff (512MB) */
+/* Limit memory to 128MB due to branch limitations in JIT-compiled code. */
 #define MEMORY_TOP      0x9e000000  /* End of memory Inferno can use */
                                     /* Framebuffer is created by U-Boot above this */
 
