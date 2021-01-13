@@ -9,8 +9,10 @@ TEXT _start(SB), 1, $0
     MOVW    R0,4(R13)           /* store argc */
     MOVW    R1,8(R13)           /* store argv */
 
+/* Should not be needed if not returning to u-boot.
     MOVW    $global_r8(SB),R12
     MOVW    R8,(R12)
+*/
     MOVW    $setR12(SB), R12	/* static base (SB) */
 
 /* SVC mode: interrupts disabled */

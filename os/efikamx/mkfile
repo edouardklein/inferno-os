@@ -64,4 +64,3 @@ i$CONF: $OBJ $CONF.c $CONF.root.h $LIBNAMES
 <../port/portmkfile
 
 main.$O:	include/ureg.h
-

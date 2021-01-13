@@ -1,5 +1,5 @@
 /*
- * MX51 Linux framebuffer via U-Boot
+ * MX51 framebuffer via U-Boot
  */
 
 #include "u.h"
