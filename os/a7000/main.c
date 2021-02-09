@@ -245,7 +245,7 @@ void    halt(void) { return; }
 void    clockcheck(void) { return; }
 
 void    fpinit(void) {}
-void    FPsave(void*) {}
-void    FPrestore(void*) {}
+void    FPsave(FPenv*) {}
+void    FPrestore(FPenv*) {}
 
 void    uartputs(char*, int) {}
