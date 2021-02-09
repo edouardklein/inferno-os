@@ -34,8 +34,6 @@ static char *sdhc_scratch;
 
 static long sdhcread_sectors(sdhc_interface *sdhc, void* a, long n, vlong offset)
 {
-    print("a=%ud n=%ld offset=%lld\n", a, n, offset);
-
     vlong within = offset % sdhc->sector_size;
     long bytes_read = 0;
 
@@ -45,14 +43,14 @@ static long sdhcread_sectors(sdhc_interface *sdhc, void* a, long n, vlong offset
             return -1;
 
         /* Copy at most n bytes. */
-        bytes_read = sdhc->sector_size - offset;
+        bytes_read = sdhc->sector_size - within;
         if (n < bytes_read)
             bytes_read = n;
 
         /* Copy the initial data into the buffer. */
         memcpy(a, sdhc_scratch + within, bytes_read);
         n -= bytes_read;
-        a = (void *)((uint)a + bytes_read);
+        a = (void *)((ulong)a + bytes_read);
         offset += bytes_read;
     }
 
@@ -100,7 +98,6 @@ sdhcinit(void)
     sdhc0.base = ESDHC2_BASE;
     sdhc0.voltages = 0;
     sdhc0.sd_version = 0;
-    sdhc0.bus_width = 0;
 
     if (sdhc_init(&sdhc0) == 0) {
         sdhc_scratch = malloc(sdhc0.sector_size);
@@ -145,6 +142,7 @@ sdhcread(Chan* c, void* a, long n, vlong offset)
 {
     char lbuf[94];
     long bytes_read;
+    long m;
 
     switch((ulong)c->qid.path){
     case Qdir:
