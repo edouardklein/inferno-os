@@ -111,6 +111,7 @@ TARG=\
 	nsbuild.dis\
 	os.dis\
 	p.dis\
+	partfs.dis\
 	pause.dis\
 	plumb.dis\
 	plumber.dis\
