@@ -81,6 +81,157 @@ void trapintr(Ureg *ur)
     }
 }
 
+void
+trap(Ureg *ur)
+{
+	int ecode, clockintr, user, cop, x, fpchk;
+	ulong fpfcr31;
+	char buf[2*ERRMAX], buf1[ERRMAX], *fpexcep;
+	static int dumps;
+
+	ecode = (ur->cause>>2)&EXCMASK;
+	user = ur->status&KUSER;
+	if (ur->cause & TS)
+		panic("trap: tlb shutdown");
+
+	fpchk = 0;
+	if(user){
+		up->dbgreg = ur;
+		cycles(&up->kentry);
+		/* no fpu, so no fp state to save */
+	}
+
+	if (up && (char *)(ur) - up->kstack < 1024 && dumps++ == 0) {
+		iprint("trap: proc %ld kernel stack getting full\n", up->pid);
+		dumpregs(ur);
+		dumpstack();
+	}
+	if (up == nil &&
+	    (char *)(ur) - (char *)m->stack < 1024 && dumps++ == 0) {
+		iprint("trap: cpu%d kernel stack getting full\n", m->machno);
+		dumpregs(ur);
+		dumpstack();
+	}
+
+//	splhi();		/* for the experiment: make it explicit */
+	/* clear EXL in status */
+	setstatus(getstatus() & ~EXL);
+
+	clockintr = 0;
+	switch(ecode){
+	case CINT:
+		clockintr = intr(ur);
+		break;
+
+	case CFPE:
+		panic("FP exception but no FPU");
+#ifdef OLD_MIPS_EXAMPLE
+		fptrap(ur);
+		clrfpintr();
+		fpchk = 1;
+#endif
+		break;
+
+	case CTLBM:
+	case CTLBL:
+	case CTLBS:
+		/* user tlb entries assumed not overwritten during startup */
+		if(up == 0)
+			kernfault(ur, ecode);
+
+		if(!user && (ur->badvaddr & KSEGM) == KSEG3) {
+			kfault(ur);
+			break;
+		}
+		x = up->insyscall;
+		up->insyscall = 1;
+		spllo();
+		faultmips(ur, user, ecode);
+		up->insyscall = x;
+		break;
+
+	case CVCEI:
+	case CVCED:
+		kvce(ur, ecode);
+		goto Default;
+
+	case CWATCH:
+		if(!user)
+			panic("watchpoint trap from kernel mode pc=%#p",
+				ur->pc);
+		fpwatch(ur);
+		break;
+
+	case CCPU:
+		cop = (ur->cause>>28)&3;
+		if(user && up && cop == 1) {
+			if(up->fpstate & FPillegal) {
+				/* someone used floating point in a note handler */
+				postnote(up, 1,
+					"sys: floating point in note handler",
+					NDebug);
+				break;
+			}
+			/* no fpu, so we can only emulate fp ins'ns */
+			if (fpuemu(ur) < 0)
+				postnote(up, 1,
+					"sys: fp instruction not emulated",
+					NDebug);
+			else
+				fpchk = 1;
+			break;
+		}
+		/* Fallthrough */
+
+	Default:
+	default:
+		if(user) {
+			spllo();
+			snprint(buf, sizeof buf, "sys: %s", excname[ecode]);
+			postnote(up, 1, buf, NDebug);
+			break;
+		}
+		if (ecode == CADREL || ecode == CADRES)
+			iprint("kernel addr exception for va %#p pid %#ld %s\n",
+				ur->badvaddr, (up? up->pid: 0),
+				(up? up->text: ""));
+		print("cpu%d: kernel %s pc=%#lux\n",
+			m->machno, excname[ecode], ur->pc);
+		dumpregs(ur);
+		dumpstack();
+		if(m->machno == 0)
+			spllo();
+		exit(1);
+	}
+
+	if(fpchk) {
+		fpfcr31 = up->fpsave.fpstatus;
+		if((fpfcr31>>12) & ((fpfcr31>>7)|0x20) & 0x3f) {
+			spllo();
+			fpexcep	= fpexcname(ur, fpfcr31, buf1, sizeof buf1);
+			snprint(buf, sizeof buf, "sys: fp: %s", fpexcep);
+			postnote(up, 1, buf, NDebug);
+		}
+	}
+
+	splhi();
+
+	/* delaysched set because we held a lock or because our quantum ended */
+	if(up && up->delaysched && clockintr){
+		sched();
+		splhi();
+	}
+
+	if(user){
+		notify(ur);
+		/* no fpu, so no fp state to restore */
+		kexit(ur);
+	}
+
+	/* restore EXL in status */
+	setstatus(getstatus() | EXL);
+}
+
 void trapexc(Ureg *ur)
 {
     /* FPU coprocessor causing CPU exception */
@@ -88,7 +239,14 @@ void trapexc(Ureg *ur)
         if (fpuemu(ur) >= 0)
             return;
     }
+/*    if (((ur->cause >> 28) & 3) == 0 && ((ur->cause >> 2) & EXCMASK) == CRES) {
+        if (fpuemu(ur) >= 0)
+            return;
+    }*/
+    print("sr=%8.8lux\n", getstatus());
     print("ca=%8.8lux\n", ur->cause);
+    print("pc=%8.8lux\n", ur->pc);
+    print("%8.8lux\n", *(ulong *)(ur->pc));
     for (;;) {}
 }
 
