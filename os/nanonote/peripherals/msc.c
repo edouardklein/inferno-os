@@ -370,7 +370,7 @@ void msc_init(void)
     mmc_sd = &mmc;
     mmc_sd->rca = 0;
 
-    /* Propagate the UDC clock by clearing the appropriate bit */
+    /* Propagate the MSC clock by clearing the appropriate bit */
     *(ulong*)(CGU_CLKGR | KSEG1) &= ~CGU_MSC;
 
     /* Unmask the MSC interrupt */
