@@ -57,6 +57,10 @@ init(context: ref Context, nil: list of string)
     bind("#p", "/prog", sys->MREPL);		# prog device
     bind("#d", "/fd", sys->MREPL);
 
+    sh->system(nil, "mount -c {partfs /n/sd/data} /n/part");
+    sh->system(nil, "disk/fdisk -p /n/sd/data > /n/part/ctl");
+    sh->system(nil, "mount -c {disk/kfs -R /n/part/p2} /n/kfs");
+
 # A simple nested loop test:
 #    for (i := 1; i <= 12; i++) {
 #        for (j := 1; j <= 12; j++)
