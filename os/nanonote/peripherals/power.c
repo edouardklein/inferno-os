@@ -32,11 +32,15 @@ int power_button_pressed(void)
     return (d_pin->data & GPIO_Power) ? 0: 1;
 }
 
+void reboot(void)
+{
+    /* Enable the watchdog counter, triggering a reboot */
+    Watchdog *wd = (Watchdog *)(WATCHDOG_BASE | KSEG1);
+    wd->enable = 1;
+}
+
 void power_check_reset(void)
 {
-    if (power_button_pressed()) {
-        /* Enable the watchdog counter, triggering a reboot */
-        Watchdog *wd = (Watchdog *)(WATCHDOG_BASE | KSEG1);
-        wd->enable = 1;
-    }
+    if (power_button_pressed())
+        reboot();
 }
