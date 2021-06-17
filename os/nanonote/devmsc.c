@@ -168,7 +168,7 @@ Dev mscdevtab = {     /* defaults in dev.c */
 
     devreset,
     sdinit,
-    devshutdown,
+    msc_shutdown,   /* Just expose the driver function directly */
     sdattach,
     sdwalk,
     sdstat,

@@ -32,6 +32,7 @@ int power_button_pressed(void)
     return (d_pin->data & GPIO_Power) ? 0: 1;
 }
 
+/* Called by devcons when "reboot" is sent to /dev/sysctl */
 void reboot(void)
 {
     /* Enable the watchdog counter, triggering a reboot */
@@ -43,4 +44,13 @@ void power_check_reset(void)
 {
     if (power_button_pressed())
         reboot();
+}
+
+/* Called by devcons when "halt" is sent to /dev/sysctl */
+void halt(void)
+{
+    Hibernate *h = (Hibernate *)(HIB_BASE | KSEG1);
+    h->control |= Hibernate_PD;
+    spllo();
+    for (;;) {}
 }

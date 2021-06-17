@@ -163,8 +163,6 @@ exits(char *s)
 	exit(1);
 }
 
-void    halt(void) { return; }
-
 void    fpinit(void)
 {
 }
