@@ -40,12 +40,6 @@ void reboot(void)
     wd->enable = 1;
 }
 
-void power_check_reset(void)
-{
-    if (power_button_pressed())
-        reboot();
-}
-
 /* Called by devcons when "halt" is sent to /dev/sysctl */
 void halt(void)
 {

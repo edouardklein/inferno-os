@@ -111,10 +111,12 @@ root
 	/dis/rm.dis
 	/dis/p.dis
 	/dis/ps.dis
+	/dis/shutdown
 	/dis/xd.dis
 	/dis/disk/calc.tab.dis
 	/dis/disk/fdisk.dis
 	/dis/disk/kfs.dis
+	/dis/disk/kfscmd.dis
 	/dis/disk/pedit.dis
 	/dis/lib/arg.dis
 	/dis/lib/auth.dis

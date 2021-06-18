@@ -60,6 +60,7 @@ init(context: ref Context, nil: list of string)
     sh->system(nil, "mount -c {partfs /n/sd/data} /n/part");
     sh->system(nil, "disk/fdisk -p /n/sd/data > /n/part/ctl");
     sh->system(nil, "mount -c {disk/kfs -R /n/part/p2} /n/kfs");
+    sh->system(nil, "disk/kfscmd allow");
 
 # A simple nested loop test:
 #    for (i := 1; i <= 12; i++) {
@@ -79,29 +80,43 @@ init(context: ref Context, nil: list of string)
 #        display.image.draw(Rect(Point(b, 12), Point(b + 1, 16)), display.rgb(b, b, b), display.opaque, Point(0, 0));
 #    }
 
-#    print("Starting a shell...\n");
+    # Spawn a background process to monitor the power button.
+    spawn power();
+
     shell := load Sh "/dis/sh.dis";
     #args := list of {"sh", "-c", "dd -if /n/sd/data -bs 32 -count 1 | xd"};
     args := list of {"sh"};
     spawn shell->init(context, args);
-
-# Spawn a background process and collect its output.
-#    c := chan of int;
-#    spawn background(c);
-#    for (;;) {
-#        alt {
-#            s := <- c =>
-#                print("%d\n", s);
-#        }
-#    }
-
-# Open console device and write something:
-#    fd := sys->open("#c", sys->OWRITE);
-#    buf := bufio->fopen(fd, sys->OWRITE);
 }
 
-#background(c : chan of int)
-#{
-#    for (i := 0; i < 100; i++)
-#        c <-= i;
-#}
+power()
+{
+    b := array[1] of byte;
+    pressed := 0;
+
+    for (;;)
+    {
+        sys->sleep(100);
+        f := sys->open("/dev/power", sys->OREAD);
+        if (sys->read(f, b, 1) == 1)
+        {
+            case int b[0] {
+            '0' =>
+                if (pressed)
+                    shutdown("reboot");
+            '1' =>
+                if (pressed >= 10)
+                    shutdown("halt");
+                else
+                    pressed++;
+            }
+        }
+    }
+}
+
+shutdown(cmd: string)
+{
+    ### TODO: Unmount any disks
+    sh->system(nil, "echo " + cmd + " > /dev/sysctl");
+    for (;;) {}
+}
