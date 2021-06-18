@@ -14,11 +14,21 @@ enum CGUGates {
 #define RTC_BASE 0x10003000
 
 typedef struct {
-    ulong  control;
-    ulong  second;
-    ulong  second_alarm;
-    ulong  regulator;
+    ulong control;
+    ulong second;
+    ulong second_alarm;
+    ulong regulator;
 } RTC;
+
+#define HIB_BASE 0x10003020
+
+typedef struct {
+    ulong control;
+} Hibernate;
+
+enum {
+    Hibernate_PD = 1
+};
 
 #define INTERRUPT_BASE 0x10001000
 
