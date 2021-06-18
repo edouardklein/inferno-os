@@ -198,3 +198,9 @@ FPrestore(FPenv *fps)
 void setpanic(void)
 {
 }
+
+char*
+getconf(char*)
+{
+    return nil;
+}

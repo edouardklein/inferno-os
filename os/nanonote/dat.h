@@ -164,3 +164,38 @@ struct
 	int machs;          /* bitmap of active CPUs */
 	int exiting;        /* shutdown */
 } active;
+
+/* Needed by port/usb.h */
+
+#define NISAOPT     8
+
+struct ISAConf {
+	char    *type;
+	ulong   port;
+	int irq;
+	ulong   dma;
+	ulong   mem;
+	ulong   size;
+	ulong   freq;
+
+	int nopt;
+	char    *opt[NISAOPT];
+};
+
+/* Needed by port/devsd.c */
+
+/*
+ *  hardware info about a device
+ */
+typedef struct {
+        ulong   port;
+        int     size;
+} Devport;
+
+struct DevConf
+{
+    ulong   intnum;                 /* interrupt number */
+    char    *type;                  /* card type, malloced */
+    int     nports;                 /* Number of ports */
+    Devport *ports;                 /* The ports themselves */
+};

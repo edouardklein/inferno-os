@@ -64,7 +64,7 @@ typedef struct {
     uchar version;
     uchar speed;
     ushort block_len;
-    ulong card_size;     /* in blocks */
+    uvlong card_size;     /* in bytes */
 } MMC_CSD;
 
 typedef struct {
@@ -75,7 +75,3 @@ typedef struct {
 } MMC;
 
 MMC *mmc_sd;
-
-void    msc_init(void);
-void    msc_shutdown(void);
-ulong   msc_read(ulong card_addr, ulong *dest, ushort blocks);

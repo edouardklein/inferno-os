@@ -13,7 +13,8 @@ dev
 	power peripherals/power
 	sysinfo
 	usb peripherals/usb
-	msc peripherals/msc
+# The sd device uses the MSC (SD card) interface which is included in misc
+	sd
 
 lib
 	interp
@@ -26,6 +27,9 @@ lib
 #	mp
 	kern
 	sec
+
+misc
+	sdmsc
 
 mod
 	math
@@ -84,14 +88,20 @@ root
 	/dis	/
 	/env	/
 	/fd	/
+	/fonts	/
+	/icons	/
+	/locale	/
+	/man	/
+	/module	/
 	/n	/
 	/net	/
 	/prog	/
+	/services	/
+	/tmp	/
 	/dis/lib
 	/dis/disk
 	/osinit.dis
 
-# For development work (from cerf1110/cerf):
 	/dis/sh.dis
 	/dis/lc
 	/dis/ls.dis
@@ -112,6 +122,7 @@ root
 	/dis/p.dis
 	/dis/ps.dis
 	/dis/shutdown
+	/dis/unmount.dis
 	/dis/xd.dis
 	/dis/disk/calc.tab.dis
 	/dis/disk/fdisk.dis
@@ -126,6 +137,7 @@ root
 	/dis/lib/disks.dis
 	/dis/lib/env.dis
 	/dis/lib/filepat.dis
+	/dis/lib/lock.dis
 	/dis/lib/nametree.dis
 	/dis/lib/readdir.dis
 	/dis/lib/ssl.dis
@@ -134,6 +146,3 @@ root
 	/dis/lib/styxservers.dis
 	/dis/lib/workdir.dis
 	/dis/sh/std.dis
-
-# partition access
-	/dis/partfs.dis
