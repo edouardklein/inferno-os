@@ -378,3 +378,14 @@ void msc_init(void)
 
     msc_reset();
 }
+
+void msc_shutdown(void)
+{
+    /* Stop the controller's clock - perhaps we should wait for pending
+       operations to complete first */
+
+    MSC *msc = (MSC *)(MSC_BASE | KSEG1);
+    msc->clock_control = MSC_ClockCtrl_StopClock;
+    while (msc->status & MSC_Status_ClockEnabled)
+        ;
+}

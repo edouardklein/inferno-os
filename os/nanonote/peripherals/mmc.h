@@ -77,4 +77,5 @@ typedef struct {
 MMC *mmc_sd;
 
 void    msc_init(void);
+void    msc_shutdown(void);
 ulong   msc_read(ulong card_addr, ulong *dest, ushort blocks);
