@@ -69,8 +69,6 @@ void main(void)
     printinit();                /* in port/devcons.c */
     print("\nInferno OS %s Vita Nuova\n", VERSION);
 
-    kbdinit();
-
     procinit();                 /* in port/proc.c */
     links();                    /* in the generated nanonote.c file */
     chandevreset();

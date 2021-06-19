@@ -48,6 +48,8 @@ void usb_init(void)
     /* Leave UDC suspend mode */
     *(ulong*)(CGU_SCR | KSEG1) |= CGU_SPENDN;
 
+    /* USB interrupts are cleared when the intr_in and intr_out registers are
+       read */
     ic->mask_clear = InterruptUDC;
 
     usb->intr_usb_enable = USB_Reset;

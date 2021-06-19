@@ -23,6 +23,9 @@ include "disks.m";
 TableSize: con TentrySize*NTentry;
 Omagic: con TableSize;
 
+# Path to mounted disk
+mounted: string;
+
 Init: module
 {
     init:	fn(nil: ref Context, nil: list of string);
@@ -54,7 +57,10 @@ init(context: ref Context, nil: list of string)
 
     sh->system(nil, "mount -c {mntgen} /n");
     sh->system(nil, "mount -c {mntgen} /n/local");
+
     # Mount the microSD card
+    mounted = nil;
+
     if (bind("#S", "/dev", sys->MAFTER) < 0)
         print("Failed to mount the microSD card\n");
     else
@@ -67,18 +73,23 @@ init(context: ref Context, nil: list of string)
             sys->write(f, part_spec, len part_spec);
             sh->system(nil, "mount -c {disk/kfs -c -A -n main /dev/sdM0/plan9} /n/local/sd");
             sh->system(nil, "disk/kfscmd allow");
+            mounted = "/n/local/sd";
         }
     }
 
     bindsd();
 
-    bind("#c", "/dev", sys->MAFTER);		# console
+    bind("#c", "/dev", sys->MAFTER);            # console
 #    bind("#B", "/dev", sys->MAFTER);            # backlight
     bind("#↓", "/dev", sys->MAFTER);          # power
     bind("#Y", "/dev", sys->MAFTER);            # system information
     bind("#u", "/n/usb", sys->MAFTER);          # USB peripheral device
-    bind("#p", "/prog", sys->MREPL);		# prog device
+    bind("#p", "/prog", sys->MREPL);            # prog device
     bind("#d", "/fd", sys->MREPL);
+    bind("#κ", "/dev", sys->MAFTER);           # keyboard (kbd)
+
+    # Start the keyboard daemon
+    sh->system(nil, "kbdd &");
 
 # Use the Draw module to draw on the screen.
 #    draw = load Draw Draw->PATH;
@@ -94,7 +105,6 @@ init(context: ref Context, nil: list of string)
     spawn power();
 
     shell := load Sh "/dis/sh.dis";
-    #args := list of {"sh", "-c", "dd -if /n/sd/data -bs 32 -count 1 | xd"};
     args := list of {"sh"};
     spawn shell->init(context, args);
 }
@@ -126,7 +136,14 @@ power()
 
 shutdown(cmd: string)
 {
-    ### TODO: Unmount any disks
+    print("shutdown: %s\n", cmd);
+
+    if (mounted != nil) {
+        # Sync and unmount the disk
+        sh->system(nil, "echo sync > /chan/kfs.main.cmd");
+        sh->system(nil, "unmount " + mounted);
+    }
+
     sh->system(nil, "echo " + cmd + " > /dev/sysctl");
     for (;;) {}
 }

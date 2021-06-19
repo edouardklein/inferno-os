@@ -124,6 +124,18 @@ fpexcname(Ureg *ur, ulong fcr31, char *buf, uint size)
 	return buf;
 }
 
+typedef struct Vctl Vctl;
+
+struct Vctl {
+	Vctl	*next;
+	u32int	*reg;
+	u32int	*clear;
+	u32int	mask;
+	void	(*f)(Ureg*, void*);
+	void	*a;
+};
+static Vctl *vctl, *vfiq;
+
 void
 trapinit(void)
 {
@@ -136,20 +148,50 @@ trapinit(void)
 	setstatus(getstatus() & ~BEV);
 }
 
-void trapintr(Ureg *ur)
+void
+irqenable(u32int *reg, u32int *clear, u32int mask, void (*f)(Ureg*, void*), void* a)
 {
-    if (ur->cause & 0x400) {
-        InterruptCtr *ic = (InterruptCtr *)(INTERRUPT_BASE | KSEG1);
-        if (ic->pending & InterruptTCU0) {
-            clockintr(ur);
-            kbdpoll();
+    Vctl *v;
+
+    v = (Vctl*)malloc(sizeof(Vctl));
+    if(v == nil)
+        panic("irqenable: no mem");
+
+    v->reg = reg;
+    v->clear = clear;
+    v->mask = mask;
+    v->f = f;
+    v->a = a;
+
+    v->next = vctl;
+    vctl = v;
+
+//    print("Enabled IRQ reg=%ux mask=%ux\n", reg, mask);
+}
+
+/* called by trap to handle irq interrupts. */
+static void
+irq(Ureg* ureg)
+{
+    if (ureg->cause & 0x400)
+    {
+        Vctl *v;
+        for(v = vctl; v; v = v->next) {
+            if(*v->reg & v->mask) {
+                coherence();
+                *v->clear = v->mask;
+                v->f(ureg, v->a);
+                coherence();
+            }
         }
+        InterruptCtr *ic = (InterruptCtr *)(INTERRUPT_BASE | KSEG1);
         if (ic->pending & InterruptUDC) {
+            /* The USB device handler clears its own flags */
             usb_intr();
         }
-/*        if (ic->pending & InterruptMSC) {
-            msc_intr();
-        }*/
+        else if (ic->pending & ~(InterruptTCU0 | InterruptUDC)) {
+            print("%8.8lux\n", ic->pending);
+        }
     }
 }
 
@@ -172,7 +214,7 @@ trap(Ureg *ur)
 /*	clockintr = 0;*/
 	switch(ecode){
 	case CINT:
-		trapintr(ur);
+		irq(ur);
 		break;
 
 	case CFPE:

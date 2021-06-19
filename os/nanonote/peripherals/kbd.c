@@ -33,6 +33,14 @@ enum
     Esc     = No
 };
 
+typedef struct {
+    Lock;
+    int pressed;
+} Kbd;
+
+static Kbd _kbd;
+static int kbd_ready = 0;
+
 static kbd_column;
 static uchar kbd_state[8][8] = {
     {0, 0, 0, 0, 0, 0, 0, 0},
@@ -45,7 +53,7 @@ static uchar kbd_state[8][8] = {
     {0, 0, 0, 0, 0, 0, 0, 0}
 };
 
-void kbdinit(void)
+void kbd_init(void)
 {
     GPIO *c_func = (GPIO *)(GPIO_PORT_C_FUNC | KSEG1);
     c_func->clear = GPIO_Keyboard_Out_Mask; /* GPIO/interrupt */
@@ -75,6 +83,8 @@ void kbdinit(void)
     qnoblock(kbdq, 1);
 
     kbd_column = 0;
+    kbd_ready = 1;
+    _kbd.pressed = -1;
 }
 
 static int kbd_c_values[8] = {10,11,12,13,14,15,16,17};
@@ -124,11 +134,23 @@ static uchar fn_keys[8][8] = {
     { Shift, Alt, Fn,   No,   No,   No,    No,   No    },
 };
 
+void kbd_add_pressed(int key)
+{
+    lock(&_kbd);
+
+    if (_kbd.pressed == -1)
+        _kbd.pressed = key;
+
+    unlock(&_kbd);
+}
+
 void kbdpoll(void)
 {
     GPIO *c_dir = (GPIO *)(GPIO_PORT_C_DIR | KSEG1);
     GPIO *c_data = (GPIO *)(GPIO_PORT_C_DATA | KSEG1);
     GPIO *d_pin = (GPIO *)(GPIO_PORT_D_PIN | KSEG1);
+
+    if (!kbd_ready) kbd_init();
 
     int bitfield = 1 << kbd_c_values[kbd_column];
     c_dir->set = bitfield;
@@ -151,16 +173,28 @@ void kbdpoll(void)
         {
             /* Keys that are pressed now, but weren't before */
             if (kbd_state[7][0] != 0)       /* shift */
-                kbdputc(kbdq, shift_keys[row][kbd_column]);
+                kbd_add_pressed(shift_keys[row][kbd_column]);
             else if (kbd_state[5][3] != 0)  /* symbol */
-                kbdputc(kbdq, sym_keys[row][kbd_column]);
+                kbd_add_pressed(sym_keys[row][kbd_column]);
             else if (kbd_state[7][2] != 0)  /* fn */
-                kbdputc(kbdq, fn_keys[row][kbd_column]);
+                kbd_add_pressed(fn_keys[row][kbd_column]);
             else
-                kbdputc(kbdq, keys[row][kbd_column]);
+                kbd_add_pressed(keys[row][kbd_column]);
         }
     }
     c_dir->clear = bitfield;
 
     kbd_column = (kbd_column + 1) & 7;
+}
+
+void kbd_read_pressed(void)
+{
+    ilock(&_kbd);
+
+    if (_kbd.pressed != -1) {
+        kbdputc(kbdq, _kbd.pressed);
+        _kbd.pressed = -1;
+    }
+
+    iunlock(&_kbd);
 }

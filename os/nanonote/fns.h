@@ -54,7 +54,6 @@ void	_idlehands(void);
 
 void	coherence(void);
 void	clockinit(void);
-void    clockintr(Ureg *);
 void	dcflush(void*, ulong);
 void	icflush(void *, ulong);
 ulong	tlbvirt(void);
@@ -77,7 +76,7 @@ void	dumpregs(Ureg*);
 void	dumparound(uint addr);
 void    dump_flags(void);
 int	(*breakhandler)(Ureg*, Proc*);
-void    irqenable(u32int *, u32int, void (*)(Ureg*, void*), void*);
+void    irqenable(u32int *, u32int *, u32int, void (*)(Ureg*, void*), void*);
 #define intrenable(i, f, a, b, n) irqenable((i), (f), (a))
 
 ulong   getstatus(void);
@@ -87,7 +86,6 @@ void	setwatchlo0(ulong);
 ulong   getconfig(void);
 ulong   getebase(void);
 
-void    kbdinit(void);
 void    kbdpoll(void);
 void    power_init(void);
 int     power_button_pressed(void);

@@ -13,17 +13,13 @@ enum {
     MinPeriod       = SystimerFreq/(100*HZ)
 };
 
-void
-clockintr(Ureg *ureg)
-{
-    JZTimer *tm = (JZTimer *)(TIMER_BASE | KSEG1);
-    static int i = 0;
-    static int j = 0;
+extern void kbdpoll(void);
 
-    if (tm->flag & TimerCounter0) {
-        tm->flag_clear = TimerCounter0;
-        hzclock(ureg);
-    }
+void
+clockintr(Ureg *ureg, void *)
+{
+    hzclock(ureg);
+    kbdpoll();
 }
 
 void
@@ -56,7 +52,11 @@ clockinit(void)
 
     InterruptCtr *ic = (InterruptCtr *)(INTERRUPT_BASE | KSEG1);
     ic->mask_clear = InterruptTCU0;
-    intron(INTMASK);
+
+    irqenable((u32int *)&tm->flag, (u32int *)&tm->flag_clear, TimerCounter0, clockintr, nil);
+
+    /* Enable the relevant interrupt in the core */
+    intron(0x400);
 }
 
 void

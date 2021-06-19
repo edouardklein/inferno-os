@@ -25,7 +25,6 @@ OBJ=\
 #	dump.$O\
 	trap.$O\
 #	intr.$O\
-	peripherals/kbd.$O\
 	main.$O\
 	fpispim.$O\
 	fpi.$O\
