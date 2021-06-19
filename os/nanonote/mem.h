@@ -312,7 +312,8 @@
 #define MEMSIZE	(32*MB)		        /* fixed memory on Nanonote */
 #define STACKTOP (MACHADDR+BY2PG)       /* top of kernel stack */
 #define ESTACKTOP (STACKTOP+BY2PG)      /* top of exception stack */
-#define	FPSTACKTOP (ESTACKTOP+BY2PG)    /* top of floating point exception stack */
+#define ISTACKTOP (ESTACKTOP+(BY2PG*2))      /* top of exception stack */
+#define	FPSTACKTOP (ISTACKTOP+BY2PG)    /* top of floating point exception stack */
 
 /* Memory map - starts at 0x80000000, ends at 0x82000000 (32MB) */
 #define MEMORY_TOP      (KZERO+0x1f00000) /* End of memory Inferno can use */

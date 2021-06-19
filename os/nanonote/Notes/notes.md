@@ -79,3 +79,31 @@ U-Boot appears to set the MSC registers to these values:
     CMDAT   0x409       4-bit bus width, current command is a write operation,
                         response format R1 and R1b
 
+Initial versions of the support code implemented a low level MSC driver to read
+and write blocks from and to the card, as well as a file server (devmsc) to
+translate file operations into low level commands. However, I didn't realise
+initially that the devmsc server would have to mediate between non-word-aligned
+random accesses to data and word-aligned data. This was fixed, but then
+replaced with the more standard implementation provided in the `port/devsd.c`
+and `port/sd.h` files of the rpi port.
+
+## Power
+
+The linux-xburst_qi_lb60/linux-3.3.8 kernel
+http://projects.qi-hardware.com/index.php/p/openwrt-xburst/source/tree/master/
+contains code to halt the system that contains a `wait` instruction in a loop:
+
+        while (1) {
+            __asm__(".set push;\n"
+                    ".set mips3;\n"
+                    "wait;\n"
+                    ".set pop;\n"
+            );
+
+The power off code does more than just enable hibernate. Currently, we just
+cut off the power supply, disable interrupts and enter an infinite loop.
+
+## Keyboard problems
+
+Similar to the Minibook port, a hang can occur when a key is pressed while the
+screen is scrolling.

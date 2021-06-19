@@ -166,15 +166,15 @@ trap(Ureg *ur)
 
 	fpchk = 0;
 
-	/* clear EXL in status */
-	setstatus(getstatus() & ~EXL);
+	/* clear EXL in status
+	setstatus(getstatus() & ~EXL); */
 
 /*	clockintr = 0;*/
 	switch(ecode){
-/*	case CINT:
-		clockintr = intr(ur);
+	case CINT:
+		trapintr(ur);
 		break;
-*/
+
 	case CFPE:
 		panic("FP exception but no FPU");
 		break;
@@ -228,8 +228,8 @@ trap(Ureg *ur)
 		splhi();
 	}
 */
-	/* restore EXL in status */
-	setstatus(getstatus() | EXL);
+	/* restore EXL in status
+	setstatus(getstatus() | EXL); */
 }
 
 void trapexc(Ureg *ur)
