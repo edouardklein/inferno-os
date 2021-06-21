@@ -106,4 +106,19 @@ cut off the power supply, disable interrupts and enter an infinite loop.
 ## Keyboard problems
 
 Similar to the Minibook port, a hang can occur when a key is pressed while the
-screen is scrolling.
+screen is scrolling. The use of a daemon to poll the keyboard via a file server
+works around this problem.
+
+## Backlight
+
+The Landfall code provided by Paul implements the backlight in the
+`pkg/devices/backlight/src/spi-ili8960/backlight-spi-ili8960.cc` file. This
+uses three GPIO pins as an SPI interface to the LCD, separate to the interface
+used to send pixel data.
+
+The SPI implementation, found in the `pkg/devices/spi/src/jz4740/spi-jz4740.cc`
+file, "bit bangs" the data as fast as possible, relying on the process being
+slower than the characteristic minimum times in the LCD module's datasheet.
+
+The GPIO pins are configured by calling `Gpio_jz4740_chip::setup` which is
+defined in the `pkg/devices/lib/gpio/src/jz4740.cc` file.

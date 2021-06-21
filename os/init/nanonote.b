@@ -80,7 +80,7 @@ init(context: ref Context, nil: list of string)
     bindsd();
 
     bind("#c", "/dev", sys->MAFTER);            # console
-#    bind("#B", "/dev", sys->MAFTER);            # backlight
+    bind("#B", "/dev", sys->MAFTER);            # backlight
     bind("#↓", "/dev", sys->MAFTER);          # power
     bind("#Y", "/dev", sys->MAFTER);            # system information
     bind("#u", "/n/usb", sys->MAFTER);          # USB peripheral device
@@ -89,7 +89,7 @@ init(context: ref Context, nil: list of string)
     bind("#κ", "/dev", sys->MAFTER);           # keyboard (kbd)
 
     # Start the keyboard daemon
-    sh->system(nil, "kbdd &");
+    spawn kbd();
 
 # Use the Draw module to draw on the screen.
 #    draw = load Draw Draw->PATH;
@@ -107,6 +107,16 @@ init(context: ref Context, nil: list of string)
     shell := load Sh "/dis/sh.dis";
     args := list of {"sh"};
     spawn shell->init(context, args);
+}
+
+kbd()
+{
+    f := sys->open("/dev/kbd", Sys->OREAD);
+    b := array[1] of byte;
+    for (;;) {
+        sys->sleep(10);
+        sys->read(f, b, 1);
+    }
 }
 
 power()

@@ -12,6 +12,7 @@ dev
 	kbd peripherals/kbd
 #	pointer
 	power peripherals/power
+	backlight peripherals/backlight
 	sysinfo
 	usb peripherals/usb
 # The sd device uses the MSC (SD card) interface which is included in misc
@@ -111,7 +112,6 @@ root
 	/dis/cp.dis
 	/dis/dd.dis
 	/dis/echo.dis
-	/dis/kbdd.dis
 	/dis/lc
 	/dis/ls.dis
 	/dis/mc.dis

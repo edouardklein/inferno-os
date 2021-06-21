@@ -126,7 +126,10 @@ enum TimerSource {
 enum GPIOPins {
     GPIO_Power = 0x20000000,
     GPIO_Keyboard_In_Mask = 0x05fc0000,
-    GPIO_Keyboard_Out_Mask = 0x0003fc00
+    GPIO_Keyboard_Out_Mask = 0x0003fc00,
+    GPIO_C_LCD_CLK = 0x00800000,
+    GPIO_C_LCD_DAT = 0x00400000,
+    GPIO_C_LCD_CS  = 0x00200000
 };
 
 typedef struct {
