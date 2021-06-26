@@ -7,6 +7,8 @@
 #include	"version.h"
 
 // globals moved here
+int	bflag;
+int	cflag;
 void	(*coherence)(void);
 // end of globals moved here
 
