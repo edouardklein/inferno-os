@@ -23,8 +23,8 @@ struct
 	Atidle*	idletasks;
 } isched;
 
-static int	bflag;
-static int	cflag;
+extern int	bflag;
+extern int	cflag;
 uvlong	gcbusy;
 uvlong	gcidle;
 uvlong	gcidlepass;
