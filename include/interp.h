@@ -357,8 +357,8 @@ struct Handler
 #define gcunlock()	gchalt--
 #define gcruns()	(gchalt == 0)
 
-//extern	int	bflag;
-//extern	int	cflag;
+extern	int	bflag;
+extern	int	cflag;
 extern	int	nproc;
 extern	Type	Tarray;
 extern	Type	Tstring;
