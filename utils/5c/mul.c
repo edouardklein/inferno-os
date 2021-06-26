@@ -1,5 +1,7 @@
 #include "gc.h"
 
+int hinttabsize;
+
 /*
  * code sequences for multiply by constant.
  * [a-l][0-3]
@@ -606,4 +608,4 @@ Hintab	hintab[] =
 	62750,	"e+f--+g+",
 	64750,	"b+f+d+p-",
 };
-extern int	hintabsize	= nelem(hintab);
+	hintabsize	= nelem(hintab);
