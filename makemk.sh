@@ -14,7 +14,7 @@ OBJTYPE=386
 SYSTYPE=posix
 
 # if you have already changed mkconfig from the distribution, we'll use the definitions from that
-grep -s 'SYSTHOST=Plan9' mkconfig || . ./mkconfig
+grep -s 'SYSTARG=Plan9' mkconfig || . ./mkconfig
 
 PLAT=$ROOT/$SYSTARG/$OBJTYPE
 
