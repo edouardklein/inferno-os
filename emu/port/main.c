@@ -6,6 +6,10 @@
 #include	"draw.h"
 #include	"version.h"
 
+// globals moved here
+void	(*coherence)(void);
+// end of globals moved here
+
 int		rebootargc = 0;
 char**		rebootargv;
 static	char	*imod = "/dis/emuinit.dis";
