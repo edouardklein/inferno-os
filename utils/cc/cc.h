@@ -2,9 +2,9 @@
 #include <bio.h>
 #include <ctype.h>
 
-#ifndef	EXTERN
+//#ifndef	EXTERN
 #define EXTERN	extern
-#endif
+//#endif
 
 typedef	struct	Node	Node;
 typedef	struct	Sym	Sym;
