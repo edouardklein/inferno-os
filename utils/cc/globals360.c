@@ -4,9 +4,38 @@
 
 #include "cc.h"
 
-int canreach;
-int warnreach;
-long firstbit,lastbit;
-int ncontin;
-char* typeswitch;
-Type* types[NTYPE];
+int	canreach;
+int	warnreach;
+long	firstbit,lastbit;
+int	ncontin;
+char*	typeswitch;
+Type*	types[NTYPE];
+int	newvlongcode;
+long	nearln;
+char*	typecmplx;
+int	hasdoubled;
+long	stkoff;
+Type*	thisfn;
+int	thechar;
+Sym*	firstarg;
+Type*	firstargtype;
+char*	typeword;
+Bits	externs;
+Bits	zbits;
+Sym*	symstring;
+
+Hist*	hist;
+Hist*	ehist;
+
+char*	pathname;
+Biobuf	outbuf;
+int	packflg;
+char*	thestring;
+long	lastfield;
+Type*	tfield;
+
+
+
+
+
+
