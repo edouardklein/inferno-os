@@ -3,6 +3,7 @@
 LIB=libcc.a
 
 OFILES=\
+	globals360.$O\
 	acid.$O\
 	bits.$O\
 	com.$O\
