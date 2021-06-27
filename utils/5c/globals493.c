@@ -1,6 +1,8 @@
 #include "5.out.h" // NSNAME
 #include "gc.h"
 
+char debug[256];
+
 long	breakpc;
 long	nbreak;
 struct Case*	cases;
