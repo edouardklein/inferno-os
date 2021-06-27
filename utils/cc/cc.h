@@ -417,17 +417,17 @@ struct	Funct
 };
 
 
-#ifndef EN_DEFINED
-#define EN_DEFINED
 //EXTERN
-struct
+typedef struct
 {
 	Type*	tenum;		/* type of entire enum */
 	Type*	cenum;		/* type of current enum run */
 	vlong	lastenum;	/* value of current enum */
 	double	floatenum;	/* value of current enum */
-} en;
-#endif
+} enstruct;
+
+EXTERN enstruct en;
+
 
 EXTERN	int	autobn;
 EXTERN	long	autoffset;

@@ -67,6 +67,8 @@ int	taggen;
 Type*	lasttype;
 long	thunk;
 char	lastclass;
+
+enstruct en;
 //char*	include[NINCLUDE]; NINCLUDE not found yet
 //struct
 //{
