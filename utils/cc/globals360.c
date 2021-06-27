@@ -33,9 +33,11 @@ int	packflg;
 char*	thestring;
 long	lastfield;
 Type*	tfield;
-
-
-
-
-
-
+int	profileflg;
+Sym*	hash[NHASH];
+int	nerrors;
+Node*	nodproto;
+Type*	fntypes[NTYPE];
+char	symb[NSYMB];
+Node*	initlist;
+Decl*	dclstack;
