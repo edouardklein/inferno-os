@@ -70,6 +70,9 @@
  */
 #define	SYMDEF	"__.SYMDEF"
 
+#ifndef H5_OUTH
+#define H5_OUTH
+
 /*
  * this is the simulated IEEE floating point
  */
@@ -211,3 +214,4 @@ enum	as
 
 	ALAST,
 };
+#endif
