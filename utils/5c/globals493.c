@@ -54,8 +54,6 @@ long*	idom;
 struct Reg**	rpo2r;
 long	maxnr;
 
-char*	anames[];
-
 /*
  * hint table has numbers that
  * the search algorithm fails on.
