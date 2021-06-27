@@ -1,5 +1,3 @@
-#ifndef CC_H
-#define CCH
 #include <lib9.h>
 #include <bio.h>
 #include <ctype.h>
@@ -788,4 +786,3 @@ int	machcap(Node*);
 
 #undef true
 #define	true	mytrue
-#endif
