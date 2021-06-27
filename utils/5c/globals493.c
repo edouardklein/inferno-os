@@ -55,4 +55,4 @@ struct Reg**	rpo2r;
 long	maxnr;
 
 char*	anames[];
-Hintab	hintab[];
+struct Hintab	hintab[];
