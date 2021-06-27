@@ -1,7 +1,7 @@
 #include "5.out.h" // NSNAME
 #include "gc.h"
 
-char debug[256];
+char debug[256]={};
 
 long	breakpc;
 long	nbreak;
