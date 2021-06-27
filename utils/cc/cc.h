@@ -416,13 +416,18 @@ struct	Funct
 	Sym*	castfr[NTYPE];
 };
 
-EXTERN struct
+
+#ifndef EN_DEFINED
+#define EN_DEFINED
+//EXTERN
+struct
 {
 	Type*	tenum;		/* type of entire enum */
 	Type*	cenum;		/* type of current enum run */
 	vlong	lastenum;	/* value of current enum */
 	double	floatenum;	/* value of current enum */
 } en;
+#endif
 
 EXTERN	int	autobn;
 EXTERN	long	autoffset;

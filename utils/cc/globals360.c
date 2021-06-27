@@ -68,3 +68,10 @@ Type*	lasttype;
 long	thunk;
 char	lastclass;
 //char*	include[NINCLUDE]; NINCLUDE not found yet
+//struct
+//{
+//	Type*	tenum;		/* type of entire enum */
+//	Type*	cenum;		/* type of current enum run */
+//	vlong	lastenum;	/* value of current enum */
+//	double	floatenum;	/* value of current enum */
+//} en;
