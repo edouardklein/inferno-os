@@ -1,5 +1,5 @@
-#ifdef 5_OUT_H
-#define 5_OUT_H
+#ifndef H5_OUT_H
+#define H5_OUT_H
 
 #define	NSNAME		8
 #define	NSYM		50
