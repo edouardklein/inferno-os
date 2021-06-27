@@ -1,3 +1,6 @@
+#ifdef 5_OUT_H
+#define 5_OUT_H
+
 #define	NSNAME		8
 #define	NSYM		50
 #define	NREG		16
@@ -211,3 +214,4 @@ struct	ieee
 				    exp		0x7ff00000
 				    ms-man	0x000fffff */
 };
+#endif
