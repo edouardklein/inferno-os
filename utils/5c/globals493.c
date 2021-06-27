@@ -237,4 +237,4 @@ Hintab	hintab[] =
 	62750,	"e+f--+g+",
 	64750,	"b+f+d+p-",
 };
-	hintabsize	= nelem(hintab);
+	int hintabsize	= nelem(hintab);
