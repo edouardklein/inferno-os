@@ -40,6 +40,7 @@ typedef struct {
 
 static Kbd _kbd;
 static int kbd_ready = 0;
+static int ctl = 0;
 
 static kbd_column;
 static uchar kbd_state[8][8] = {
@@ -85,6 +86,7 @@ void kbd_init(void)
     kbd_column = 0;
     kbd_ready = 1;
     _kbd.pressed = -1;
+    ctl = 0;
 }
 
 static int kbd_c_values[8] = {10,11,12,13,14,15,16,17};
@@ -108,7 +110,7 @@ static uchar shift_keys[8][8] = {
     { Esc,  'Z',  'X',  'C',  'V',  'B',   'N',  'M'   },
     { '\t', Caps, '|',  '`',  ';',  ':',   '?',  Up    },
     { 'O',  'L',  '+',  Sym,  ' ',  Qi,    Ctrl, 'L'   },
-    { KF|8, 'P',  '\b', '\n', Vup,  Vdown, Down, Right },
+    { KF|8, 'P',  Del,  '\n', Vup,  Vdown, Down, Right },
     { Shift, Alt, Fn,   No,   No,   No,    No,   No    },
 };
 
@@ -118,7 +120,7 @@ static uchar sym_keys[8][8] = {
     { 'A',  'S',  'D',  '-',  '_',  '{',   '[',  ']'   },
     { Esc,  'Z',  'X',  'C',  'V',  'B',   '<',  '>'   },
     { '\t', Caps, '\\', '`', '\'',  '"',   '/',  Up    },
-    { '(',  '}',  '=',  Sym,  ' ',  Qi,    Ctrl, 'L'   },
+    { '(',  '}',  '-',  Sym,  ' ',  Qi,    Ctrl, 'L'   },
     { KF|8, ')',  '\b', '\n', Vup,  Vdown, Down, Right },
     { Shift, Alt, Fn,   No,   No,   No,    No,   No    },
 };
@@ -166,20 +168,29 @@ void kbdpoll(void)
 
         if (row == 7 && (kbd_column < 3))
             continue;   /* shift/alt/fn */
-        else if (row == 5 && (kbd_column == 3 || kbd_column == 6))
-            continue;   /* symbol/ctrl */
+        else if (row == 5 && (kbd_column == 3 || kbd_column == 6)) {
+            if (kbd_column == 6) /* ctrl, not symbol */
+                ctl = pressed;
+            continue;
+        }
 
         if (pressed && !was_pressed)
         {
             /* Keys that are pressed now, but weren't before */
+            uchar key = 0;
             if (kbd_state[7][0] != 0)       /* shift */
-                kbd_add_pressed(shift_keys[row][kbd_column]);
+                key = shift_keys[row][kbd_column];
             else if (kbd_state[5][3] != 0)  /* symbol */
-                kbd_add_pressed(sym_keys[row][kbd_column]);
+                key = sym_keys[row][kbd_column];
             else if (kbd_state[7][2] != 0)  /* fn */
-                kbd_add_pressed(fn_keys[row][kbd_column]);
+                key = fn_keys[row][kbd_column];
             else
-                kbd_add_pressed(keys[row][kbd_column]);
+                key = keys[row][kbd_column];
+
+            if (ctl)
+                key &= 0x1f;
+
+            kbd_add_pressed(key);
         }
     }
     c_dir->clear = bitfield;
