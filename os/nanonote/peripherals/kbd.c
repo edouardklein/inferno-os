@@ -6,6 +6,9 @@
 
 #include "hardware.h"
 
+extern uchar backlight_get_brightness(void);
+extern void backlight_set_brightness(int);
+
 enum
 {
     Spec    = 0x80,
@@ -177,12 +180,22 @@ void kbdpoll(void)
         if (pressed && !was_pressed)
         {
             /* Keys that are pressed now, but weren't before */
-            uchar key = 0;
+            uchar key;
+
             if (kbd_state[7][0] != 0)       /* shift */
                 key = shift_keys[row][kbd_column];
-            else if (kbd_state[5][3] != 0)  /* symbol */
+            else if (kbd_state[5][3] != 0) { /* symbol */
                 key = sym_keys[row][kbd_column];
-            else if (kbd_state[7][2] != 0)  /* fn */
+
+                if (key == Vup) {
+                    backlight_set_brightness(backlight_get_brightness() + 5);
+                    continue;
+                } else if (key == Vdown) {
+                    backlight_set_brightness(backlight_get_brightness() - 5);
+                    continue;
+                }
+
+            } else if (kbd_state[7][2] != 0)  /* fn */
                 key = fn_keys[row][kbd_column];
             else
                 key = keys[row][kbd_column];
@@ -198,14 +211,17 @@ void kbdpoll(void)
     kbd_column = (kbd_column + 1) & 7;
 }
 
-void kbd_read_pressed(void)
+int kbd_read_pressed(void)
 {
+    int key = 0;
     ilock(&_kbd);
 
     if (_kbd.pressed != -1) {
         kbdputc(kbdq, _kbd.pressed);
+        key = _kbd.pressed;
         _kbd.pressed = -1;
     }
 
     iunlock(&_kbd);
+    return key;
 }

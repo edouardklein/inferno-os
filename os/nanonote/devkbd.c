@@ -56,20 +56,19 @@ kbdclose(Chan* c)
     USED(c);
 }
 
-extern void kbd_read_pressed(void);
+extern int kbd_read_pressed(void);
 
 static long
 kbdread(Chan* c, void* a, long n, vlong offset)
 {
-    char lbuf[2];
+    int key;
 
     switch((ulong)c->qid.path){
     case Qdir:
         return devdirread(c, a, n, kbdtab, nelem(kbdtab), devgen);
     case Qdata:
-        kbd_read_pressed();
-	snprint(lbuf, 2, "1");
-	return readstr(offset, a, n, lbuf);
+        key = kbd_read_pressed();
+	return readnum(offset, a, n, key, 5);
     default:
         n=0;
         break;

@@ -57,14 +57,11 @@ backlightclose(Chan* c)
 static long
 backlightread(Chan* c, void* a, long n, vlong offset)
 {
-    char lbuf[3];
-
     switch((ulong)c->qid.path){
     case Qdir:
         return devdirread(c, a, n, backlighttab, nelem(backlighttab), devgen);
     case Qdata:
-	snprint(lbuf, 3, "%ud", backlight_get_brightness());
-	return readstr(offset, a, n, lbuf);
+	return readnum(offset, a, n, backlight_get_brightness(), 3);
     default:
         n=0;
         break;
