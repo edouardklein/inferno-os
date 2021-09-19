@@ -11,12 +11,14 @@
 enum{
     Qdir,
     Qdata,
+    Qbattery
 };
 
 static
 Dirtab powertab[]={
     ".",     {Qdir, 0, QTDIR}, 0, 0555, /* entry for "." must be first if devgen used */
     "power", {Qdata, 0},       0, 0666,
+    "battery", {Qbattery, 0},  0, 0666,
 };
 
 static void
@@ -58,14 +60,16 @@ powerclose(Chan* c)
 static long
 powerread(Chan* c, void* a, long n, vlong offset)
 {
-    char lbuf[2];
+    static char charging[] = "charging";
+    static char not_charging[] = "not charging";
 
     switch((ulong)c->qid.path){
     case Qdir:
         return devdirread(c, a, n, powertab, nelem(powertab), devgen);
     case Qdata:
-	snprint(lbuf, 2, "%1d", power_button_pressed());
-	return readstr(offset, a, n, lbuf);
+	return readnum(offset, a, n, power_button_pressed(), 1);
+    case Qbattery:
+	return readstr(offset, a, n, power_charging() ? charging : not_charging);
     default:
         n=0;
         break;

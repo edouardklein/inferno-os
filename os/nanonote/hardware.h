@@ -125,6 +125,7 @@ enum TimerSource {
 
 enum GPIOPins {
     GPIO_Power = 0x20000000,
+    GPIO_Charging = 0x08000000,
     GPIO_Keyboard_In_Mask = 0x05fc0000,
     GPIO_Keyboard_Out_Mask = 0x0003fc00,
     GPIO_C_LCD_CLK = 0x00800000,
