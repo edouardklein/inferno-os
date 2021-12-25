@@ -22,18 +22,18 @@ enum
     Caps    = Spec|0x64,
     No      = 0x00,
 
-    Up      = KF|14,
+    Up      = 0xe012,
     Vup     = KF|15,
-    Left    = View,
-    Right   = View,
-    Down    = View,
+    Left    = 0xe014,
+    Right   = 0xe015,
+    Down    = 0xe013,
     Vdown   = KF|16,
     Del     = 0x7F,
     Sym     = No,
-    Qi      = No,
+    Qi      = 0x20,     /* since it's next to Space */
     Fn      = No,
 
-    Esc     = No
+    Esc     = 0x1b
 };
 
 typedef struct {
