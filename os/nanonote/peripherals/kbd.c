@@ -95,46 +95,46 @@ void kbd_init(void)
 static int kbd_c_values[8] = {10,11,12,13,14,15,16,17};
 static int kbd_d_values[8] = {18,19,20,21,22,23,24,26};
 
-static uchar keys[8][8] = {
+static uint keys[8][8] = {
     { KF|1, KF|2, KF|3, KF|4, KF|5, KF|6,  KF|7, No    },
     { 'q',  'w',  'e',  'r',  't',  'y',   'u',  'i'   },
     { 'a',  's',  'd',  'f',  'g',  'h',   'j',  'k'   },
     { Esc,  'z',  'x',  'c',  'v',  'b',   'n',  'm'   },
     { '\t', Caps, '\\', '\'', ',',  '.',   '/',  Up    },
-    { 'o',  'l',  '=',  Sym,  ' ',  Qi,    Ctrl, 'l'   },
+    { 'o',  'l',  '=',  Sym,  ' ',  Qi,    Ctrl, Left  },
     { KF|8, 'p',  '\b',  '\n', Vup,  Vdown, Down, Right },
     { Shift, Alt, Fn,   No,   No,   No,    No,   No    },
 };
 
-static uchar shift_keys[8][8] = {
+static uint shift_keys[8][8] = {
     { KF|1, KF|2, KF|3, KF|4, KF|5, KF|6,  KF|7, No    },
     { 'Q',  'W',  'E',  'R',  'T',  'Y',   'U',  'I'   },
     { 'A',  'S',  'D',  'F',  'G',  'H',   'J',  'K'   },
     { Esc,  'Z',  'X',  'C',  'V',  'B',   'N',  'M'   },
     { '\t', Caps, '|',  '`',  ';',  ':',   '?',  Up    },
-    { 'O',  'L',  '+',  Sym,  ' ',  Qi,    Ctrl, 'L'   },
+    { 'O',  'L',  '+',  Sym,  ' ',  Qi,    Ctrl, Left  },
     { KF|8, 'P',  Del,  '\n', Vup,  Vdown, Down, Right },
     { Shift, Alt, Fn,   No,   No,   No,    No,   No    },
 };
 
-static uchar sym_keys[8][8] = {
+static uint sym_keys[8][8] = {
     { KF|1, KF|2, KF|3, KF|4, KF|5, KF|6,  KF|7, No    },
     { '!',  '@',  '#',  '$',  '%',  '^',   '&',  '*'   },
     { 'A',  'S',  'D',  '-',  '_',  '{',   '[',  ']'   },
     { Esc,  'Z',  'X',  'C',  'V',  'B',   '<',  '>'   },
     { '\t', Caps, '\\', '`', '\'',  '"',   '/',  Up    },
-    { '(',  '}',  '-',  Sym,  ' ',  Qi,    Ctrl, 'L'   },
+    { '(',  '}',  '-',  Sym,  ' ',  Qi,    Ctrl, Left  },
     { KF|8, ')',  '\b', '\n', Vup,  Vdown, Down, Right },
     { Shift, Alt, Fn,   No,   No,   No,    No,   No    },
 };
 
-static uchar fn_keys[8][8] = {
+static uint fn_keys[8][8] = {
     { KF|1, KF|2, KF|3, KF|4, KF|5, KF|6,  KF|7, No    },
     { 'q',  'w',  'e',  'r',  't',  'y',   '7',  '8'   },
     { 'a',  's',  'd',  'f',  'g',  'h',   '4',  '5'   },
     { Esc,  'z',  'x',  'c',  'v',  'b',   '1',  '2'   },
     { '\t', Caps, '\\', '\'', ',',  '.',   '0',  Up    },
-    { '9',  '6',  '3',  Sym,  ' ',  Qi,    Ctrl, 'l'   },
+    { '9',  '6',  '3',  Sym,  ' ',  Qi,    Ctrl, Left  },
     { KF|8, 'p',  '\b',  '\n', Vup,  Vdown, Down, Right },
     { Shift, Alt, Fn,   No,   No,   No,    No,   No    },
 };
@@ -164,7 +164,7 @@ void kbdpoll(void)
     for (int row = 0; row < 8; row++)
     {
         /* Check whether the key was pressed (bit goes low) */
-        uchar pressed = (d_pin->data & (1 << kbd_d_values[row])) ? 0 : 1;
+        uint pressed = (d_pin->data & (1 << kbd_d_values[row])) ? 0 : 1;
         uchar was_pressed = kbd_state[row][kbd_column];
 
         kbd_state[row][kbd_column] = pressed;
@@ -180,7 +180,7 @@ void kbdpoll(void)
         if (pressed && !was_pressed)
         {
             /* Keys that are pressed now, but weren't before */
-            uchar key;
+            uint key;
 
             if (kbd_state[7][0] != 0)       /* shift */
                 key = shift_keys[row][kbd_column];
