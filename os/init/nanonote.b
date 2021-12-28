@@ -38,6 +38,7 @@ bindsd() {
     sys->bind("/n/local/sd/lib", "/lib", Sys->MREPL);
     sys->bind("/n/local/sd/usr", "/usr", Sys->MREPL);
     sys->bind("/n/local/sd/man", "/man", sys->MREPL);
+    sys->bind("/n/local/sd/mnt", "/mnt", sys->MREPL);
     sys->bind("/n/local/sd/fonts", "/fonts", sys->MREPL);
     sys->bind("/n/local/sd/icons", "/icons", sys->MREPL);
     sys->bind("/n/local/sd/module", "/module", sys->MREPL);
@@ -80,6 +81,7 @@ init(context: ref Context, nil: list of string)
     bindsd();
 
     bind("#c", "/dev", sys->MAFTER);            # console
+    bind("#r", "/dev", sys->MAFTER);            # real time clock
     bind("#B", "/dev", sys->MAFTER);            # backlight
     bind("#↓", "/dev", sys->MAFTER);          # power
     bind("#Y", "/dev", sys->MAFTER);            # system information
@@ -112,10 +114,13 @@ init(context: ref Context, nil: list of string)
 kbd()
 {
     f := sys->open("/dev/kbd", Sys->OREAD);
-    b := array[1] of byte;
+    b := array[5] of byte;
     for (;;) {
         sys->sleep(10);
-        sys->read(f, b, 1);
+        # This causes the kbd queue to be filled with another character but
+        # doesn't return anything useful here, perhaps because we are filling
+        # the queue on a read rather than just reading it normally.
+        sys->readn(f, b, 5);
     }
 }
 
