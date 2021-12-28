@@ -26,7 +26,7 @@ void
 clockinit(void)
 {
     /* Propagate the TCU clock by clearing the appropriate bit */
-    *(ulong*)(CGU_CLKGR | KSEG1) &= ~CGU_TCU;
+    *(ulong*)(CGU_CLKGR | KSEG1) &= ~(CGU_TCU | CGU_RTC);
 
     JZTimer *tm = (JZTimer *)(TIMER_BASE | KSEG1);
 

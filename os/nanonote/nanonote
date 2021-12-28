@@ -17,6 +17,7 @@ dev
 	usb peripherals/usb
 # The sd device uses the MSC (SD card) interface which is included in misc
 	sd
+        rtc
 
 lib
 	interp
@@ -96,6 +97,7 @@ root
 	/locale	/
 	/man	/
 	/module	/
+	/mnt	/
 	/n	/
 	/net	/
 	/prog	/
