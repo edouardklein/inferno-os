@@ -95,7 +95,7 @@ void kbd_init(void)
 static int kbd_c_values[8] = {10,11,12,13,14,15,16,17};
 static int kbd_d_values[8] = {18,19,20,21,22,23,24,26};
 
-static uint keys[8][8] = {
+static int keys[8][8] = {
     { KF|1, KF|2, KF|3, KF|4, KF|5, KF|6,  KF|7, No    },
     { 'q',  'w',  'e',  'r',  't',  'y',   'u',  'i'   },
     { 'a',  's',  'd',  'f',  'g',  'h',   'j',  'k'   },
@@ -106,7 +106,7 @@ static uint keys[8][8] = {
     { Shift, Alt, Fn,   No,   No,   No,    No,   No    },
 };
 
-static uint shift_keys[8][8] = {
+static int shift_keys[8][8] = {
     { KF|1, KF|2, KF|3, KF|4, KF|5, KF|6,  KF|7, No    },
     { 'Q',  'W',  'E',  'R',  'T',  'Y',   'U',  'I'   },
     { 'A',  'S',  'D',  'F',  'G',  'H',   'J',  'K'   },
@@ -117,7 +117,7 @@ static uint shift_keys[8][8] = {
     { Shift, Alt, Fn,   No,   No,   No,    No,   No    },
 };
 
-static uint sym_keys[8][8] = {
+static int sym_keys[8][8] = {
     { KF|1, KF|2, KF|3, KF|4, KF|5, KF|6,  KF|7, No    },
     { '!',  '@',  '#',  '$',  '%',  '^',   '&',  '*'   },
     { 'A',  'S',  'D',  '-',  '_',  '{',   '[',  ']'   },
@@ -128,7 +128,7 @@ static uint sym_keys[8][8] = {
     { Shift, Alt, Fn,   No,   No,   No,    No,   No    },
 };
 
-static uint fn_keys[8][8] = {
+static int fn_keys[8][8] = {
     { KF|1, KF|2, KF|3, KF|4, KF|5, KF|6,  KF|7, No    },
     { 'q',  'w',  'e',  'r',  't',  'y',   '7',  '8'   },
     { 'a',  's',  'd',  'f',  'g',  'h',   '4',  '5'   },
@@ -164,7 +164,7 @@ void kbdpoll(void)
     for (int row = 0; row < 8; row++)
     {
         /* Check whether the key was pressed (bit goes low) */
-        uint pressed = (d_pin->data & (1 << kbd_d_values[row])) ? 0 : 1;
+        uchar pressed = (d_pin->data & (1 << kbd_d_values[row])) ? 0 : 1;
         uchar was_pressed = kbd_state[row][kbd_column];
 
         kbd_state[row][kbd_column] = pressed;
@@ -180,7 +180,7 @@ void kbdpoll(void)
         if (pressed && !was_pressed)
         {
             /* Keys that are pressed now, but weren't before */
-            uint key;
+            int key;
 
             if (kbd_state[7][0] != 0)       /* shift */
                 key = shift_keys[row][kbd_column];
