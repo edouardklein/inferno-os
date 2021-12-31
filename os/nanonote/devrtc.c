@@ -79,10 +79,29 @@ static long
 rtcwrite(Chan* c, void* a, long n, vlong offset)
 {
     USED(a, offset);
-/*    Cmdbuf *cb; */
+    Cmdbuf *cb;
 
     switch((ulong)c->qid.path){
     case Qrtc:
+        if(offset != 0)
+            error(Ebadarg);
+
+        cb = parsecmd(a, n);
+        /* Add an error handling block. */
+        if (waserror()) {
+            free(cb);
+            nexterror();
+        }
+        if (cb->nf != 1)
+            error(Ebadarg); /* Report an error using the error handler. */
+
+        int v = atoi(cb->f[0]);
+        RTC *rtc = (RTC *)(RTC_BASE | KSEG1);
+        rtc->second = v;
+
+	poperror();
+        free(cb);
+        break;
     default:
         error(Ebadusefd);
     }
