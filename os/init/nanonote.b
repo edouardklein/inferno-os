@@ -90,18 +90,10 @@ init(context: ref Context, nil: list of string)
     bind("#d", "/fd", sys->MREPL);
     bind("#κ", "/dev", sys->MAFTER);           # keyboard (kbd)
 
+    update_time();
+
     # Start the keyboard daemon
     spawn kbd();
-
-# Use the Draw module to draw on the screen.
-#    draw = load Draw Draw->PATH;
-#    display := draw->Display.allocate(nil);
-#    for (b := 0; b < 256; b++) {
-#        display.image.draw(Rect(Point(b, 0), Point(b + 1, 4)), display.rgb(b, 0, 0), display.opaque, Point(0, 0));
-#        display.image.draw(Rect(Point(b, 4), Point(b + 1, 8)), display.rgb(0, b, 0), display.opaque, Point(0, 0));
-#        display.image.draw(Rect(Point(b, 8), Point(b + 1, 12)), display.rgb(0, 0, b), display.opaque, Point(0, 0));
-#        display.image.draw(Rect(Point(b, 12), Point(b + 1, 16)), display.rgb(b, b, b), display.opaque, Point(0, 0));
-#    }
 
     # Spawn a background process to monitor the power button.
     spawn power();
@@ -109,6 +101,18 @@ init(context: ref Context, nil: list of string)
     shell := load Sh "/dis/sh.dis";
     args := list of {"sh"};
     spawn shell->init(context, args);
+}
+
+update_time()
+{
+    f := sys->open("/dev/rtc", Sys->OREAD);
+    b := array[12] of byte;
+    n := sys->read(f, b, 12);
+    seconds := int string b[:n];
+    f = sys->open("/dev/time", Sys->OWRITE);
+    c := array of byte sys->sprint("%ud000000", seconds);
+    if (sys->write(f, c, len c) != len c)
+        sys->print("Failed to update time: %r");
 }
 
 kbd()
