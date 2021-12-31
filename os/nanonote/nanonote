@@ -78,9 +78,7 @@ code
 	int cflag = 0;
 
 	int consoleprint = 1;
-	int redirectconsole = 1;
 	char debug_keys = 0;
-	int panicreset = 0;
 
 init
 	nanonote
