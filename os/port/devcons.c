@@ -11,6 +11,7 @@
 
 extern int cflag;
 extern int keepbroken;
+extern int debug_keys;
 
 void	(*serwrite)(char *, int);
 
@@ -584,7 +585,7 @@ kbdputc(Queue *q, int ch)
 	n = runetochar(buf, &r);
 	if(n == 0)
 		return 0;
-	if(!isdbgkey(r)) {
+	if(!debug_keys || !isdbgkey(r)) {
 		echo(r, buf, n);
 		qproduce(q, buf, n);
 	}
