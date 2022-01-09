@@ -19,12 +19,15 @@ include "disks.m";
     disks: Disks;
     Disk, PCpart, Magic0, Magic1, NTentry, Toffset, TentrySize: import disks;
 
-# From fdisk.b:
-TableSize: con TentrySize*NTentry;
-Omagic: con TableSize;
+# From appl/cmd/disk/prep/fdisk.b:
+TableSize:      con TentrySize*NTentry;
+Omagic:         con TableSize;
+TypeFAT12:	con 16r01;
+TypeFAT16:	con 16r04;
+TypeFATHUGE:	con 16r06;
 
 # Path to mounted disk
-mounted: string;
+mounted: list of string;
 
 Init: module
 {
@@ -66,19 +69,27 @@ init(context: ref Context, nil: list of string)
         print("Failed to mount the microSD card\n");
     else
     {
-        part_spec := array of byte find_partition("/dev/sdM0/data");
+        part_spec := array of byte find_partition("/dev/sdM0/data", "plan9",
+                                                  Disks->Type9);
         if (part_spec == nil)
             print("Failed to find a plan9 partition\n");
         else {
-            f := sys->open("/dev/sdM0/ctl", sys->OWRITE);
-            sys->write(f, part_spec, len part_spec);
+            update_ctl("/dev/sdM0/ctl", part_spec);
             sh->system(nil, "mount -c {disk/kfs -c -A -n main /dev/sdM0/plan9} /n/local/sd");
             sh->system(nil, "disk/kfscmd allow");
-            mounted = "/n/local/sd";
+            mounted = "/n/local/sd"::mounted;
+        }
+
+        bindsd();
+
+        dos_part_spec := array of byte find_partition("/dev/sdM0/data", "dos",
+                                                      TypeFATHUGE);
+        if (dos_part_spec != nil) {
+            update_ctl("/dev/sdM0/ctl", dos_part_spec);
+            sh->system(nil, "dossrv -f /dev/sdM0/dos -m /n/dos");
+            mounted = "/n/dos"::mounted;
         }
     }
-
-    bindsd();
 
     bind("#c", "/dev", sys->MAFTER);            # console
     bind("#r", "/dev", sys->MAFTER);            # real time clock
@@ -157,17 +168,18 @@ shutdown(cmd: string)
 {
     print("shutdown: %s\n", cmd);
 
-    if (mounted != nil) {
-        # Sync and unmount the disk
+    # Sync and unmount each disk.
+    if (mounted != nil)
         sh->system(nil, "echo sync > /chan/kfs.main.cmd");
-        sh->system(nil, "unmount " + mounted);
-    }
+
+    for (; mounted != nil; mounted = tl mounted)
+        sh->system(nil, "unmount " + (hd mounted));
 
     sh->system(nil, "echo " + cmd + " > /dev/sysctl");
     for (;;) {}
 }
 
-find_partition(disk_file_name: string): string
+find_partition(disk_file_name, part_type_name: string, partition_type: int): string
 {
     disk := Disk.open(disk_file_name, Sys->OREAD, 1);
 
@@ -181,8 +193,15 @@ find_partition(disk_file_name: string): string
 
     for (i := 0; i < TableSize; i += TentrySize) {
         dp := PCpart.extract(table[i:], disk);
-        if (dp.ptype == Disks->Type9)
-            return sys->sprint("part plan9 %bud %bud\n", dp.offset, dp.offset + dp.size);
+        if (dp.ptype == partition_type)
+            return sys->sprint("part %s %bud %bud\n", part_type_name,
+                               dp.offset, dp.offset + dp.size);
     }
     return nil;
+}
+
+update_ctl(ctl_file_name: string, part_spec: array of byte)
+{
+    f := sys->open(ctl_file_name, sys->OWRITE);
+    sys->write(f, part_spec, len part_spec);
 }
