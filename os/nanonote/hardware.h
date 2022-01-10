@@ -20,10 +20,19 @@ typedef struct {
     ulong regulator;
 } RTC;
 
+enum {
+    RTC_WriteReady = 0x80
+};
+
 #define HIB_BASE 0x10003020
 
 typedef struct {
     ulong control;
+    ulong wakeup_filter_counter;
+    ulong reset_counter;
+    ulong wakeup_control;
+    ulong wakeup_status;
+    ulong scratch_pattern;
 } Hibernate;
 
 enum {

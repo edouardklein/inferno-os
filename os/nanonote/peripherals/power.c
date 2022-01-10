@@ -56,10 +56,25 @@ void reboot(void)
     wd->enable = 1;
 }
 
+void wait_until_write_ready(void)
+{
+    RTC *rtc = (RTC *)(RTC_BASE | KSEG1);
+    while (!(rtc->control & RTC_WriteReady));
+}
+
 /* Called by devcons when "halt" is sent to /dev/sysctl */
 void halt(void)
 {
     Hibernate *h = (Hibernate *)(HIB_BASE | KSEG1);
+    /* Set the number of wakeup filter ticks (0x20 - 0xffe0 in 1/32768 s units). */
+    h->wakeup_filter_counter = 0x4000;
+    wait_until_write_ready();
+
+    /* Set the number of reset counter ticks (0x20 - 0xfe0 in 1/32768 s units). */
+    h->reset_counter = 0xfe0;
+    wait_until_write_ready();
+
+    /* Start hibernation. */
     h->control |= Hibernate_PD;
     spllo();
     for (;;) {}
