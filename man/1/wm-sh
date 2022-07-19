@@ -1,6 +1,6 @@
 .TH WM-SH 1
 .SH NAME
-sh, mash \- Window frames for the Inferno shells
+wm/sh, wm/mash \- Window frames for the Inferno shells
 .SH SYNOPSIS
 .B wm/sh
 [

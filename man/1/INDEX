@@ -316,8 +316,8 @@ unibrowse wm-misc
 view wm-misc
 winctl wm-misc
 wm-misc wm-misc
-mash wm-sh
-sh wm-sh
+wm/mash wm-sh
+wm/sh wm-sh
 wm-sh wm-sh
 xd xd
 yacc yacc
