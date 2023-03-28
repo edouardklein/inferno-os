@@ -70,12 +70,52 @@ changes.ps:D:	changes.ms
 %.pdf: %.ps
 	ps2pdf <$stem.ps >$stem.pdf
 
+# spooky web manual
+#
+# TODO patch man2html with Inferno's → Tomo's
+# TODO fix whatever makes man2html add an extra zero onto 0intro links
+# TODO support wm/man redirects?
+
+man_head = '<!doctype html><HTML><HEAD><STYLE>@import url(../man.css);</STYLE>'
+man_tail = '<NAV><A href=http://ix.cyb.red/>IX</A></NAV></BODY></HTML>'
+
+man/index.html:Q:	manual.html
+	cp -u $prereq $target
+	echo $"man_tail >> $target
+	echo INDEX
+
+man/man.css:	man.css
+	cp -u $prereq $target
+
 man/%.html:Q:	/man/%
+	load std
+	harg     := -h $"man_head
+	targ     := -t $"man_tail
+	section  := `{echo $stem | sed 's,^.*([0-9]+)/.+$,\1,g'}
 	mkdir -p `{basename -d man/$stem}
-	man2html /man/$stem `{echo $stem | sed 's,([0-9])/.+,\1,g'} > man/$stem.html
-	echo man2html /man/$stem
+	if {~ $stem */INDEX} {
+		echo '.TH section' $section > man/$section/index
+		ls /man/$section | grep -v INDEX | sed 's,^.*[0-9]+/([^/]+)$,.IR \1 ('^$"section^')\n,g' | sort | uniq -u >> man/$section/index
+		man2html $harg $targ man/$section/index $section > man/$section/INDEX.html
+		echo man2html INDEX $section
+	} {
+		man2html $harg $targ /man/$stem $section > man/$stem.html
+		echo man2html $stem $section
+	}
 
 MANPAGES = \
+	man/1/INDEX.html\
+	man/2/INDEX.html\
+	man/3/INDEX.html\
+	man/4/INDEX.html\
+	man/5/INDEX.html\
+	man/6/INDEX.html\
+	man/7/INDEX.html\
+	man/8/INDEX.html\
+	man/9/INDEX.html\
+	man/10/INDEX.html\
 	`{find -f -d 2 /man | sed -e 's,$,.html,g' -e 's,^/man/,man/,g'}
 
-manual:V: $MANPAGES
+manual:V: $MANPAGES man/index.html man/man.css
+clean-manual:V:
+	rm -rf man/*

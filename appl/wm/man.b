@@ -28,11 +28,11 @@ W: adt {
 };
 
 # TODO theme support
-ROMAN: con "/fonts/BQN386/12/font";
-BOLD: con "/fonts/BQN386/13/font";
-ITALIC: con "/fonts/BQN386/11/font";
-HEADING1: con "/fonts/BQN386/16/font";
-HEADING2: con "/fonts/BQN386/14/font";
+ROMAN: con "/fonts/BQN386/10/font";
+BOLD: con "/fonts/BQN386/10/font";
+ITALIC: con "/fonts/BQN386/10/font";
+HEADING1: con "/fonts/BQN386/14/font";
+HEADING2: con "/fonts/BQN386/12/font";
 rfont, bfont, ifont, h1font, h2font: ref Font;
 
 GOATTR: con Parseman->ATTR_LAST << iota;

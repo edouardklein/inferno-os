@@ -1,0 +1,83 @@
+@import url(https://cdn.ix.cyb.red/_web/style/minireset.css);
+@import url(https://cdn.ix.cyb.red/_web/style/theme-garden.css);
+
+/*! tomo ONLINE manual * public domain * //sunshinegardens.org/chaotic-software/ **/
+
+/* blocks */
+
+body {
+	font-family: "Atkinson Hyperlegible", "BQN386 Unicode",
+		sans-serif, "Noto Sans", "Noto Sans Symbols", "Noto Sans Symbols 2", "Noto Sans Emoji";
+	color: #ffefc9;
+	color: var(--f_high);
+	background-color: #0f0803;
+	background-color: var(--background);
+	font-size: 18px;
+	width: 66%;
+	margin: 0.75rem auto;
+	line-height: 1.5rem; }
+
+@media (max-width: 1328px) {
+	body {
+		width: 90%; } }
+
+table {
+	background-color: #0f0803;
+	background-color: var(--background);
+	border-width: 0.24ch;
+	border-style: solid;
+	border-color: #214c05;
+	border-color: var(--b_med); }
+	table th,
+	table td {
+	padding: 0.375rem; }
+
+pre {
+	font-family: "Hermit", "BQN386 Unicode",
+		monospace, "Noto Sans Symbols", "Noto Sans Symbols 2"; }
+
+/* elements */
+
+h1,
+h2,
+h3,
+a[role="heading"] {
+	color: #a3832c;
+	color: var(--f_low); }
+
+h1,
+a[role="heading"][aria-level="1"] {
+	font-size: 2em; }
+
+h2,
+a[role="heading"][aria-level="2"] {
+	font-size: 1.75em; }
+
+h3,
+a[role="heading"][aria-level="3"] {
+	font-size: 1.5rem; }
+
+h4,
+a[role="heading"][aria-level="4"] {
+	font-size: 1.25rem; }
+
+a[href],
+a[role="link"] {
+	color: #4cb1cf;
+	color: var(--b_inv); }
+	a[href]:visited,
+	a[role="link"]:visited {
+		color: #666666;
+		color: var(--f_inv); }
+
+dl dt {
+	font-weight: bold;
+	margin: 0.75rem 0; }
+	dl dt h4 {
+		font-weight: inherit; }
+
+dl dd {
+	margin-left: 1.5rem; }
+	dl dd p {
+		margin: 0.75rem 0; }
+

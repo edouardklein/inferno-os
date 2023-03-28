@@ -341,6 +341,7 @@ init(nil: ref Draw->Context, args: list of string)
 		case o {
 		'h' =>	header = arg->earg();
 		't' =>	trailer = arg->earg();
+		'i' =>	initial = arg->earg();
 		* =>	arg->usage();
 		}
 	args = arg->argv();
@@ -1359,7 +1360,7 @@ title(g: ref Global, t: string, search: int)
 	if(search)
 		;	# not yet used
 	g.print(header+"\n");
-	g.print(sprint("<TITLE>Inferno's %s</TITLE>\n", demark(t)));
+	g.print(sprint("<TITLE>Tomo's %s</TITLE>\n", demark(t)));
 	g.print("</HEAD>\n");
 	g.print("<BODY>"+initial+"\n");
 
