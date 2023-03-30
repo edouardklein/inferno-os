@@ -145,6 +145,7 @@ TARG=\
 	rm.dis\
 	runas.dis\
 	scgils.dis\
+	scgid.dis\
 	sed.dis\
 	sendmail.dis\
 	sha1sum.dis\
@@ -170,6 +171,7 @@ TARG=\
 	telnet.dis\
 	test.dis\
 	testbitarray.dis\
+	testscgi.dis\
 	testcgi.dis\
 	testhtmlent.dis\
 	testirc.dis\
@@ -228,6 +230,7 @@ SYSMODULES=\
 	bundle.m\
 	cgi.m\
 	daytime.m\
+	dict.m\
 	draw.m\
 	env.m\
 	filepat.m\
@@ -260,6 +263,7 @@ SYSMODULES=\
 	util0.m\
 	vac.m\
 	venti.m\
+	wait.m\
 	webget.m\
 	workdir.m\
 	zip.m\
