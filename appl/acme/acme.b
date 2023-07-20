@@ -178,8 +178,8 @@ fontcache : array of ref Reffont;
 nfontcache : int;
 reffonts : array of ref Reffont;
 deffontnames := array[2] of { # TODO theme support
-	"/fonts/hermit/regular/16/font",
-	"/fonts/BQN386/16/font",
+	"/fonts/lucm/unicode.9.font",
+	"/fonts/BQN386/10/font",
 };
 
 command : ref Command;

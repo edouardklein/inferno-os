@@ -228,7 +228,7 @@ main(ctxt: ref Draw->Context, argv: list of string)
 			font = "/fonts/" + font;
 		cmd(t, ".ft.t configure -font " + font);
 	} else { # TODO theme support
-		font = "/fonts/BQN386/16/font";
+		font = "/fonts/BQN386/10/font";
 		cmd(t, ".ft.t configure -font " + font);
 	}
 	cmd(t, ".ft.t configure -width 65w -height 20h");

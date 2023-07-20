@@ -34,6 +34,50 @@ Draw: module
 	Notacolor:	con int 16rFFFFFF00;
 	Nofill:		con Notacolor;
 
+	# environment theme (for now, hard-coding garden)
+	#
+	# theme benchmark: https://hundredrabbits.github.io/Themes/
+	# git: https://github.com/hundredrabbits/Themes
+	#
+	# The Theme format holds 9 different colors, including 4 foreground
+	# colors, 4 background colors, and a global background color. Each
+	# foreground color should be readable on every background color,
+	# with the exception of the `inv` types, which are designed to be
+	# used in warnings or modals and should only overlap each other.
+	#
+	# A variable's contrast should be seen as an offset to the global
+	# background color, so instance, `f_high` represents a high
+	# contrast color against the global `background`, and so does
+	# `b_high`, representing a highly contrasted color against the
+	# global `background`.
+	#
+	# - `background`, Application Background.
+	# - `f_high`, Foreground, high-contrast.
+	# - `f_med`, Foreground, medium-contrast.
+	# - `f_low`, Foreground, low-contrast.
+	# - `f_inv`, Foreground, for modals and overlays.
+	# - `b_high`, Background, high-contrast.
+	# - `b_med`, Background, medium-contrast.
+	# - `b_low`, Background, low-contrast.
+	# - `b_inv`, Background, for modals and overlays.
+	EnvBackground:	con int 16r0f0803;
+	EnvFgHigh:	con int 16rffefc9;
+	EnvFgMed: con int 16r9f9fa2;
+	EnvFgLow:	con int 16ra3832c;
+	EnvFgInv:	con int 16r666666;
+	EnvBgHigh:	con int 16raa0000;
+	EnvBgMed:	con int 16r214c05;
+	EnvBgLow:	con int 16r48413a;
+	EnvBgInv:	con int 16r4cb1cf;
+	# do we need to derive 32 color?
+
+	# XXX support for dynamic theme colors
+	#adt EnvTheme
+	#{
+	#	fHigh: fn(): int;
+	#	fMed: fn(): int;
+	#}
+
 	# end styles for line
 	Endsquare:	con 0;
 	Enddisc:	con 1;
