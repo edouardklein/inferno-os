@@ -38,6 +38,10 @@
 # see ci file.
 #
 case "${1}" in
+	help)
+		grep '^#' $0 | grep -v '#!'
+		exit 0
+		;;
 	make-chroot)
 		shift
 		MY_CHROOT=$1

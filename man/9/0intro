@@ -1,7 +1,9 @@
 .TH INTRO 9
 .SH NAME
-intro \- introduction to Inferno Tk
+intro \- introduction to Tomo's UI kit
 .SH DESCRIPTION
+Tomo is designed to provide a variety of linguistic facilities to allow users to
+accurately and fluently describe solutions to their programming challenges.
 This section of the manual provides a reference for the Inferno
 Tk implementation,
 which is accessed by Limbo programs via
