@@ -1,0 +1,16 @@
+.TH PKG 8
+.SH SYNOPSIS
+tomo provides a skeleton for building custom software, however distribution,
+packaging, and so on are left as an exercise for the reader. in short, TOMO
+DOES NOT HAVE A PACKAGE MANAGER. instead, we expect programs to be either
+relevant enough to be in the base image, totally independent appliances that
+distribute tomo as part of the system image, or excutibles provided by a network
+service.
+
+.SH SOURCE
+
+http://git.ix.cyb.red/ar/inferno-opt-setup/tree/README.md
+http://git.ix.cyb.red/ar/inferno-opt-skel/tree/README.md
+http://git.ix.cyb.red/ar/inferno-opt-mkfiles/tree/README.md
+http://git.ix.cyb.red/ar/inferno-contrib-tap/tree/README.md
+
