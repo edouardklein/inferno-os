@@ -173,11 +173,11 @@ mkdirs:V:	mkdirs-$SHELLTYPE
 
 mkdirs-rc:V:
 	mkdir -p `{cat lib/emptydirs}
-	chmod 555 mnt/* n/client/* n/*
+	#chmod 555 mnt/* n/client/* n/*
 
 mkdirs-sh:V:
 	mkdir -p `cat lib/emptydirs`
-	chmod 555 mnt/* n/client/* n/*
+	#chmod 555 mnt/* n/client/* n/*
 
 mkdirs-nt:V:
 	mkdir -p `{cmd /c type lib\emptydirs}
