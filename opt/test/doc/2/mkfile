@@ -7,4 +7,4 @@ MANDIR=$PKGDIR/man/2
 MANTARG=\
 	tap\
 
-<$MKFILES/mkasciidoc
+<$MKFILES/mktdoc

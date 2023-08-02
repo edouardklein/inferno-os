@@ -7,4 +7,4 @@ MANDIR=$PKGDIR/man/1
 MANTARG=\
 	examplecmd\
 
-<$MKFILES/mkasciidoc
+<$MKFILES/mktdoc
