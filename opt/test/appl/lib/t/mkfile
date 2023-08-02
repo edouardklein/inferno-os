@@ -1,0 +1,20 @@
+PKGDIR=../../..
+<$PKGDIR/mkconfig
+
+
+TESTS=\
+	smoke.dis\
+
+TESTTARG=\
+
+SYSMODULES=\
+	sys.m\
+	draw.m\
+
+OPTMODULES=\
+
+MODULES=\
+	$PKGDIR/module/tap.m\
+	$PKGDIR/module/t.m\
+
+<$MKFILES/mktest
