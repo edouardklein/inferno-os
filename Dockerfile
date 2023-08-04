@@ -10,17 +10,17 @@ RUN apt-get install -y libx11-dev libxext-dev libxt-dev libc6-dev gcc libfontcon
 
 ENV TOMO_IROOT=/opt/tomo
 
+# build emu
+COPY . $TOMO_IROOT
+WORKDIR $TOMO_IROOT
+RUN ./utils/tomo-dev.sh build-Linux
+
 # build p9p
 ADD https://github.com/9fans/plan9port/archive/master.zip /usr/local/port.zip
 WORKDIR /usr/local
 RUN unzip port.zip && mv plan9port-master plan9 && rm port.zip
 WORKDIR /usr/local/plan9
 RUN ./INSTALL
-
-# build emu
-COPY . $TOMO_IROOT
-WORKDIR $TOMO_IROOT
-RUN ./utils/tomo-dev.sh build-Linux
 
 # set envs
 ENV PLAN9="/usr/local/plan9"
