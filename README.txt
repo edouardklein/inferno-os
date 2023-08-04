@@ -9,12 +9,12 @@ graphical application runtime.
 
 => ./NOTICE	license information
 => ./INSTALL	build instruction
-=> https://heropunch.io/xjix/tomo-el-fuego/	canonical repo
-=> https://heropunch.io/xjix/tomo-el-fuego/rptview?rn=1	issues
-=> https://mirror.heropunch.io/dist/_tomo-el-fuego/	builds
+=> https://src.ix.cyb.red/xjix/tomo-el-fuego/	canonical repo
+=> https://src.ix.cyb.red/xjix/tomo-el-fuego/rptview?rn=1	issues
+=> https://cdn.ix.cyb.red/dist/_tomo-el-fuego/	builds
 
 ```
-./utils/tomo-dev.sh --help
+./utils/tomo-dev.sh help
 TOMO_IROOT=`pwd` ./utils/start-tomo
 ```
 
