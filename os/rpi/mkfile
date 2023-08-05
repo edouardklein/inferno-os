@@ -65,6 +65,12 @@ i$CONF: $OBJ $CONF.c $CONF.root.h $LIBNAMES
 
 main.$O:	$ROOT/Inferno/$OBJTYPE/include/ureg.h
 
+rootfs:V: i$CONF 
+	mkdir -p rootfs
+	rm -rf ./$target/*
+	cp -r boot/bootcode.bin boot/config.txt boot/fixup_cd.dat boot/LICENCE.broadcom.txt boot/start_cd.elf ./$target/
+	cp -r $ROOT/NOTICE $ROOT/dis $ROOT/doc $ROOT/fonts $ROOT/icons $ROOT/keydb $ROOT/lib $ROOT/locale $ROOT/man $ROOT/module $ROOT/services $ROOT/usr ./$target/
+
 #rpiinit.dis:  ../init/rpiinit.b
 #		cd ../init; mk rpiinit.dis
 

@@ -2,7 +2,12 @@
 /* kudos to dmg@bell-labs.com, gripes to ehg@bell-labs.com */
 #include "lib9.h"
 
-#if defined __APPLE__ || defined __clang__
+/* use separate ifdefs, 5c doesn't recognize the #if <expr> syntax */
+#ifdef __clang__
+#pragma clang diagnostic ignored "-Wlogical-op-parentheses"
+#pragma clang diagnostic ignored "-Wparentheses"
+#endif
+#ifdef __APPLE__
 #pragma clang diagnostic ignored "-Wlogical-op-parentheses"
 #pragma clang diagnostic ignored "-Wparentheses"
 #endif

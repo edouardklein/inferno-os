@@ -42,6 +42,7 @@ Nt/*/bin/ntsrv.exe
 Nt/*/bin/sqz.exe
 Nt/*/bin/srclist.exe
 Nt/*/bin/styxtest.exe
+os/*/rootfs/*
 emu/Nt/*.map
 emu/Nt/*.exe
 keydb/keys
