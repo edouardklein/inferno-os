@@ -129,13 +129,13 @@ kr->sha1(buf, 0, digest, state);
 .SH SOURCE
 .B /libinterp/keyring.c
 .br
-.B /libcrypt/hmac.c
+.B /libsec/port/hmac.c
 .br
-.B /libcrypt/md4.c
+.B /libsec/port/md4.c
 .br
-.B /libcrypt/md5.c
+.B /libsec/port/md5.c
 .br
-.B /libcrypt/sha1.c
+.B /libsec/port/sha1.c
 .SH BUGS
 The MD4 algorithm is included only to allow communication with software
 that might still use it; it should not otherwise be used now, because it

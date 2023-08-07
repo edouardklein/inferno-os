@@ -1,0 +1,65 @@
+.TH NACL 3 
+.SH NAME
+nacl \- a new easy-to-use high-speed software library for network communication, encryption, decryption, signatures, etc.
+.SH SYNOPSIS
+.nf
+.B bind -a #N /net
+
+.B /net/nacl/clone
+.BI /net/nacl/ n 
+.BI /net/nacl/ n /ctl
+.fi
+.SH DESCRIPTION
+the following operations are supported.
+.TP
+.BI crypto_box_keypair
+generate a secret key and a corresponding public key
+.TP
+.BI crypto_box \ pk \ sk \ m \ n
+encrypt and authenticate a message m from secret key sk to public key pk using
+nonce n for algorithm randomization.
+.TP
+.BI crypto_box_open \ pk \ sk \ c \ n
+decrypt and verify a message c from the public key pk using nonce n for
+algorithm randomization.
+.TP
+.BI crypto_sign_keypair
+generate a new keypair for asymmetric signing.
+.TP
+.BI crypto_sign \ sk \ m
+sign a message m from secret key sk to the general public.
+.TP
+.BI crypto_sign_open \ pk \ sm
+decrypt and verify a message sm from the public key pk to the general public.
+.TP
+.BI crypto_secretbox \ k \ m \ n
+encrypts and authenticates a message m using a secret key k and a nonce n. The crypto_secretbox function returns the resulting ciphertext c.
+.TP
+.BI crypto_secretbox_open \ k \ c \ n
+verifies and decrypts a ciphertext c using a secret key k and a nonce n
+.TP
+.BI crypto_stream
+produces a clen-byte stream c as a function of a secret key k and a nonce n.
+.TP
+.BI crypto_stream_xor
+encrypts a message m using a secret key k and a nonce n.
+.TP
+.BI crypto_auth \ k \ m
+authenticates a message m using a secret key k. The function returns an authenticator a.
+.TP
+.BI crypto_auth_verify \ k \ a
+checks that a is a correct authenticator of a message m under the secret key k.
+.TP
+.BI crypto_onetimeauth \ k\ m
+authenticates a message m using a secret key k, and returns an authenticator a.
+.TP
+.BI crypto_onetimeauth_verify \ k \ a
+checks that a is a correct authenticator of a message m under the secret key k.
+.TP
+.BI crypto_hash \ m
+hashes a message m. It returns a hash h.
+.PP
+.SH SOURCE
+.B /libsec/port/tweetnacl.c
+.br
+.B /os/port/devnacl.c
