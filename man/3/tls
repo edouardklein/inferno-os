@@ -2,6 +2,8 @@
 .SH NAME
 tls \- TLS1 and SSL3 record layer
 .SH SYNOPSIS
+None of this is real, but we'll want tls at some point and maybe this will serve
+as inspiration. ¯\_(ツ)_/¯
 .nf
 .B bind -a #a /net
 
@@ -269,7 +271,6 @@ and
 .IR listen (1),
 .IR dial (2),
 .IR ssl (3)
-\".IR pushtls (2)
 .SH SOURCE
 .B /emu/port/devtls.c
 .br
