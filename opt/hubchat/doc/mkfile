@@ -1,0 +1,8 @@
+PKGDIR=..
+<$PKGDIR/mkconfig
+
+
+DIRS=\
+	1\
+
+<$MKFILES/mksubdirs

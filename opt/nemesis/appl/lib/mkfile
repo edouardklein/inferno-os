@@ -1,0 +1,64 @@
+PKGDIR=../..
+<$PKGDIR/mkconfig
+
+
+DIRS=\
+
+<$MKFILES/mksubdirs
+
+
+DISBIN=$PKGDIR/dis/lib/nemesis
+
+TARG=\
+	build.dis\
+	cookiesrv.dis\
+	chutils.dis\
+	ctype.dis\
+	date.dis\
+	event.dis\
+	file.dis\
+	ftp.dis\
+	gui.dis\
+	http.dis\
+	img.dis\
+	jscript.dis\
+	layout.dis\
+	lex.dis\
+	url.dis\
+
+SYSMODULES=\
+	bufio.m\
+	daytime.m\
+	debug.m\
+	draw.m\
+	ecmascript.m\
+	sh.m\
+	ssl3.m\
+	string.m\
+	strinttab.m\
+	sys.m\
+	tk.m\
+	tkclient.m\
+
+OPTMODULES=\
+
+MODULES=\
+	$PKGDIR/module/build.m\
+	$PKGDIR/module/nemesis.m\
+	$PKGDIR/module/chutils.m\
+	$PKGDIR/module/common.m\
+	$PKGDIR/module/cookiesrv.m\
+	$PKGDIR/module/ctype.m\
+	$PKGDIR/module/date.m\
+	$PKGDIR/module/event.m\
+	$PKGDIR/module/gui.m\
+	$PKGDIR/module/img.m\
+	$PKGDIR/module/layout.m\
+	$PKGDIR/module/lex.m\
+	$PKGDIR/module/script.m\
+	$PKGDIR/module/transport.m\
+	$PKGDIR/module/rgb.inc\
+	$PKGDIR/module/ycbcr.inc\
+	$PKGDIR/module/url.m\
+
+<$MKFILES/mkdis

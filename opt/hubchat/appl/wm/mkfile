@@ -1,0 +1,28 @@
+PKGDIR=../..
+<$PKGDIR/mkconfig
+
+
+DIRS=\
+	t\
+
+<$MKFILES/mksubdirs
+
+
+DISBIN=$PKGDIR/dis/wm
+
+TARG=\
+	hubchat.dis\
+
+SYSMODULES=\
+	sys.m\
+	draw.m\
+	arg.m\
+	dial.m\
+	tk.m\
+	tkclient.m\
+	keyboard.m\
+	string.m\
+
+OPTMODULES=\
+
+<$MKFILES/mkdis

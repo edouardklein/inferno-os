@@ -1,0 +1,13 @@
+<../mkconfig
+
+# enable optional components
+# THIS IS NOT A PACKAGE MANAGER
+# see man pkg 8
+DIRS=\
+	nemesis\
+	hubchat\
+	test\
+
+# what can we prune from wm?
+
+<$ROOT/mkfiles/mksubdirs

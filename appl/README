@@ -1,0 +1,3 @@
+mandatory components live in subdirectories of /appl.
+try to keep this directory as tiny as possible, when in doubt use /opt.
+see 0intro(2)?

@@ -100,3 +100,4 @@ services/httpd/httpd.debug
 services/httpd/httpd.log
 tomo-*-*-*-*.zip
 doc/man/*
+opt/*/dis/*

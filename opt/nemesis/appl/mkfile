@@ -1,0 +1,31 @@
+PKGDIR=..
+<$PKGDIR/mkconfig
+
+ICONS=\
+	bookmark.bit\
+	charon.bit\
+	circarrow.bit\
+	conf.bit\
+	down.bit\
+	edit.bit\
+	exit.bit\
+	help.bit\
+	history.bit\
+	home.bit\
+	maxf.bit\
+	minus.bit\
+	plus.bit\
+	redleft.bit\
+	redright.bit\
+	ssloff.bit\
+	sslon.bit\
+	stop.bit\
+	task.bit\
+	up.bit\
+
+
+DIRS=\
+	lib\
+	wm\
+
+<$MKFILES/mksubdirs

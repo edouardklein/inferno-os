@@ -1,0 +1,25 @@
+PKGDIR=../..
+<$PKGDIR/mkconfig
+
+
+DIRS=\
+
+<$MKFILES/mksubdirs
+
+
+DISBIN=$PKGDIR/dis/wm
+
+TARG=\
+	nemesis.dis\
+
+SYSMODULES=\
+	sh.m\
+	debug.m\
+	plumbmsg.m\
+
+OPTMODULES=\
+
+MODULES=\
+	$PKGDIR/module/common.m\
+
+<$MKFILES/mkdis

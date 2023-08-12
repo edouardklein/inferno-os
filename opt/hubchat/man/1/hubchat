@@ -1,0 +1,9 @@
+.TH HUBCHAT 1
+.SH NAME
+hubchat
+.SH COMMANDS
+/j[oin] <chat> (Not implemented yet).
+/c[onfig] print current configuration.
+/aj [0|1] or /autoj[ump] [0|1] prevents scrolling after messages. Good for reading the history. Without the optional argument the feature is toggled.
+/part [message] prints a part message. This does not leave the chat!
+

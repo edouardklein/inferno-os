@@ -1,10 +1,12 @@
 #!/dis/sh -n
 load std
 
-for d in /opt/*/dis/* /opt/*/*/dis/* {
-	or {ftest -d $d} {raise continue}
+for d in /opt/*/dis/* {
+	c := `{echo $d | sed 's,/opt/([^/ ]+)/dis/.+,\1,g'}
 	n := `{basename $d}
-	and {~ $n lib} {raise continue}
+	if {ftest -f $d} {raise continue}
+	if {! grep '	'^$c /opt/mkfile >/dev/null} {raise continue}
 	and {~ $n cmd} {n=''}
+	echo load-component $d >[1=2]
 	bind -b $d /dis/$n
 }

@@ -1,19 +1,11 @@
 <../mkconfig
 
 DIRS=\
-	acme\
-#	alphabet\
-	charon\
 	cmd\
-	collab\
-	demo\
-	ebook\
 	grid\
 	lib\
 	math\
-#	mux\
 	scheme\
-	spree\
 	svc\
 	tiny\
 	wm\
