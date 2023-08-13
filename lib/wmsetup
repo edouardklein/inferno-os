@@ -31,14 +31,14 @@ plumber >/chan/wmstdout >[2=1]
 #vixenplumb >/chan/wmstdout >[2=1]
 /opt/setup/cmd
 
-menu 'Web Browser'		{wmrun charon}
+# TODO generate menu from setup context and settings
+menu 'Web Browser'		{wmrun wm/nemesis}
 menu Files			{if {ftest -d $home} {wmrun wm/ftree $home} {wmrun wm/ftree /}}
 menu Manual			{wmrun wm/man}
 
 menu ''	''
 
 menu System			'Shell'			{wmrun wm/sh}
-menu System			'Amce'			{wmrun acme}
 menu System			'Vi(xen)'		{wmrun wm/vixen}
 menu System			'Winctl'		{wmrun wm/winctl}
 menu System			'Debugger'		{wmrun wm/deb}
@@ -49,19 +49,19 @@ menu System			'Unicode table'		{wmrun wm/unibrowse}
 menu System			'About'			{wmrun wm/about}
 
 #menu Social			'irc/tilde.chat'	{ start_wm_irc tilde.chat }
-menu Social			'hub/9p.zone'		{wmrun wm/gridchat -g 'tcp!chat.9p.zone!9990' -n $"user}
+#menu Social			'hub/9p.zone'		{wmrun wm/gridchat -g 'tcp!chat.9p.zone!9990' -n $"user}
 #menu Social			'hub/ix.cyb.red'	{wmrun wm/gridchat -g 'tcp!ix.cyb.red!9990' -n $"user}
 
-menu Demo			'Coffee'		{wmrun wm/coffee}
-menu Demo			'Colours'		{wmrun wm/colors}
-menu Demo			'Clock'			{wmrun wm/date}
-menu Demo			'Mandelbrot'		{wmrun wm/mand}
+#menu Demo			'Coffee'		{wmrun wm/coffee}
+#menu Demo			'Colours'		{wmrun wm/colors}
+#menu Demo			'Clock'			{wmrun wm/date}
+#menu Demo			'Mandelbrot'		{wmrun wm/mand}
 
 menu Misc			'Notepad'		{wmrun wm/edit}
 
-menu Games			'Blocks'		{wmrun wm/tetris}
-menu Games			'Bounce'		{wmrun wm/bounce}
-menu Games			'Sweeper'		{wmrun wm/sweeper}
+#menu Games			'Blocks'		{wmrun wm/tetris}
+#menu Games			'Bounce'		{wmrun wm/bounce}
+#menu Games			'Sweeper'		{wmrun wm/sweeper}
 #menu Games			'Game client'		{wmrun games/gameclient >/dev/null >[2=1]}
 #menu Games			'Game client (local)'	{wmrun games/gameclient -l > /dev/null >[2=1]}
 

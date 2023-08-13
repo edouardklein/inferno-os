@@ -1,6 +1,4 @@
-optional components live in subdirectories of /opt.
-see pkg(8)
-
-NOTICE : some of these components have only been removed from the base system. the
-mkfile MUST only list working ports. original inferno programs will remain in the
-repo for reference and possibly adoption with modifications.
+optional components live in subdirectories of /opt. see pkg(8) for information on
+* /opt/setup
+* /opt/skel
+* /opt/mkfiles

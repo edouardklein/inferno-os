@@ -1,0 +1,40 @@
+PKGDIR=../..
+<$PKGDIR/mkconfig
+
+
+DIRS=\
+
+<$MKFILES/mksubdirs
+
+
+DISBIN=$PKGDIR/dis/wm
+
+TARG=\
+	blobslay.dis\
+	stones.dis\
+	snake.dis\
+	tetris.dis\
+	reversi.dis\
+
+
+SYSMODULES=\
+	sys.m\
+	string.m\
+	arg.m\
+	draw.m\
+	string.m\
+	tk.m\
+	tkclient.m\
+	rand.m\
+	daytime.m\
+	keyboard.m\
+	math.m\
+	bufio.m\
+	util0.m\
+
+OPTMODULES=\
+
+MODULES=\
+	$PKGDIR/module/scoretable.m\
+
+<$MKFILES/mkdis

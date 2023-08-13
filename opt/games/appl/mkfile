@@ -3,7 +3,6 @@ PKGDIR=..
 
 
 DIRS=\
-	lib\
-	cmd\
+	wm\
 
 <$MKFILES/mksubdirs

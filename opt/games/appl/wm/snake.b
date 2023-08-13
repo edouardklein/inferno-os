@@ -11,7 +11,7 @@ include "tkclient.m";
 include "keyboard.m";
 include "rand.m";
 	rand: Rand;
-include "scoretable.m";
+include "../../scoretable.m";
 	scoretable: Scoretable;
 
 Snake: module{
