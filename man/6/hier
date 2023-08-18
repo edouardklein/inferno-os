@@ -1,0 +1,35 @@
+.DT HIER 6
+.SH NAME
+hier - layout of filesystems
+.SH SYNOPSIS
+.PP
+.EX
+/appl/
+	cmd/
+	grid/
+	lib/
+	scheme/
+	svc/
+	tiny/
+	wm/
+/dis/
+	wm/
+/doc/
+/fonts/
+/icons/
+/keydb/
+/lib/
+/locale/
+/man/
+/module/
+/opt/
+	setup/
+	skel/
+	mkfiles/
+	test/
+	<app>/
+/services/
+/usr/
+.EE
+.SH SEE ALSO
+.IR pkg (8)
