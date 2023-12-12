@@ -78,14 +78,21 @@ if {~ ${expr $#files 2 lt} 1} {
 
 # Pop the output file.
 outdir = ${hd $files}
-files = ${tl $files}
+files = '/dis/emuinit.dis' ${tl $files}
 
 allfiles = ()
+runargs = ()
 
 if {~ $opt_tk 1} {
-    allfiles = $allfiles '/dis/lib/tkclient.dis'
+    files = '/dis/lib/tkclient.dis' $files
 }
 
+if {~ $opt_wm 1} {
+    files = '/dis/wm/wm.dis' $files
+    runargs = $runargs '/dis/wm/wm.dis'
+}
+
+# Compile a list of all the specified files, including dis file dependencies.
 for fname in $files {
     allfiles = $allfiles $fname
     if {~ $fname '*.dis'} {
@@ -96,12 +103,14 @@ for fname in $files {
 }
 
 # The last name should be the first path specified on the command line.
-#echo $fname
+appname = $fname
 
+# Install all the files in the output directory.
 for fname in $allfiles {
     ${install_file $fname $outdir}
 }
 
+# Also install icons and fonts, if requested.
 if {or {~ $opt_tk 1} {~ $opt_wm 1}} {
     for fname in `{ls /icons/tk} {      # `
         ${install_file $fname $outdir}
@@ -110,3 +119,6 @@ if {or {~ $opt_tk 1} {~ $opt_wm 1}} {
         ${install_file $fname $outdir}
     }
 }
+
+# Write a sample invocation to a script in the output directory.
+echo 'emu -r . '^$runargs^' '^$appname > $outdir^'/run'
