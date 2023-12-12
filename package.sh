@@ -28,14 +28,26 @@ subfn splitpath {
     result = $dirpath $piece
 }
 
+subfn isdir {
+    arg = ${index 1 $*}
+    if {~ `{ls -l $arg} 'd*'} {     # <-- for syntax highlighting`
+        result = 1
+    } {
+        result = 0
+    }
+}
+
 subfn install_file {
     (fname tempdir) = $*
-    (dir name) = ${splitpath $fname}
-    destdir = $tempdir^'/'^$dir
-    destpath = $destdir^'/'^$name
-    #echo $fname $destdir $destpath
-    mkdir -p $destdir
-    cp $fname $destpath
+
+    if {~ ${isdir $fname} 0} {
+        (dir name) = ${splitpath $fname}
+        destdir = $tempdir^'/'^$dir
+        destpath = $destdir^'/'^$name
+        #echo $fname $destdir $destpath
+        mkdir -p $destdir
+        cp $fname $destpath
+    }
 }
 
 args = $*
@@ -44,11 +56,11 @@ opt_wm = opt_draw = opt_tk = 0
 files = ()
 
 for arg in $* {
-    if {~ $arg '--wm'} {
+    if {~ $arg '-w'} {
         opt_wm = 1
-    } {~ $arg '--draw'} {
+    } {~ $arg '-d'} {
         opt_draw = 1
-    } {~ $arg '--tk'} {
+    } {~ $arg '-t'} {
         opt_tk = 1
     } {
         # Store the files in reverse order.
@@ -56,21 +68,17 @@ for arg in $* {
     }
 }
 
-if {~ $#files 0} {
-    echo 'no input or output files specified'
-    exit 1
-} {~ $#files 1} {
-    echo 'no input files specified'
+#echo $files
+#exit
+
+if {~ ${expr $#files 2 lt} 1} {
+    echo 'usage: package.sh [-w] [-d] [-t] file... directory'
     exit 1
 }
 
 # Pop the output file.
-outfile = ${hd $files}
+outdir = ${hd $files}
 files = ${tl $files}
-
-# Make a temporary directory.
-tempdir = '/tmp/standalone'
-mkdir -p $tempdir^'/dis'
 
 allfiles = ()
 
@@ -79,23 +87,26 @@ if {~ $opt_tk 1} {
 }
 
 for fname in $files {
+    allfiles = $allfiles $fname
     if {~ $fname '*.dis'} {
-        allfiles = $allfiles $fname
-        for deppath in `{disdep $fname} {
+        for deppath in `{disdep $fname} {   # `
             allfiles = $allfiles $deppath
         }
     }
 }
 
+# The last name should be the first path specified on the command line.
+#echo $fname
+
 for fname in $allfiles {
-    if {~ $fname '*.dis'} {
-#        dispath = `{ echo $fname | sed 's/\.b$/\.dis/' }
-        ${install_file $fname $tempdir}
-    }
+    ${install_file $fname $outdir}
 }
 
-if {~ $opt_tk 1} {
-    for fname in `{ls /icons/tk} {
-        ${install_file $fname $tempdir}
+if {or {~ $opt_tk 1} {~ $opt_wm 1}} {
+    for fname in `{ls /icons/tk} {      # `
+        ${install_file $fname $outdir}
+    }
+    for fname in `{ls /fonts/pelm} {    # `
+        ${install_file $fname $outdir}
     }
 }
