@@ -30,29 +30,42 @@ subfn splitpath {
 
 subfn isdir {
     arg = ${index 1 $*}
-    if {~ `{ls -l $arg} 'd*'} {     # <-- for syntax highlighting`
-        result = 1
+    res = `{ls -l -d $arg}  # <-- for syntax highlighting `
+
+    if {~ $#res 0} {
+        result = -1     # not found
+    } {~ $res 'd*'} {
+        result = 1      # directory
     } {
-        result = 0
+        result = 0      # file
     }
 }
 
-subfn install_file {
-    (fname tempdir) = $*
+subfn install {
+    (fname installpath) = $*
+    (dir name) = ${splitpath $fname}
+    destdir = $installpath^'/'^$dir
+    destpath = $destdir^'/'^$name
 
-    if {~ ${isdir $fname} 0} {
-        (dir name) = ${splitpath $fname}
-        destdir = $tempdir^'/'^$dir
-        destpath = $destdir^'/'^$name
-        #echo $fname $destdir $destpath
+    if {~ $opt_dryrun 1} {
+        echo $fname ' -> ' $destpath
+    } {
         mkdir -p $destdir
-        cp $fname $destpath
+        d = ${isdir $fname}
+        if {~ $d 1} {
+            cp -r $fname $destpath
+        } {~ $d 0} {
+            cp $fname $destpath
+        } {
+            # Assume that non-existent source paths are directories to be created.
+            mkdir $destpath
+        }
     }
 }
 
 args = $*
 
-opt_wm = opt_draw = opt_tk = 0
+opt_wm = opt_draw = opt_tk = opt_dryrun = 0
 files = ()
 
 for arg in $* {
@@ -62,6 +75,8 @@ for arg in $* {
         opt_draw = 1
     } {~ $arg '-t'} {
         opt_tk = 1
+    } {~ $arg '-n'} {
+        opt_dryrun = 1
     } {
         # Store the files in reverse order.
         files = $arg $files
@@ -90,6 +105,8 @@ if {~ $opt_tk 1} {
 if {~ $opt_wm 1} {
     files = '/dis/wm/wm.dis' $files
     runargs = $runargs '/dis/wm/wm.dis'
+} {
+    runargs = ''
 }
 
 # Compile a list of all the specified files, including dis file dependencies.
@@ -105,20 +122,26 @@ for fname in $files {
 # The last name should be the first path specified on the command line.
 appname = $fname
 
-# Install all the files in the output directory.
+# Copy all the files and directories found so far to the output directory.
 for fname in $allfiles {
-    ${install_file $fname $outdir}
+    ${install $fname $outdir}
 }
 
 # Also install icons and fonts, if requested.
 if {or {~ $opt_tk 1} {~ $opt_wm 1}} {
     for fname in `{ls /icons/tk} {      # `
-        ${install_file $fname $outdir}
+        if {~ ${isdir $fname} 0} {
+            ${install $fname $outdir}
+        }
     }
     for fname in `{ls /fonts/pelm} {    # `
-        ${install_file $fname $outdir}
+        if {~ ${isdir $fname} 0} {
+            ${install $fname $outdir}
+        }
     }
 }
 
-# Write a sample invocation to a script in the output directory.
-echo 'emu -r . '^$runargs^' '^$appname > $outdir^'/run'
+if {~ $opt_dryrun 0} {
+    # Write a sample invocation to a script in the output directory.
+    echo 'emu -r . '^$runargs^' '^$appname > $outdir^'/run'
+}
