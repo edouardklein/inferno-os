@@ -50,10 +50,13 @@ subfn install {
             cp -r $fname $destpath
         } {~ $d 0} {
             cp $fname $destpath
-        } {~ file_or_dir 'file'} {
-            touch $destpath
-        } {
-            mkdir $destpath
+        } {! ~ $file_or_dir '*\**'} {
+            # Create files or directories if their paths are not wildcarded.
+            if {~ $file_or_dir 'file'} {
+                touch $destpath
+            } {
+                mkdir $destpath
+            }
         }
     }
 }
@@ -90,19 +93,19 @@ subfn readpkg {
                 main = $line
             } {~ $in_section 'files'} {
                 # Expand any wildcards before appending paths.
-                expanded = `{'{ ls '^$line^' }'}    # `
+                expanded = `{'{ ls '^$line^' } >[2] /dev/null'}    # `
                 if {! ~ $#expanded 0} {
                     files = $files $expanded
                 } {
-                    files = $line
+                    files = $files $line
                 }
             } {~ $in_section 'dirs'} {
                 # Expand any wildcards before appending paths.
-                expanded = `{'{ ls '^$line^' }'}    # `
+                expanded = `{'{ ls '^$line^' } >[2] /dev/null'}    # `
                 if {! ~ $#expanded 0} {
                     dirs = $dirs $expanded
                 } {
-                    dirs = $line
+                    dirs = $dirs $line
                 }
             } {~ $in_section 'options'} {
                 if {~ $line 'wm'} {
@@ -125,7 +128,7 @@ subfn readpkg {
 
 args = $*
 
-opt_wm = opt_tk = opt_dryrun = opt_help = 0
+opt_wm = opt_tk = opt_dryrun = opt_help = opt_force = 0
 fileargs = ()
 
 for arg in $* {
@@ -133,20 +136,22 @@ for arg in $* {
         opt_dryrun = 1
     } {~ $arg '-h'} {
         opt_help = 1
+    } {~ $arg '-f'} {
+        opt_force = 1
     } {
         fileargs = $fileargs $arg
     }
 }
 
 if {or {~ ${expr $#fileargs 2 lt} 1} {~ opt_help 1}} {
-    echo 'usage: package.sh [-h] [-n] pkgfile directory'
+    echo 'usage: package.sh [-h] [-f] [-n] pkgfile directory'
     exit 1
 }
 
 pkgfile = ${index 1 $fileargs}
 outdir = ${index 2 $fileargs}
 
-if {~ ${isdir $outdir} 1} {
+if {and {~ ${isdir $outdir} 1} {~ $opt_force 0} {~ $opt_dryrun 0}} {
     echo $outdir 'already exists'
     exit 1
 }
