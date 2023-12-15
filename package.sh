@@ -65,7 +65,7 @@ subfn install {
 
 args = $*
 
-opt_wm = opt_draw = opt_tk = opt_dryrun = 0
+opt_wm = opt_draw = opt_tk = opt_dryrun = opt_help = 0
 files = ()
 
 for arg in $* {
@@ -77,6 +77,8 @@ for arg in $* {
         opt_tk = 1
     } {~ $arg '-n'} {
         opt_dryrun = 1
+    } {~ $arg '-h'} {
+        opt_help = 1
     } {
         # Store the files in reverse order.
         files = $arg $files
@@ -86,8 +88,8 @@ for arg in $* {
 #echo $files
 #exit
 
-if {~ ${expr $#files 2 lt} 1} {
-    echo 'usage: package.sh [-w] [-d] [-t] file... directory'
+if {or {~ ${expr $#files 2 lt} 1} {~ opt_help 1}} {
+    echo 'usage: package.sh [-h] [-n] [-w] [-d] [-t] file... directory'
     exit 1
 }
 
