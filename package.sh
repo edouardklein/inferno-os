@@ -3,12 +3,6 @@
 load std
 load expr
 
-subfn last {
-    for piece in $* {
-        result = $piece
-    }
-}
-
 subfn splitpath {
     pieces = ${split '/' $*}
     dirpieces = ()
@@ -30,7 +24,7 @@ subfn splitpath {
 
 subfn isdir {
     arg = ${index 1 $*}
-    res = `{ls -l -d $arg}  # <-- for syntax highlighting `
+    res = `{ls -l -d $arg >[2] /dev/null}  # ` # for syntax highlighting
 
     if {~ $#res 0} {
         result = -1     # not found
@@ -42,7 +36,7 @@ subfn isdir {
 }
 
 subfn install {
-    (fname installpath) = $*
+    (fname installpath file_or_dir) = $*
     (dir name) = ${splitpath $fname}
     destdir = $installpath^'/'^$dir
     destpath = $destdir^'/'^$name
@@ -56,60 +50,114 @@ subfn install {
             cp -r $fname $destpath
         } {~ $d 0} {
             cp $fname $destpath
+        } {~ file_or_dir 'file'} {
+            touch $destpath
         } {
-            # Assume that non-existent source paths are directories to be created.
             mkdir $destpath
         }
     }
 }
 
+subfn install_file {
+    ${install $* 'file'}
+}
+
+subfn install_dir {
+    ${install $* 'dir'}
+}
+
+# Reads the file supplied as an argument.
+# Creates variables for the main file, other files and directories, options and
+# script.
+subfn readpkg {
+    pkgpath = $*
+    in_section = ''
+    main = files = dirs = options = script = ()
+
+    getlines {
+        if {~ $line 'main:'} {
+            in_section = 'main'
+        } {~ $line 'files:'} {
+            in_section = 'files'
+        } {~ $line 'dirs:'} {
+            in_section = 'dirs'
+        } {~ $line 'options:'} {
+            in_section = 'options'
+        } {~ $line 'script:'} {
+            in_section = 'script'
+        } {! ~ $line ''} {
+            if {~ $in_section 'main'} {
+                main = $line
+            } {~ $in_section 'files'} {
+                # Expand any wildcards before appending paths.
+                expanded = `{'{ ls '^$line^' }'}    # `
+                if {! ~ $#expanded 0} {
+                    files = $files $expanded
+                } {
+                    files = $line
+                }
+            } {~ $in_section 'dirs'} {
+                # Expand any wildcards before appending paths.
+                expanded = `{'{ ls '^$line^' }'}    # `
+                if {! ~ $#expanded 0} {
+                    dirs = $dirs $expanded
+                } {
+                    dirs = $line
+                }
+            } {~ $in_section 'options'} {
+                if {~ $line 'wm'} {
+                    files = '/dis/wm/wm.dis' $files
+                    opt_wm = 1
+                } {~ $line 'tk'} {
+                    files = '/dis/lib/tkclient.dis' $files
+                    opt_tk = 1
+                }
+                options = $options $line
+            } {~ $in_section 'script'} {
+                script = ($script
+                $line)
+            }
+        }
+    } < $pkgpath
+}
+
+# Main
+
 args = $*
 
-opt_wm = opt_draw = opt_tk = opt_dryrun = opt_help = 0
-files = ()
+opt_wm = opt_tk = opt_dryrun = opt_help = 0
+fileargs = ()
 
 for arg in $* {
-    if {~ $arg '-w'} {
-        opt_wm = 1
-    } {~ $arg '-d'} {
-        opt_draw = 1
-    } {~ $arg '-t'} {
-        opt_tk = 1
-    } {~ $arg '-n'} {
+    if {~ $arg '-n'} {
         opt_dryrun = 1
     } {~ $arg '-h'} {
         opt_help = 1
     } {
-        # Store the files in reverse order.
-        files = $arg $files
+        fileargs = $fileargs $arg
     }
 }
 
-#echo $files
-#exit
-
-if {or {~ ${expr $#files 2 lt} 1} {~ opt_help 1}} {
-    echo 'usage: package.sh [-h] [-n] [-w] [-d] [-t] file... directory'
+if {or {~ ${expr $#fileargs 2 lt} 1} {~ opt_help 1}} {
+    echo 'usage: package.sh [-h] [-n] pkgfile directory'
     exit 1
 }
 
-# Pop the output file.
-outdir = ${hd $files}
-files = '/dis/emuinit.dis' ${tl $files}
+pkgfile = ${index 1 $fileargs}
+outdir = ${index 2 $fileargs}
+
+if {~ ${isdir $outdir} 1} {
+    echo $outdir 'already exists'
+    exit 1
+}
+
+# Read the package file, updating the main, files, dirs, options and script
+# variables.
+${readpkg $pkgfile}
+
+files = '/dis/emuinit.dis' $main $files 
 
 allfiles = ()
-runargs = ()
-
-if {~ $opt_tk 1} {
-    files = '/dis/lib/tkclient.dis' $files
-}
-
-if {~ $opt_wm 1} {
-    files = '/dis/wm/wm.dis' $files
-    runargs = $runargs '/dis/wm/wm.dis'
-} {
-    runargs = ''
-}
 
 # Compile a list of all the specified files, including dis file dependencies.
 for fname in $files {
@@ -126,7 +174,11 @@ appname = $fname
 
 # Copy all the files and directories found so far to the output directory.
 for fname in $allfiles {
-    ${install $fname $outdir}
+    ${install_file $fname $outdir}
+}
+
+for fname in $dirs {
+    ${install_dir $fname $outdir}
 }
 
 # Also install icons and fonts, if requested.
@@ -144,6 +196,12 @@ if {or {~ $opt_tk 1} {~ $opt_wm 1}} {
 }
 
 if {~ $opt_dryrun 0} {
-    # Write a sample invocation to a script in the output directory.
-    echo 'emu -r . '^$runargs^' '^$appname > $outdir^'/run'
+    # Write the invocation script to the output directory.
+    scriptfile = $outdir^'/run'
+    echo '#!/dis/sh' > $scriptfile
+    for line in $script {
+        echo $line >> $scriptfile
+    }
+
+    chmod 0755 $scriptfile
 }
