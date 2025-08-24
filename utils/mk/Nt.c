@@ -45,7 +45,7 @@ readenv(void)
 			continue;
 		s = strdup(*p);
 		setvar(s, (void *)w);
-		symlook(s, S_EXPORTED, (void *)"")->value = "";
+		symlook(s, S_EXPORTED, (void *)"")->u.ptr = "";
 	}
 }
 
@@ -176,12 +176,12 @@ spinoff(HANDLE in, HANDLE out, char *args, char *cmd, Envy *e)
 		/* set up the full path of the shell */
 	sym = symlook("MKSH", S_VAR, 0);
 	if(sym){
-		strncpy(path, ((Word*)(sym->value))->s, sizeof(path));
+		strncpy(path, sym->u.ptr->s, sizeof(path));
 		path[MAX_PATH-1] = 0;
 	}else{
 		sym = symlook("ROOT", S_VAR, 0);
 		if(sym)
-			rootdir = ((Word*)(sym->value))->s;
+			rootdir = sym->u.ptr->s;
 		snprint(path, sizeof(path), "%s\\%s", rootdir, shell);
 	}
 		/* convert to backslash notation */

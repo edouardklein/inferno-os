@@ -49,7 +49,7 @@ readenv(void)
 			free(p);
 			p = strdup(e[i].name);
 			setvar(p, (void *) w);
-			symlook(p, S_EXPORTED, (void*)"")->value = (void*)"";
+			symlook(p, S_EXPORTED, (void*)"")->u.ptr = "";
 		}
 		free(e);
 	}
