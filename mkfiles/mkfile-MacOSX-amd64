@@ -1,6 +1,7 @@
 TARGMODEL=	Posix
 TARGSHTYPE=	sh
 CPUS=		amd64
+ARCH=-arch x86_64
 
 O=		o
 OS=		o
@@ -8,21 +9,22 @@ OS=		o
 AR=		ar
 ARFLAGS=	ruvs
 
-AS=		cc -arch x86_64 -c
+AS=		cc $ARCH -c
 ASFLAGS=
 
-CC=		cc -arch x86_64 -c
-CFLAGS=	-arch x86_64 -g\
+CC=		cc $ARCH -c
+CFLAGS= $ARCH \
+        -g\
 		-O\
 		-Wno-deprecated-declarations -Wuninitialized -Wunused -Wreturn-type -Wimplicit\
-		-I$ROOT/MacOSX/amd64/include\
+		-I$ROOT/MacOSX/$CPUS/include\
 		-I$ROOT/include\
  		-I/usr/X11R6/include\
 		-DOPENBSD_amd64 -fno-stack-protector\
 		-fms-extensions -Wno-microsoft-anon-tag
 
 ANSICPP=
-LD=		cc -arch x86_64
+LD=		cc $ARCH
 LDFLAGS=	-L/usr/X11R6/lib
 
 SYSLIBS=
