@@ -19,7 +19,7 @@ CFLAGS=		-g\
 		-Wuninitialized -Wunused-variable -Wreturn-type -Wimplicit\
 		-I$ROOT/Linux/amd64/include\
 		-I$ROOT/include\
-		-DLINUX_386
+		-ILINUX_AMD64
 
 ANSICPP=
 LD=		cc
