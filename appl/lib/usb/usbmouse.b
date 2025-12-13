@@ -51,7 +51,10 @@ mousework(pidc: chan of int, usb: Usb, d: ref Usb->Dev, fd: ref Sys->FD)
 			curx = 0;
 		if(cury < 0)
 			cury = 0;
-		s := sys->aprint("m%11d %11d %11d %11ud", curx, cury, int buf[0], sys->millisec());
+        # Switch bits 1 and 2 to get the middle and right buttons correct.
+        b := int buf[0];
+        b = (b & 1) | ((b & 4) >> 1) | ((b & 2) << 1);
+		s := sys->aprint("m%11d %11d %11d %11ud", curx, cury, b, sys->millisec());
 		sys->write(fd, s, len s);
 	}
 	if(n < 0 && usb->usbdebug)
