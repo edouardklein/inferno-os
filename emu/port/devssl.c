@@ -1178,7 +1178,7 @@ encryptb(Dstate *s, Block *b, int offset)
 		}
 		break;
 	case RC4:
-		rc4(s->out.state, b->rp + offset, BLEN(b) - offset);
+		//rc4(s->out.state, b->rp + offset, BLEN(b) - offset);
 		break;
 	}
 	return b;
@@ -1250,7 +1250,7 @@ decryptb(Dstate *s, Block *inb)
 			}
 			break;
 		case RC4:
-			rc4(s->in.state, b->rp, BLEN(b));
+//			rc4(s->in.state, b->rp, BLEN(b));
 			break;
 		}
 	}

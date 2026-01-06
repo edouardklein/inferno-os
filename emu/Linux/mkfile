@@ -36,7 +36,12 @@ LIBNAMES=${LIBS:%=lib%.a}
 HFILES=\
 
 CFLAGS='-DROOT="'$ROOT'"' -DEMU -I. -I../port -I$ROOT/$SYSTARG/$OBJTYPE/include -I$ROOT/include -I$ROOT/libinterp $CTHREADFLAGS $CFLAGS $EMUOPTIONS
-SYSLIBS= $X11LIBS -lm -lpthread
+
+SYSLIBS= $X11LIBS -lm -lpthread \
+        $ROOT/usr/inferno/lib/lib/libssl.a\
+        $ROOT/usr/inferno/lib/lib/libtls.a\
+        $ROOT/usr/inferno/lib/lib/libcrypto.a\
+
 KERNDATE=`{$NDATE}
 
 default:V:	$O.$CONF
