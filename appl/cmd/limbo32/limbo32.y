@@ -1856,7 +1856,7 @@ init(nil: ref Draw->Context, argv: list of string)
 
 usage()
 {
-	fprint(stderr, "usage: limbo [-GSagwe] [-I incdir] [-o outfile] [-{T|t|d} module] [-D debug] file ...\n");
+	fprint(stderr, "usage: limbo32 [-GSagwe] [-I incdir] [-o outfile] [-{T|t|d} module] [-D debug] file ...\n");
 	raise("fail:usage");
 }
 

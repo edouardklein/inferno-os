@@ -179,8 +179,8 @@
 	# add new operators here
 	MAXDIS: con iota;
 
-XMAGIC:		con 819248;	# Normal magic
-SMAGIC:		con 923426;	# Signed module
+XMAGIC:		con 034537;	# Normal magic
+SMAGIC:		con 145648;	# Signed module
 
 AMP:		con 16r00;	# Src/Dst op addressing 
 AFP:		con 16r01;
