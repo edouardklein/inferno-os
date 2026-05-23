@@ -8,4 +8,9 @@ IcTopBar: module
 	init: fn();
 	newbar: fn(): ref IcState->TopBarState;
 	build: fn(state: ref IcState->AppState, bar: ref IcState->TopBarState, rect: IcLayout->Rect): int;
+
+	active: fn(bar: ref IcState->TopBarState): int;
+	toggle: fn(bar: ref IcState->TopBarState);
+	close: fn(bar: ref IcState->TopBarState);
+	handlekey: fn(state: ref IcState->AppState, bar: ref IcState->TopBarState, k: int): int;
 };
