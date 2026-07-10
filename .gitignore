@@ -10,6 +10,7 @@ vc*.pdb
 emu/Linux/o.emu-g
 utils/mk/mk
 *.iso
+*.loader
 
 # yacc artifacts
 y.output

@@ -230955,7 +230955,7 @@ etext = 2ed482
 2ee060 14000000	(6008)	DATA	image_pool_pcnt+0(SB)/4,$20
 2ee818 01000000	(6011)	DATA	consoleprint+0(SB)/4,$1
 2ee7a8 50e22e0000000000	(6012)	DATA	conffile+0(SB)/8,$.string<122>+0(SB)
-2ee990 dc329769	(6013)	DATA	kerndate+0(SB)/4,$1771516636
+2ee990 1fa3a069	(6013)	DATA	kerndate+0(SB)/4,$1772135199
 2ee250 7063363400000000	(6013)	DATA	.string<122>+0(SB)/8,$"pc64\z\z\z\z"
 2ee3c0 ec	(1016)	DATA	tab$8<124>+0(SB)/1,$236
 2ee3c1 a1	(1016)	DATA	tab$8<124>+1(SB)/1,$161
