@@ -218,8 +218,14 @@ void		hnputs(void*, ushort);
 vlong		nhgetv(void*);
 ulong		nhgetl(void*);
 ushort		nhgets(void*);
+void* imalloc(uintptr);
+void* imallocz(uintptr, int);
 void*	smalloc(uintptr);
 void*	kmalloc(uintptr);
+
+/* Use pools for our mallocation */
+#define malloc(n) imalloc((n))
+#define mallocz(n, c) imallocz((n), (c))
 
 /* Namespace Emulation */
 int		kbind(char*, char*, int);

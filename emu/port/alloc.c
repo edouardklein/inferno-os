@@ -607,7 +607,7 @@ smalloc(uintptr size)
 	void *v;
 
 	for(;;){
-		v = malloc(size);
+		v = imalloc(size);
 		if(v != nil)
 			break;
 		if(0)
@@ -633,6 +633,43 @@ kmalloc(uintptr size)
 		setrealloctag(v, 0);
 		memset(v, 0, size);
 		MM(0, getcallerpc(&size), v, size);
+	}
+	return v;
+}
+
+void*
+imalloc(uintptr size)
+{
+	void *v;
+
+	v = poolalloc(mainmem, size);
+	if(v != nil){
+		ML(v, size, getcallerpc(&size));
+		setmalloctag(v, getcallerpc(&size));
+		setrealloctag(v, 0);
+		memset(v, 0, size);
+		MM(0, getcallerpc(&size), v, size);
+	} else {
+		print("imalloc failed from %zx\n", getcallerpc(&size));
+	}
+	return v;
+}
+
+void*
+imallocz(uintptr size, int clr)
+{
+	void *v;
+
+	v = poolalloc(mainmem, size);
+	if(v != nil){
+		ML(v, size, getcallerpc(&size));
+		setmalloctag(v, getcallerpc(&size));
+		setrealloctag(v, 0);
+		if(clr)
+			memset(v, 0, size);
+		MM(0, getcallerpc(&size), v, size);
+	} else{
+		print("imallocz failed from %zx\n", getcallerpc(&size));
 	}
 	return v;
 }
@@ -694,7 +731,7 @@ __wrap_realloc(void *v, ulong size)
 	void *nv;
 
 	if(size == 0)
-		return malloc(size);	/* temporary change until realloc calls can be checked */
+		return imalloc(size);	/* temporary change until realloc calls can be checked */
 	nv = poolrealloc(mainmem, v, size);
 	ML(v, 0, 0);
 	ML(nv, size, getcallerpc(&v));
@@ -763,7 +800,7 @@ msize(void *v)
 void*
 __wrap_calloc(ulong n, ulong szelem)
 {
-	return malloc(n*szelem);
+	return imalloc(n*szelem);
 }
 
 void
