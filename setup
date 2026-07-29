@@ -1,2 +1,2 @@
 export objtype=amd64
-export PATH=$PATH:$(pwd)/Linux/amd64/bin
+export PATH=$(pwd)/Linux/amd64/bin:$PATH

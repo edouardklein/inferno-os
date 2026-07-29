@@ -1,12 +1,12 @@
 #include "lib9.h"
-#include <sys/types.h>
-#include <fcntl.h>
 
-#ifdef LINUX_AMD64
-#include <sys/stat.h>
+#ifndef _POSIX_VERSION
+#error no posix
 #endif
 
-#ifdef LINUX_386
+#ifdef _POSIX_VERSION
+#include <fcntl.h>
+#include <sys/types.h>
 #include <sys/stat.h>
 #endif
 

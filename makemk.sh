@@ -8,9 +8,9 @@
 
 # change these defines as appropriate here or in mkconfig
 # ROOT should be the root of the Inferno tree
-ROOT=${ROOT:-~/github/9ferno}
-SYSTARG=Linux
-OBJTYPE=${objtype:-arm64}
+ROOT=${ROOT:-$(pwd)}
+SYSTARG=${systarg:-Linux}
+OBJTYPE=${objtype:-amd64}
 SYSTYPE=posix
 
 # if you have already changed mkconfig from the distribution, we'll use the definitions from that
