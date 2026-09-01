@@ -32,7 +32,7 @@ enum
 
 	/* STRUCTALIGN is the unit to which the compiler aligns structs. */
 	/* It really should be defined somewhere else */
-	STRUCTALIGN = sizeof(intptr)	/* must be >=2 because of Strings */
+	STRUCTALIGN = 8	/* must be >=2 because of Strings */
 };
 
 enum
@@ -71,6 +71,11 @@ typedef struct Atidle	Atidle;
 typedef struct Altc	Altc;
 typedef struct Except Except;
 typedef struct Handler Handler;
+
+/* Machine dependent pointer aligned to 8 bytes allocated by VM */
+#define MPTR(T)		union { T v; char pad[8]; }
+/* Machine dependent semantics for values not needed to be padded */
+#define NPTR(T)		struct { T v; }
 
 struct ILock
 {
@@ -179,23 +184,23 @@ union Adr
 
 struct Inst
 {
-	uchar	op;
-	uchar	add;
+	uchar	op;		/* opcode */
+	uchar	add;	/* address mode */
 	ushort	reg;
-	Adr	s;
-	Adr	d;
+	Adr	s;			/* source data */
+	Adr	d;			/* dest data */
 };
 
 struct Altc
 {
-	Channel*	c;
-	void*		ptr;
+	MPTR(Channel*)	c;
+	MPTR(void*)		ptr;
 };
 
 struct Alt
 {
-	intptr	nsend;
-	intptr	nrecv;
+	MPTR(intptr)	nsend;
+	MPTR(intptr)	nrecv;
 	Altc	ac[1];
 };
 

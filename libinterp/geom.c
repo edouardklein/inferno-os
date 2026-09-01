@@ -18,9 +18,9 @@ Point_add(void *fp)
 
 	f = fp;
 
-	ret = f->ret;
-	ret->x = f->p.x + f->q.x;
-	ret->y = f->p.y + f->q.y;
+	ret = f->ret.v;
+	ret->x.v = f->p.x.v + f->q.x.v;
+	ret->y.v = f->p.y.v + f->q.y.v;
 }
 
 void
@@ -31,9 +31,9 @@ Point_sub(void *fp)
 
 	f = fp;
 
-	ret = f->ret;
-	ret->x = f->p.x - f->q.x;
-	ret->y = f->p.y - f->q.y;
+	ret = f->ret.v;
+	ret->x.v = f->p.x.v - f->q.x.v;
+	ret->y.v = f->p.y.v - f->q.y.v;
 }
 
 void
@@ -44,9 +44,9 @@ Point_mul(void *fp)
 
 	f = fp;
 
-	ret = f->ret;
-	ret->x = f->p.x * f->i;
-	ret->y = f->p.y * f->i;
+	ret = f->ret.v;
+	ret->x.v = f->p.x.v * f->i.v;
+	ret->y.v = f->p.y.v * f->i.v;
 }
 
 void
@@ -57,11 +57,11 @@ Point_div(void *fp)
 
 	f = fp;
 
-	if(f->i == 0)
+	if(f->i.v == 0)
 		error(exZdiv);
-	ret = f->ret;
-	ret->x = f->p.x / f->i;
-	ret->y = f->p.y / f->i;
+	ret = f->ret.v;
+	ret->x.v = f->p.x.v / f->i.v;
+	ret->y.v = f->p.y.v / f->i.v;
 }
 
 void
@@ -70,7 +70,7 @@ Point_eq(void *fp)
 	F_Point_eq *f;
 
 	f = fp;
-	*f->ret = f->p.x == f->q.x && f->p.y == f->q.y;
+	f->ret.v->v = f->p.x.v == f->q.x.v && f->p.y.v == f->q.y.v;
 }
 
 void
@@ -79,8 +79,8 @@ Point_in(void *fp)
 	F_Point_in *f;
 
 	f = fp;
-	*f->ret = f->p.x >= f->r.min.x && f->p.x < f->r.max.x &&
-	       f->p.y >= f->r.min.y && f->p.y < f->r.max.y;
+	f->ret.v->v = f->p.x.v >= f->r.min.x.v && f->p.x.v < f->r.max.x.v &&
+	       f->p.y.v >= f->r.min.y.v && f->p.y.v < f->r.max.y.v;
 }
 
 void
@@ -92,24 +92,24 @@ Rect_canon(void *fp)
 
 	f = fp;
 
-	ret = f->ret;
-	if(f->r.max.x < f->r.min.x){
-		t = f->r.max.x;
-		ret->max.x = f->r.min.x;
-		ret->min.x = t;
+	ret = f->ret.v;
+	if(f->r.max.x.v < f->r.min.x.v){
+		t = f->r.max.x.v;
+		ret->max.x.v = f->r.min.x.v;
+		ret->min.x.v = t;
 	}else{
-		t = f->r.max.x;
-		ret->min.x = f->r.min.x;
-		ret->max.x = t;
+		t = f->r.max.x.v;
+		ret->min.x.v = f->r.min.x.v;
+		ret->max.x.v = t;
 	}
-	if(f->r.max.y < f->r.min.y){
-		t = f->r.max.y;
-		ret->max.y = f->r.min.y;
-		ret->min.y = t;
+	if(f->r.max.y.v < f->r.min.y.v){
+		t = f->r.max.y.v;
+		ret->max.y.v = f->r.min.y.v;
+		ret->min.y.v = t;
 	}else{
-		t = f->r.max.y;
-		ret->min.y = f->r.min.y;
-		ret->max.y = t;
+		t = f->r.max.y.v;
+		ret->min.y.v = f->r.min.y.v;
+		ret->max.y.v = t;
 	}
 }
 
@@ -120,16 +120,16 @@ Rect_combine(void *fp)
 	Draw_Rect *ret;
 
 	f = fp;
-	ret = f->ret;
+	ret = f->ret.v;
 	*ret = f->r;
-	if(f->r.min.x > f->s.min.x)
-		ret->min.x = f->s.min.x;
-	if(f->r.min.y > f->s.min.y)
-		ret->min.y = f->s.min.y;
-	if(f->r.max.x < f->s.max.x)
-		ret->max.x = f->s.max.x;
-	if(f->r.max.y < f->s.max.y)
-		ret->max.y = f->s.max.y;
+	if(f->r.min.x.v > f->s.min.x.v)
+		ret->min.x.v = f->s.min.x.v;
+	if(f->r.min.y.v > f->s.min.y.v)
+		ret->min.y.v = f->s.min.y.v;
+	if(f->r.max.x.v < f->s.max.x.v)
+		ret->max.x.v = f->s.max.x.v;
+	if(f->r.max.y.v < f->s.max.y.v)
+		ret->max.y.v = f->s.max.y.v;
 }
 
 void
@@ -139,10 +139,10 @@ Rect_eq(void *fp)
 
 	f = fp;
 
-	*f->ret = f->r.min.x == f->s.min.x
-		&& f->r.max.x == f->s.max.x
-		&& f->r.min.y == f->s.min.y
-		&& f->r.max.y == f->s.max.y;
+	f->ret.v->v = f->r.min.x.v == f->s.min.x.v
+		&& f->r.max.x.v == f->s.max.x.v
+		&& f->r.min.y.v == f->s.min.y.v
+		&& f->r.max.y.v == f->s.max.y.v;
 }
 
 void
@@ -152,10 +152,10 @@ Rect_Xrect(void *fp)
 
 	f = fp;
 
-	*f->ret = f->r.min.x < f->s.max.x
-		&& f->s.min.x < f->r.max.x
-		&& f->r.min.y < f->s.max.y
-		&& f->s.min.y < f->r.max.y;
+	f->ret.v->v = f->r.min.x.v < f->s.max.x.v
+		&& f->s.min.x.v < f->r.max.x.v
+		&& f->r.min.y.v < f->s.max.y.v
+		&& f->s.min.y.v < f->r.max.y.v;
 }
 
 void
@@ -168,36 +168,36 @@ Rect_clip(void *fp)
 
 	r = &f->r;
 	s = &f->s;
-	ret = &f->ret->t0;
+	ret = &f->ret.v->t0;
 
 	/*
 	 * Expand rectXrect() in line for speed
 	 */
-	if(!(r->min.x<s->max.x && s->min.x<r->max.x
-	&& r->min.y<s->max.y && s->min.y<r->max.y)){
+	if(!(r->min.x.v < s->max.x.v && s->min.x.v < r->max.x.v
+	&& r->min.y.v < s->max.y.v && s->min.y.v < r->max.y.v)){
 		*ret = *r;
-		f->ret->t1 = 0;
+		f->ret.v->t1.v = 0;
 		return;
 	}
 
 	/* They must overlap */
-	if(r->min.x < s->min.x)
-		ret->min.x = s->min.x;
+	if(r->min.x.v < s->min.x.v)
+		ret->min.x.v = s->min.x.v;
 	else
-		ret->min.x = r->min.x;
-	if(r->min.y < s->min.y)
-		ret->min.y = s->min.y;
+		ret->min.x.v = r->min.x.v;
+	if(r->min.y.v < s->min.y.v)
+		ret->min.y.v = s->min.y.v;
 	else
-		ret->min.y = r->min.y;
-	if(r->max.x > s->max.x)
-		ret->max.x = s->max.x;
+		ret->min.y.v = r->min.y.v;
+	if(r->max.x.v > s->max.x.v)
+		ret->max.x.v = s->max.x.v;
 	else
-		ret->max.x = r->max.x;
-	if(r->max.y > s->max.y)
-		ret->max.y = s->max.y;
+		ret->max.x.v = r->max.x.v;
+	if(r->max.y.v > s->max.y.v)
+		ret->max.y.v = s->max.y.v;
 	else
-		ret->max.y = r->max.y;
-	f->ret->t1 = 1;
+		ret->max.y.v = r->max.y.v;
+	f->ret.v->t1.v = 1;
 }
 
 void
@@ -207,10 +207,10 @@ Rect_inrect(void *fp)
 
 	f = fp;
 
-	*f->ret = f->s.min.x <= f->r.min.x
-		&& f->r.max.x <= f->s.max.x
-		&& f->s.min.y <= f->r.min.y
-		&& f->r.max.y <= f->s.max.y;
+	f->ret.v->v = f->s.min.x.v <= f->r.min.x.v
+		&& f->r.max.x.v <= f->s.max.x.v
+		&& f->s.min.y.v <= f->r.min.y.v
+		&& f->r.max.y.v <= f->s.max.y.v;
 }
 
 void
@@ -221,10 +221,10 @@ Rect_contains(void *fp)
 
 	f = fp;
 
-	x = f->p.x;
-	y = f->p.y;
-	*f->ret = x >= f->r.min.x && x < f->r.max.x
-		&& y >= f->r.min.y && y < f->r.max.y;
+	x = f->p.x.v;
+	y = f->p.y.v;
+	f->ret.v->v = x >= f->r.min.x.v && x < f->r.max.x.v
+		&& y >= f->r.min.y.v && y < f->r.max.y.v;
 }
 
 void
@@ -236,13 +236,13 @@ Rect_addpt(void *fp)
 
 	f = fp;
 
-	ret = f->ret;
-	n = f->p.x;
-	ret->min.x = f->r.min.x + n;
-	ret->max.x = f->r.max.x + n;
-	n = f->p.y;
-	ret->min.y = f->r.min.y + n;
-	ret->max.y = f->r.max.y + n;
+	ret = f->ret.v;
+	n = f->p.x.v;
+	ret->min.x.v = f->r.min.x.v + n;
+	ret->max.x.v = f->r.max.x.v + n;
+	n = f->p.y.v;
+	ret->min.y.v = f->r.min.y.v + n;
+	ret->max.y.v = f->r.max.y.v + n;
 }
 
 void
@@ -254,13 +254,13 @@ Rect_subpt(void *fp)
 
 	f = fp;
 
-	ret = f->ret;
-	n = f->p.x;
-	ret->min.x = f->r.min.x - n;
-	ret->max.x = f->r.max.x - n;
-	n = f->p.y;
-	ret->min.y = f->r.min.y - n;
-	ret->max.y = f->r.max.y - n;
+	ret = f->ret.v;
+	n = f->p.x.v;
+	ret->min.x.v = f->r.min.x.v - n;
+	ret->max.x.v = f->r.max.x.v - n;
+	n = f->p.y.v;
+	ret->min.y.v = f->r.min.y.v - n;
+	ret->max.y.v = f->r.max.y.v - n;
 }
 
 void
@@ -272,12 +272,12 @@ Rect_inset(void *fp)
 
 	f = fp;
 
-	ret = f->ret;
-	n = f->n;
-	ret->min.x = f->r.min.x + n;
-	ret->min.y = f->r.min.y + n;
-	ret->max.x = f->r.max.x - n;
-	ret->max.y = f->r.max.y - n;
+	ret = f->ret.v;
+	n = f->n.v;
+	ret->min.x.v = f->r.min.x.v + n;
+	ret->min.y.v = f->r.min.y.v + n;
+	ret->max.x.v = f->r.max.x.v - n;
+	ret->max.y.v = f->r.max.y.v - n;
 }
 
 void
@@ -287,7 +287,7 @@ Rect_dx(void *fp)
 
 	f = fp;
 
-	*f->ret = f->r.max.x-f->r.min.x;
+	f->ret.v->v = f->r.max.x.v-f->r.min.x.v;
 }
 
 void
@@ -297,7 +297,7 @@ Rect_dy(void *fp)
 
 	f = fp;
 
-	*f->ret = f->r.max.y-f->r.min.y;
+	f->ret.v->v = f->r.max.y.v-f->r.min.y.v;
 }
 
 void
@@ -308,7 +308,7 @@ Rect_size(void *fp)
 
 	f = fp;
 
-	ret = f->ret;
-	ret->x = f->r.max.x-f->r.min.x;
-	ret->y = f->r.max.y-f->r.min.y;
+	ret = f->ret.v;
+	ret->x.v = f->r.max.x.v-f->r.min.x.v;
+	ret->y.v = f->r.max.y.v-f->r.min.y.v;
 }

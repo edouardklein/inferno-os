@@ -347,19 +347,19 @@ srvunblock(SrvFile *sf, int fid)
 	}
 	d = sf->read;
 	if(d != H){
-		rreq.t0 = 0;
-		rreq.t1 = 0;
-		rreq.t2 = fid;
-		rreq.t3 = H;
+		rreq.t0.v = 0;
+		rreq.t1.v = 0;
+		rreq.t2.v = fid;
+		rreq.t3.v = H;
 		csendalt(d, &rreq, d->mid.t, -1);
 	}
 
 	d = sf->write;
 	if(d != H){
-		wreq.t0 = 0;
-		wreq.t1 = H;
-		wreq.t2 = fid;
-		wreq.t3 = H;
+		wreq.t0.v = 0;
+		wreq.t1.v = H;
+		wreq.t2.v = fid;
+		wreq.t3.v = H;
 		csendalt(d, &wreq, d->mid.t, -1);
 	}
 	poperror();
@@ -379,13 +379,13 @@ srvcancelreqs(SrvFile *sf)
 		delwaiting(w);
 		if(waserror() == 0){
 			if(w->rc != nil){
-				rreply.t0 = H;
-				rreply.t1 = c2string(Ehungup, strlen(Ehungup));
+				rreply.t0.v = H;
+				rreply.t1.v = c2string(Ehungup, strlen(Ehungup));
 				csend(w->rc, &rreply);
 			}
 			if(w->wc != nil){
-				wreply.t0 = 0;
-				wreply.t1 = c2string(Ehungup, strlen(Ehungup));
+				wreply.t0.v = 0;
+				wreply.t1.v = c2string(Ehungup, strlen(Ehungup));
 				csend(w->wc, &wreply);
 			}
 			poperror();
@@ -588,10 +588,10 @@ srvread(Chan *c, void *va, long count, vlong offset)
 		nexterror();
 	}
 
-	req.t0 = offset;
-	req.t1 = count;
-	req.t2 = c->fid;
-	req.t3 = rc;
+	req.t0.v = offset;
+	req.t1.v = count;
+	req.t2.v = c->fid;
+	req.t3.v = rc;
 	csend(rd, &req);
 
 	h = heap(dev.Rread);
@@ -615,10 +615,10 @@ srvread(Chan *c, void *va, long count, vlong offset)
 	poperror();
 	delwaiting(&wait);
 
-	if(r->t1 != H)
-		error(string2c(r->t1));
+	if(r->t1.v != H)
+		error(string2c(r->t1.v));
 
-	a = r->t0;
+	a = r->t0.v;
 	l = 0;
 	if(a != H){
 		l = a->len;
@@ -675,24 +675,24 @@ srvwrite(Chan *c, void *va, long count, vlong offset)
 		nexterror();
 	}
 
-	req.t0 = offset;
-	req.t1 = mem2array(va, count);
-	req.t2 = c->fid;
-	req.t3 = wc;
+	req.t0.v = offset;
+	req.t1.v = mem2array(va, count);
+	req.t2.v = c->fid;
+	req.t3.v = wc;
 
-	ptradd(D2H(req.t1));
+	ptradd(D2H(req.t1.v));
 
 	if(waserror()){
-		ptrdel(D2H(req.t1));
-		destroy(req.t1);
+		ptrdel(D2H(req.t1.v));
+		destroy(req.t1.v);
 		nexterror();
 	}
 
 	csend(wr, &req);
 
 	poperror();
-	ptrdel(D2H(req.t1));
-	destroy(req.t1);
+	ptrdel(D2H(req.t1.v));
+	destroy(req.t1.v);
 
 	h = heap(dev.Rwrite);
 	w = H2D(Sys_Rwrite *, h);
@@ -716,11 +716,11 @@ srvwrite(Chan *c, void *va, long count, vlong offset)
 	poperror();
 	delwaiting(&wait);
 
-	if(w->t1 != H)
-		error(string2c(w->t1));
+	if(w->t1.v != H)
+		error(string2c(w->t1.v));
 	poperror();
 	ptrdel(h);
-	l = w->t0;
+	l = w->t0.v;
 	destroy(w);
 
 	poperror();
@@ -781,10 +781,10 @@ srvf2c(char *dir, char *file, Sys_FileIO *io)
 	if(f == nil)
 		error(Enomem);
 
-	srvretype(io->read, f, Trdchan);
-	srvretype(io->write, f, Twrchan);
-	f->read = io->read;
-	f->write = io->write;
+	srvretype(io->read.v, f, Trdchan);
+	srvretype(io->write.v, f, Twrchan);
+	f->read = io->read.v;
+	f->write = io->write.v;
 	
 	f->waitlist.next = &f->waitlist;
 	f->waitlist.prev = &f->waitlist;

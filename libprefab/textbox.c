@@ -21,27 +21,27 @@ layoutbox(Prefab_Environ *e, Draw_Rect rr, String *titletext, List *texttext)
 	int wid, w;
 	Point p, pt;
 
-	screen = lookupscreen(e->screen);
+	screen = lookupscreen(e->screen.v);
 	if(screen == nil)
 		return H;
 
 	gchalt++;
-	wid = Dx(rr);
-	P2P(p, rr.min);
+	wid = DxL(rr);
+	P2PL(p, rr.min);
 	title = H;
 	text = H;
 	if(texttext != H){
-		er.min.x = 0;
-		er.min.y = 0;
-		er.max.x = wid-5;
-		er.max.y = Dy(rr);
+		er.min.x.v = 0;
+		er.min.y.v = 0;
+		er.max.x.v = wid-5;
+		er.max.y.v = DyL(rr);
 		text = layoutelement(e, texttext, er, EText);
 		if(text == H){
 			gchalt--;
 			return H;
 		}
 		if(wid <= 0)
-			wid = Dx(text->e.r)+5;
+			wid = DxL(text->e.r)+5;
 	}
 	if(titletext != H){
 		/* see how wide title wants to be */
@@ -53,45 +53,45 @@ layoutbox(Prefab_Environ *e, Draw_Rect rr, String *titletext, List *texttext)
 			gchalt--;
 			return H;
 		}
-		w = 2+1+3+Dx(title->e.r)+1;
+		w = 2+1+3+DxL(title->e.r)+1;
 		/* if title is wider than text, adjust wid accordingly */
-		if(text!=0 && Dx(text->e.r)<w){
-			if(Dx(text->e.r) < 100){	/* narrow text; don't let title get too wide */
+		if(text!=0 && DxL(text->e.r)<w){
+			if(DxL(text->e.r) < 100){	/* narrow text; don't let title get too wide */
 				if(w > 250+5)
 					w = 250+5;
 				wid = w;
 			}
 			destroy(title);
-			er.min.x = 0;
-			er.min.y = 0;
-			er.max.x = wid-5;
-			er.max.y = 0;
+			er.min.x.v = 0;
+			er.min.y.v = 0;
+			er.max.x.v = wid - 5;
+			er.max.y.v = 0;
 			title = textelement(e, titletext, er, ETitle);
 			if(title == H)
 				goto Errtitle;
 		}
 		if(wid <= 0)
-			wid = Dx(title->e.r)+5;
+			wid = DxL(title->e.r)+5;
 	}
 
 	h = heapz(TCompound);
 	pc = H2D(PCompound*, h);
 	c = &pc->c;
-	c->title = (Prefab_Element*)title;
-	c->contents = (Prefab_Element*)text;
+	c->title.v = (Prefab_Element*)title;
+	c->contents.v = (Prefab_Element*)text;
 	/* now can just destroy c to clean up */
 
 	r.min = DPOINT(p);
-	r.max.x = r.min.x+wid;
-	r.max.y = p.y+2+1 + 1+1;
+	r.max.x.v = r.min.x.v + wid;
+	r.max.y.v = p.y + 2 + 1 + (1+1);
 	if(title != H)
-		r.max.y += title->nkids*e->style->titlefont->height+1;
+		r.max.y.v += title->nkids * e->style.v->titlefont.v->height.v + 1;
 	if(text != H)
-		r.max.y += Dy(text->e.r);
+		r.max.y.v += DyL(text->e.r);
 
 	er = edgerect(e, DPOINT(p), &r);
 
-	R2R(t, er);
+	R2RL(t, er);
 	disp = allocwindow(screen, t, Refbackup /*refreshcompound*/, DWhite);
 	if(disp == nil){
     Err:
@@ -99,25 +99,25 @@ layoutbox(Prefab_Environ *e, Draw_Rect rr, String *titletext, List *texttext)
 		gchalt--;
 		return H;
 	}
-	if((ddisp=mkdrawimage(disp, e->screen, e->screen->display, nil)) == H){
+	if((ddisp=mkdrawimage(disp, e->screen.v, e->screen.v->display.v, nil)) == H){
 		freeimage(disp);
 		goto Err;
 	}
 
 	lr = r;
 	if(title != H){
-		pt.x = r.min.x+3;
-		pt.y = r.min.y+3;
+		pt.x = r.min.x.v + 3;
+		pt.y = r.min.y.v + 3;
 		translateelement(&title->e, pt);
-		lr.min.y = title->e.r.max.y+1;
+		lr.min.y.v = title->e.r.max.y.v + 1;
 	}
 
 	if(text != H)
 		translateelement((Prefab_Element*)text, subpt(IPOINT(lr.min), IPOINT(text->e.r.min)));
 
 	c->r = r;
-	c->environ = e;
-	c->image = ddisp;
+	c->environ.v = e;
+	c->image.v = ddisp;
 	D2H(e)->ref++;
 	pc->display = screen->display;
 	gchalt--;
@@ -131,7 +131,7 @@ textbox(Prefab_Environ *e, Draw_Rect rr, String *titletext, String *texttext)
 	PCompound *pc;
 	List *l;
 
-	l = listoflayout(e->style, texttext, EText);
+	l = listoflayout(e->style.v, texttext, EText);
 	pc = layoutbox(e, rr, titletext, l);
 	free(l);
 	return pc;

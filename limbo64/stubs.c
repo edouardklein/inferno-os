@@ -208,11 +208,11 @@ modstub(Decl *globals)
 				seprint(buf, buf+sizeof(buf), "%s_%s", id->dot->sym->name, id->sym->name);
 			print("void %s(void*);\ntypedef struct F_%s F_%s;\nstruct F_%s\n{\n",
 				buf, buf, buf, buf);
-			print("	WORD	regs[NREG-1];\n");
+			print("	MPTR(WORD)	regs[NREG-1];\n");
 			if(id->ty->tof != tnone)
-				print("	%R*	ret;\n", id->ty->tof);
+				print("	MPTR(%R*)	ret;\n", id->ty->tof);
 			else
-				print("	WORD	noret;\n");
+				print("	MPTR(WORD)	noret;\n");
 			print("	uchar	temps[%d];\n", MaxTemp-NREG*IBY2WD);
 			offset = MaxTemp;
 			for(m = id->ty->ids; m != nil; m = m->next){
@@ -236,7 +236,7 @@ modstub(Decl *globals)
 				offset += t->size;
 			}
 			if(id->ty->varargs)
-				print("	WORD	vargs;\n");
+				print("	MPTR(WORD)	vargs;\n");
 			print("};\n");
 		}
 		for(id = d->ty->ids; id != nil; id = id->next)
@@ -433,25 +433,25 @@ char *ckindname[Tend] =
 	/* Tnone */	"void",
 	/* Tadt */	"struct",
 	/* Tadtpick */	"?adtpick?",
-	/* Tarray */	"Array*",
-	/* Tbig */	"LONG",
-	/* Tbyte */	"BYTE",
-	/* Tchan */	"Channel*",
-	/* Treal */	"REAL",
+	/* Tarray */	"MPTR(Array*)",
+	/* Tbig */	"NPTR(LONG)",
+	/* Tbyte */	"NPTR(BYTE)",
+	/* Tchan */	"MPTR(Channel*)",
+	/* Treal */	"NPTR(REAL)",
 	/* Tfn */	"?fn?",
-	/* Tint */	"WORD",
-	/* Tlist */	"List*",
-	/* Tmodule */	"Modlink*",
+	/* Tint */	"MPTR(WORD)",
+	/* Tlist */	"MPTR(List*)",
+	/* Tmodule */	"MPTR(Modlink*)",
 	/* Tref */	"?ref?",
-	/* Tstring */	"String*",
+	/* Tstring */	"MPTR(String*)",
 	/* Ttuple */	"?tuple?",
 	/* Texception */	"?exception",
-	/* Tfix */		"WORD",
-	/* Tpoly */	"void*",
+	/* Tfix */		"MPTR(WORD)",
+	/* Tpoly */	"MPTR(void*)",
 
 	/* Tainit */	"?ainit?",
 	/* Talt */	"?alt?",
-	/* Tany */	"void*",
+	/* Tany */	"MPTR(void*)",
 	/* Tarrow */	"?arrow?",
 	/* Tcase */	"?case?",
 	/* Tcasel */	"?casel",
@@ -476,7 +476,7 @@ ctprint(char *buf, char *end, Type *t)
 		return secpy(buf, end, "void");
 	switch(t->kind){
 	case Tref:
-		return seprint(buf, end, "%R*", t->tof);
+		return seprint(buf, end, "MPTR(%R*)", t->tof);
 	case Tarray:
 	case Tlist:
 	case Tint:
@@ -536,7 +536,7 @@ pickadtstub(Type *t)
 	for(tg = t->tags; tg != nil; tg = tg->next)
 		print("#define %s_%s %ld\n", buf, tg->sym->name, offset++);
 	print("struct %s\n{\n", buf);
-	print("	WORD	pick;\n");
+	print("	MPTR(WORD)	pick;\n");
 	offset = IBY2WD;
 	for(id = t->ids; id != nil; id = id->next){
 		if(id->store == Dfield){

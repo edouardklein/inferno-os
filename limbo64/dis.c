@@ -258,7 +258,7 @@ disdatum(long offset, Node *n)
 	case Tcasel:
 		c = n->ty->cse;
 		disint(offset, c->nlab);
-		offset += 2*IBY2WD;
+		offset += IBY2LG;
 		for(i = 0; i < c->nlab; i++){
 			lab = &c->labs[i];
 			disbig(offset, lab->start->val);
@@ -266,7 +266,7 @@ disdatum(long offset, Node *n)
 			disbig(offset, lab->stop->val+1);
 			offset += IBY2LG;
 			disint(offset, lab->inst->pc);
-			offset += 2*IBY2WD;
+			offset += IBY2LG;
 		}
 		disint(offset, c->iwild ? c->iwild->pc : -1);
 		break;

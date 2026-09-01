@@ -206,7 +206,7 @@ newSigAlg(SigAlgVec *vec)
 
 	h = heap(TSigAlg);
 	sa = H2D(SigAlg*, h);
-	retstr(vec->name, &sa->x.name);
+	retstr(vec->name, &sa->x.name.v);
 	sa->vec = vec;
 	return sa;
 }
@@ -308,13 +308,13 @@ newSK(SigAlg *sa, String *owner, int increfsa)
 
 	h = heap(TSK);
 	k = H2D(SK*, h);
-	k->x.sa = (Keyring_SigAlg*)sa;
+	k->x.sa.v = (Keyring_SigAlg*)sa;
 	if(increfsa) {
 		h = D2H(sa);
 		h->ref++;
 		Setmark(h);
 	}
-	k->x.owner = owner;
+	k->x.owner.v = owner;
 	k->key = 0;
 	return k;
 }
@@ -326,7 +326,7 @@ freeSK(Heap *h, int swept)
 	SigAlg *sa;
 
 	k = H2D(SK*, h);
-	sa = checkSigAlg(k->x.sa);
+	sa = checkSigAlg(k->x.sa.v);
 	if(k->key)
 		(*sa->vec->skfree)(k->key);
 	freeheap(h, swept);
@@ -354,18 +354,18 @@ Keyring_genSK(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	sa = strtoalg(string2c(f->algname), 0);
+	sa = strtoalg(string2c(f->algname.v), 0);
 	if(sa == nil)
 		return;
 
-	sk = newSK(sa, stringdup(f->owner), 0);
-	*f->ret = (Keyring_SK*)sk;
+	sk = newSK(sa, stringdup(f->owner.v), 0);
+	f->ret.v->v = (Keyring_SK*)sk;
 	release();
-	sk->key = (*sa->vec->gensk)(f->length);
+	sk->key = (*sa->vec->gensk)(f->length.v);
 	acquire();
 }
 
@@ -379,14 +379,14 @@ Keyring_genSKfromPK(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	pk = checkPK(f->pk);
-	sa = checkSigAlg(pk->x.sa);
-	sk = newSK(sa, stringdup(f->owner), 1);
-	*f->ret = (Keyring_SK*)sk;
+	pk = checkPK(f->pk.v);
+	sa = checkSigAlg(pk->x.sa.v);
+	sk = newSK(sa, stringdup(f->owner.v), 1);
+	f->ret.v->v = (Keyring_SK*)sk;
 	release();
 	sk->key = (*sa->vec->genskfrompk)(pk->key);
 	acquire();
@@ -427,22 +427,22 @@ Keyring_sktoattr(void *fp)
 	SK *sk;
 
 	f = fp;
-	sk = checkSK(f->sk);
-	sa = checkSigAlg(sk->x.sa);
+	sk = checkSK(f->sk.v);
+	sa = checkSigAlg(sk->x.sa.v);
 	buf = malloc(Maxbuf);
 	if(buf == nil){
-		retstr(nil, f->ret);
+		retstr(nil, &f->ret.v->v);
 		return;
 	}
 	(*sa->vec->sk2str)(sk->key, buf, Maxbuf);
 	fmtstrinit(&o);
-	fmtprint(&o, "alg=%q", string2c(sa->x.name));
-	owner = string2c(sk->x.owner);
+	fmtprint(&o, "alg=%q", string2c(sa->x.name.v));
+	owner = string2c(sk->x.owner.v);
 	if(*owner)
 		fmtprint(&o, " owner=%q", owner);
 	val = bigs2attr(&o, buf, sa->vec->skattr);
 	free(buf);
-	retstr(val, f->ret);
+	retstr(val, &f->ret.v->v);
 	free(val);
 }
 
@@ -452,9 +452,9 @@ sktostr(SK *sk, char *buf, int len)
 	int n;
 	SigAlg *sa;
 
-	sa = checkSigAlg(sk->x.sa);
-	n = snprint(buf, len, "%s\n%s\n", string2c(sa->x.name),
-			string2c(sk->x.owner));
+	sa = checkSigAlg(sk->x.sa.v);
+	n = snprint(buf, len, "%s\n%s\n", string2c(sa->x.name.v),
+			string2c(sk->x.owner.v));
 	return n + (*sa->vec->sk2str)(sk->key, buf+n, len - n);
 }
 
@@ -468,8 +468,8 @@ Keyring_sktostr(void *fp)
 	buf = malloc(Maxbuf);
 
 	if(buf)
-		sktostr(checkSK(f->sk), buf, Maxbuf);
-	retstr(buf, f->ret);
+		sktostr(checkSK(f->sk.v), buf, Maxbuf);
+	retstr(buf, &f->ret.v->v);
 
 	free(buf);
 }
@@ -511,10 +511,10 @@ Keyring_strtosk(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
-	*f->ret = (Keyring_SK*)strtosk(string2c(f->s));
+	f->ret.v->v = (Keyring_SK*)strtosk(string2c(f->s.v));
 }
 
 /*
@@ -528,13 +528,13 @@ newPK(SigAlg *sa, String *owner, int increfsa)
 
 	h = heap(TPK);
 	k = H2D(PK*, h);
-	k->x.sa = (Keyring_SigAlg*)sa;
+	k->x.sa.v = (Keyring_SigAlg*)sa;
 	if(increfsa) {
 		h = D2H(sa);
 		h->ref++;
 		Setmark(h);
 	}
-	k->x.owner = owner;
+	k->x.owner.v = owner;
 	k->key = 0;
 	return k;
 }
@@ -543,18 +543,18 @@ void
 pkimmutable(PK *k)
 {
 	poolimmutable(D2H(k));
-	poolimmutable(D2H(k->x.sa));
-	poolimmutable(D2H(k->x.sa->name));
-	poolimmutable(D2H(k->x.owner));
+	poolimmutable(D2H(k->x.sa.v));
+	poolimmutable(D2H(k->x.sa.v->name.v));
+	poolimmutable(D2H(k->x.owner.v));
 }
 
 void
 pkmutable(PK *k)
 {
 	poolmutable(D2H(k));
-	poolmutable(D2H(k->x.sa));
-	poolmutable(D2H(k->x.sa->name));
-	poolmutable(D2H(k->x.owner));
+	poolmutable(D2H(k->x.sa.v));
+	poolmutable(D2H(k->x.sa.v->name.v));
+	poolmutable(D2H(k->x.owner.v));
 }
 
 void
@@ -564,7 +564,7 @@ freePK(Heap *h, int swept)
 	SigAlg *sa;
 
 	k = H2D(PK*, h);
-	sa = checkSigAlg(k->x.sa);
+	sa = checkSigAlg(k->x.sa.v);
 	if(k->key)
 		(*sa->vec->pkfree)(k->key);
 	freeheap(h, swept);
@@ -593,15 +593,15 @@ Keyring_sktopk(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	sk = checkSK(f->sk);
-	sa = checkSigAlg(sk->x.sa);
-	pk = newPK(sa, stringdup(sk->x.owner), 1);
+	sk = checkSK(f->sk.v);
+	sa = checkSigAlg(sk->x.sa.v);
+	pk = newPK(sa, stringdup(sk->x.owner.v), 1);
 	pk->key = (*sa->vec->sk2pk)(sk->key);
-	*f->ret = (Keyring_PK*)pk;
+	f->ret.v->v = (Keyring_PK*)pk;
 }
 
 static int
@@ -610,8 +610,8 @@ pktostr(PK *pk, char *buf, int len)
 	int n;
 	SigAlg *sa;
 
-	sa = checkSigAlg(pk->x.sa);
-	n = snprint(buf, len, "%s\n%s\n", string2c(sa->x.name), string2c(pk->x.owner));
+	sa = checkSigAlg(pk->x.sa.v);
+	n = snprint(buf, len, "%s\n%s\n", string2c(sa->x.name.v), string2c(pk->x.owner.v));
 	return n + (*sa->vec->pk2str)(pk->key, buf+n, len - n);
 }
 
@@ -625,8 +625,8 @@ Keyring_pktostr(void *fp)
 	buf = malloc(Maxbuf);
 
 	if(buf)
-		pktostr(checkPK(f->pk), buf, Maxbuf);
-	retstr(buf, f->ret);
+		pktostr(checkPK(f->pk.v), buf, Maxbuf);
+	retstr(buf, &f->ret.v->v);
 
 	free(buf);
 }
@@ -641,22 +641,22 @@ Keyring_pktoattr(void *fp)
 	PK *pk;
 
 	f = fp;
-	pk = checkPK(f->pk);
-	sa = checkSigAlg(pk->x.sa);
+	pk = checkPK(f->pk.v);
+	sa = checkSigAlg(pk->x.sa.v);
 	buf = malloc(Maxbuf);
 	if(buf == nil){
-		retstr(nil, f->ret);
+		retstr(nil, &f->ret.v->v);
 		return;
 	}
 	(*sa->vec->pk2str)(pk->key, buf, Maxbuf);
 	fmtstrinit(&o);
-	fmtprint(&o, "alg=%q", string2c(sa->x.name));
-	owner = string2c(pk->x.owner);
+	fmtprint(&o, "alg=%q", string2c(sa->x.name.v));
+	owner = string2c(pk->x.owner.v);
 	if(*owner)
 		fmtprint(&o, " owner=%q", owner);
 	val = bigs2attr(&o, buf, sa->vec->pkattr);
 	free(buf);
-	retstr(val, f->ret);
+	retstr(val, &f->ret.v->v);
 	free(val);
 }
 
@@ -697,10 +697,10 @@ Keyring_strtopk(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
-	*f->ret = (Keyring_PK*)strtopk(string2c(f->s));
+	f->ret.v->v = (Keyring_PK*)strtopk(string2c(f->s.v));
 }
 
 /*
@@ -711,22 +711,22 @@ void
 certimmutable(Certificate *c)
 {
 	poolimmutable(D2H(c));
-	poolimmutable(D2H(c->x.signer));
-	poolimmutable(D2H(c->x.ha));
-	poolimmutable(D2H(c->x.sa));
-	poolimmutable(D2H(c->x.sa->name));
+	poolimmutable(D2H(c->x.signer.v));
+	poolimmutable(D2H(c->x.ha.v));
+	poolimmutable(D2H(c->x.sa.v));
+	poolimmutable(D2H(c->x.sa.v->name.v));
 }
 
 void
 certmutable(Certificate *c)
 {
 	poolmutable(D2H(c));
-	poolmutable(D2H(c->x.signer));
-	poolmutable(D2H(c->x.ha));
-	Setmark(D2H(c->x.sa));
-	poolmutable(D2H(c->x.sa));
-	Setmark(D2H(c->x.sa->name));
-	poolmutable(D2H(c->x.sa->name));
+	poolmutable(D2H(c->x.signer.v));
+	poolmutable(D2H(c->x.ha.v));
+	Setmark(D2H(c->x.sa.v));
+	poolmutable(D2H(c->x.sa.v));
+	Setmark(D2H(c->x.sa.v->name.v));
+	poolmutable(D2H(c->x.sa.v->name.v));
 }
 
 Certificate*
@@ -737,15 +737,15 @@ newCertificate(SigAlg *sa, String *ha, String *signer, long exp, int increfsa)
 
 	h = heap(TCertificate);
 	c = H2D(Certificate*, h);
-	c->x.sa = (Keyring_SigAlg*)sa;
+	c->x.sa.v = (Keyring_SigAlg*)sa;
 	if(increfsa) {
 		h = D2H(sa);
 		h->ref++;
 		Setmark(h);
 	}
-	c->x.signer = signer;
-	c->x.ha = ha;
-	c->x.exp = exp;
+	c->x.signer.v = signer;
+	c->x.ha.v = ha;
+	c->x.exp.v = exp;
 	c->signa = 0;
 
 	return c;
@@ -758,7 +758,7 @@ freeCertificate(Heap *h, int swept)
 	SigAlg *sa;
 
 	c = H2D(Certificate*, h);
-	sa = checkSigAlg(c->x.sa);
+	sa = checkSigAlg(c->x.sa.v);
 	if(c->signa)
 		(*sa->vec->sigfree)(c->signa);
 	freeheap(h, swept);
@@ -783,9 +783,9 @@ certtostr(Certificate *c, char *buf, int len)
 	SigAlg *sa;
 	int n;
 
-	sa = checkSigAlg(c->x.sa);
-	n = snprint(buf, len, "%s\n%s\n%s\n%d\n", string2c(sa->x.name),
-		string2c(c->x.ha), string2c(c->x.signer), c->x.exp);
+	sa = checkSigAlg(c->x.sa.v);
+	n = snprint(buf, len, "%s\n%s\n%s\n%d\n", string2c(sa->x.name.v),
+		string2c(c->x.ha.v), string2c(c->x.signer.v), c->x.exp);
 	return n + (*sa->vec->sig2str)(c->signa, buf+n, len - n);
 }
 
@@ -799,8 +799,8 @@ Keyring_certtostr(void *fp)
 	buf = malloc(Maxbuf);
 
 	if(buf)
-		certtostr(checkCertificate(f->c), buf, Maxbuf);
-	retstr(buf, f->ret);
+		certtostr(checkCertificate(f->c.v), buf, Maxbuf);
+	retstr(buf, &f->ret.v->v);
 
 	free(buf);
 }
@@ -815,23 +815,23 @@ Keyring_certtoattr(void *fp)
 	Certificate *c;
 
 	f = fp;
-	c = checkCertificate(f->c);
-	sa = checkSigAlg(c->x.sa);
+	c = checkCertificate(f->c.v);
+	sa = checkSigAlg(c->x.sa.v);
 	buf = malloc(Maxbuf);
 	if(buf == nil){
-		retstr(nil, f->ret);
+		retstr(nil, &f->ret.v->v);
 		return;
 	}
 	(*sa->vec->sig2str)(c->signa, buf, Maxbuf);
-	ha = string2c(c->x.ha);
+	ha = string2c(c->x.ha.v);
 	if(strcmp(ha, "sha") == 0)
 		ha = "sha1";	/* normalise */
 	fmtstrinit(&o);
-	fmtprint(&o, "sigalg=%q-%q signer=%q expires=%ud", string2c(sa->x.name), ha,
-		string2c(c->x.signer), c->x.exp);
+	fmtprint(&o, "sigalg=%q-%q signer=%q expires=%ud", string2c(sa->x.name.v), ha,
+		string2c(c->x.signer.v), c->x.exp.v);
 	val = bigs2attr(&o, buf, sa->vec->sigattr);
 	free(buf);
-	retstr(val, f->ret);
+	retstr(val, &f->ret.v->v);
 	free(val);
 }
 
@@ -886,10 +886,10 @@ Keyring_strtocert(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
-	*f->ret = (Keyring_Certificate*)strtocert(string2c(f->s));
+	f->ret.v->v = (Keyring_Certificate*)strtocert(string2c(f->s.v));
 }
 
 static Certificate*
@@ -905,13 +905,13 @@ sign(SK *sk, char *ha, ulong exp, uchar *a, int len)
 	String *hastr;
 
 	hastr = H;
-	sa = checkSigAlg(sk->x.sa);
+	sa = checkSigAlg(sk->x.sa.v);
 	buf = malloc(Maxbuf);
 	if(buf == nil)
 		return nil;
 
 	/* add signer name and expiration time to hash */
-	n = snprint(buf, Maxbuf, "%s %lud", string2c(sk->x.owner), exp);
+	n = snprint(buf, Maxbuf, "%s %lud", string2c(sk->x.owner.v), exp);
 	if(strcmp(ha, "sha") == 0 || strcmp(ha, "sha1") == 0){
 		ds = sha1(a, len, 0, 0);
 		sha1((uchar*)buf, n, digest, ds);
@@ -937,7 +937,7 @@ sign(SK *sk, char *ha, ulong exp, uchar *a, int len)
 
 	/* sign */
 	retstr(ha, &hastr);
-	c = newCertificate(sa, hastr, stringdup(sk->x.owner), exp, 1);
+	c = newCertificate(sa, hastr, stringdup(sk->x.owner.v), exp, 1);
 	certimmutable(c);		/* hide from the garbage collector */
 	release();
 	c->signa = (*sa->vec->sign)(b, sk->key);
@@ -962,28 +962,28 @@ Keyring_sign(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	sk = checkSK(f->sk);
-	sa = checkSigAlg(sk->x.sa);
+	sk = checkSK(f->sk.v);
+	sa = checkSigAlg(sk->x.sa.v);
 
 	/* add signer name and expiration time to hash */
-	if(f->state == H)
+	if(f->state.v == H)
 		return;
 	buf = malloc(Maxbuf);
 	if(buf == nil)
 		return;
-	ds = (XDigestState*)f->state;
-	n = snprint(buf, Maxbuf, "%s %d", string2c(sk->x.owner), f->exp);
-	if(strcmp(string2c(f->ha), "sha") == 0 || strcmp(string2c(f->ha), "sha1") == 0){
+	ds = (XDigestState*)f->state.v;
+	n = snprint(buf, Maxbuf, "%s %d", string2c(sk->x.owner.v), f->exp.v);
+	if(strcmp(string2c(f->ha.v), "sha") == 0 || strcmp(string2c(f->ha.v), "sha1") == 0){
 		sha1((uchar*)buf, n, digest, &ds->state);
 		n = Keyring_SHA1dlen;
-	} else if(strcmp(string2c(f->ha), "md5") == 0){
+	} else if(strcmp(string2c(f->ha.v), "md5") == 0){
 		md5((uchar*)buf, n, digest, &ds->state);
 		n = Keyring_MD5dlen;
-	} else if(strcmp(string2c(f->ha), "md4") == 0){
+	} else if(strcmp(string2c(f->ha.v), "md4") == 0){
 		md4((uchar*)buf, n, digest, &ds->state);
 		n = Keyring_MD5dlen;
 	} else {
@@ -998,8 +998,8 @@ Keyring_sign(void *fp)
 		return;
 
 	/* sign */
-	c = newCertificate(sa, stringdup(f->ha), stringdup(sk->x.owner), f->exp, 1);
-	*f->ret = (Keyring_Certificate*)c;
+	c = newCertificate(sa, stringdup(f->ha.v), stringdup(sk->x.owner.v), f->exp.v, 1);
+	f->ret.v->v = (Keyring_Certificate*)c;
 	release();
 	c->signa = (*sa->vec->sign)(b, sk->key);
 	acquire();
@@ -1017,20 +1017,20 @@ Keyring_signm(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	sk = checkSK(f->sk);
-	sa = checkSigAlg(sk->x.sa);
+	sk = checkSK(f->sk.v);
+	sa = checkSigAlg(sk->x.sa.v);
 
-	if(f->m == H)
+	if(f->m.v == H)
 		return;
-	b = checkIPint(f->m);
+	b = checkIPint(f->m.v);
 
 	/* sign */
-	c = newCertificate(sa, stringdup(f->ha), stringdup(sk->x.owner), 0, 1);
-	*f->ret = (Keyring_Certificate*)c;
+	c = newCertificate(sa, stringdup(f->ha.v), stringdup(sk->x.owner.v), 0, 1);
+	f->ret.v->v = (Keyring_Certificate*)c;
 	release();
 	c->signa = (*sa->vec->sign)(b, sk->key);
 	acquire();
@@ -1046,8 +1046,8 @@ verify(PK *pk, Certificate *c, char *a, int len)
 	uchar digest[SHA1dlen];
 	char *buf;
 
-	sa = checkSigAlg(c->x.sa);
-	pksa = checkSigAlg(pk->x.sa);
+	sa = checkSigAlg(c->x.sa.v);
+	pksa = checkSigAlg(pk->x.sa.v);
 	if(sa->vec != pksa->vec)
 		return 0;
 
@@ -1055,16 +1055,16 @@ verify(PK *pk, Certificate *c, char *a, int len)
 	buf = malloc(Maxbuf);
 	if(buf == nil)
 		return 0;
-	n = snprint(buf, Maxbuf, "%s %d", string2c(c->x.signer), c->x.exp);
-	if(strcmp(string2c(c->x.ha), "sha") == 0 || strcmp(string2c(c->x.ha), "sha1") == 0){
+	n = snprint(buf, Maxbuf, "%s %d", string2c(c->x.signer.v), c->x.exp);
+	if(strcmp(string2c(c->x.ha.v), "sha") == 0 || strcmp(string2c(c->x.ha.v), "sha1") == 0){
 		ds = sha1((uchar*)a, len, 0, 0);
 		sha1((uchar*)buf, n, digest, ds);
 		n = Keyring_SHA1dlen;
-	} else if(strcmp(string2c(c->x.ha), "md5") == 0){
+	} else if(strcmp(string2c(c->x.ha.v), "md5") == 0){
 		ds = md5((uchar*)a, len, 0, 0);
 		md5((uchar*)buf, n, digest, ds);
 		n = Keyring_MD5dlen;
-	} else if(strcmp(string2c(c->x.ha), "md4") == 0){
+	} else if(strcmp(string2c(c->x.ha.v), "md4") == 0){
 		ds = md4((uchar*)a, len, 0, 0);
 		md4((uchar*)buf, n, digest, ds);
 		n = Keyring_MD5dlen;
@@ -1101,31 +1101,31 @@ Keyring_verify(void *fp)
 	char *buf;
 
 	f = fp;
-	*f->ret = 0;
+	f->ret.v->v = 0;
 
-	c = checkCertificate(f->cert);
-	sa = checkSigAlg(c->x.sa);
-	pk = checkPK(f->pk);
-	pksa = checkSigAlg(pk->x.sa);
+	c = checkCertificate(f->cert.v);
+	sa = checkSigAlg(c->x.sa.v);
+	pk = checkPK(f->pk.v);
+	pksa = checkSigAlg(pk->x.sa.v);
 	if(sa->vec != pksa->vec)
 		return;
 
 	/* add signer name and expiration time to hash */
-	if(f->state == H)
+	if(f->state.v == H)
 		return;
 	buf = malloc(Maxbuf);
 	if(buf == nil)
 		return;
-	n = snprint(buf, Maxbuf, "%s %d", string2c(c->x.signer), c->x.exp);
-	ds = (XDigestState*)f->state;
+	n = snprint(buf, Maxbuf, "%s %d", string2c(c->x.signer.v), c->x.exp.v);
+	ds = (XDigestState*)f->state.v;
 
-	if(strcmp(string2c(c->x.ha), "sha") == 0 || strcmp(string2c(c->x.ha), "sha1") == 0){
+	if(strcmp(string2c(c->x.ha.v), "sha") == 0 || strcmp(string2c(c->x.ha.v), "sha1") == 0){
 		sha1((uchar*)buf, n, digest, &ds->state);
 		n = Keyring_SHA1dlen;
-	} else if(strcmp(string2c(c->x.ha), "md5") == 0){
+	} else if(strcmp(string2c(c->x.ha.v), "md5") == 0){
 		md5((uchar*)buf, n, digest, &ds->state);
 		n = Keyring_MD5dlen;
-	} else if(strcmp(string2c(c->x.ha), "md4") == 0){
+	} else if(strcmp(string2c(c->x.ha.v), "md4") == 0){
 		md4((uchar*)buf, n, digest, &ds->state);
 		n = Keyring_MD5dlen;
 	} else {
@@ -1141,7 +1141,7 @@ Keyring_verify(void *fp)
 
 	/* verify */
 	release();
-	*f->ret = (*sa->vec->verify)(b, c->signa, pk->key);
+	f->ret.v->v = (*sa->vec->verify)(b, c->signa, pk->key);
 	acquire();
 
 	mpfree(b);
@@ -1156,20 +1156,20 @@ Keyring_verifym(void *fp)
 	PK *pk;
 
 	f = fp;
-	*f->ret = 0;
+	f->ret.v->v = 0;
 
-	c = checkCertificate(f->cert);
-	sa = checkSigAlg(c->x.sa);
-	pk = checkPK(f->pk);
-	pksa = checkSigAlg(pk->x.sa);
+	c = checkCertificate(f->cert.v);
+	sa = checkSigAlg(c->x.sa.v);
+	pk = checkPK(f->pk.v);
+	pksa = checkSigAlg(pk->x.sa.v);
 	if(sa->vec != pksa->vec)
 		return;
 
-	if(f->m == H)
+	if(f->m.v == H)
 		return;
 
 	release();
-	*f->ret = (*sa->vec->verify)(checkIPint(f->m), c->signa, pk->key);
+	f->ret.v->v = (*sa->vec->verify)(checkIPint(f->m.v), c->signa, pk->key);
 	acquire();
 }
 
@@ -1185,16 +1185,16 @@ Keyring_DigestState_copy(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	if(f->d != H){
-		ods = checktype(f->d, TDigestState, "DigestState", 0);
+	if(f->d.v != H){
+		ods = checktype(f->d.v, TDigestState, "DigestState", 0);
 		h = heap(TDigestState);
 		ds = H2D(XDigestState*, h); 	
 		memmove(&ds->state, &ods->state, sizeof(ds->state)); 
-		*f->ret = (Keyring_DigestState*)ds;
+		f->ret.v->v = (Keyring_DigestState*)ds;
 	}
 }
 
@@ -1241,11 +1241,11 @@ Keyring_sha1(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	*f->ret = keyring_digest_x(f->buf, f->n, f->digest, SHA1dlen, f->state, sha1);
+	f->ret.v->v = keyring_digest_x(f->buf.v, f->n.v, f->digest.v, SHA1dlen, f->state.v, sha1);
 }
 
 void
@@ -1255,11 +1255,11 @@ Keyring_sha224(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	*f->ret = keyring_digest_x(f->buf, f->n, f->digest, SHA224dlen, f->state, sha224);
+	f->ret.v->v = keyring_digest_x(f->buf.v, f->n.v, f->digest.v, SHA224dlen, f->state.v, sha224);
 }
 
 void
@@ -1269,11 +1269,11 @@ Keyring_sha256(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	*f->ret = keyring_digest_x(f->buf, f->n, f->digest, SHA256dlen, f->state, sha256);
+	f->ret.v->v = keyring_digest_x(f->buf.v, f->n.v, f->digest.v, SHA256dlen, f->state.v, sha256);
 }
 
 void
@@ -1283,11 +1283,11 @@ Keyring_sha384(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	*f->ret = keyring_digest_x(f->buf, f->n, f->digest, SHA384dlen, f->state, sha384);
+	f->ret.v->v = keyring_digest_x(f->buf.v, f->n.v, f->digest.v, SHA384dlen, f->state.v, sha384);
 }
 
 void
@@ -1297,11 +1297,11 @@ Keyring_sha512(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	*f->ret = keyring_digest_x(f->buf, f->n, f->digest, SHA512dlen, f->state, sha512);
+	f->ret.v->v = keyring_digest_x(f->buf.v, f->n.v, f->digest.v, SHA512dlen, f->state.v, sha512);
 }
 
 void
@@ -1311,11 +1311,11 @@ Keyring_md5(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	*f->ret = keyring_digest_x(f->buf, f->n, f->digest, MD5dlen, f->state, md5);
+	f->ret.v->v = keyring_digest_x(f->buf.v, f->n.v, f->digest.v, MD5dlen, f->state.v, md5);
 }
 
 void
@@ -1325,11 +1325,11 @@ Keyring_md4(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	*f->ret = keyring_digest_x(f->buf, f->n, f->digest, MD4dlen, f->state, md4);
+	f->ret.v->v = keyring_digest_x(f->buf.v, f->n.v, f->digest.v, MD4dlen, f->state.v, md4);
 }
 
 static Keyring_DigestState*
@@ -1378,10 +1378,10 @@ Keyring_hmac_sha1(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
-	*f->ret = keyring_hmac_x(f->data, f->n, f->key, f->digest, SHA1dlen, f->state, hmac_sha1);
+	f->ret.v->v = keyring_hmac_x(f->data.v, f->n.v, f->key.v, f->digest.v, SHA1dlen, f->state.v, hmac_sha1);
 }
 
 void
@@ -1391,10 +1391,10 @@ Keyring_hmac_md5(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
-	*f->ret = keyring_hmac_x(f->data, f->n, f->key, f->digest, MD5dlen, f->state, hmac_md5);
+	f->ret.v->v = keyring_hmac_x(f->data.v, f->n.v, f->key.v, f->digest.v, MD5dlen, f->state.v, hmac_md5);
 }
 
 void
@@ -1405,23 +1405,23 @@ Keyring_dhparams(void *fp)
 	void *v;
 
 	f = fp;
-	v = f->ret->t0;
-	f->ret->t0 = H;
+	v = f->ret.v->t0.v;
+	f->ret.v->t0.v = H;
 	destroy(v);
-	v = f->ret->t1;
-	f->ret->t1 = H;
+	v = f->ret.v->t1.v;
+	f->ret.v->t1.v = H;
 	destroy(v);
 
 	p = mpnew(0);
 	alpha = mpnew(0);
 	release();
-	if(f->nbits == 1024)
+	if(f->nbits.v == 1024)
 		DSAprimes(alpha, p, nil);
 	else
-		gensafeprime(p, alpha, f->nbits, 0);
+		gensafeprime(p, alpha, f->nbits.v, 0);
 	acquire();
-	f->ret->t0 = newIPint(alpha);
-	f->ret->t1 = newIPint(p);
+	f->ret.v->t0.v = newIPint(alpha);
+	f->ret.v->t1.v = newIPint(p);
 }
 
 static int
@@ -1447,13 +1447,13 @@ Keyring_sendmsg(void *fp)
 	int n;
 
 	f = fp;
-	*f->ret = -1;
-	if(f->fd == H || f->buf == H || f->n < 0)
+	f->ret.v->v = -1;
+	if(f->fd.v == H || f->buf.v == H || f->n.v < 0)
 		return;
-	n = f->n;
-	if(n < 0 || n > f->buf->len)
+	n = f->n.v;
+	if(n < 0 || n > f->buf.v->len)
 		error(exBounds);
-	*f->ret = sendmsg(f->fd->fd, f->buf->data, n);
+	f->ret.v->v = sendmsg(f->fd.v->fd.v, f->buf.v->data, n);
 }
 
 static int
@@ -1486,12 +1486,12 @@ Keyring_senderrmsg(void *fp)
 	char *s;
 
 	f = fp;
-	*f->ret = -1;
-	if(f->fd == H)
+	f->ret.v->v = -1;
+	if(f->fd.v == H)
 		return;
-	s = string2c(f->s);
-	if(senderr(f->fd->fd, s, 0) > 0)
-		*f->ret = 0;
+	s = string2c(f->s.v);
+	if(senderr(f->fd.v->fd.v, s, 0) > 0)
+		f->ret.v->v = 0;
 }
 
 static int
@@ -1574,10 +1574,10 @@ Keyring_getmsg(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
-	if(f->fd == H){
+	if(f->fd.v == H){
 		kwerrstr("nil fd");
 		return;
 	}
@@ -1588,14 +1588,14 @@ Keyring_getmsg(void *fp)
 		return;
 	}
 
-	n = getmsg(f->fd->fd, buf, Maxmsg);
+	n = getmsg(f->fd.v->fd.v, buf, Maxmsg);
 	if(n < 0){
 		kwerrstr("%s", buf);
 		free(buf);
 		return;
 	}
 
-	*f->ret = mem2array(buf, n);
+	f->ret.v->v = mem2array(buf, n);
 	free(buf);
 }
 
@@ -1619,22 +1619,22 @@ Keyring_auth(void *fp)
 
 	/* null out the return values */
 	f = fp;
-	destroy(f->ret->t0);
-	f->ret->t0 = H;
-	destroy(f->ret->t1);
-	f->ret->t1 = H;
+	destroy(f->ret.v->t0.v);
+	f->ret.v->t0.v = H;
+	destroy(f->ret.v->t1.v);
+	f->ret.v->t1.v = H;
 	r0 = r1 = alphar0 = alphar1 = alphar0r1 = nil;
 
 	/* check args */
-	if(f->fd == H || f->fd->fd < 0){
-		retstr("bad fd", &f->ret->t0);
+	if(f->fd.v == H || f->fd.v->fd.v < 0){
+		retstr("bad fd", &f->ret.v->t0.v);
 		return;
 	}
-	fd = f->fd->fd;
+	fd = f->fd.v->fd.v;
 
 	buf = malloc(Maxbuf);
 	if(buf == nil){
-		retstr(exNomem, &f->ret->t0);
+		retstr(exNomem, &f->ret.v->t0.v);
 		return;
 	}
 
@@ -1657,42 +1657,42 @@ Keyring_auth(void *fp)
 		goto out;
 	}
 
-	if(f->info == H){
+	if(f->info.v == H){
 		err = "no authentication information";
 		goto out;
 	}
-	if(f->info->p == H){
+	if(f->info.v->p.v == H){
 		err = "missing diffie hellman mod";
 		goto out;
 	}
-	if(f->info->alpha == H){
+	if(f->info.v->alpha.v == H){
 		err = "missing diffie hellman base";
 		goto out;
 	}
-	mysk = checkSK(f->info->mysk);
+	mysk = checkSK(f->info.v->mysk.v);
 	if(mysk == H){
 		err = "bad sk arg";
 		goto out;
 	}
-	mypk = checkPK(f->info->mypk);
+	mypk = checkPK(f->info.v->mypk.v);
 	if(mypk == H){
 		err = "bad pk arg";
 		goto out;
 	}
-	cert = checkCertificate(f->info->cert);
+	cert = checkCertificate(f->info.v->cert.v);
 	if(cert == H){
 		err = "bad certificate arg";
 		goto out;
 	}
-	spk = checkPK(f->info->spk);
+	spk = checkPK(f->info.v->spk.v);
 	if(spk == H){
 		err = "bad signer key arg";
 		goto out;
 	}
 
 	/* get alpha and p */
-	p = checkIPint(f->info->p);
-	alpha = checkIPint(f->info->alpha);
+	p = checkIPint(f->info.v->p.v);
+	alpha = checkIPint(f->info.v->alpha.v);
 
 	if(p->sign == -1) {
 		err = "-ve modulus";
@@ -1787,7 +1787,7 @@ if(0)print("Y");
 	/* check expiration date - in seconds of epoch */
 
 	now = osusectime()/1000000;
-	if(hiscert->x.exp != 0 && hiscert->x.exp <= now){
+	if(hiscert->x.exp.v != 0 && hiscert->x.exp.v <= now){
 		err = "certificate expired";
 		goto out;
 	}
@@ -1826,19 +1826,19 @@ if(0)print("Y");
 	}
 
 	/* we are now authenticated and have a common secret, alpha**(r0*r1) */
-	f->ret->t0 = stringdup(hispk->x.owner);
+	f->ret.v->t0.v = stringdup(hispk->x.owner.v);
 	mpexp(alphar1, r0, p, alphar0r1);
 	n = mptobe(alphar0r1, nil, Maxbuf, &cvb);
 	if(n < 0){
 		err = "bad conversion";
 		goto out;
 	}
-	f->ret->t1 = mem2array(cvb, n);
+	f->ret.v->t1.v = mem2array(cvb, n);
 	free(cvb);
 
 out:
 	/* return status */
-	if(f->ret->t0 == H){
+	if(f->ret.v->t0.v == H){
 		if(err == buf)
 			senderr(fd, "missing your authentication data", 1);
 		else
@@ -1851,10 +1851,10 @@ out:
 		for(;;){
 			n = getmsg(fd, buf, Maxbuf-1);
 			if(n < 0){
-				destroy(f->ret->t0);
-				f->ret->t0 = H;
-				destroy(f->ret->t1);
-				f->ret->t1 = H;
+				destroy(f->ret.v->t0.v);
+				f->ret.v->t0.v = H;
+				destroy(f->ret.v->t1.v);
+				f->ret.v->t1.v = H;
 				if(err == nil){
 					if(n < -1)
 						err = buf;
@@ -1869,16 +1869,16 @@ out:
 	}
 
 	/* set error and id to nobody */
-	if(f->ret->t0 == H){
+	if(f->ret.v->t0.v == H){
 		if(err == nil)
 			err = MSG;
-		retstr(err, &f->ret->t0);
-		if(f->setid)
+		retstr(err, &f->ret.v->t0.v);
+		if(f->setid.v)
 			setid("nobody", 1);
 	} else {
 		/* change user id */
-		if(f->setid)
-			setid(string2c(f->ret->t0), 1);
+		if(f->setid.v)
+			setid(string2c(f->ret.v->t0.v), 1);
 	}
 	
 	/* free resources */
@@ -1922,17 +1922,17 @@ Keyring_writeauthinfo(void *fp)
 	mpint *p, *alpha;
 
 	f = fp;
-	*f->ret = -1;
+	f->ret.v->v = -1;
 
-	if(f->filename == H)
+	if(f->filename.v == H)
 		error(exNilref);
-	if(f->info == H)
+	if(f->info.v == H)
 		error(exNilref);
-	alpha = checkIPint(f->info->alpha);
-	p = checkIPint(f->info->p);
-	spk = checkPK(f->info->spk);
-	mysk = checkSK(f->info->mysk);
-	c = checkCertificate(f->info->cert);
+	alpha = checkIPint(f->info.v->alpha.v);
+	p = checkIPint(f->info.v->p.v);
+	spk = checkPK(f->info.v->spk.v);
+	mysk = checkSK(f->info.v->mysk.v);
+	c = checkCertificate(f->info.v->cert.v);
 
 	buf = malloc(Maxbuf);
 	if(buf == nil)
@@ -1945,11 +1945,11 @@ Keyring_writeauthinfo(void *fp)
 	 *  file2chan.
 	 */
 	release();
-	fd = kopen(string2c(f->filename), OTRUNC|OWRITE);
+	fd = kopen(string2c(f->filename.v), OTRUNC|OWRITE);
 	if(fd < 0)
-		fd = kcreate(string2c(f->filename), OWRITE, 0600);
+		fd = kcreate(string2c(f->filename.v), OWRITE, 0600);
 	if(fd < 0)
-		fd = kopen(string2c(f->filename), OWRITE);
+		fd = kopen(string2c(f->filename.v), OWRITE);
 	acquire();
 	if(fd < 0)
 		goto out;
@@ -1979,7 +1979,7 @@ Keyring_writeauthinfo(void *fp)
 	if(sendmsg(fd, buf, n) <= 0)
 		goto out;
 
-	*f->ret = 0;
+	f->ret.v->v = 0;
 out:
 	free(buf);
 	if(fd >= 0){
@@ -2004,13 +2004,13 @@ Keyring_readauthinfo(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
 	ok = 0;
 
-	if(f->filename == H)
+	if(f->filename.v == H)
 		return;
 
 	buf = malloc(Maxbuf);
@@ -2018,10 +2018,10 @@ Keyring_readauthinfo(void *fp)
 		return;
 
 	ai = newAuthinfo();
-	*f->ret = ai;
+	f->ret.v->v = ai;
 
 	release();
-	fd = kopen(string2c(f->filename), OREAD);
+	fd = kopen(string2c(f->filename.v), OREAD);
 	acquire();
 	if(fd < 0)
 		goto out;
@@ -2031,16 +2031,16 @@ Keyring_readauthinfo(void *fp)
 	if(n < 0)
 		goto out;
 
-	ai->spk = (Keyring_PK*)strtopk(buf);
-	if(ai->spk == H)
+	ai->spk.v = (Keyring_PK*)strtopk(buf);
+	if(ai->spk.v == H)
 		goto out;
 
 	/* certificate for my public key */
 	n = getmsg(fd, buf, Maxmsg);
 	if(n < 0)
 		goto out;
-	ai->cert = (Keyring_Certificate*)strtocert(buf);
-	if(ai->cert == H)
+	ai->cert.v = (Keyring_Certificate*)strtocert(buf);
+	if(ai->cert.v == H)
 		goto out;
 
 	/* my secret/public key */
@@ -2048,32 +2048,32 @@ Keyring_readauthinfo(void *fp)
 	if(n < 0)
 		goto out;
 	mysk = strtosk(buf);
-	ai->mysk = (Keyring_SK*)mysk;
+	ai->mysk.v = (Keyring_SK*)mysk;
 	if(mysk == H)
 		goto out;
-	sa = checkSigAlg(mysk->x.sa);
-	mypk = newPK(sa, stringdup(mysk->x.owner), 1);
+	sa = checkSigAlg(mysk->x.sa.v);
+	mypk = newPK(sa, stringdup(mysk->x.owner.v), 1);
 	mypk->key = (*sa->vec->sk2pk)(mysk->key);
-	ai->mypk = (Keyring_PK*)mypk;
+	ai->mypk.v = (Keyring_PK*)mypk;
 
 	/* diffie hellman base */
 	n = getmsg(fd, buf, Maxmsg);
 	if(n < 0)
 		goto out;
 	b = strtomp(buf, nil, 64, nil);
-	ai->alpha = newIPint(b);
+	ai->alpha.v = newIPint(b);
 
 	/* diffie hellman modulus */
 	n = getmsg(fd, buf, Maxmsg);
 	if(n < 0)
 		goto out;
 	b = strtomp(buf, nil, 64, nil);
-	ai->p = newIPint(b);
+	ai->p.v = newIPint(b);
 	ok = 1;
 out:
 	if(!ok){
-		r = *f->ret;
-		*f->ret = H;
+		r = f->ret.v->v;
+		f->ret.v->v = H;
 		destroy(r);
 	}
 	free(buf);
@@ -2081,7 +2081,7 @@ out:
 		release();
 		kclose(fd);
 		acquire();
-		kwerrstr("%q: %s", string2c(f->filename), MSG);
+		kwerrstr("%q: %s", string2c(f->filename.v), MSG);
 	}
 }
 
@@ -2188,23 +2188,23 @@ Keyring_getstring(void *fp)
 	int n;
 
 	f = fp;
-	destroy(f->ret->t0);
-	f->ret->t0 = H;
-	destroy(f->ret->t1);
-	f->ret->t1 = H;
+	destroy(f->ret.v->t0.v);
+	f->ret.v->t0.v = H;
+	destroy(f->ret.v->t1.v);
+	f->ret.v->t1.v = H;
 
-	if(f->fd == H)
+	if(f->fd.v == H)
 		return;
 
 	buf = malloc(Maxmsg);
 	if(buf == nil)
 		return;
 
-	n = getbuf(f->fd->fd, buf, Maxmsg, err, sizeof(err));
+	n = getbuf(f->fd.v->fd.v, buf, Maxmsg, err, sizeof(err));
 	if(n < 0)
-		retnstr(err, strlen(err), &f->ret->t1);
+		retnstr(err, strlen(err), &f->ret.v->t1.v);
 	else
-		retnstr(((char*)buf)+1, n, &f->ret->t0);
+		retnstr(((char*)buf)+1, n, &f->ret.v->t0.v);
 
 	free(buf);
 }
@@ -2218,23 +2218,23 @@ Keyring_getbytearray(void *fp)
 	int n;
 
 	f = fp;
-	destroy(f->ret->t0);
-	f->ret->t0 = H;
-	destroy(f->ret->t1);
-	f->ret->t1 = H;
+	destroy(f->ret.v->t0.v);
+	f->ret.v->t0.v = H;
+	destroy(f->ret.v->t1.v);
+	f->ret.v->t1.v = H;
 
-	if(f->fd == H)
+	if(f->fd.v == H)
 		return;
 
 	buf = malloc(Maxmsg);
 	if(buf == nil)
 		return;
 
-	n = getbuf(f->fd->fd, buf, Maxmsg, err, sizeof(err));
+	n = getbuf(f->fd.v->fd.v, buf, Maxmsg, err, sizeof(err));
 	if(n < 0)
-		retnstr(err, strlen(err), &f->ret->t1);
+		retnstr(err, strlen(err), &f->ret.v->t1.v);
 	else
-		f->ret->t0 = mem2array(buf+1, n);
+		f->ret.v->t0.v = mem2array(buf+1, n);
 
 	free(buf);
 }
@@ -2270,10 +2270,10 @@ Keyring_putstring(void *fp)
 	F_Keyring_putstring *f;
 
 	f = fp;
-	*f->ret = -1;
-	if(f->fd == H || f->s == H)
+	f->ret.v->v = -1;
+	if(f->fd.v == H || f->s.v == H)
 		return;
-	*f->ret = putbuf(f->fd->fd, string2c(f->s), strlen(string2c(f->s)));
+	f->ret.v->v = putbuf(f->fd.v->fd.v, string2c(f->s.v), strlen(string2c(f->s.v)));
 }
 
 void
@@ -2282,10 +2282,10 @@ Keyring_puterror(void *fp)
 	F_Keyring_puterror *f;
 
 	f = fp;
-	*f->ret = -1;
-	if(f->fd == H || f->s == H)
+	f->ret.v->v = -1;
+	if(f->fd.v == H || f->s.v == H)
 		return;
-	*f->ret = putbuf(f->fd->fd, string2c(f->s), -strlen(string2c(f->s)));
+	f->ret.v->v = putbuf(f->fd.v->fd.v, string2c(f->s.v), -strlen(string2c(f->s.v)));
 }
 
 void
@@ -2295,13 +2295,13 @@ Keyring_putbytearray(void *fp)
 	int n;
 
 	f = fp;
-	*f->ret = -1;
-	if(f->fd == H || f->a == H)
+	f->ret.v->v = -1;
+	if(f->fd.v == H || f->a.v == H)
 		return;
-	n = f->n;
-	if(n < 0 || n > f->a->len)
+	n = f->n.v;
+	if(n < 0 || n > f->a.v->len)
 		error(exBounds);
-	*f->ret = putbuf(f->fd->fd, f->a->data, n);
+	f->ret.v->v = putbuf(f->fd.v->fd.v, f->a.v->data, n);
 }
 
 void
@@ -2314,24 +2314,24 @@ Keyring_dessetup(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	if(f->key == H || f->key->len < 8)
+	if(f->key.v == H || f->key.v->len < 8)
 		error(exBadKey);
-	if(f->ivec != H){
-		if(f->ivec->len < 8)
+	if(f->ivec.v != H){
+		if(f->ivec.v->len < 8)
 			error(exBadIvec);
-		ivec = f->ivec->data;
+		ivec = f->ivec.v->data;
 	}else
 		ivec = nil;
 
 	h = heap(TDESstate);
 	ds = H2D(XDESstate*, h);
-	setupDESstate(&ds->state, f->key->data, ivec);
+	setupDESstate(&ds->state, f->key.v->data, ivec);
 
-	*f->ret = (Keyring_DESstate*)ds;
+	f->ret.v->v = (Keyring_DESstate*)ds;
 }
 
 void
@@ -2344,18 +2344,18 @@ Keyring_desecb(void *fp)
 
 	f = fp;
 
-	if(f->buf == H)
+	if(f->buf.v == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	if(f->n.v < 0 || f->n.v > f->buf.v->len)
 		error(exBounds);
-	if(f->n & 7)
+	if(f->n.v & 7)
 		error(exBadBsize);
 
-	ds = checktype(f->state, TDESstate, exBadState, 0);
-	p = f->buf->data;
+	ds = checktype(f->state.v, TDESstate, exBadState, 0);
+	p = f->buf.v->data;
 
-	for(i = 8; i <= f->n; i += 8, p += 8)
-		block_cipher(ds->state.expanded, p, f->direction);
+	for(i = 8; i <= f->n.v; i += 8, p += 8)
+		block_cipher(ds->state.expanded, p, f->direction.v);
 }
 
 void
@@ -2368,18 +2368,18 @@ Keyring_descbc(void *fp)
 
 	f = fp;
 
-	if(f->buf == H)
+	if(f->buf.v == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	if(f->n.v < 0 || f->n.v > f->buf.v->len)
 		error(exBounds);
-	if(f->n & 7)
+	if(f->n.v & 7)
 		error(exBadBsize);
 
-	ds = checktype(f->state, TDESstate, exBadState, 0);
-	p = f->buf->data;
+	ds = checktype(f->state.v, TDESstate, exBadState, 0);
+	p = f->buf.v->data;
 
-	if(f->direction == 0){
-		for(ep = p + f->n; p < ep; p += 8){
+	if(f->direction.v == 0){
+		for(ep = p + f->n.v; p < ep; p += 8){
 			p2 = p;
 			ip = ds->state.ivec;
 			for(eip = ip+8; ip < eip; )
@@ -2388,7 +2388,7 @@ Keyring_descbc(void *fp)
 			memmove(ds->state.ivec, p, 8);
 		}
 	} else {
-		for(ep = p + f->n; p < ep; ){
+		for(ep = p + f->n.v; p < ep; ){
 			memmove(tmp, p, 8);
 			block_cipher(ds->state.expanded, p, 1);
 			p2 = tmp;
@@ -2411,25 +2411,25 @@ Keyring_ideasetup(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	if(f->key == H || f->key->len < 16)
+	if(f->key.v == H || f->key.v->len < 16)
 		error(exBadKey);
-	if(f->ivec != H){
-		if(f->ivec->len < 8)
+	if(f->ivec.v != H){
+		if(f->ivec.v->len < 8)
 			error(exBadIvec);
-		ivec = f->ivec->data;
+		ivec = f->ivec.v->data;
 	}else
 		ivec = nil;
 
 	h = heap(TIDEAstate);
 	is = H2D(XIDEAstate*, h);
 
-	setupIDEAstate(&is->state, f->key->data, ivec);
+	setupIDEAstate(&is->state, f->key.v->data, ivec);
 
-	*f->ret = (Keyring_IDEAstate*)is;
+	f->ret.v->v = (Keyring_IDEAstate*)is;
 }
 
 void
@@ -2442,18 +2442,18 @@ Keyring_ideaecb(void *fp)
 
 	f = fp;
 
-	if(f->buf == H)
+	if(f->buf.v == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	if(f->n.v < 0 || f->n.v > f->buf.v->len)
 		error(exBounds);
-	if(f->n & 7)
+	if(f->n.v & 7)
 		error(exBadBsize);
 
-	is = checktype(f->state, TIDEAstate, exBadState, 0);
-	p = f->buf->data;
+	is = checktype(f->state.v, TIDEAstate, exBadState, 0);
+	p = f->buf.v->data;
 
-	for(i = 8; i <= f->n; i += 8, p += 8)
-		idea_cipher(is->state.edkey, p, f->direction);
+	for(i = 8; i <= f->n.v; i += 8, p += 8)
+		idea_cipher(is->state.edkey, p, f->direction.v);
 }
 
 void
@@ -2466,18 +2466,18 @@ Keyring_ideacbc(void *fp)
 
 	f = fp;
 
-	if(f->buf == H)
+	if(f->buf.v == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	if(f->n.v < 0 || f->n.v > f->buf.v->len)
 		error(exBounds);
-	if(f->n & 7)
+	if(f->n.v & 7)
 		error(exBadBsize);
 
-	is = checktype(f->state, TIDEAstate, exBadState, 0);
-	p = f->buf->data;
+	is = checktype(f->state.v, TIDEAstate, exBadState, 0);
+	p = f->buf.v->data;
 
-	if(f->direction == 0){
-		for(ep = p + f->n; p < ep; p += 8){
+	if(f->direction.v == 0){
+		for(ep = p + f->n.v; p < ep; p += 8){
 			p2 = p;
 			ip = is->state.ivec;
 			for(eip = ip+8; ip < eip; )
@@ -2486,7 +2486,7 @@ Keyring_ideacbc(void *fp)
 			memmove(is->state.ivec, p, 8);
 		}
 	} else {
-		for(ep = p + f->n; p < ep; ){
+		for(ep = p + f->n.v; p < ep; ){
 			memmove(tmp, p, 8);
 			idea_cipher(is->state.edkey, p, 1);
 			p2 = tmp;
@@ -2509,26 +2509,26 @@ Keyring_aessetup(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	if(f->key == H ||
-	   f->key->len != 16 && f->key->len != 24 && f->key->len != 32)
+	if(f->key.v == H ||
+	   f->key.v->len != 16 && f->key.v->len != 24 && f->key.v->len != 32)
 		error(exBadKey);
-	if(f->ivec != H){
-		if(f->ivec->len < AESbsize)
+	if(f->ivec.v != H){
+		if(f->ivec.v->len < AESbsize)
 			error(exBadIvec);
-		ivec = f->ivec->data;
+		ivec = f->ivec.v->data;
 	}else
 		ivec = nil;
 
 	h = heap(TAESstate);
 	is = H2D(XAESstate*, h);
 
-	setupAESstate(&is->state, f->key->data, f->key->len, ivec);
+	setupAESstate(&is->state, f->key.v->data, f->key.v->len, ivec);
 
-	*f->ret = (Keyring_AESstate*)is;
+	f->ret.v->v = (Keyring_AESstate*)is;
 }
 
 void
@@ -2540,18 +2540,18 @@ Keyring_aescbc(void *fp)
 
 	f = fp;
 
-	if(f->buf == H)
+	if(f->buf.v == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	if(f->n.v < 0 || f->n.v > f->buf.v->len)
 		error(exBounds);
 
-	is = checktype(f->state, TAESstate, exBadState, 0);
-	p = f->buf->data;
+	is = checktype(f->state.v, TAESstate, exBadState, 0);
+	p = f->buf.v->data;
 
-	if(f->direction == 0)
-		aesCBCencrypt(p, f->n, &is->state);
+	if(f->direction.v == 0)
+		aesCBCencrypt(p, f->n.v, &is->state);
 	else
-		aesCBCdecrypt(p, f->n, &is->state);
+		aesCBCdecrypt(p, f->n.v, &is->state);
 }
 
 void
@@ -2564,25 +2564,25 @@ Keyring_blowfishsetup(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	if(f->key == H || f->key->len <= 0)
+	if(f->key.v == H || f->key.v->len <= 0)
 		error(exBadKey);
-	if(f->ivec != H){
-		if(f->ivec->len != BFbsize)
+	if(f->ivec.v != H){
+		if(f->ivec.v->len != BFbsize)
 			error(exBadIvec);
-		ivec = f->ivec->data;
+		ivec = f->ivec.v->data;
 	}else
 		ivec = nil;
 
 	h = heap(TBFstate);
 	is = H2D(XBFstate*, h);
 
-	setupBFstate(&is->state, f->key->data, f->key->len, ivec);
+	setupBFstate(&is->state, f->key.v->data, f->key.v->len, ivec);
 
-	*f->ret = (Keyring_BFstate*)is;
+	f->ret.v->v = (Keyring_BFstate*)is;
 }
 
 void
@@ -2594,20 +2594,20 @@ Keyring_blowfishcbc(void *fp)
 
 	f = fp;
 
-	if(f->buf == H)
+	if(f->buf.v == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	if(f->n.v < 0 || f->n.v > f->buf.v->len)
 		error(exBounds);
-	if(f->n & 7)
+	if(f->n.v & 7)
 		error(exBadBsize);
 
-	is = checktype(f->state, TBFstate, exBadState, 0);
-	p = f->buf->data;
+	is = checktype(f->state.v, TBFstate, exBadState, 0);
+	p = f->buf.v->data;
 
-	if(f->direction == 0)
-		bfCBCencrypt(p, f->n, &is->state);
+	if(f->direction.v == 0)
+		bfCBCencrypt(p, f->n.v, &is->state);
 	else
-		bfCBCdecrypt(p, f->n, &is->state);
+		bfCBCdecrypt(p, f->n.v, &is->state);
 }
 
 void
@@ -2619,19 +2619,19 @@ Keyring_rc4setup(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	if(f->seed == H)
+	if(f->seed.v == H)
 		return;
 
 	h = heap(TRC4state);
 	is = H2D(XRC4state*, h);
 
-	setupRC4state(&is->state, f->seed->data, f->seed->len);
+	setupRC4state(&is->state, f->seed.v->data, f->seed.v->len);
 
-	*f->ret = (Keyring_RC4state*)is;
+	f->ret.v->v = (Keyring_RC4state*)is;
 }
 
 void
@@ -2642,13 +2642,13 @@ Keyring_rc4(void *fp)
 	uchar *p;
 
 	f = fp;
-	if(f->buf == H)
+	if(f->buf.v == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	if(f->n.v < 0 || f->n.v > f->buf.v->len)
 		error(exBounds);
-	is = checktype(f->state, TRC4state, exBadState, 0);
-	p = f->buf->data;
-	rc4(&is->state, p, f->n);
+	is = checktype(f->state.v, TRC4state, exBadState, 0);
+	p = f->buf.v->data;
+	rc4(&is->state, p, f->n.v);
 }
 
 void
@@ -2658,8 +2658,8 @@ Keyring_rc4skip(void *fp)
 	XRC4state *is;
 
 	f = fp;
-	is = checktype(f->state, TRC4state, exBadState, 0);
-	rc4skip(&is->state, f->n);
+	is = checktype(f->state.v, TRC4state, exBadState, 0);
+	rc4skip(&is->state, f->n.v);
 }
 
 void
@@ -2669,8 +2669,8 @@ Keyring_rc4back(void *fp)
 	XRC4state *is;
 
 	f = fp;
-	is = checktype(f->state, TRC4state, exBadState, 0);
-	rc4back(&is->state, f->n);
+	is = checktype(f->state.v, TRC4state, exBadState, 0);
+	rc4back(&is->state, f->n.v);
 }
 
 /*
@@ -2682,19 +2682,19 @@ dsapk2pub(DSApub* p, Keyring_DSApk* pk)
 {
 	if(pk == H)
 		error(exNilref);
-	p->p = checkIPint(pk->p);
-	p->q = checkIPint(pk->q);
-	p->alpha = checkIPint(pk->alpha);
-	p->key = checkIPint(pk->key);
+	p->p = checkIPint(pk->p.v);
+	p->q = checkIPint(pk->q.v);
+	p->alpha = checkIPint(pk->alpha.v);
+	p->key = checkIPint(pk->key.v);
 }
 
 static void
 dsask2priv(DSApriv* p, Keyring_DSAsk* sk)
 {
-	if(sk == H || sk->pk == H)
+	if(sk == H || sk->pk.v == H)
 		error(exNilref);
-	dsapk2pub(&p->pub, sk->pk);
-	p->secret = checkIPint(sk->secret);
+	dsapk2pub(&p->pub, sk->pk.v);
+	p->secret = checkIPint(sk->secret.v);
 }
 
 static void
@@ -2702,12 +2702,12 @@ dsapriv2sk(Keyring_DSAsk* sk, DSApriv* p)
 {
 	Keyring_DSApk* pk;
 
-	pk = sk->pk;
-	pk->p = ipcopymp(p->pub.p);
-	pk->q = ipcopymp(p->pub.q);
-	pk->alpha = ipcopymp(p->pub.alpha);
-	pk->key = ipcopymp(p->pub.key);
-	sk->secret = ipcopymp(p->secret);
+	pk = sk->pk.v;
+	pk->p.v = ipcopymp(p->pub.p);
+	pk->q.v = ipcopymp(p->pub.q);
+	pk->alpha.v = ipcopymp(p->pub.alpha);
+	pk->key.v = ipcopymp(p->pub.key);
+	sk->secret.v = ipcopymp(p->secret);
 }
 
 void
@@ -2720,14 +2720,14 @@ DSAsk_gen(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
+	v = f->ret.v->v;
 	sk = newthing(TDSAsk, 0);
-	sk->pk = newthing(TDSApk, 0);
-	*f->ret = sk;
+	sk->pk.v = newthing(TDSApk, 0);
+	f->ret.v->v = sk;
 	destroy(v);
 	oldpk = nil;
-	if(f->oldpk != H){
-		dsapk2pub(&pub, f->oldpk);
+	if(f->oldpk.v != H){
+		dsapk2pub(&pub, f->oldpk.v);
 		oldpk = &pub;
 	}
 	release();
@@ -2748,18 +2748,18 @@ DSAsk_sign(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
+	v = f->ret.v->v;
 	sig = newthing(TDSAsig, 0);
-	*f->ret = sig;
+	f->ret.v->v = sig;
 	destroy(v);
 
-	dsask2priv(&p, f->k);
-	m = checkIPint(f->m);
+	dsask2priv(&p, f->k.v);
+	m = checkIPint(f->m.v);
 	release();
 	s = dsasign(&p, m);
 	acquire();
-	sig->r = ipcopymp(s->r);
-	sig->s = ipcopymp(s->s);
+	sig->r.v = ipcopymp(s->r);
+	sig->s.v = ipcopymp(s->s);
 	dsasigfree(s);
 }
 
@@ -2772,15 +2772,15 @@ DSApk_verify(void *fp)
 	mpint *m;
 
 	f = fp;
-	*f->ret = 0;
-	if(f->m == H || f->sig == H)
+	f->ret.v->v = 0;
+	if(f->m.v == H || f->sig.v == H)
 		return;
-	dsapk2pub(&p, f->k);
-	sig.r = checkIPint(f->sig->r);
-	sig.s = checkIPint(f->sig->s);
-	m = checkIPint(f->m);
+	dsapk2pub(&p, f->k.v);
+	sig.r = checkIPint(f->sig.v->r.v);
+	sig.s = checkIPint(f->sig.v->s.v);
+	m = checkIPint(f->m.v);
 	release();
-	*f->ret = dsaverify(&p, &sig, m) == 0;
+	f->ret.v->v = dsaverify(&p, &sig, m) == 0;
 	acquire();
 }
 
@@ -2789,18 +2789,18 @@ egpk2pub(EGpub* p, Keyring_EGpk* pk)
 {
 	if(pk == H)
 		error(exNilref);
-	p->p = checkIPint(pk->p);
-	p->alpha = checkIPint(pk->alpha);
-	p->key = checkIPint(pk->key);
+	p->p = checkIPint(pk->p.v);
+	p->alpha = checkIPint(pk->alpha.v);
+	p->key = checkIPint(pk->key.v);
 }
 
 static void
 egsk2priv(EGpriv* p, Keyring_EGsk* sk)
 {
-	if(sk == H || sk->pk == H)
+	if(sk == H || sk->pk.v == H)
 		error(exNilref);
-	egpk2pub(&p->pub, sk->pk);
-	p->secret = checkIPint(sk->secret);
+	egpk2pub(&p->pub, sk->pk.v);
+	p->secret = checkIPint(sk->secret.v);
 }
 
 static void
@@ -2808,11 +2808,11 @@ egpriv2sk(Keyring_EGsk* sk, EGpriv* p)
 {
 	Keyring_EGpk* pk;
 
-	pk = sk->pk;
-	pk->p = ipcopymp(p->pub.p);
-	pk->alpha = ipcopymp(p->pub.alpha);
-	pk->key = ipcopymp(p->pub.key);
-	sk->secret = ipcopymp(p->secret);
+	pk = sk->pk.v;
+	pk->p.v = ipcopymp(p->pub.p);
+	pk->alpha.v = ipcopymp(p->pub.alpha);
+	pk->key.v = ipcopymp(p->pub.key);
+	sk->secret.v = ipcopymp(p->secret);
 }
 
 void
@@ -2824,15 +2824,15 @@ EGsk_gen(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
+	v = f->ret.v->v;
 	sk = newthing(TEGsk, 0);
-	sk->pk = newthing(TEGpk, 0);
-	*f->ret = sk;
+	sk->pk.v = newthing(TEGpk, 0);
+	f->ret.v->v = sk;
 	destroy(v);
 	release();
 	for(;;){
-		p = eggen(f->nlen, f->nrep);
-		if(mpsignif(p->pub.p) == f->nlen)
+		p = eggen(f->nlen.v, f->nrep.v);
+		if(mpsignif(p->pub.p) == f->nlen.v)
 			break;
 		egprivfree(p);
 	}
@@ -2852,18 +2852,18 @@ EGsk_sign(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
+	v = f->ret.v->v;
 	sig = newthing(TEGsig, 0);
-	*f->ret = sig;
+	f->ret.v->v = sig;
 	destroy(v);
 
-	egsk2priv(&p, f->k);
-	m = checkIPint(f->m);
+	egsk2priv(&p, f->k.v);
+	m = checkIPint(f->m.v);
 	release();
 	s = egsign(&p, m);
 	acquire();
-	sig->r = ipcopymp(s->r);
-	sig->s = ipcopymp(s->s);
+	sig->r.v = ipcopymp(s->r);
+	sig->s.v = ipcopymp(s->s);
 	egsigfree(s);
 }
 
@@ -2876,15 +2876,15 @@ EGpk_verify(void *fp)
 	mpint *m;
 
 	f = fp;
-	*f->ret = 0;
-	if(f->m == H || f->sig == H)
+	f->ret.v->v = 0;
+	if(f->m.v == H || f->sig.v == H)
 		return;
-	egpk2pub(&p, f->k);
-	sig.r = checkIPint(f->sig->r);
-	sig.s = checkIPint(f->sig->s);
-	m = checkIPint(f->m);
+	egpk2pub(&p, f->k.v);
+	sig.r = checkIPint(f->sig.v->r.v);
+	sig.s = checkIPint(f->sig.v->s.v);
+	m = checkIPint(f->m.v);
 	release();
-	*f->ret = egverify(&p, &sig, m) == 0;
+	f->ret.v->v = egverify(&p, &sig, m) == 0;
 	acquire();
 }
 
@@ -2894,22 +2894,22 @@ rsapk2pub(RSApub* p, Keyring_RSApk* pk)
 	if(pk == H)
 		error(exNilref);
 	memset(p, 0, sizeof(*p));
-	p->n = checkIPint(pk->n);
-	p->ek = checkIPint(pk->ek);
+	p->n = checkIPint(pk->n.v);
+	p->ek = checkIPint(pk->ek.v);
 }
 
 static void
 rsask2priv(RSApriv* p, Keyring_RSAsk* sk)
 {
-	if(sk == H || sk->pk == H)
+	if(sk == H || sk->pk.v == H)
 		error(exNilref);
-	rsapk2pub(&p->pub, sk->pk);
-	p->dk = checkIPint(sk->dk);
-	p->p = checkIPint(sk->p);
-	p->q = checkIPint(sk->q);
-	p->kp = checkIPint(sk->kp);
-	p->kq = checkIPint(sk->kq);
-	p->c2 = checkIPint(sk->c2);
+	rsapk2pub(&p->pub, sk->pk.v);
+	p->dk = checkIPint(sk->dk.v);
+	p->p = checkIPint(sk->p.v);
+	p->q = checkIPint(sk->q.v);
+	p->kp = checkIPint(sk->kp.v);
+	p->kq = checkIPint(sk->kq.v);
+	p->c2 = checkIPint(sk->c2.v);
 }
 
 static void
@@ -2917,15 +2917,15 @@ rsapriv2sk(Keyring_RSAsk* sk, RSApriv* p)
 {
 	Keyring_RSApk* pk;
 
-	pk = sk->pk;
-	pk->n = ipcopymp(p->pub.n);
-	pk->ek = ipcopymp(p->pub.ek);
-	sk->dk = ipcopymp(p->dk);
-	sk->p = ipcopymp(p->p);
-	sk->q = ipcopymp(p->q);
-	sk->kp = ipcopymp(p->kp);
-	sk->kq = ipcopymp(p->kq);
-	sk->c2 = ipcopymp(p->c2);
+	pk = sk->pk.v;
+	pk->n.v = ipcopymp(p->pub.n);
+	pk->ek.v = ipcopymp(p->pub.ek);
+	sk->dk.v = ipcopymp(p->dk);
+	sk->p.v = ipcopymp(p->p);
+	sk->q.v = ipcopymp(p->q);
+	sk->kp.v = ipcopymp(p->kp);
+	sk->kq.v = ipcopymp(p->kq);
+	sk->c2.v = ipcopymp(p->c2);
 }
 
 void
@@ -2937,16 +2937,16 @@ RSApk_encrypt(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	rsapk2pub(&p, f->k);
-	m = checkIPint(f->m);
+	rsapk2pub(&p, f->k.v);
+	m = checkIPint(f->m.v);
 	release();
 	o = rsaencrypt(&p, m, nil);
 	acquire();
-	*f->ret = newIPint(o);
+	f->ret.v->v = newIPint(o);
 }
 
 void
@@ -2958,15 +2958,15 @@ RSAsk_gen(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
+	v = f->ret.v->v;
 	sk = newthing(TRSAsk, 0);
-	sk->pk = newthing(TRSApk, 0);
-	*f->ret = sk;
+	sk->pk.v = newthing(TRSApk, 0);
+	f->ret.v->v = sk;
 	destroy(v);
 	release();
 	for(;;){
-		p = rsagen(f->nlen, f->elen, f->nrep);
-		if(mpsignif(p->pub.n) == f->nlen)
+		p = rsagen(f->nlen.v, f->elen.v, f->nrep.v);
+		if(mpsignif(p->pub.n) == f->nlen.v)
 			break;
 		rsaprivfree(p);
 	}
@@ -2984,17 +2984,17 @@ RSAsk_fill(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
+	v = f->ret.v->v;
 	sk = newthing(TRSAsk, 0);
-	sk->pk = newthing(TRSApk, 0);
-	*f->ret = sk;
+	sk->pk.v = newthing(TRSApk, 0);
+	f->ret.v->v = sk;
 	destroy(v);
 	release();
-	p = rsafill(checkIPint(f->n), checkIPint(f->e), checkIPint(f->d),
-			checkIPint(f->p), checkIPint(f->q));
+	p = rsafill(checkIPint(f->n.v), checkIPint(f->e.v), checkIPint(f->d.v),
+			checkIPint(f->p.v), checkIPint(f->q.v));
 	acquire();
 	if(p == nil) {
-		*f->ret = H;
+		f->ret.v->v = H;
 		destroy(sk);
 	}else{
 		rsapriv2sk(sk, p);
@@ -3011,16 +3011,16 @@ RSAsk_decrypt(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	rsask2priv(&p, f->k);
-	m = checkIPint(f->m);
+	rsask2priv(&p, f->k.v);
+	m = checkIPint(f->m.v);
 	release();
 	o = rsadecrypt(&p, m, nil);
 	acquire();
-	*f->ret = newIPint(o);
+	f->ret.v->v = newIPint(o);
 }
 
 void
@@ -3033,17 +3033,17 @@ RSAsk_sign(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
+	v = f->ret.v->v;
 	sig = newthing(TRSAsig, 0);
-	*f->ret = sig;
+	f->ret.v->v = sig;
 	destroy(v);
 
-	rsask2priv(&p, f->k);
-	m = checkIPint(f->m);
+	rsask2priv(&p, f->k.v);
+	m = checkIPint(f->m.v);
 	release();
 	s = rsadecrypt(&p, m, nil);
 	acquire();
-	sig->n = newIPint(s);
+	sig->n.v = newIPint(s);
 }
 
 void
@@ -3054,15 +3054,15 @@ RSApk_verify(void *fp)
 	mpint *sig, *m, *t;
 
 	f = fp;
-	*f->ret = 0;
-	if(f->m == H || f->sig == H)
+	f->ret.v->v = 0;
+	if(f->m.v == H || f->sig.v == H)
 		return;
-	rsapk2pub(&p, f->k);
-	sig = checkIPint(f->sig->n);
-	m = checkIPint(f->m);
+	rsapk2pub(&p, f->k.v);
+	sig = checkIPint(f->sig.v->n.v);
+	m = checkIPint(f->m.v);
 	release();
 	t = rsaencrypt(&p, sig, nil);
-	*f->ret = mpcmp(t, m) == 0;
+	f->ret.v->v = mpcmp(t, m) == 0;
 	mpfree(t);
 	acquire();
 }
@@ -3075,12 +3075,12 @@ Keyring_IPint_random(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
 	release();
-	b = mprand(f->maxbits, genrandom, nil);
+	b = mprand(f->maxbits.v, genrandom, nil);
 	acquire();
-	*f->ret = newIPint(b);
+	f->ret.v->v = newIPint(b);
 }

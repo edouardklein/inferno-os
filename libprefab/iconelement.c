@@ -20,16 +20,16 @@ iconelement1(Prefab_Environ *e, Draw_Rect r, Draw_Image *icon, Draw_Image *mask,
 		return H;
 	elem = &pelem->e;
 
-	if(Dx(r))
+	if(DxL(r))
 		elem->r = r;
 	else{
 		elem->r.min = r.min;
-		elem->r.max.x = r.min.x + Dx(icon->r);
-		elem->r.max.y = r.min.y + Dy(icon->r);
+		elem->r.max.x.v = r.min.x.v + DxL(icon->r);
+		elem->r.max.y.v = r.min.y.v + DyL(icon->r);
 	}
-	elem->mask = mask;
+	elem->mask.v = mask;
 	D2H(mask)->ref++;
-	elem->image = icon;
+	elem->image.v = icon;
 	D2H(icon)->ref++;
 	pelem->drawpt = IPOINT(r.min);
 	pelem->nkids = 1;

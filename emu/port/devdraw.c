@@ -844,12 +844,12 @@ drawchar(Memimage *dst, Point p, Memimage *src, Point *sp, DImage *font, int ind
 	Point sp1;
 
 	fc = &font->fchar[index];
-	r.min.x = p.x+fc->left;
-	r.min.y = p.y-(font->ascent-fc->miny);
-	r.max.x = r.min.x+(fc->maxx-fc->minx);
-	r.max.y = r.min.y+(fc->maxy-fc->miny);
-	sp1.x = sp->x+fc->left;
-	sp1.y = sp->y+fc->miny;
+	r.min.x = p.x + fc->left;
+	r.min.y = p.y - (font->ascent-fc->miny);
+	r.max.x = r.min.x + (fc->maxx-fc->minx);
+	r.max.y = r.min.y + (fc->maxy-fc->miny);
+	sp1.x = sp->x + fc->left;
+	sp1.y = sp->y + fc->miny;
 	memdraw(dst, r, src, sp1, font->image, Pt(fc->minx, fc->miny), op);
 	p.x += fc->width;
 	sp->x += fc->width;
@@ -1524,7 +1524,7 @@ drawmesg(Client *client, void *av, int n)
 				memarc(dst, p, e0, e1, c, src, sp, ox, oy, op);
 			}else
 				memellipse(dst, p, e0, e1, c, src, sp, op);
-			dstflush(dst, Rect(p.x-e0-j, p.y-e1-j, p.x+e0+j+1, p.y+e1+j+1));
+			dstflush(dst, Rect(p.x - e0-j, p.y - e1-j, p.x + e0+j+1, p.y + e1+j+1));
 			continue;
 
 		/* free: 'f' id[4] */
@@ -1792,8 +1792,8 @@ drawmesg(Client *client, void *av, int n)
 					if(*a=='P' && e0!=1 && e0 !=~0)
 						r = dst->clipr;
 					else if (y>0){
-						r = Rect(q.x-oesize, q.y-oesize, q.x+oesize+1, q.y+oesize+1);
-						combinerect(&r, Rect(p.x-esize, p.y-esize, p.x+esize+1, p.y+esize+1));
+						r = Rect(q.x - oesize, q.y - oesize, q.x + oesize+1, q.y + oesize+1);
+						combinerect(&r, Rect(p.x - esize, p.y - esize, p.x + esize+1, p.y + esize+1));
 					}
 					if (rectclip(&r, dst->clipr))		/* should perhaps be an arg to dstflush */
 						dstflush(dst, r);
@@ -1801,7 +1801,7 @@ drawmesg(Client *client, void *av, int n)
 				pp[y] = p;
 			}
 			if (y == 1)
-				dstflush(dst, Rect(p.x-esize, p.y-esize, p.x+esize+1, p.y+esize+1));
+				dstflush(dst, Rect(p.x - esize, p.y - esize, p.x + esize+1, p.y + esize+1));
 			op = drawclientop(client);
 			if(*a == 'p')
 				mempoly(dst, pp, ni, e0, e1, j, src, sp, op);
@@ -1869,9 +1869,9 @@ drawmesg(Client *client, void *av, int n)
 				l = drawimage(client, a+47);
 				drawpoint(&q, a+51);
 				r.min.x = p.x;
-				r.min.y = p.y-font->ascent;
+				r.min.y = p.y - font->ascent;
 				r.max.x = p.x;
-				r.max.y = r.min.y+Dy(font->image->r);
+				r.max.y = r.min.y + Dy(font->image->r);
 				j = ni;
 				while(--j >= 0){
 					ci = BG16INT(u);
@@ -1897,7 +1897,7 @@ drawmesg(Client *client, void *av, int n)
 			}
 			dst->clipr = clipr;
 			p.y -= font->ascent;
-			dstflush(dst, Rect(p.x, p.y, q.x, p.y+Dy(font->image->r)));
+			dstflush(dst, Rect(p.x, p.y, q.x, p.y + Dy(font->image->r)));
 			continue;
 
 		/* use public screen: 'S' id[4] chan[4] */

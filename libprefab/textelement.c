@@ -74,36 +74,36 @@ ismore(State *state)
 	int text, icon;
 
 	state->newelem = 0;
-	if(state->kind==EIcon || (state->s && state->s[0]) || state->pending)
+	if(state->kind == EIcon || (state->s && state->s[0]) || state->pending)
 		return 1;
 	if(state->list == H)
 		return 0;
 	lay = (Prefab_Layout*)state->list->data;
-	text = (lay->text!=H && lay->text->len != 0);
-	icon = (lay->icon!=H && lay->mask!=H);
+	text = (lay->text.v != H && lay->text.v->len != 0);
+	icon = (lay->icon.v != H && lay->mask.v != H);
 	if(!text && !icon)
 		return 0;
 	state->newelem = 1;
-	state->s = string2c(lay->text);
-	state->font = lay->font;
-	state->color = lay->color;
-	state->icon = lay->icon;
-	state->mask = lay->mask;
-	state->tag = lay->tag;
-	style = state->env->style;
+	state->s = string2c(lay->text.v);
+	state->font = lay->font.v;
+	state->color = lay->color.v;
+	state->icon = lay->icon.v;
+	state->mask = lay->mask.v;
+	state->tag = lay->tag.v;
+	style = state->env->style.v;
 	if(icon)	/* has precedence; if lay->icon is set, we ignore the text */
 		state->kind = EIcon;
 	else{
 		if(state->mainkind == ETitle){
 			if(state->font == H)
-				state->font = style->titlefont;
+				state->font = style->titlefont.v;
 			if(state->color == H)
-				state->color = style->titlecolor;
+				state->color = style->titlecolor.v;
 		}else{
 			if(state->font == H)
-				state->font = style->textfont;
+				state->font = style->textfont.v;
 			if(state->color == H)
-				state->color = style->textcolor;
+				state->color = style->textcolor.v;
 		}
 		state->kind = state->mainkind;
 	}
@@ -124,21 +124,21 @@ growtext(PElement *pline, State *state, char *w, int minx, int maxx)
 	if(state->newelem || pline==H) {
 		pe = mkelement(state->env, state->kind);
 		e = &pe->e;
-		e->r.min.x = minx;
+		e->r.min.x.v = minx;
 		if(state->kind == EIcon){
-			e->image = state->icon;
-			D2H(e->image)->ref++;
-			e->mask = state->mask;
-			D2H(e->mask)->ref++;
+			e->image.v = state->icon;
+			D2H(e->image.v)->ref++;
+			e->mask.v = state->mask;
+			D2H(e->mask.v)->ref++;
 		}else{
-			e->image = state->color;
-			D2H(e->image)->ref++;
-			e->font = state->font;
-			D2H(e->font)->ref++;
+			e->image.v = state->color;
+			D2H(e->image.v)->ref++;
+			e->font.v = state->font;
+			D2H(e->font.v)->ref++;
 		}
-		e->tag = state->tag;
-		if(e->tag != H)
-			D2H(e->tag)->ref++;
+		e->tag.v = state->tag;
+		if(e->tag.v != H)
+			D2H(e->tag.v)->ref++;
 		if(pline == H)
 			pline = pe;
 		else{
@@ -148,9 +148,9 @@ growtext(PElement *pline, State *state, char *w, int minx, int maxx)
 				plist = mkelement(state->env, EHorizontal);
 				destroy(pline);
 				/* rest of plist->e.r will be set later */
-				plist->e.r.min.x = state->p.x;
+				plist->e.r.min.x.v = state->p.x;
 				plist->drawpt = state->p;
-				plist->e.kids = atom;
+				plist->e.kids.v = atom;
 				plist->first = atom;
 				plist->last = atom;
 				plist->vfirst = atom;
@@ -179,29 +179,29 @@ growtext(PElement *pline, State *state, char *w, int minx, int maxx)
 		image = lookupimage(state->icon);
 		size = iconsize(image);
 		/* put one pixel on each side */
-		e->r.max.x = e->r.min.x+1+size.x+1;
-		pline->e.r.max.x = e->r.max.x;
+		e->r.max.x.v = e->r.min.x.v+1+size.x+1;
+		pline->e.r.max.x.v = e->r.max.x.v;
 		if(state->ascent < size.y)
 			state->ascent = size.y;
 		state->kind = -1;	/* consume EIcon from state */
 		return pline;
 	}
 
-	e->r.max.x = maxx;
-	pline->e.r.max.x = maxx;
+	e->r.max.x.v = maxx;
+	pline->e.r.max.x.v = maxx;
 	if(*w == '\n') {
 		pline->newline = 1;
 		return pline;
 	}
 
-	s = addstring(e->str, c2string(w, strlen(w)), 0);
-	destroy(e->str);
-	e->str = s;
+	s = addstring(e->str.v, c2string(w, strlen(w)), 0);
+	destroy(e->str.v);
+	e->str.v = s;
 
-	if(state->ascent < e->font->ascent)
-		state->ascent = e->font->ascent;
-	if(state->descent < e->font->height-e->font->ascent)
-		state->descent = e->font->height-e->font->ascent;
+	if(state->ascent < e->font.v->ascent.v)
+		state->ascent = e->font.v->ascent.v;
+	if(state->descent < e->font.v->height.v - e->font.v->ascent.v)
+		state->descent = e->font.v->height.v - e->font.v->ascent.v;
 	return pline;
 }
 
@@ -312,21 +312,21 @@ buildline(State *state, int *ok)
 		state->pending = w;
 		break;
 	}
-	pl->e.r.min.y = state->p.y;
-	pl->e.r.max.y = state->p.y+state->ascent+state->descent;
-	P2P(pl->drawpt, pl->e.r.min);
+	pl->e.r.min.y.v = state->p.y;
+	pl->e.r.max.y.v = state->p.y+state->ascent+state->descent;
+	P2PL(pl->drawpt, pl->e.r.min);
 	if(pl->pkind==EHorizontal){
 		for(l=pl->first; l!=H; l=l->tail){
 			pe = *(PElement**)l->data;
-			pe->e.r.min.y = state->p.y;
-			pe->e.r.max.y = state->p.y+state->ascent+state->descent;
-			pe->drawpt.x = pe->e.r.min.x;
-			if(pe->e.kind == EIcon){
+			pe->e.r.min.y.v = state->p.y;
+			pe->e.r.max.y.v = state->p.y+state->ascent+state->descent;
+			pe->drawpt.x = pe->e.r.min.x.v;
+			if(pe->e.kind.v == EIcon){
 				/* add a pixel on the left; room was left in growtext */
 				pe->drawpt.x += 1;
-				pe->drawpt.y = pe->e.r.min.y+(state->ascent-Dy(pe->e.image->r));
+				pe->drawpt.y = pe->e.r.min.y.v + (state->ascent - DyL(pe->e.image.v->r));
 			}else
-				pe->drawpt.y = pe->e.r.min.y+(state->ascent-pe->e.font->ascent);
+				pe->drawpt.y = pe->e.r.min.y.v + (state->ascent - pe->e.font.v->ascent.v);
 		}
 	}
 	return pl;
@@ -345,11 +345,11 @@ layoutelement(Prefab_Environ *env, List *laylist, Draw_Rect rr, enum Elementtype
 
 	nlines = 0;
 	trim = 0;
-	wid = Dx(rr);
+	wid = DxL(rr);
 	if(wid < 25){
 		if(wid <= 0)
 			trim = 1;
-		screen = lookupscreen(env->screen);
+		screen = lookupscreen(env->screen.v);
 		if(screen == nil)
 			return H;
 		wid = Dx(screen->display->image->r)-32;
@@ -385,7 +385,7 @@ layoutelement(Prefab_Environ *env, List *laylist, Draw_Rect rr, enum Elementtype
 		}
 		if(pline == H)
 			break;
-		linewid = Dx(pline->e.r);
+		linewid = DxL(pline->e.r);
 		if(linewid > maxwid)
 			maxwid = linewid;
 		if(firstpline == H)
@@ -404,8 +404,8 @@ layoutelement(Prefab_Environ *env, List *laylist, Draw_Rect rr, enum Elementtype
 			tail = atom;
 		}
 		nlines++;
-		state.p.y = pline->e.r.max.y;
-		if(maxy==0 || state.p.y<=rr.max.y)
+		state.p.y = pline->e.r.max.y.v;
+		if(maxy==0 || state.p.y <= rr.max.y.v)
 			maxy = state.p.y;
 	}
 	if(trim == 0)
@@ -416,27 +416,27 @@ layoutelement(Prefab_Environ *env, List *laylist, Draw_Rect rr, enum Elementtype
 	}
 	if(nlines == 1){
 		if(trim == 0){	/* restore clipping around element */
-			firstpline->e.r.min.x = rr.min.x;
-			firstpline->e.r.max.x = rr.min.x+3+maxwid+3;
+			firstpline->e.r.min.x.v = rr.min.x.v;
+			firstpline->e.r.max.x.v = rr.min.x.v + 3 + maxwid + 3;
 		}
 		plist = firstpline;
 		goto Return;
 	}
 	plist = mkelement(env, EVertical);
-	plist->e.r.min.x = rr.min.x;
-	plist->e.r.min.y = p.y;
-	plist->e.r.max.x = rr.min.x+3+maxwid+3;
-	plist->e.r.max.y = (*(Prefab_Element**)tail->data)->r.max.y;
+	plist->e.r.min.x.v = rr.min.x.v;
+	plist->e.r.min.y.v = p.y;
+	plist->e.r.max.x.v = rr.min.x.v + 3 + maxwid + 3;
+	plist->e.r.max.y.v = (*(Prefab_Element**)tail->data)->r.max.y.v;
 	plist->drawpt = p;
-	plist->e.kids = lines;
+	plist->e.kids.v = lines;
 	plist->first = lines;
 	plist->last = tail;
 	plist->vfirst = lines;
 	plist->vlast = tail;
 	plist->nkids = nlines;
 	/* if asked for a fixed size and list is too long, clip */
-	if(Dy(rr)>0 && rr.max.y<plist->e.r.max.y){
-		R2R(r, plist->e.r);
+	if(DyL(rr)>0 && rr.max.y.v < plist->e.r.max.y.v){
+		R2RL(r, plist->e.r);
 		r.max.y = maxy;
 		clipelement(&plist->e, r);
 	}
@@ -462,16 +462,16 @@ listoflayout(Prefab_Style *style, String *text, int kind)
 	listp->tail = H;
 	layp = (Prefab_Layout*)listp->data;
 	if(kind == EText){
-		layp->font = style->textfont;
-		layp->color = style->textcolor;
+		layp->font.v = style->textfont.v;
+		layp->color.v = style->textcolor.v;
 	}else{
-		layp->font = style->titlefont;
-		layp->color = style->titlecolor;
+		layp->font.v = style->titlefont.v;
+		layp->color.v = style->titlecolor.v;
 	}
-	layp->text = text;
-	layp->icon = H;
-	layp->mask = H;
-	layp->tag = H;
+	layp->text.v = text;
+	layp->icon.v = H;
+	layp->mask.v = H;
+	layp->tag.v = H;
 	return listp;
 }
 
@@ -481,7 +481,7 @@ textelement(Prefab_Environ *env, String *str, Draw_Rect rr, enum Elementtype kin
 	PElement *pe;
 	List *l;
 
-	l = listoflayout(env->style, str, kind);
+	l = listoflayout(env->style.v, str, kind);
 	pe = layoutelement(env, l, rr, kind);
 	free(l);
 	return pe;

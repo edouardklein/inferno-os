@@ -93,11 +93,11 @@ IPint_iptob64z(void *fp)
 	int n, o;
 	void *v;
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	b = MP(f->i);
+	b = MP(f->i.v);
 	n = (b->top+1)*Dbytes;
 	p = malloc(n+1);
 	if(p == nil)
@@ -115,7 +115,7 @@ IPint_iptob64z(void *fp)
 	}else
 		o = 1;
 	enc64(buf, sizeof(buf), p+o, n);
-	retstr(buf, f->ret);
+	retstr(buf, &f->ret.v->v);
 	free(p);
 }
 
@@ -127,12 +127,12 @@ IPint_iptob64(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	mptoa(MP(f->i), 64, buf, sizeof(buf));
-	retstr(buf, f->ret);
+	mptoa(MP(f->i.v), 64, buf, sizeof(buf));
+	retstr(buf, &f->ret.v->v);
 }
 
 void
@@ -143,12 +143,12 @@ IPint_iptobytes(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
 	/* TO DO: two's complement or have ipmagtobe? */
-	*f->ret = mem2array(buf, mptobe(MP(f->i), buf, sizeof(buf), nil));	/* for now we'll ignore sign */
+	f->ret.v->v = mem2array(buf, mptobe(MP(f->i.v), buf, sizeof(buf), nil));	/* for now we'll ignore sign */
 }
 
 void
@@ -159,11 +159,11 @@ IPint_iptobebytes(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	*f->ret = mem2array(buf, mptobe(MP(f->i), buf, sizeof(buf), nil));
+	f->ret.v->v = mem2array(buf, mptobe(MP(f->i.v), buf, sizeof(buf), nil));
 }
 
 void
@@ -174,12 +174,12 @@ IPint_iptostr(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	mptoa(MP(f->i), f->base, buf, sizeof(buf));
-	retstr(buf, f->ret);
+	mptoa(MP(f->i.v), f->base.v, buf, sizeof(buf));
+	retstr(buf, &f->ret.v->v);
 }
 
 void
@@ -214,11 +214,11 @@ IPint_b64toip(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	*f->ret = strtoipint(f->str, 64);
+	f->ret.v->v = strtoipint(f->str.v, 64);
 }
 
 void
@@ -229,15 +229,15 @@ IPint_bytestoip(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	if(f->buf == H)
+	if(f->buf.v == H)
 		error(exNilref);
 
-	b = betomp(f->buf->data, f->buf->len, nil);	/* for now we'll ignore sign */
-	*f->ret = newIPint(b);
+	b = betomp(f->buf.v->data, f->buf.v->len, nil);	/* for now we'll ignore sign */
+	f->ret.v->v = newIPint(b);
 }
 
 void
@@ -248,15 +248,15 @@ IPint_bebytestoip(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	if(f->mag == H)
+	if(f->mag.v == H)
 		error(exNilref);
 
-	b = betomp(f->mag->data, f->mag->len, nil);
-	*f->ret = newIPint(b);
+	b = betomp(f->mag.v->data, f->mag.v->len, nil);
+	f->ret.v->v = newIPint(b);
 }
 
 void
@@ -266,11 +266,11 @@ IPint_strtoip(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	*f->ret = strtoipint(f->str, f->base);
+	f->ret.v->v = strtoipint(f->str.v, f->base.v);
 }
 
 /* create a random integer */
@@ -282,14 +282,14 @@ IPint_random(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
 	release();
-	b = mprand(f->nbits, genrandom, nil);
+	b = mprand(f->nbits.v, genrandom, nil);
 	acquire();
-	*f->ret = newIPint(b);
+	f->ret.v->v = newIPint(b);
 }
 
 /* number of bits in number */
@@ -300,14 +300,14 @@ IPint_bits(void *fp)
 	int n;
 
 	f = fp;
-	*f->ret = 0;
-	if(f->i == H)
+	f->ret.v->v = 0;
+	if(f->i.v == H)
 		return;
 
-	n = mpsignif(MP(f->i));
+	n = mpsignif(MP(f->i.v));
 	if(n == 0)
 		n = 1;	/* compatibility */
-	*f->ret = n;
+	f->ret.v->v = n;
 }
 
 /* create a new IP from an int */
@@ -318,11 +318,11 @@ IPint_inttoip(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	*f->ret = newIPint(itomp(f->i, nil));
+	f->ret.v->v = newIPint(itomp(f->i.v, nil));
 }
 
 void
@@ -331,10 +331,10 @@ IPint_iptoint(void *fp)
 	F_IPint_iptoint *f;
 
 	f = fp;
-	*f->ret = 0;
-	if(f->i == H)
+	f->ret.v->v = 0;
+	if(f->i.v == H)
 		return;
-	*f->ret = mptoi(MP(f->i));
+	f->ret.v->v = mptoi(MP(f->i.v));
 }
 
 /* modular exponentiation */
@@ -346,20 +346,20 @@ IPint_expmod(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	base = MP(f->base);
-	exp = MP(f->exp);
-	if(f->mod != H)
-		mod = MP(f->mod);
+	base = MP(f->base.v);
+	exp = MP(f->exp.v);
+	if(f->mod.v != H)
+		mod = MP(f->mod.v);
 	else
 		mod = nil;
 	ret = mpnew(0);
 	if(ret != nil)
 		mpexp(base, exp, mod, ret);
-	*f->ret = newIPint(ret);
+	f->ret.v->v = newIPint(ret);
 }
 
 /* multiplicative inverse */
@@ -371,14 +371,14 @@ IPint_invert(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
 	ret = mpnew(0);
 	if(ret != nil)
-		mpinvert(MP(f->base), MP(f->mod), ret);
-	*f->ret = newIPint(ret);
+		mpinvert(MP(f->base.v), MP(f->mod.v), ret);
+	f->ret.v->v = newIPint(ret);
 }
 
 /* basic math */
@@ -390,17 +390,17 @@ IPint_add(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	i1 = MP(f->i1);
-	i2 = MP(f->i2);
+	i1 = MP(f->i1.v);
+	i2 = MP(f->i2.v);
 	ret = mpnew(0);
 	if(ret != nil)
 		mpadd(i1, i2, ret);
 
-	*f->ret = newIPint(ret);
+	f->ret.v->v = newIPint(ret);
 }
 void
 IPint_sub(void *fp)
@@ -410,17 +410,17 @@ IPint_sub(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	i1 = MP(f->i1);
-	i2 = MP(f->i2);
+	i1 = MP(f->i1.v);
+	i2 = MP(f->i2.v);
 	ret = mpnew(0);
 	if(ret != nil)
 		mpsub(i1, i2, ret);
 
-	*f->ret = newIPint(ret);
+	f->ret.v->v = newIPint(ret);
 }
 void
 IPint_mul(void *fp)
@@ -430,17 +430,17 @@ IPint_mul(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	i1 = MP(f->i1);
-	i2 = MP(f->i2);
+	i1 = MP(f->i1.v);
+	i2 = MP(f->i2.v);
 	ret = mpnew(0);
 	if(ret != nil)
 		mpmul(i1, i2, ret);
 
-	*f->ret = newIPint(ret);
+	f->ret.v->v = newIPint(ret);
 }
 void
 IPint_div(void *fp)
@@ -450,15 +450,15 @@ IPint_div(void *fp)
 	void *v;
 
 	f = fp;
-	v = f->ret->t0;
-	f->ret->t0 = H;
+	v = f->ret.v->t0.v;
+	f->ret.v->t0.v = H;
 	destroy(v);
-	v = f->ret->t1;
-	f->ret->t1 = H;
+	v = f->ret.v->t1.v;
+	f->ret.v->t1.v = H;
 	destroy(v);
 
-	i1 = MP(f->i1);
-	i2 = MP(f->i2);
+	i1 = MP(f->i1.v);
+	i2 = MP(f->i2.v);
 	quo = mpnew(0);
 	if(quo == nil)
 		error(exHeap);
@@ -469,8 +469,8 @@ IPint_div(void *fp)
 	}
 	mpdiv(i1, i2, quo, rem);
 
-	f->ret->t0 = newIPint(quo);
-	f->ret->t1 = newIPint(rem);
+	f->ret.v->t0.v = newIPint(quo);
+	f->ret.v->t1.v = newIPint(rem);
 }
 void
 IPint_mod(void *fp)
@@ -480,17 +480,17 @@ IPint_mod(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	i1 = MP(f->i1);
-	i2 = MP(f->i2);
+	i1 = MP(f->i1.v);
+	i2 = MP(f->i2.v);
 	ret = mpnew(0);
 	if(ret != nil)
 		mpmod(i1, i2, ret);
 
-	*f->ret = newIPint(ret);
+	f->ret.v->v = newIPint(ret);
 }
 void
 IPint_neg(void *fp)
@@ -500,16 +500,16 @@ IPint_neg(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	ret = mpcopy(MP(f->i));
+	ret = mpcopy(MP(f->i.v));
 	if(ret == nil)
 		error(exHeap);
 	ret->sign = -ret->sign;
 
-	*f->ret = newIPint(ret);
+	f->ret.v->v = newIPint(ret);
 }
 
 /* copy */
@@ -520,11 +520,11 @@ IPint_copy(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	*f->ret = newIPint(mpcopy(MP(f->i)));
+	f->ret.v->v = newIPint(mpcopy(MP(f->i.v)));
 }
 
 
@@ -535,7 +535,7 @@ IPint_eq(void *fp)
 	F_IPint_eq *f;
 
 	f = fp;
-	*f->ret = mpcmp(MP(f->i1), MP(f->i2)) == 0;
+	f->ret.v->v = mpcmp(MP(f->i1.v), MP(f->i2.v)) == 0;
 }
 
 /* compare */
@@ -545,7 +545,7 @@ IPint_cmp(void *fp)
 	F_IPint_eq *f;
 
 	f = fp;
-	*f->ret = mpcmp(MP(f->i1), MP(f->i2));
+	f->ret.v->v = mpcmp(MP(f->i1.v), MP(f->i2.v));
 }
 
 /* shifts */
@@ -557,15 +557,15 @@ IPint_shl(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	i = MP(f->i);
+	i = MP(f->i.v);
 	ret = mpnew(0);
 	if(ret != nil)
-		mpleft(i, f->n, ret);
-	*f->ret = newIPint(ret);
+		mpleft(i, f->n.v, ret);
+	f->ret.v->v = newIPint(ret);
 }
 void
 IPint_shr(void *fp)
@@ -575,15 +575,15 @@ IPint_shr(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	i = MP(f->i);
+	i = MP(f->i.v);
 	ret = mpnew(0);
 	if(ret != nil)
-		mpright(i, f->n, ret);
-	*f->ret = newIPint(ret);
+		mpright(i, f->n.v, ret);
+	f->ret.v->v = newIPint(ret);
 }
 
 /* bits */
@@ -596,16 +596,16 @@ IPint_and(void *fp)
 print("IPint_and fp 0x%p\n", fp);
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	i1 = MP(f->i1);
-	i2 = MP(f->i2);
+	i1 = MP(f->i1.v);
+	i2 = MP(f->i2.v);
 	ret = mpnew(0);
 	if(ret != nil)
 		mpand(i1, i2, ret);
-	*f->ret = newIPint(ret);
+	f->ret.v->v = newIPint(ret);
 }
 
 void
@@ -616,16 +616,16 @@ IPint_ori(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	i1 = MP(f->i1);
-	i2 = MP(f->i2);
+	i1 = MP(f->i1.v);
+	i2 = MP(f->i2.v);
 	ret = mpnew(0);
 	if(ret != nil)
 		mpor(i1, i2, ret);
-	*f->ret = newIPint(ret);
+	f->ret.v->v = newIPint(ret);
 }
 
 void
@@ -636,16 +636,16 @@ IPint_xor(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	i1 = MP(f->i1);
-	i2 = MP(f->i2);
+	i1 = MP(f->i1.v);
+	i2 = MP(f->i2.v);
 	ret = mpnew(0);
 	if(ret != nil)
 		mpxor(i1, i2, ret);
-	*f->ret = newIPint(ret);
+	f->ret.v->v = newIPint(ret);
 }
 
 void
@@ -656,15 +656,15 @@ IPint_not(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	i1 = MP(f->i1);
+	i1 = MP(f->i1.v);
 	ret = mpnew(0);
 	if(ret != nil)
 		mpnot(i1, ret);
-	*f->ret = newIPint(ret);
+	f->ret.v->v = newIPint(ret);
 }
 
 /*
@@ -678,7 +678,7 @@ IPints_probably_prime(void *fp)
 
 	f = fp;
 	release();
-	*f->ret = probably_prime(checkIPint(f->n), f->nrep);
+	f->ret.v->v = probably_prime(checkIPint(f->n.v), f->nrep.v);
 	acquire();
 }
 
@@ -690,14 +690,14 @@ IPints_genprime(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 	p = mpnew(0);
 	release();
-	genprime(p, f->nbits, f->nrep);
+	genprime(p, f->nbits.v, f->nrep.v);
 	acquire();
-	*f->ret = newIPint(p);
+	f->ret.v->v = newIPint(p);
 }
 
 void
@@ -708,14 +708,14 @@ IPints_genstrongprime(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 	p = mpnew(0);
 	release();
-	genstrongprime(p, f->nbits, f->nrep);
+	genstrongprime(p, f->nbits.v, f->nrep.v);
 	acquire();
-	*f->ret = newIPint(p);
+	f->ret.v->v = newIPint(p);
 }
 
 void
@@ -726,20 +726,20 @@ IPints_gensafeprime(void *fp)
 	void *v;
 
 	f = fp;
-	v = f->ret->t0;
-	f->ret->t0 = H;
+	v = f->ret.v->t0.v;
+	f->ret.v->t0.v = H;
 	destroy(v);
-	v = f->ret->t1;
-	f->ret->t1 = H;
+	v = f->ret.v->t1.v;
+	f->ret.v->t1.v = H;
 	destroy(v);
 
 	p = mpnew(0);
 	alpha = mpnew(0);
 	release();
-	gensafeprime(p, alpha, f->nbits, f->nrep);
+	gensafeprime(p, alpha, f->nbits.v, f->nrep.v);
 	acquire();
-	f->ret->t0 = newIPint(p);
-	f->ret->t1 = newIPint(alpha);
+	f->ret.v->t0.v = newIPint(p);
+	f->ret.v->t1.v = newIPint(alpha);
 }
 
 void
@@ -751,24 +751,24 @@ IPints_DSAprimes(void *fp)
 	void *v;
 
 	f = fp;
-	v = f->ret->t0;
-	f->ret->t0 = H;
+	v = f->ret.v->t0.v;
+	f->ret.v->t0.v = H;
 	destroy(v);
-	v = f->ret->t1;
-	f->ret->t1 = H;
+	v = f->ret.v->t1.v;
+	f->ret.v->t1.v = H;
 	destroy(v);
-	v = f->ret->t2;
-	f->ret->t2 = H;
+	v = f->ret.v->t2.v;
+	f->ret.v->t2.v = H;
 	destroy(v);
 
 	h = heaparray(&Tbyte, SHA1dlen);
-	f->ret->t2 = H2D(Array*, h);
+	f->ret.v->t2.v = H2D(Array*, h);
 
 	p = mpnew(0);
 	q = mpnew(0);
 	release();
-	DSAprimes(q, p, f->ret->t2->data);
+	DSAprimes(q, p, f->ret.v->t2.v->data);
 	acquire();
-	f->ret->t0 = newIPint(q);
-	f->ret->t1 = newIPint(p);
+	f->ret.v->t0.v = newIPint(q);
+	f->ret.v->t1.v = newIPint(p);
 }

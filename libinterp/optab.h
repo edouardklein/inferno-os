@@ -157,7 +157,7 @@ void	(*optab[256])(void) =
 	lsrl,
 	eclr,		/* unused */
 	newz,
-	newaz,
+	newaz,		/* End of speced opcodes */
 	iraise,
 	casel,
 	mulx,

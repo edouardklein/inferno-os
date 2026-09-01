@@ -1,0 +1,1625 @@
+(cd acme; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw acme.b
+limbo64 -I/home/find/code/thing2/module -gw dat.b
+limbo64 -I/home/find/code/thing2/module -gw buff.b
+limbo64 -I/home/find/code/thing2/module -gw col.b
+limbo64 -I/home/find/code/thing2/module -gw disk.b
+limbo64 -I/home/find/code/thing2/module -gw exec.b
+limbo64 -I/home/find/code/thing2/module -gw file.b
+limbo64 -I/home/find/code/thing2/module -gw fsys.b
+limbo64 -I/home/find/code/thing2/module -gw look.b
+limbo64 -I/home/find/code/thing2/module -gw regx.b
+limbo64 -I/home/find/code/thing2/module -gw row.b
+limbo64 -I/home/find/code/thing2/module -gw scrl.b
+limbo64 -I/home/find/code/thing2/module -gw text.b
+limbo64 -I/home/find/code/thing2/module -gw time.b
+limbo64 -I/home/find/code/thing2/module -gw util.b
+limbo64 -I/home/find/code/thing2/module -gw wind.b
+limbo64 -I/home/find/code/thing2/module -gw graph.b
+limbo64 -I/home/find/code/thing2/module -gw xfid.b
+limbo64 -I/home/find/code/thing2/module -gw gui.b
+limbo64 -I/home/find/code/thing2/module -gw frame.b
+limbo64 -I/home/find/code/thing2/module -gw edit.b
+limbo64 -I/home/find/code/thing2/module -gw ecmd.b
+limbo64 -I/home/find/code/thing2/module -gw elog.b
+limbo64 -I/home/find/code/thing2/module -gw styxaux.b
+(cd acme; mk  install)
+(cd acid; mk  install)
+(cd src; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw Acid.b
+limbo64 -I/home/find/code/thing2/module -gw Acid0.b
+rm -f /home/find/code/thing2/acme/acid/Acid.dis && cp Acid.dis /home/find/code/thing2/acme/acid/Acid.dis
+rm -f /home/find/code/thing2/acme/acid/Acid0.dis && cp Acid0.dis /home/find/code/thing2/acme/acid/Acid0.dis
+(cd bin; mk  install)
+(cd src; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw win.b
+limbo64 -I/home/find/code/thing2/module -gw winm.b
+limbo64 -I/home/find/code/thing2/module -gw adiff.b
+limbo64 -I/home/find/code/thing2/module -gw agrep.b
+limbo64 -I/home/find/code/thing2/module -gw new.b
+limbo64 -I/home/find/code/thing2/module -gw spout.b
+limbo64 -I/home/find/code/thing2/module -gw awd.b
+limbo64 -I/home/find/code/thing2/module -gw cd.b
+limbo64 -I/home/find/code/thing2/module -gw ind.b
+limbo64 -I/home/find/code/thing2/module -gw unind.b
+rm -f /home/find/code/thing2/acme/dis/win.dis && cp win.dis /home/find/code/thing2/acme/dis/win.dis
+rm -f /home/find/code/thing2/acme/dis/winm.dis && cp winm.dis /home/find/code/thing2/acme/dis/winm.dis
+rm -f /home/find/code/thing2/acme/dis/adiff.dis && cp adiff.dis /home/find/code/thing2/acme/dis/adiff.dis
+rm -f /home/find/code/thing2/acme/dis/agrep.dis && cp agrep.dis /home/find/code/thing2/acme/dis/agrep.dis
+rm -f /home/find/code/thing2/acme/dis/new.dis && cp new.dis /home/find/code/thing2/acme/dis/new.dis
+rm -f /home/find/code/thing2/acme/dis/spout.dis && cp spout.dis /home/find/code/thing2/acme/dis/spout.dis
+rm -f /home/find/code/thing2/acme/dis/awd.dis && cp awd.dis /home/find/code/thing2/acme/dis/awd.dis
+rm -f /home/find/code/thing2/acme/dis/cd.dis && cp cd.dis /home/find/code/thing2/acme/dis/cd.dis
+rm -f /home/find/code/thing2/acme/dis/ind.dis && cp ind.dis /home/find/code/thing2/acme/dis/ind.dis
+rm -f /home/find/code/thing2/acme/dis/unind.dis && cp unind.dis /home/find/code/thing2/acme/dis/unind.dis
+(cd edit; mk  install)
+(cd src; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw a.b
+limbo64 -I/home/find/code/thing2/module -gw c.b
+limbo64 -I/home/find/code/thing2/module -gw d.b
+limbo64 -I/home/find/code/thing2/module -gw e.b
+limbo64 -I/home/find/code/thing2/module -gw g.b
+limbo64 -I/home/find/code/thing2/module -gw i.b
+limbo64 -I/home/find/code/thing2/module -gw p.b
+limbo64 -I/home/find/code/thing2/module -gw x.b
+limbo64 -I/home/find/code/thing2/module -gw pipe.b
+rm -f /home/find/code/thing2/acme/edit/a.dis && cp a.dis /home/find/code/thing2/acme/edit/a.dis
+rm -f /home/find/code/thing2/acme/edit/c.dis && cp c.dis /home/find/code/thing2/acme/edit/c.dis
+rm -f /home/find/code/thing2/acme/edit/d.dis && cp d.dis /home/find/code/thing2/acme/edit/d.dis
+rm -f /home/find/code/thing2/acme/edit/e.dis && cp e.dis /home/find/code/thing2/acme/edit/e.dis
+rm -f /home/find/code/thing2/acme/edit/g.dis && cp g.dis /home/find/code/thing2/acme/edit/g.dis
+rm -f /home/find/code/thing2/acme/edit/i.dis && cp i.dis /home/find/code/thing2/acme/edit/i.dis
+rm -f /home/find/code/thing2/acme/edit/p.dis && cp p.dis /home/find/code/thing2/acme/edit/p.dis
+rm -f /home/find/code/thing2/acme/edit/x.dis && cp x.dis /home/find/code/thing2/acme/edit/x.dis
+rm -f /home/find/code/thing2/acme/edit/pipe.dis && cp pipe.dis /home/find/code/thing2/acme/edit/pipe.dis
+(cd mail; mk  install)
+rm -f /home/find/code/thing2/acme/mail/guide && cp guide /home/find/code/thing2/acme/mail/guide
+rm -f /home/find/code/thing2/acme/mail/readme && cp readme /home/find/code/thing2/acme/mail/readme
+limbo64 -I/home/find/code/thing2/module -gw mkbox.b
+(cd src; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw Mail.b
+limbo64 -I/home/find/code/thing2/module -gw Mailpop3.b
+rm -f /home/find/code/thing2/acme/mail/Mail.dis && cp Mail.dis /home/find/code/thing2/acme/mail/Mail.dis
+rm -f /home/find/code/thing2/acme/mail/Mailpop3.dis && cp Mailpop3.dis /home/find/code/thing2/acme/mail/Mailpop3.dis
+rm -f /home/find/code/thing2/acme/mail/mkbox.dis && cp mkbox.dis /home/find/code/thing2/acme/mail/mkbox.dis
+rm -f /home/find/code/thing2/dis/acme/acme.dis && cp acme.dis /home/find/code/thing2/dis/acme/acme.dis
+rm -f /home/find/code/thing2/dis/acme.dis && cp acme.dis /home/find/code/thing2/dis/acme.dis
+rm -f /home/find/code/thing2/dis/acme/dat.dis && cp dat.dis /home/find/code/thing2/dis/acme/dat.dis
+rm -f /home/find/code/thing2/dis/acme/buff.dis && cp buff.dis /home/find/code/thing2/dis/acme/buff.dis
+rm -f /home/find/code/thing2/dis/acme/col.dis && cp col.dis /home/find/code/thing2/dis/acme/col.dis
+rm -f /home/find/code/thing2/dis/acme/disk.dis && cp disk.dis /home/find/code/thing2/dis/acme/disk.dis
+rm -f /home/find/code/thing2/dis/acme/exec.dis && cp exec.dis /home/find/code/thing2/dis/acme/exec.dis
+rm -f /home/find/code/thing2/dis/acme/file.dis && cp file.dis /home/find/code/thing2/dis/acme/file.dis
+rm -f /home/find/code/thing2/dis/acme/fsys.dis && cp fsys.dis /home/find/code/thing2/dis/acme/fsys.dis
+rm -f /home/find/code/thing2/dis/acme/look.dis && cp look.dis /home/find/code/thing2/dis/acme/look.dis
+rm -f /home/find/code/thing2/dis/acme/regx.dis && cp regx.dis /home/find/code/thing2/dis/acme/regx.dis
+rm -f /home/find/code/thing2/dis/acme/row.dis && cp row.dis /home/find/code/thing2/dis/acme/row.dis
+rm -f /home/find/code/thing2/dis/acme/scrl.dis && cp scrl.dis /home/find/code/thing2/dis/acme/scrl.dis
+rm -f /home/find/code/thing2/dis/acme/text.dis && cp text.dis /home/find/code/thing2/dis/acme/text.dis
+rm -f /home/find/code/thing2/dis/acme/time.dis && cp time.dis /home/find/code/thing2/dis/acme/time.dis
+rm -f /home/find/code/thing2/dis/acme/util.dis && cp util.dis /home/find/code/thing2/dis/acme/util.dis
+rm -f /home/find/code/thing2/dis/acme/wind.dis && cp wind.dis /home/find/code/thing2/dis/acme/wind.dis
+rm -f /home/find/code/thing2/dis/acme/graph.dis && cp graph.dis /home/find/code/thing2/dis/acme/graph.dis
+rm -f /home/find/code/thing2/dis/acme/xfid.dis && cp xfid.dis /home/find/code/thing2/dis/acme/xfid.dis
+rm -f /home/find/code/thing2/dis/acme/gui.dis && cp gui.dis /home/find/code/thing2/dis/acme/gui.dis
+rm -f /home/find/code/thing2/dis/acme/frame.dis && cp frame.dis /home/find/code/thing2/dis/acme/frame.dis
+rm -f /home/find/code/thing2/dis/acme/edit.dis && cp edit.dis /home/find/code/thing2/dis/acme/edit.dis
+rm -f /home/find/code/thing2/dis/acme/ecmd.dis && cp ecmd.dis /home/find/code/thing2/dis/acme/ecmd.dis
+rm -f /home/find/code/thing2/dis/acme/elog.dis && cp elog.dis /home/find/code/thing2/dis/acme/elog.dis
+rm -f /home/find/code/thing2/dis/acme/styxaux.dis && cp styxaux.dis /home/find/code/thing2/dis/acme/styxaux.dis
+(cd charon; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw build.b
+limbo64 -I/home/find/code/thing2/module -gw cookiesrv.b
+limbo64 -I/home/find/code/thing2/module -gw chutils.b
+limbo64 -I/home/find/code/thing2/module -gw ctype.b
+limbo64 -I/home/find/code/thing2/module -gw date.b
+limbo64 -I/home/find/code/thing2/module -gw event.b
+limbo64 -I/home/find/code/thing2/module -gw file.b
+limbo64 -I/home/find/code/thing2/module -gw ftp.b
+limbo64 -I/home/find/code/thing2/module -gw gui.b
+limbo64 -I/home/find/code/thing2/module -gw http.b
+limbo -I/home/find/code/thing2/module -c -gw img.b
+limbo64 -I/home/find/code/thing2/module -gw jscript.b
+limbo64 -I/home/find/code/thing2/module -gw layout.b
+limbo64 -I/home/find/code/thing2/module -gw lex.b
+limbo64 -I/home/find/code/thing2/module -gw url.b
+limbo64 -I/home/find/code/thing2/module -gw charon.b
+rm -f /home/find/code/thing2/dis/charon/build.dis && cp build.dis /home/find/code/thing2/dis/charon/build.dis
+rm -f /home/find/code/thing2/dis/charon/cookiesrv.dis && cp cookiesrv.dis /home/find/code/thing2/dis/charon/cookiesrv.dis
+rm -f /home/find/code/thing2/dis/charon/chutils.dis && cp chutils.dis /home/find/code/thing2/dis/charon/chutils.dis
+rm -f /home/find/code/thing2/dis/charon/ctype.dis && cp ctype.dis /home/find/code/thing2/dis/charon/ctype.dis
+rm -f /home/find/code/thing2/dis/charon/date.dis && cp date.dis /home/find/code/thing2/dis/charon/date.dis
+rm -f /home/find/code/thing2/dis/charon/event.dis && cp event.dis /home/find/code/thing2/dis/charon/event.dis
+rm -f /home/find/code/thing2/dis/charon/file.dis && cp file.dis /home/find/code/thing2/dis/charon/file.dis
+rm -f /home/find/code/thing2/dis/charon/ftp.dis && cp ftp.dis /home/find/code/thing2/dis/charon/ftp.dis
+rm -f /home/find/code/thing2/dis/charon/gui.dis && cp gui.dis /home/find/code/thing2/dis/charon/gui.dis
+rm -f /home/find/code/thing2/dis/charon/http.dis && cp http.dis /home/find/code/thing2/dis/charon/http.dis
+rm -f /home/find/code/thing2/dis/charon/img.dis && cp img.dis /home/find/code/thing2/dis/charon/img.dis
+rm -f /home/find/code/thing2/dis/charon/jscript.dis && cp jscript.dis /home/find/code/thing2/dis/charon/jscript.dis
+rm -f /home/find/code/thing2/dis/charon/layout.dis && cp layout.dis /home/find/code/thing2/dis/charon/layout.dis
+rm -f /home/find/code/thing2/dis/charon/lex.dis && cp lex.dis /home/find/code/thing2/dis/charon/lex.dis
+rm -f /home/find/code/thing2/dis/charon/url.dis && cp url.dis /home/find/code/thing2/dis/charon/url.dis
+rm -f /home/find/code/thing2/dis/charon.dis && cp charon.dis /home/find/code/thing2/dis/charon.dis
+(cd cmd; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw 9660srv.b
+limbo64 -I/home/find/code/thing2/module -gw 9export.b
+limbo64 -I/home/find/code/thing2/module -gw 9srvfs.b
+limbo64 -I/home/find/code/thing2/module -gw 9win.b
+limbo64 -I/home/find/code/thing2/module -gw B.b
+limbo64 -I/home/find/code/thing2/module -gw ar.b
+limbo64 -I/home/find/code/thing2/module -gw archfs.b
+limbo64 -I/home/find/code/thing2/module -gw auplay.b
+limbo64 -I/home/find/code/thing2/module -gw basename.b
+limbo64 -I/home/find/code/thing2/module -gw bind.b
+limbo64 -I/home/find/code/thing2/module -gw bit2gif.b
+limbo64 -I/home/find/code/thing2/module -gw bytes.b
+limbo64 -I/home/find/code/thing2/module -gw cal.b
+limbo64 -I/home/find/code/thing2/module -gw calc.b
+limbo64 -I/home/find/code/thing2/module -gw cat.b
+limbo64 -I/home/find/code/thing2/module -gw cd.b
+limbo64 -I/home/find/code/thing2/module -gw cddb.b
+limbo64 -I/home/find/code/thing2/module -gw chgrp.b
+limbo64 -I/home/find/code/thing2/module -gw chmod.b
+limbo64 -I/home/find/code/thing2/module -gw cleanname.b
+limbo64 -I/home/find/code/thing2/module -gw cmp.b
+limbo64 -I/home/find/code/thing2/module -gw comm.b
+limbo64 -I/home/find/code/thing2/module -gw cook.b
+limbo64 -I/home/find/code/thing2/module -gw cprof.b
+limbo64 -I/home/find/code/thing2/module -gw cp.b
+limbo64 -I/home/find/code/thing2/module -gw cpu.b
+limbo64 -I/home/find/code/thing2/module -gw crypt.b
+limbo64 -I/home/find/code/thing2/module -gw date.b
+limbo64 -I/home/find/code/thing2/module -gw dbfs.b
+limbo64 -I/home/find/code/thing2/module -gw dd.b
+limbo64 -I/home/find/code/thing2/module -gw dial.b
+limbo64 -I/home/find/code/thing2/module -gw diff.b
+limbo64 -I/home/find/code/thing2/module -gw disdep.b
+limbo64 -I/home/find/code/thing2/module -gw disdump.b
+limbo64 -I/home/find/code/thing2/module -gw dossrv.b
+limbo64 -I/home/find/code/thing2/module -gw du.b
+limbo64 -I/home/find/code/thing2/module -gw echo.b
+limbo64 -I/home/find/code/thing2/module -gw ed.b
+limbo64 -I/home/find/code/thing2/module -gw emuinit.b
+limbo64 -I/home/find/code/thing2/module -gw engridden.b
+limbo64 -I/home/find/code/thing2/module -gw env.b
+limbo64 -I/home/find/code/thing2/module -gw export.b
+limbo64 -I/home/find/code/thing2/module -gw fc.b
+limbo64 -I/home/find/code/thing2/module -gw fcp.b
+limbo64 -I/home/find/code/thing2/module -gw fmt.b
+limbo64 -I/home/find/code/thing2/module -gw fortune.b
+limbo64 -I/home/find/code/thing2/module -gw freq.b
+limbo64 -I/home/find/code/thing2/module -gw fs.b
+limbo64 -I/home/find/code/thing2/module -gw ftest.b
+limbo64 -I/home/find/code/thing2/module -gw ftpfs.b
+limbo64 -I/home/find/code/thing2/module -gw getauthinfo.b
+limbo64 -I/home/find/code/thing2/module -gw gettar.b
+limbo64 -I/home/find/code/thing2/module -gw gif2bit.b
+limbo64 -I/home/find/code/thing2/module -gw grep.b
+limbo64 -I/home/find/code/thing2/module -gw gunzip.b
+limbo64 -I/home/find/code/thing2/module -gw gzip.b
+limbo64 -I/home/find/code/thing2/module -gw hd.b
+limbo64 -I/home/find/code/thing2/module -gw idea.b
+limbo64 -I/home/find/code/thing2/module -gw import.b
+limbo64 -I/home/find/code/thing2/module -gw iostats.b
+limbo64 -I/home/find/code/thing2/module -gw itest.b
+limbo64 -I/home/find/code/thing2/module -gw itreplay.b
+limbo64 -I/home/find/code/thing2/module -gw kill.b
+limbo64 -I/home/find/code/thing2/module -gw listen.b
+limbo64 -I/home/find/code/thing2/module -gw lockfs.b
+limbo64 -I/home/find/code/thing2/module -gw logfile.b
+limbo64 -I/home/find/code/thing2/module -gw look.b
+limbo64 -I/home/find/code/thing2/module -gw ls.b
+limbo64 -I/home/find/code/thing2/module -gw lstar.b
+limbo64 -I/home/find/code/thing2/module -gw m4.b
+limbo64 -I/home/find/code/thing2/module -gw man2html.b
+limbo64 -I/home/find/code/thing2/module -gw man2txt.b
+limbo64 -I/home/find/code/thing2/module -gw mc.b
+limbo64 -I/home/find/code/thing2/module -gw md5sum.b
+limbo64 -I/home/find/code/thing2/module -gw mdb.b
+limbo64 -I/home/find/code/thing2/module -gw memfs.b
+limbo64 -I/home/find/code/thing2/module -gw metamorph.b
+limbo64 -I/home/find/code/thing2/module -gw mkdir.b
+limbo64 -I/home/find/code/thing2/module -gw mntgen.b
+limbo64 -I/home/find/code/thing2/module -gw mount.b
+limbo64 -I/home/find/code/thing2/module -gw mouse.b
+limbo64 -I/home/find/code/thing2/module -gw mprof.b
+limbo64 -I/home/find/code/thing2/module -gw mv.b
+limbo64 -I/home/find/code/thing2/module -gw netkey.b
+limbo64 -I/home/find/code/thing2/module -gw netstat.b
+limbo64 -I/home/find/code/thing2/module -gw newer.b
+limbo64 -I/home/find/code/thing2/module -gw ns.b
+limbo64 -I/home/find/code/thing2/module -gw nsbuild.b
+limbo64 -I/home/find/code/thing2/module -gw os.b
+limbo64 -I/home/find/code/thing2/module -gw p.b
+limbo64 -I/home/find/code/thing2/module -gw pause.b
+limbo64 -I/home/find/code/thing2/module -gw plumb.b
+limbo64 -I/home/find/code/thing2/module -gw plumber.b
+limbo64 -I/home/find/code/thing2/module -gw prof.b
+limbo64 -I/home/find/code/thing2/module -gw ps.b
+limbo64 -I/home/find/code/thing2/module -gw puttar.b
+limbo64 -I/home/find/code/thing2/module -gw pwd.b
+limbo64 -I/home/find/code/thing2/module -gw ramfile.b
+limbo64 -I/home/find/code/thing2/module -gw randpass.b
+limbo64 -I/home/find/code/thing2/module -gw raw2iaf.b
+limbo64 -I/home/find/code/thing2/module -gw rawdbfs.b
+limbo64 -I/home/find/code/thing2/module -gw rcmd.b
+limbo64 -I/home/find/code/thing2/module -gw rdp.b
+limbo64 -I/home/find/code/thing2/module -gw read.b
+limbo64 -I/home/find/code/thing2/module -gw rioimport.b
+limbo64 -I/home/find/code/thing2/module -gw rm.b
+limbo64 -I/home/find/code/thing2/module -gw runas.b
+limbo64 -I/home/find/code/thing2/module -gw sed.b
+limbo64 -I/home/find/code/thing2/module -gw sendmail.b
+limbo64 -I/home/find/code/thing2/module -gw seq.b
+limbo64 -I/home/find/code/thing2/module -gw sha1sum.b
+limbo64 -I/home/find/code/thing2/module -gw sleep.b
+limbo64 -I/home/find/code/thing2/module -gw sort.b
+limbo64 -I/home/find/code/thing2/module -gw src.b
+limbo64 -I/home/find/code/thing2/module -gw stack.b
+limbo64 -I/home/find/code/thing2/module -gw stackv.b
+limbo64 -I/home/find/code/thing2/module -gw stream.b
+limbo64 -I/home/find/code/thing2/module -gw strings.b
+limbo64 -I/home/find/code/thing2/module -gw styxchat.b
+limbo64 -I/home/find/code/thing2/module -gw styxmon.b
+limbo64 -I/home/find/code/thing2/module -gw styxlisten.b
+limbo64 -I/home/find/code/thing2/module -gw sum.b
+limbo64 -I/home/find/code/thing2/module -gw tac.b
+limbo64 -I/home/find/code/thing2/module -gw tail.b
+limbo64 -I/home/find/code/thing2/module -gw tarfs.b
+limbo64 -I/home/find/code/thing2/module -gw tclsh.b
+limbo64 -I/home/find/code/thing2/module -gw tcs.b
+limbo64 -I/home/find/code/thing2/module -gw tee.b
+limbo64 -I/home/find/code/thing2/module -gw telnet.b
+limbo64 -I/home/find/code/thing2/module -gw test.b
+limbo64 -I/home/find/code/thing2/module -gw time.b
+limbo64 -I/home/find/code/thing2/module -gw timestamp.b
+limbo64 -I/home/find/code/thing2/module -gw tkcmd.b
+limbo64 -I/home/find/code/thing2/module -gw tl.b
+limbo64 -I/home/find/code/thing2/module -gw touch.b
+limbo64 -I/home/find/code/thing2/module -gw touchcal.b
+limbo64 -I/home/find/code/thing2/module -gw tokenize.b
+limbo64 -I/home/find/code/thing2/module -gw tr.b
+limbo64 -I/home/find/code/thing2/module -gw trampoline.b
+limbo64 -I/home/find/code/thing2/module -gw trfs.b
+limbo64 -I/home/find/code/thing2/module -gw tsort.b
+limbo64 -I/home/find/code/thing2/module -gw ttffs.b
+limbo64 -I/home/find/code/thing2/module -gw unicode.b
+limbo64 -I/home/find/code/thing2/module -gw units.b
+limbo64 -I/home/find/code/thing2/module -gw uniq.b
+limbo64 -I/home/find/code/thing2/module -gw unmount.b
+limbo64 -I/home/find/code/thing2/module -gw uudecode.b
+limbo64 -I/home/find/code/thing2/module -gw uuencode.b
+limbo64 -I/home/find/code/thing2/module -gw vacfs.b
+limbo64 -I/home/find/code/thing2/module -gw vacget.b
+limbo64 -I/home/find/code/thing2/module -gw vacput.b
+limbo64 -I/home/find/code/thing2/module -gw vixenplumb.b
+limbo64 -I/home/find/code/thing2/module -gw wav2iaf.b
+limbo64 -I/home/find/code/thing2/module -gw wc.b
+limbo64 -I/home/find/code/thing2/module -gw webgrab.b
+limbo64 -I/home/find/code/thing2/module -gw whoami.b
+limbo64 -I/home/find/code/thing2/module -gw whois.b
+limbo64 -I/home/find/code/thing2/module -gw wish.b
+limbo64 -I/home/find/code/thing2/module -gw wmexport.b
+limbo64 -I/home/find/code/thing2/module -gw wmimport.b
+limbo64 -I/home/find/code/thing2/module -gw xargs.b
+limbo64 -I/home/find/code/thing2/module -gw xd.b
+limbo64 -I/home/find/code/thing2/module -gw yacc.b
+limbo64 -I/home/find/code/thing2/module -gw zeros.b
+(cd auth; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw aescbc.b
+limbo64 -I/home/find/code/thing2/module -gw ai2key.b
+limbo64 -I/home/find/code/thing2/module -gw changelogin.b
+limbo64 -I/home/find/code/thing2/module -gw countersigner.b
+limbo64 -I/home/find/code/thing2/module -gw convpasswd.b
+limbo64 -I/home/find/code/thing2/module -gw createsignerkey.b
+limbo64 -I/home/find/code/thing2/module -gw dsagen.b
+limbo64 -I/home/find/code/thing2/module -gw keyfs.b
+limbo64 -I/home/find/code/thing2/module -gw keysrv.b
+limbo64 -I/home/find/code/thing2/module -gw getpk.b
+limbo64 -I/home/find/code/thing2/module -gw logind.b
+limbo64 -I/home/find/code/thing2/module -gw mkauthinfo.b
+limbo64 -I/home/find/code/thing2/module -gw newns.b
+limbo64 -I/home/find/code/thing2/module -gw passwd.b
+limbo64 -I/home/find/code/thing2/module -gw rsagen.b
+limbo64 -I/home/find/code/thing2/module -gw secstore.b
+limbo64 -I/home/find/code/thing2/module -gw signer.b
+limbo64 -I/home/find/code/thing2/module -gw verify.b
+(cd factotum; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw factotum.b
+limbo64 -I/home/find/code/thing2/module -gw feedkey.b
+limbo64 -I/home/find/code/thing2/module -gw rpc.b
+(cd proto; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw authquery.b
+limbo64 -I/home/find/code/thing2/module -gw p9any.b
+limbo64 -I/home/find/code/thing2/module -gw pass.b
+limbo64 -I/home/find/code/thing2/module -gw rsa.b
+rm -f /home/find/code/thing2/dis/auth/proto/authquery.dis && cp authquery.dis /home/find/code/thing2/dis/auth/proto/authquery.dis
+rm -f /home/find/code/thing2/dis/auth/proto/p9any.dis && cp p9any.dis /home/find/code/thing2/dis/auth/proto/p9any.dis
+rm -f /home/find/code/thing2/dis/auth/proto/pass.dis && cp pass.dis /home/find/code/thing2/dis/auth/proto/pass.dis
+rm -f /home/find/code/thing2/dis/auth/proto/rsa.dis && cp rsa.dis /home/find/code/thing2/dis/auth/proto/rsa.dis
+rm -f /home/find/code/thing2/dis/auth/factotum.dis && cp factotum.dis /home/find/code/thing2/dis/auth/factotum.dis
+rm -f /home/find/code/thing2/dis/auth/feedkey.dis && cp feedkey.dis /home/find/code/thing2/dis/auth/feedkey.dis
+rm -f /home/find/code/thing2/dis/auth/rpc.dis && cp rpc.dis /home/find/code/thing2/dis/auth/rpc.dis
+rm -f /home/find/code/thing2/dis/auth/aescbc.dis && cp aescbc.dis /home/find/code/thing2/dis/auth/aescbc.dis
+rm -f /home/find/code/thing2/dis/auth/ai2key.dis && cp ai2key.dis /home/find/code/thing2/dis/auth/ai2key.dis
+rm -f /home/find/code/thing2/dis/auth/changelogin.dis && cp changelogin.dis /home/find/code/thing2/dis/auth/changelogin.dis
+rm -f /home/find/code/thing2/dis/auth/countersigner.dis && cp countersigner.dis /home/find/code/thing2/dis/auth/countersigner.dis
+rm -f /home/find/code/thing2/dis/auth/convpasswd.dis && cp convpasswd.dis /home/find/code/thing2/dis/auth/convpasswd.dis
+rm -f /home/find/code/thing2/dis/auth/createsignerkey.dis && cp createsignerkey.dis /home/find/code/thing2/dis/auth/createsignerkey.dis
+rm -f /home/find/code/thing2/dis/auth/dsagen.dis && cp dsagen.dis /home/find/code/thing2/dis/auth/dsagen.dis
+rm -f /home/find/code/thing2/dis/auth/keyfs.dis && cp keyfs.dis /home/find/code/thing2/dis/auth/keyfs.dis
+rm -f /home/find/code/thing2/dis/auth/keysrv.dis && cp keysrv.dis /home/find/code/thing2/dis/auth/keysrv.dis
+rm -f /home/find/code/thing2/dis/auth/getpk.dis && cp getpk.dis /home/find/code/thing2/dis/auth/getpk.dis
+rm -f /home/find/code/thing2/dis/auth/logind.dis && cp logind.dis /home/find/code/thing2/dis/auth/logind.dis
+rm -f /home/find/code/thing2/dis/auth/mkauthinfo.dis && cp mkauthinfo.dis /home/find/code/thing2/dis/auth/mkauthinfo.dis
+rm -f /home/find/code/thing2/dis/auth/newns.dis && cp newns.dis /home/find/code/thing2/dis/auth/newns.dis
+rm -f /home/find/code/thing2/dis/auth/passwd.dis && cp passwd.dis /home/find/code/thing2/dis/auth/passwd.dis
+rm -f /home/find/code/thing2/dis/auth/rsagen.dis && cp rsagen.dis /home/find/code/thing2/dis/auth/rsagen.dis
+rm -f /home/find/code/thing2/dis/auth/secstore.dis && cp secstore.dis /home/find/code/thing2/dis/auth/secstore.dis
+rm -f /home/find/code/thing2/dis/auth/signer.dis && cp signer.dis /home/find/code/thing2/dis/auth/signer.dis
+rm -f /home/find/code/thing2/dis/auth/verify.dis && cp verify.dis /home/find/code/thing2/dis/auth/verify.dis
+(cd auxi; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw cpuslave.b
+limbo64 -I/home/find/code/thing2/module -gw digest.b
+limbo64 -I/home/find/code/thing2/module -gw fpgaload.b
+limbo64 -I/home/find/code/thing2/module -gw mangaload.b
+limbo64 -I/home/find/code/thing2/module -gw pcmcia.b
+limbo64 -I/home/find/code/thing2/module -gw rdbgsrv.b
+limbo64 -I/home/find/code/thing2/module -gw rstyxd.b
+rm -f /home/find/code/thing2/dis/auxi/cpuslave.dis && cp cpuslave.dis /home/find/code/thing2/dis/auxi/cpuslave.dis
+rm -f /home/find/code/thing2/dis/auxi/digest.dis && cp digest.dis /home/find/code/thing2/dis/auxi/digest.dis
+rm -f /home/find/code/thing2/dis/auxi/fpgaload.dis && cp fpgaload.dis /home/find/code/thing2/dis/auxi/fpgaload.dis
+rm -f /home/find/code/thing2/dis/auxi/mangaload.dis && cp mangaload.dis /home/find/code/thing2/dis/auxi/mangaload.dis
+rm -f /home/find/code/thing2/dis/auxi/pcmcia.dis && cp pcmcia.dis /home/find/code/thing2/dis/auxi/pcmcia.dis
+rm -f /home/find/code/thing2/dis/auxi/rdbgsrv.dis && cp rdbgsrv.dis /home/find/code/thing2/dis/auxi/rdbgsrv.dis
+rm -f /home/find/code/thing2/dis/auxi/rstyxd.dis && cp rstyxd.dis /home/find/code/thing2/dis/auxi/rstyxd.dis
+(cd avr; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw burn.b
+rm -f /home/find/code/thing2/dis/avr/burn.dis && cp burn.dis /home/find/code/thing2/dis/avr/burn.dis
+(cd disk; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw kfs64.b
+limbo64 -I/home/find/code/thing2/module -gw kfs.b
+limbo64 -I/home/find/code/thing2/module -gw mbr.b
+limbo64 -I/home/find/code/thing2/module -gw mkext.b
+limbo64 -I/home/find/code/thing2/module -gw mkfs.b
+limbo64 -I/home/find/code/thing2/module -gw kfscmd.b
+limbo64 -I/home/find/code/thing2/module -gw format.b
+limbo64 -I/home/find/code/thing2/module -gw ftl.b
+rm -f /home/find/code/thing2/dis/disk/kfs64.dis && cp kfs64.dis /home/find/code/thing2/dis/disk/kfs64.dis
+rm -f /home/find/code/thing2/dis/disk/kfs.dis && cp kfs.dis /home/find/code/thing2/dis/disk/kfs.dis
+rm -f /home/find/code/thing2/dis/disk/mbr.dis && cp mbr.dis /home/find/code/thing2/dis/disk/mbr.dis
+rm -f /home/find/code/thing2/dis/disk/mkext.dis && cp mkext.dis /home/find/code/thing2/dis/disk/mkext.dis
+rm -f /home/find/code/thing2/dis/disk/mkfs.dis && cp mkfs.dis /home/find/code/thing2/dis/disk/mkfs.dis
+rm -f /home/find/code/thing2/dis/disk/kfscmd.dis && cp kfscmd.dis /home/find/code/thing2/dis/disk/kfscmd.dis
+rm -f /home/find/code/thing2/dis/disk/format.dis && cp format.dis /home/find/code/thing2/dis/disk/format.dis
+rm -f /home/find/code/thing2/dis/disk/ftl.dis && cp ftl.dis /home/find/code/thing2/dis/disk/ftl.dis
+(cd fs; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw and.b
+limbo64 -I/home/find/code/thing2/module -gw bundle.b
+limbo64 -I/home/find/code/thing2/module -gw chstat.b
+limbo64 -I/home/find/code/thing2/module -gw compose.b
+limbo64 -I/home/find/code/thing2/module -gw depth.b
+limbo64 -I/home/find/code/thing2/module -gw entries.b
+limbo64 -I/home/find/code/thing2/module -gw eval.b
+limbo64 -I/home/find/code/thing2/module -gw exec.b
+limbo64 -I/home/find/code/thing2/module -gw filter.b
+limbo64 -I/home/find/code/thing2/module -gw ls.b
+limbo64 -I/home/find/code/thing2/module -gw match.b
+limbo64 -I/home/find/code/thing2/module -gw merge.b
+limbo64 -I/home/find/code/thing2/module -gw mergewrite.b
+limbo64 -I/home/find/code/thing2/module -gw mode.b
+limbo64 -I/home/find/code/thing2/module -gw not.b
+limbo64 -I/home/find/code/thing2/module -gw or.b
+limbo64 -I/home/find/code/thing2/module -gw path.b
+limbo64 -I/home/find/code/thing2/module -gw pipe.b
+limbo64 -I/home/find/code/thing2/module -gw print.b
+limbo64 -I/home/find/code/thing2/module -gw proto.b
+limbo64 -I/home/find/code/thing2/module -gw query.b
+limbo64 -I/home/find/code/thing2/module -gw run.b
+limbo64 -I/home/find/code/thing2/module -gw select.b
+limbo64 -I/home/find/code/thing2/module -gw setroot.b
+limbo64 -I/home/find/code/thing2/module -gw size.b
+limbo64 -I/home/find/code/thing2/module -gw unbundle.b
+limbo64 -I/home/find/code/thing2/module -gw walk.b
+limbo64 -I/home/find/code/thing2/module -gw write.b
+limbo64 -I/home/find/code/thing2/module -gw void.b
+rm -f /home/find/code/thing2/dis/fs/and.dis && cp and.dis /home/find/code/thing2/dis/fs/and.dis
+rm -f /home/find/code/thing2/dis/fs/bundle.dis && cp bundle.dis /home/find/code/thing2/dis/fs/bundle.dis
+rm -f /home/find/code/thing2/dis/fs/chstat.dis && cp chstat.dis /home/find/code/thing2/dis/fs/chstat.dis
+rm -f /home/find/code/thing2/dis/fs/compose.dis && cp compose.dis /home/find/code/thing2/dis/fs/compose.dis
+rm -f /home/find/code/thing2/dis/fs/depth.dis && cp depth.dis /home/find/code/thing2/dis/fs/depth.dis
+rm -f /home/find/code/thing2/dis/fs/entries.dis && cp entries.dis /home/find/code/thing2/dis/fs/entries.dis
+rm -f /home/find/code/thing2/dis/fs/eval.dis && cp eval.dis /home/find/code/thing2/dis/fs/eval.dis
+rm -f /home/find/code/thing2/dis/fs/exec.dis && cp exec.dis /home/find/code/thing2/dis/fs/exec.dis
+rm -f /home/find/code/thing2/dis/fs/filter.dis && cp filter.dis /home/find/code/thing2/dis/fs/filter.dis
+rm -f /home/find/code/thing2/dis/fs/ls.dis && cp ls.dis /home/find/code/thing2/dis/fs/ls.dis
+rm -f /home/find/code/thing2/dis/fs/match.dis && cp match.dis /home/find/code/thing2/dis/fs/match.dis
+rm -f /home/find/code/thing2/dis/fs/merge.dis && cp merge.dis /home/find/code/thing2/dis/fs/merge.dis
+rm -f /home/find/code/thing2/dis/fs/mergewrite.dis && cp mergewrite.dis /home/find/code/thing2/dis/fs/mergewrite.dis
+rm -f /home/find/code/thing2/dis/fs/mode.dis && cp mode.dis /home/find/code/thing2/dis/fs/mode.dis
+rm -f /home/find/code/thing2/dis/fs/not.dis && cp not.dis /home/find/code/thing2/dis/fs/not.dis
+rm -f /home/find/code/thing2/dis/fs/or.dis && cp or.dis /home/find/code/thing2/dis/fs/or.dis
+rm -f /home/find/code/thing2/dis/fs/path.dis && cp path.dis /home/find/code/thing2/dis/fs/path.dis
+rm -f /home/find/code/thing2/dis/fs/pipe.dis && cp pipe.dis /home/find/code/thing2/dis/fs/pipe.dis
+rm -f /home/find/code/thing2/dis/fs/print.dis && cp print.dis /home/find/code/thing2/dis/fs/print.dis
+rm -f /home/find/code/thing2/dis/fs/proto.dis && cp proto.dis /home/find/code/thing2/dis/fs/proto.dis
+rm -f /home/find/code/thing2/dis/fs/query.dis && cp query.dis /home/find/code/thing2/dis/fs/query.dis
+rm -f /home/find/code/thing2/dis/fs/run.dis && cp run.dis /home/find/code/thing2/dis/fs/run.dis
+rm -f /home/find/code/thing2/dis/fs/select.dis && cp select.dis /home/find/code/thing2/dis/fs/select.dis
+rm -f /home/find/code/thing2/dis/fs/setroot.dis && cp setroot.dis /home/find/code/thing2/dis/fs/setroot.dis
+rm -f /home/find/code/thing2/dis/fs/size.dis && cp size.dis /home/find/code/thing2/dis/fs/size.dis
+rm -f /home/find/code/thing2/dis/fs/unbundle.dis && cp unbundle.dis /home/find/code/thing2/dis/fs/unbundle.dis
+rm -f /home/find/code/thing2/dis/fs/walk.dis && cp walk.dis /home/find/code/thing2/dis/fs/walk.dis
+rm -f /home/find/code/thing2/dis/fs/write.dis && cp write.dis /home/find/code/thing2/dis/fs/write.dis
+rm -f /home/find/code/thing2/dis/fs/void.dis && cp void.dis /home/find/code/thing2/dis/fs/void.dis
+(cd games; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw bf.b
+rm -f /home/find/code/thing2/dis/games/bf.dis && cp bf.dis /home/find/code/thing2/dis/games/bf.dis
+(cd install; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw create.b
+limbo64 -I/home/find/code/thing2/module -gw info.b
+limbo64 -I/home/find/code/thing2/module -gw wdiff.b
+limbo64 -I/home/find/code/thing2/module -gw inst.b
+limbo64 -I/home/find/code/thing2/module -gw wrap.b
+limbo64 -I/home/find/code/thing2/module -gw archfs.b
+limbo64 -I/home/find/code/thing2/module -gw install.b
+limbo64 -I/home/find/code/thing2/module -gw arch.b
+limbo64 -I/home/find/code/thing2/module -gw proto.b
+limbo64 -I/home/find/code/thing2/module -gw ckproto.b
+limbo64 -I/home/find/code/thing2/module -gw proto2list.b
+limbo64 -I/home/find/code/thing2/module -gw wrap2list.b
+limbo64 -I/home/find/code/thing2/module -gw wfind.b
+limbo64 -I/home/find/code/thing2/module -gw mkproto.b
+limbo64 -I/home/find/code/thing2/module -gw applylog.b
+limbo64 -I/home/find/code/thing2/module -gw logs.b
+limbo64 -I/home/find/code/thing2/module -gw log.b
+limbo64 -I/home/find/code/thing2/module -gw mergelog.b
+limbo64 -I/home/find/code/thing2/module -gw updatelog.b
+limbo64 -I/home/find/code/thing2/module -gw eproto.b
+rm -f /home/find/code/thing2/dis/install/create.dis && cp create.dis /home/find/code/thing2/dis/install/create.dis
+rm -f /home/find/code/thing2/dis/install/info.dis && cp info.dis /home/find/code/thing2/dis/install/info.dis
+rm -f /home/find/code/thing2/dis/install/wdiff.dis && cp wdiff.dis /home/find/code/thing2/dis/install/wdiff.dis
+rm -f /home/find/code/thing2/dis/install/inst.dis && cp inst.dis /home/find/code/thing2/dis/install/inst.dis
+rm -f /home/find/code/thing2/dis/install/wrap.dis && cp wrap.dis /home/find/code/thing2/dis/install/wrap.dis
+rm -f /home/find/code/thing2/dis/install/archfs.dis && cp archfs.dis /home/find/code/thing2/dis/install/archfs.dis
+rm -f /home/find/code/thing2/dis/install/install.dis && cp install.dis /home/find/code/thing2/dis/install/install.dis
+rm -f /home/find/code/thing2/dis/install/arch.dis && cp arch.dis /home/find/code/thing2/dis/install/arch.dis
+rm -f /home/find/code/thing2/dis/install/proto.dis && cp proto.dis /home/find/code/thing2/dis/install/proto.dis
+rm -f /home/find/code/thing2/dis/install/ckproto.dis && cp ckproto.dis /home/find/code/thing2/dis/install/ckproto.dis
+rm -f /home/find/code/thing2/dis/install/proto2list.dis && cp proto2list.dis /home/find/code/thing2/dis/install/proto2list.dis
+rm -f /home/find/code/thing2/dis/install/wrap2list.dis && cp wrap2list.dis /home/find/code/thing2/dis/install/wrap2list.dis
+rm -f /home/find/code/thing2/dis/install/wfind.dis && cp wfind.dis /home/find/code/thing2/dis/install/wfind.dis
+rm -f /home/find/code/thing2/dis/install/mkproto.dis && cp mkproto.dis /home/find/code/thing2/dis/install/mkproto.dis
+rm -f /home/find/code/thing2/dis/install/applylog.dis && cp applylog.dis /home/find/code/thing2/dis/install/applylog.dis
+rm -f /home/find/code/thing2/dis/install/logs.dis && cp logs.dis /home/find/code/thing2/dis/install/logs.dis
+rm -f /home/find/code/thing2/dis/install/log.dis && cp log.dis /home/find/code/thing2/dis/install/log.dis
+rm -f /home/find/code/thing2/dis/install/mergelog.dis && cp mergelog.dis /home/find/code/thing2/dis/install/mergelog.dis
+rm -f /home/find/code/thing2/dis/install/updatelog.dis && cp updatelog.dis /home/find/code/thing2/dis/install/updatelog.dis
+rm -f /home/find/code/thing2/dis/install/eproto.dis && cp eproto.dis /home/find/code/thing2/dis/install/eproto.dis
+(cd ip; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw bootpd.b
+limbo64 -I/home/find/code/thing2/module -gw dhcp.b
+limbo64 -I/home/find/code/thing2/module -gw dhcpd.b
+limbo64 -I/home/find/code/thing2/module -gw netaddr.b
+limbo64 -I/home/find/code/thing2/module -gw ping.b
+limbo64 -I/home/find/code/thing2/module -gw rip.b
+limbo64 -I/home/find/code/thing2/module -gw tftpd.b
+limbo64 -I/home/find/code/thing2/module -gw virgild.b
+limbo64 -I/home/find/code/thing2/module -gw sntp.b
+(cd ppp; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw pppclient.b
+limbo64 -I/home/find/code/thing2/module -gw pppdial.b
+limbo64 -I/home/find/code/thing2/module -gw pppgui.b
+limbo64 -I/home/find/code/thing2/module -gw ppptest.b
+limbo64 -I/home/find/code/thing2/module -gw modem.b
+limbo64 -I/home/find/code/thing2/module -gw script.b
+rm -f /home/find/code/thing2/dis/ip/ppp/pppclient.dis && cp pppclient.dis /home/find/code/thing2/dis/ip/ppp/pppclient.dis
+rm -f /home/find/code/thing2/dis/ip/ppp/pppdial.dis && cp pppdial.dis /home/find/code/thing2/dis/ip/ppp/pppdial.dis
+rm -f /home/find/code/thing2/dis/ip/ppp/pppgui.dis && cp pppgui.dis /home/find/code/thing2/dis/ip/ppp/pppgui.dis
+rm -f /home/find/code/thing2/dis/ip/ppp/ppptest.dis && cp ppptest.dis /home/find/code/thing2/dis/ip/ppp/ppptest.dis
+rm -f /home/find/code/thing2/dis/ip/ppp/modem.dis && cp modem.dis /home/find/code/thing2/dis/ip/ppp/modem.dis
+rm -f /home/find/code/thing2/dis/ip/ppp/script.dis && cp script.dis /home/find/code/thing2/dis/ip/ppp/script.dis
+rm -f /home/find/code/thing2/dis/ip/bootpd.dis && cp bootpd.dis /home/find/code/thing2/dis/ip/bootpd.dis
+rm -f /home/find/code/thing2/dis/ip/dhcp.dis && cp dhcp.dis /home/find/code/thing2/dis/ip/dhcp.dis
+rm -f /home/find/code/thing2/dis/ip/dhcpd.dis && cp dhcpd.dis /home/find/code/thing2/dis/ip/dhcpd.dis
+rm -f /home/find/code/thing2/dis/ip/netaddr.dis && cp netaddr.dis /home/find/code/thing2/dis/ip/netaddr.dis
+rm -f /home/find/code/thing2/dis/ip/ping.dis && cp ping.dis /home/find/code/thing2/dis/ip/ping.dis
+rm -f /home/find/code/thing2/dis/ip/rip.dis && cp rip.dis /home/find/code/thing2/dis/ip/rip.dis
+rm -f /home/find/code/thing2/dis/ip/tftpd.dis && cp tftpd.dis /home/find/code/thing2/dis/ip/tftpd.dis
+rm -f /home/find/code/thing2/dis/ip/virgild.dis && cp virgild.dis /home/find/code/thing2/dis/ip/virgild.dis
+rm -f /home/find/code/thing2/dis/ip/sntp.dis && cp sntp.dis /home/find/code/thing2/dis/ip/sntp.dis
+(cd lego; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw clock.b
+limbo64 -I/home/find/code/thing2/module -gw clockface.b
+limbo64 -I/home/find/code/thing2/module -gw firmdl.b
+limbo64 -I/home/find/code/thing2/module -gw link.b
+limbo64 -I/home/find/code/thing2/module -gw rcxsend.b
+limbo64 -I/home/find/code/thing2/module -gw send.b
+limbo64 -I/home/find/code/thing2/module -gw timers.b
+rm -f /home/find/code/thing2/dis/lego/clock.dis && cp clock.dis /home/find/code/thing2/dis/lego/clock.dis
+rm -f /home/find/code/thing2/dis/lego/clockface.dis && cp clockface.dis /home/find/code/thing2/dis/lego/clockface.dis
+rm -f /home/find/code/thing2/dis/lego/firmdl.dis && cp firmdl.dis /home/find/code/thing2/dis/lego/firmdl.dis
+rm -f /home/find/code/thing2/dis/lego/link.dis && cp link.dis /home/find/code/thing2/dis/lego/link.dis
+rm -f /home/find/code/thing2/dis/lego/rcxsend.dis && cp rcxsend.dis /home/find/code/thing2/dis/lego/rcxsend.dis
+rm -f /home/find/code/thing2/dis/lego/send.dis && cp send.dis /home/find/code/thing2/dis/lego/send.dis
+rm -f /home/find/code/thing2/dis/lego/timers.dis && cp timers.dis /home/find/code/thing2/dis/lego/timers.dis
+(cd limbo32; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw limbo32.b
+rm -f /home/find/code/thing2/dis/limbo32.dis && cp limbo32.dis /home/find/code/thing2/dis/limbo32.dis
+(cd limbo64; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw limbo64.b
+rm -f /home/find/code/thing2/dis/limbo64.dis && cp limbo64.dis /home/find/code/thing2/dis/limbo64.dis
+(cd mash; mk  install)
+limbo -I/home/find/code/thing2/module -gw mash.b
+limbo -I/home/find/code/thing2/module -gw mashlib.b
+limbo -I/home/find/code/thing2/module -gw mashparse.b
+limbo -I/home/find/code/thing2/module -gw builtins.b
+limbo -I/home/find/code/thing2/module -gw history.b
+limbo -I/home/find/code/thing2/module -gw make.b
+rm -f /home/find/code/thing2/dis/mash.dis && cp mash.dis /home/find/code/thing2/dis/mash.dis
+rm -f /home/find/code/thing2/dis/mashlib.dis && cp mashlib.dis /home/find/code/thing2/dis/lib/mashlib.dis
+rm -f /home/find/code/thing2/dis/mashparse.dis && cp mashparse.dis /home/find/code/thing2/dis/lib/mashparse.dis
+rm -f /home/find/code/thing2/dis/builtins.dis && cp builtins.dis /home/find/code/thing2/dis/lib/mash/builtins.dis
+rm -f /home/find/code/thing2/dis/history.dis && cp history.dis /home/find/code/thing2/dis/lib/mash/history.dis
+rm -f /home/find/code/thing2/dis/make.dis && cp make.dis /home/find/code/thing2/dis/lib/mash/make.dis
+(cd mk; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw mk.b
+rm -f /home/find/code/thing2/dis/mk.dis && cp mk.dis /home/find/code/thing2/dis/mk.dis
+(cd mpc; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw qconfig.b
+limbo64 -I/home/find/code/thing2/module -gw qflash.b
+rm -f /home/find/code/thing2/dis/mpc/qconfig.dis && cp qconfig.dis /home/find/code/thing2/dis/mpc/qconfig.dis
+rm -f /home/find/code/thing2/dis/mpc/qflash.dis && cp qflash.dis /home/find/code/thing2/dis/mpc/qflash.dis
+(cd ndb; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw cs.b
+limbo64 -I/home/find/code/thing2/module -gw csquery.b
+limbo64 -I/home/find/code/thing2/module -gw dns.b
+limbo64 -I/home/find/code/thing2/module -gw dnsquery.b
+limbo64 -I/home/find/code/thing2/module -gw mkhash.b
+limbo64 -I/home/find/code/thing2/module -gw query.b
+limbo64 -I/home/find/code/thing2/module -gw registry.b
+limbo64 -I/home/find/code/thing2/module -gw regquery.b
+rm -f /home/find/code/thing2/dis/ndb/cs.dis && cp cs.dis /home/find/code/thing2/dis/ndb/cs.dis
+rm -f /home/find/code/thing2/dis/ndb/csquery.dis && cp csquery.dis /home/find/code/thing2/dis/ndb/csquery.dis
+rm -f /home/find/code/thing2/dis/ndb/dns.dis && cp dns.dis /home/find/code/thing2/dis/ndb/dns.dis
+rm -f /home/find/code/thing2/dis/ndb/dnsquery.dis && cp dnsquery.dis /home/find/code/thing2/dis/ndb/dnsquery.dis
+rm -f /home/find/code/thing2/dis/ndb/mkhash.dis && cp mkhash.dis /home/find/code/thing2/dis/ndb/mkhash.dis
+rm -f /home/find/code/thing2/dis/ndb/query.dis && cp query.dis /home/find/code/thing2/dis/ndb/query.dis
+rm -f /home/find/code/thing2/dis/ndb/registry.dis && cp registry.dis /home/find/code/thing2/dis/ndb/registry.dis
+rm -f /home/find/code/thing2/dis/ndb/regquery.dis && cp regquery.dis /home/find/code/thing2/dis/ndb/regquery.dis
+(cd sh; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw sh.b
+limbo64 -I/home/find/code/thing2/module -gw arg.b
+limbo64 -I/home/find/code/thing2/module -gw expr.b
+limbo64 -I/home/find/code/thing2/module -gw mpexpr.b
+limbo64 -I/home/find/code/thing2/module -gw file2chan.b
+limbo64 -I/home/find/code/thing2/module -gw mload.b
+limbo64 -I/home/find/code/thing2/module -gw regex.b
+limbo64 -I/home/find/code/thing2/module -gw sexprs.b
+limbo64 -I/home/find/code/thing2/module -gw std.b
+limbo64 -I/home/find/code/thing2/module -gw string.b
+limbo64 -I/home/find/code/thing2/module -gw tk.b
+limbo64 -I/home/find/code/thing2/module -gw echo.b
+limbo64 -I/home/find/code/thing2/module -gw csv.b
+limbo64 -I/home/find/code/thing2/module -gw test.b
+rm -f /home/find/code/thing2/dis/sh/sh.dis && cp sh.dis /home/find/code/thing2/dis/sh/sh.dis
+rm -f /home/find/code/thing2/dis/sh.dis && cp sh.dis /home/find/code/thing2/dis/sh.dis
+rm -f /home/find/code/thing2/dis/sh/arg.dis && cp arg.dis /home/find/code/thing2/dis/sh/arg.dis
+rm -f /home/find/code/thing2/dis/sh/expr.dis && cp expr.dis /home/find/code/thing2/dis/sh/expr.dis
+rm -f /home/find/code/thing2/dis/sh/mpexpr.dis && cp mpexpr.dis /home/find/code/thing2/dis/sh/mpexpr.dis
+rm -f /home/find/code/thing2/dis/sh/file2chan.dis && cp file2chan.dis /home/find/code/thing2/dis/sh/file2chan.dis
+rm -f /home/find/code/thing2/dis/sh/mload.dis && cp mload.dis /home/find/code/thing2/dis/sh/mload.dis
+rm -f /home/find/code/thing2/dis/sh/regex.dis && cp regex.dis /home/find/code/thing2/dis/sh/regex.dis
+rm -f /home/find/code/thing2/dis/sh/sexprs.dis && cp sexprs.dis /home/find/code/thing2/dis/sh/sexprs.dis
+rm -f /home/find/code/thing2/dis/sh/std.dis && cp std.dis /home/find/code/thing2/dis/sh/std.dis
+rm -f /home/find/code/thing2/dis/sh/string.dis && cp string.dis /home/find/code/thing2/dis/sh/string.dis
+rm -f /home/find/code/thing2/dis/sh/tk.dis && cp tk.dis /home/find/code/thing2/dis/sh/tk.dis
+rm -f /home/find/code/thing2/dis/sh/echo.dis && cp echo.dis /home/find/code/thing2/dis/sh/echo.dis
+rm -f /home/find/code/thing2/dis/sh/csv.dis && cp csv.dis /home/find/code/thing2/dis/sh/csv.dis
+rm -f /home/find/code/thing2/dis/sh/test.dis && cp test.dis /home/find/code/thing2/dis/sh/test.dis
+cp /home/find/code/thing2/dis/sh/sh.dis /home/find/code/thing2/dis/sh/..
+(cd spki; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw verify.b
+rm -f /home/find/code/thing2/dis/spki/verify.dis && cp verify.dis /home/find/code/thing2/dis/spki/verify.dis
+(cd usb; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw usbd.b
+rm -f /home/find/code/thing2/dis/usb/usbd.dis && cp usbd.dis /home/find/code/thing2/dis/usb/usbd.dis
+(cd zip; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw lszip.b
+limbo64 -I/home/find/code/thing2/module -gw getzip.b
+limbo64 -I/home/find/code/thing2/module -gw putzip.b
+limbo64 -I/home/find/code/thing2/module -gw zipfs.b
+limbo64 -I/home/find/code/thing2/module -gw zipstream.b
+rm -f /home/find/code/thing2/dis/zip/lszip.dis && cp lszip.dis /home/find/code/thing2/dis/zip/lszip.dis
+rm -f /home/find/code/thing2/dis/zip/getzip.dis && cp getzip.dis /home/find/code/thing2/dis/zip/getzip.dis
+rm -f /home/find/code/thing2/dis/zip/putzip.dis && cp putzip.dis /home/find/code/thing2/dis/zip/putzip.dis
+rm -f /home/find/code/thing2/dis/zip/zipfs.dis && cp zipfs.dis /home/find/code/thing2/dis/zip/zipfs.dis
+rm -f /home/find/code/thing2/dis/zip/zipstream.dis && cp zipstream.dis /home/find/code/thing2/dis/zip/zipstream.dis
+rm -f /home/find/code/thing2/dis/9660srv.dis && cp 9660srv.dis /home/find/code/thing2/dis/9660srv.dis
+rm -f /home/find/code/thing2/dis/9export.dis && cp 9export.dis /home/find/code/thing2/dis/9export.dis
+rm -f /home/find/code/thing2/dis/9srvfs.dis && cp 9srvfs.dis /home/find/code/thing2/dis/9srvfs.dis
+rm -f /home/find/code/thing2/dis/9win.dis && cp 9win.dis /home/find/code/thing2/dis/9win.dis
+rm -f /home/find/code/thing2/dis/B.dis && cp B.dis /home/find/code/thing2/dis/B.dis
+rm -f /home/find/code/thing2/dis/ar.dis && cp ar.dis /home/find/code/thing2/dis/ar.dis
+rm -f /home/find/code/thing2/dis/archfs.dis && cp archfs.dis /home/find/code/thing2/dis/archfs.dis
+rm -f /home/find/code/thing2/dis/auplay.dis && cp auplay.dis /home/find/code/thing2/dis/auplay.dis
+rm -f auhdr.dis && cp auplay.dis auhdr.dis
+rm -f /home/find/code/thing2/dis/basename.dis && cp basename.dis /home/find/code/thing2/dis/basename.dis
+rm -f /home/find/code/thing2/dis/bind.dis && cp bind.dis /home/find/code/thing2/dis/bind.dis
+rm -f /home/find/code/thing2/dis/bit2gif.dis && cp bit2gif.dis /home/find/code/thing2/dis/bit2gif.dis
+rm -f /home/find/code/thing2/dis/bytes.dis && cp bytes.dis /home/find/code/thing2/dis/bytes.dis
+rm -f /home/find/code/thing2/dis/cal.dis && cp cal.dis /home/find/code/thing2/dis/cal.dis
+rm -f /home/find/code/thing2/dis/calc.dis && cp calc.dis /home/find/code/thing2/dis/calc.dis
+rm -f /home/find/code/thing2/dis/cat.dis && cp cat.dis /home/find/code/thing2/dis/cat.dis
+rm -f /home/find/code/thing2/dis/cd.dis && cp cd.dis /home/find/code/thing2/dis/cd.dis
+rm -f /home/find/code/thing2/dis/cddb.dis && cp cddb.dis /home/find/code/thing2/dis/cddb.dis
+rm -f /home/find/code/thing2/dis/chgrp.dis && cp chgrp.dis /home/find/code/thing2/dis/chgrp.dis
+rm -f /home/find/code/thing2/dis/chmod.dis && cp chmod.dis /home/find/code/thing2/dis/chmod.dis
+rm -f /home/find/code/thing2/dis/cleanname.dis && cp cleanname.dis /home/find/code/thing2/dis/cleanname.dis
+rm -f /home/find/code/thing2/dis/cmp.dis && cp cmp.dis /home/find/code/thing2/dis/cmp.dis
+rm -f /home/find/code/thing2/dis/comm.dis && cp comm.dis /home/find/code/thing2/dis/comm.dis
+rm -f /home/find/code/thing2/dis/cook.dis && cp cook.dis /home/find/code/thing2/dis/cook.dis
+rm -f /home/find/code/thing2/dis/cprof.dis && cp cprof.dis /home/find/code/thing2/dis/cprof.dis
+rm -f /home/find/code/thing2/dis/cp.dis && cp cp.dis /home/find/code/thing2/dis/cp.dis
+rm -f /home/find/code/thing2/dis/cpu.dis && cp cpu.dis /home/find/code/thing2/dis/cpu.dis
+rm -f /home/find/code/thing2/dis/crypt.dis && cp crypt.dis /home/find/code/thing2/dis/crypt.dis
+rm -f /home/find/code/thing2/dis/date.dis && cp date.dis /home/find/code/thing2/dis/date.dis
+rm -f /home/find/code/thing2/dis/dbfs.dis && cp dbfs.dis /home/find/code/thing2/dis/dbfs.dis
+rm -f /home/find/code/thing2/dis/dd.dis && cp dd.dis /home/find/code/thing2/dis/dd.dis
+rm -f /home/find/code/thing2/dis/dial.dis && cp dial.dis /home/find/code/thing2/dis/dial.dis
+rm -f /home/find/code/thing2/dis/diff.dis && cp diff.dis /home/find/code/thing2/dis/diff.dis
+rm -f /home/find/code/thing2/dis/disdep.dis && cp disdep.dis /home/find/code/thing2/dis/disdep.dis
+rm -f /home/find/code/thing2/dis/disdump.dis && cp disdump.dis /home/find/code/thing2/dis/disdump.dis
+rm -f /home/find/code/thing2/dis/dossrv.dis && cp dossrv.dis /home/find/code/thing2/dis/dossrv.dis
+rm -f /home/find/code/thing2/dis/du.dis && cp du.dis /home/find/code/thing2/dis/du.dis
+rm -f /home/find/code/thing2/dis/echo.dis && cp echo.dis /home/find/code/thing2/dis/echo.dis
+rm -f /home/find/code/thing2/dis/ed.dis && cp ed.dis /home/find/code/thing2/dis/ed.dis
+rm -f /home/find/code/thing2/dis/emuinit.dis && cp emuinit.dis /home/find/code/thing2/dis/emuinit.dis
+rm -f /home/find/code/thing2/dis/engridden.dis && cp engridden.dis /home/find/code/thing2/dis/engridden.dis
+rm -f /home/find/code/thing2/dis/env.dis && cp env.dis /home/find/code/thing2/dis/env.dis
+rm -f /home/find/code/thing2/dis/export.dis && cp export.dis /home/find/code/thing2/dis/export.dis
+rm -f /home/find/code/thing2/dis/fc.dis && cp fc.dis /home/find/code/thing2/dis/fc.dis
+rm -f /home/find/code/thing2/dis/fcp.dis && cp fcp.dis /home/find/code/thing2/dis/fcp.dis
+rm -f /home/find/code/thing2/dis/fmt.dis && cp fmt.dis /home/find/code/thing2/dis/fmt.dis
+rm -f /home/find/code/thing2/dis/fortune.dis && cp fortune.dis /home/find/code/thing2/dis/fortune.dis
+rm -f /home/find/code/thing2/dis/freq.dis && cp freq.dis /home/find/code/thing2/dis/freq.dis
+rm -f /home/find/code/thing2/dis/fs.dis && cp fs.dis /home/find/code/thing2/dis/fs.dis
+rm -f /home/find/code/thing2/dis/ftest.dis && cp ftest.dis /home/find/code/thing2/dis/ftest.dis
+rm -f /home/find/code/thing2/dis/ftpfs.dis && cp ftpfs.dis /home/find/code/thing2/dis/ftpfs.dis
+rm -f /home/find/code/thing2/dis/getauthinfo.dis && cp getauthinfo.dis /home/find/code/thing2/dis/getauthinfo.dis
+rm -f /home/find/code/thing2/dis/gettar.dis && cp gettar.dis /home/find/code/thing2/dis/gettar.dis
+rm -f /home/find/code/thing2/dis/gif2bit.dis && cp gif2bit.dis /home/find/code/thing2/dis/gif2bit.dis
+rm -f /home/find/code/thing2/dis/grep.dis && cp grep.dis /home/find/code/thing2/dis/grep.dis
+rm -f /home/find/code/thing2/dis/gunzip.dis && cp gunzip.dis /home/find/code/thing2/dis/gunzip.dis
+rm -f /home/find/code/thing2/dis/gzip.dis && cp gzip.dis /home/find/code/thing2/dis/gzip.dis
+rm -f /home/find/code/thing2/dis/hd.dis && cp hd.dis /home/find/code/thing2/dis/hd.dis
+rm -f /home/find/code/thing2/dis/idea.dis && cp idea.dis /home/find/code/thing2/dis/idea.dis
+rm -f /home/find/code/thing2/dis/import.dis && cp import.dis /home/find/code/thing2/dis/import.dis
+rm -f /home/find/code/thing2/dis/iostats.dis && cp iostats.dis /home/find/code/thing2/dis/iostats.dis
+rm -f /home/find/code/thing2/dis/itest.dis && cp itest.dis /home/find/code/thing2/dis/itest.dis
+rm -f /home/find/code/thing2/dis/itreplay.dis && cp itreplay.dis /home/find/code/thing2/dis/itreplay.dis
+rm -f /home/find/code/thing2/dis/kill.dis && cp kill.dis /home/find/code/thing2/dis/kill.dis
+rm -f /home/find/code/thing2/dis/listen.dis && cp listen.dis /home/find/code/thing2/dis/listen.dis
+rm -f /home/find/code/thing2/dis/lockfs.dis && cp lockfs.dis /home/find/code/thing2/dis/lockfs.dis
+rm -f /home/find/code/thing2/dis/logfile.dis && cp logfile.dis /home/find/code/thing2/dis/logfile.dis
+rm -f /home/find/code/thing2/dis/look.dis && cp look.dis /home/find/code/thing2/dis/look.dis
+rm -f /home/find/code/thing2/dis/ls.dis && cp ls.dis /home/find/code/thing2/dis/ls.dis
+rm -f /home/find/code/thing2/dis/lstar.dis && cp lstar.dis /home/find/code/thing2/dis/lstar.dis
+rm -f /home/find/code/thing2/dis/m4.dis && cp m4.dis /home/find/code/thing2/dis/m4.dis
+rm -f /home/find/code/thing2/dis/man2html.dis && cp man2html.dis /home/find/code/thing2/dis/man2html.dis
+rm -f /home/find/code/thing2/dis/man2txt.dis && cp man2txt.dis /home/find/code/thing2/dis/man2txt.dis
+rm -f /home/find/code/thing2/dis/mc.dis && cp mc.dis /home/find/code/thing2/dis/mc.dis
+rm -f /home/find/code/thing2/dis/md5sum.dis && cp md5sum.dis /home/find/code/thing2/dis/md5sum.dis
+rm -f /home/find/code/thing2/dis/mdb.dis && cp mdb.dis /home/find/code/thing2/dis/mdb.dis
+rm -f /home/find/code/thing2/dis/memfs.dis && cp memfs.dis /home/find/code/thing2/dis/memfs.dis
+rm -f /home/find/code/thing2/dis/metamorph.dis && cp metamorph.dis /home/find/code/thing2/dis/metamorph.dis
+rm -f /home/find/code/thing2/dis/mkdir.dis && cp mkdir.dis /home/find/code/thing2/dis/mkdir.dis
+rm -f /home/find/code/thing2/dis/mntgen.dis && cp mntgen.dis /home/find/code/thing2/dis/mntgen.dis
+rm -f /home/find/code/thing2/dis/mount.dis && cp mount.dis /home/find/code/thing2/dis/mount.dis
+rm -f /home/find/code/thing2/dis/mouse.dis && cp mouse.dis /home/find/code/thing2/dis/mouse.dis
+rm -f /home/find/code/thing2/dis/mprof.dis && cp mprof.dis /home/find/code/thing2/dis/mprof.dis
+rm -f /home/find/code/thing2/dis/mv.dis && cp mv.dis /home/find/code/thing2/dis/mv.dis
+rm -f /home/find/code/thing2/dis/netkey.dis && cp netkey.dis /home/find/code/thing2/dis/netkey.dis
+rm -f /home/find/code/thing2/dis/netstat.dis && cp netstat.dis /home/find/code/thing2/dis/netstat.dis
+rm -f /home/find/code/thing2/dis/newer.dis && cp newer.dis /home/find/code/thing2/dis/newer.dis
+rm -f /home/find/code/thing2/dis/ns.dis && cp ns.dis /home/find/code/thing2/dis/ns.dis
+rm -f /home/find/code/thing2/dis/nsbuild.dis && cp nsbuild.dis /home/find/code/thing2/dis/nsbuild.dis
+rm -f /home/find/code/thing2/dis/os.dis && cp os.dis /home/find/code/thing2/dis/os.dis
+rm -f /home/find/code/thing2/dis/p.dis && cp p.dis /home/find/code/thing2/dis/p.dis
+rm -f /home/find/code/thing2/dis/pause.dis && cp pause.dis /home/find/code/thing2/dis/pause.dis
+rm -f /home/find/code/thing2/dis/plumb.dis && cp plumb.dis /home/find/code/thing2/dis/plumb.dis
+rm -f /home/find/code/thing2/dis/plumber.dis && cp plumber.dis /home/find/code/thing2/dis/plumber.dis
+rm -f /home/find/code/thing2/dis/prof.dis && cp prof.dis /home/find/code/thing2/dis/prof.dis
+rm -f /home/find/code/thing2/dis/ps.dis && cp ps.dis /home/find/code/thing2/dis/ps.dis
+rm -f /home/find/code/thing2/dis/puttar.dis && cp puttar.dis /home/find/code/thing2/dis/puttar.dis
+rm -f /home/find/code/thing2/dis/pwd.dis && cp pwd.dis /home/find/code/thing2/dis/pwd.dis
+rm -f /home/find/code/thing2/dis/ramfile.dis && cp ramfile.dis /home/find/code/thing2/dis/ramfile.dis
+rm -f /home/find/code/thing2/dis/randpass.dis && cp randpass.dis /home/find/code/thing2/dis/randpass.dis
+rm -f /home/find/code/thing2/dis/raw2iaf.dis && cp raw2iaf.dis /home/find/code/thing2/dis/raw2iaf.dis
+rm -f /home/find/code/thing2/dis/rawdbfs.dis && cp rawdbfs.dis /home/find/code/thing2/dis/rawdbfs.dis
+rm -f /home/find/code/thing2/dis/rcmd.dis && cp rcmd.dis /home/find/code/thing2/dis/rcmd.dis
+rm -f /home/find/code/thing2/dis/rdp.dis && cp rdp.dis /home/find/code/thing2/dis/rdp.dis
+rm -f /home/find/code/thing2/dis/read.dis && cp read.dis /home/find/code/thing2/dis/read.dis
+rm -f /home/find/code/thing2/dis/rioimport.dis && cp rioimport.dis /home/find/code/thing2/dis/rioimport.dis
+rm -f /home/find/code/thing2/dis/rm.dis && cp rm.dis /home/find/code/thing2/dis/rm.dis
+rm -f /home/find/code/thing2/dis/runas.dis && cp runas.dis /home/find/code/thing2/dis/runas.dis
+rm -f /home/find/code/thing2/dis/sed.dis && cp sed.dis /home/find/code/thing2/dis/sed.dis
+rm -f /home/find/code/thing2/dis/sendmail.dis && cp sendmail.dis /home/find/code/thing2/dis/sendmail.dis
+rm -f /home/find/code/thing2/dis/seq.dis && cp seq.dis /home/find/code/thing2/dis/seq.dis
+rm -f /home/find/code/thing2/dis/sha1sum.dis && cp sha1sum.dis /home/find/code/thing2/dis/sha1sum.dis
+rm -f /home/find/code/thing2/dis/sleep.dis && cp sleep.dis /home/find/code/thing2/dis/sleep.dis
+rm -f /home/find/code/thing2/dis/sort.dis && cp sort.dis /home/find/code/thing2/dis/sort.dis
+rm -f /home/find/code/thing2/dis/src.dis && cp src.dis /home/find/code/thing2/dis/src.dis
+rm -f /home/find/code/thing2/dis/stack.dis && cp stack.dis /home/find/code/thing2/dis/stack.dis
+rm -f /home/find/code/thing2/dis/stackv.dis && cp stackv.dis /home/find/code/thing2/dis/stackv.dis
+rm -f /home/find/code/thing2/dis/stream.dis && cp stream.dis /home/find/code/thing2/dis/stream.dis
+rm -f /home/find/code/thing2/dis/strings.dis && cp strings.dis /home/find/code/thing2/dis/strings.dis
+rm -f /home/find/code/thing2/dis/styxchat.dis && cp styxchat.dis /home/find/code/thing2/dis/styxchat.dis
+rm -f /home/find/code/thing2/dis/styxmon.dis && cp styxmon.dis /home/find/code/thing2/dis/styxmon.dis
+rm -f /home/find/code/thing2/dis/styxlisten.dis && cp styxlisten.dis /home/find/code/thing2/dis/styxlisten.dis
+rm -f /home/find/code/thing2/dis/sum.dis && cp sum.dis /home/find/code/thing2/dis/sum.dis
+rm -f /home/find/code/thing2/dis/tac.dis && cp tac.dis /home/find/code/thing2/dis/tac.dis
+rm -f /home/find/code/thing2/dis/tail.dis && cp tail.dis /home/find/code/thing2/dis/tail.dis
+rm -f /home/find/code/thing2/dis/tarfs.dis && cp tarfs.dis /home/find/code/thing2/dis/tarfs.dis
+rm -f /home/find/code/thing2/dis/tclsh.dis && cp tclsh.dis /home/find/code/thing2/dis/tclsh.dis
+rm -f /home/find/code/thing2/dis/tcs.dis && cp tcs.dis /home/find/code/thing2/dis/tcs.dis
+rm -f /home/find/code/thing2/dis/tee.dis && cp tee.dis /home/find/code/thing2/dis/tee.dis
+rm -f /home/find/code/thing2/dis/telnet.dis && cp telnet.dis /home/find/code/thing2/dis/telnet.dis
+rm -f /home/find/code/thing2/dis/test.dis && cp test.dis /home/find/code/thing2/dis/test.dis
+rm -f /home/find/code/thing2/dis/time.dis && cp time.dis /home/find/code/thing2/dis/time.dis
+rm -f /home/find/code/thing2/dis/timestamp.dis && cp timestamp.dis /home/find/code/thing2/dis/timestamp.dis
+rm -f /home/find/code/thing2/dis/tkcmd.dis && cp tkcmd.dis /home/find/code/thing2/dis/tkcmd.dis
+rm -f /home/find/code/thing2/dis/tl.dis && cp tl.dis /home/find/code/thing2/dis/tl.dis
+rm -f /home/find/code/thing2/dis/touch.dis && cp touch.dis /home/find/code/thing2/dis/touch.dis
+rm -f /home/find/code/thing2/dis/touchcal.dis && cp touchcal.dis /home/find/code/thing2/dis/touchcal.dis
+rm -f /home/find/code/thing2/dis/tokenize.dis && cp tokenize.dis /home/find/code/thing2/dis/tokenize.dis
+rm -f /home/find/code/thing2/dis/tr.dis && cp tr.dis /home/find/code/thing2/dis/tr.dis
+rm -f /home/find/code/thing2/dis/trampoline.dis && cp trampoline.dis /home/find/code/thing2/dis/trampoline.dis
+rm -f /home/find/code/thing2/dis/trfs.dis && cp trfs.dis /home/find/code/thing2/dis/trfs.dis
+rm -f /home/find/code/thing2/dis/tsort.dis && cp tsort.dis /home/find/code/thing2/dis/tsort.dis
+rm -f /home/find/code/thing2/dis/ttffs.dis && cp ttffs.dis /home/find/code/thing2/dis/ttffs.dis
+rm -f /home/find/code/thing2/dis/unicode.dis && cp unicode.dis /home/find/code/thing2/dis/unicode.dis
+rm -f /home/find/code/thing2/dis/units.dis && cp units.dis /home/find/code/thing2/dis/units.dis
+rm -f /home/find/code/thing2/dis/uniq.dis && cp uniq.dis /home/find/code/thing2/dis/uniq.dis
+rm -f /home/find/code/thing2/dis/unmount.dis && cp unmount.dis /home/find/code/thing2/dis/unmount.dis
+rm -f /home/find/code/thing2/dis/uudecode.dis && cp uudecode.dis /home/find/code/thing2/dis/uudecode.dis
+rm -f /home/find/code/thing2/dis/uuencode.dis && cp uuencode.dis /home/find/code/thing2/dis/uuencode.dis
+rm -f /home/find/code/thing2/dis/vacfs.dis && cp vacfs.dis /home/find/code/thing2/dis/vacfs.dis
+rm -f /home/find/code/thing2/dis/vacget.dis && cp vacget.dis /home/find/code/thing2/dis/vacget.dis
+rm -f /home/find/code/thing2/dis/vacput.dis && cp vacput.dis /home/find/code/thing2/dis/vacput.dis
+rm -f /home/find/code/thing2/dis/vixenplumb.dis && cp vixenplumb.dis /home/find/code/thing2/dis/vixenplumb.dis
+rm -f /home/find/code/thing2/dis/wav2iaf.dis && cp wav2iaf.dis /home/find/code/thing2/dis/wav2iaf.dis
+rm -f /home/find/code/thing2/dis/wc.dis && cp wc.dis /home/find/code/thing2/dis/wc.dis
+rm -f /home/find/code/thing2/dis/webgrab.dis && cp webgrab.dis /home/find/code/thing2/dis/webgrab.dis
+rm -f /home/find/code/thing2/dis/whoami.dis && cp whoami.dis /home/find/code/thing2/dis/whoami.dis
+rm -f /home/find/code/thing2/dis/whois.dis && cp whois.dis /home/find/code/thing2/dis/whois.dis
+rm -f /home/find/code/thing2/dis/wish.dis && cp wish.dis /home/find/code/thing2/dis/wish.dis
+rm -f /home/find/code/thing2/dis/wmexport.dis && cp wmexport.dis /home/find/code/thing2/dis/wmexport.dis
+rm -f /home/find/code/thing2/dis/wmimport.dis && cp wmimport.dis /home/find/code/thing2/dis/wmimport.dis
+rm -f /home/find/code/thing2/dis/xargs.dis && cp xargs.dis /home/find/code/thing2/dis/xargs.dis
+rm -f /home/find/code/thing2/dis/xd.dis && cp xd.dis /home/find/code/thing2/dis/xd.dis
+rm -f /home/find/code/thing2/dis/yacc.dis && cp yacc.dis /home/find/code/thing2/dis/yacc.dis
+rm -f /home/find/code/thing2/dis/zeros.dis && cp zeros.dis /home/find/code/thing2/dis/zeros.dis
+rm -f /home/find/code/thing2/dis/auhdr.dis && cp auhdr.dis /home/find/code/thing2/dis/auhdr.dis
+(cd collab; mk  install)
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -I. -o servers/chatsrv.dis servers/chatsrv.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -I. -o servers/memfssrv.dis servers/memfssrv.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -I. -o servers/mpx.dis servers/mpx.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -I. -o servers/wbsrv.dis servers/wbsrv.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -I. -o clients/chat.dis clients/chat.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -I. -o clients/poll.dis clients/poll.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -I. -o clients/poller.dis clients/poller.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -I. -o clients/whiteboard.dis clients/whiteboard.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -I. -o lib/messages.dis lib/messages.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -I. -o collabsrv.dis collabsrv.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -I. -o connect.dis connect.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -I. -o proxy.dis proxy.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -I. -o srvmgr.dis srvmgr.b
+cp servers/chatsrv.dis /home/find/code/thing2/dis/collab/servers/chatsrv.dis
+cp servers/memfssrv.dis /home/find/code/thing2/dis/collab/servers/memfssrv.dis
+cp servers/mpx.dis /home/find/code/thing2/dis/collab/servers/mpx.dis
+cp servers/wbsrv.dis /home/find/code/thing2/dis/collab/servers/wbsrv.dis
+cp clients/chat.dis /home/find/code/thing2/dis/collab/clients/chat.dis
+cp clients/poll.dis /home/find/code/thing2/dis/collab/clients/poll.dis
+cp clients/poller.dis /home/find/code/thing2/dis/collab/clients/poller.dis
+cp clients/whiteboard.dis /home/find/code/thing2/dis/collab/clients/whiteboard.dis
+cp lib/messages.dis /home/find/code/thing2/dis/collab/lib/messages.dis
+cp collabsrv.dis /home/find/code/thing2/dis/collab/collabsrv.dis
+cp connect.dis /home/find/code/thing2/dis/collab/connect.dis
+cp proxy.dis /home/find/code/thing2/dis/collab/proxy.dis
+cp srvmgr.dis /home/find/code/thing2/dis/collab/srvmgr.dis
+(cd demo; mk  install)
+(cd camera; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw camera.b
+rm -f /home/find/code/thing2/dis/demo/camera/camload.bit && cp camload.bit /home/find/code/thing2/dis/demo/camera/camload.bit
+rm -f /home/find/code/thing2/dis/demo/camera/camproc.bit && cp camproc.bit /home/find/code/thing2/dis/demo/camera/camproc.bit
+limbo64 -I/home/find/code/thing2/module -gw tkinterface.b
+rm -f /home/find/code/thing2/dis/demo/camera/camera.dis && cp camera.dis /home/find/code/thing2/dis/demo/camera/camera.dis
+rm -f /home/find/code/thing2/dis/demo/camera/tkinterface.dis && cp tkinterface.dis /home/find/code/thing2/dis/demo/camera/tkinterface.dis
+(cd chat; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw chat.b
+limbo64 -I/home/find/code/thing2/module -gw chatsrv.b
+rm -f /home/find/code/thing2/dis/demo/chat/chat.dis && cp chat.dis /home/find/code/thing2/dis/demo/chat/chat.dis
+rm -f /home/find/code/thing2/dis/demo/chat/chatsrv.dis && cp chatsrv.dis /home/find/code/thing2/dis/demo/chat/chatsrv.dis
+(cd cpupool; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw regpoll.b
+rm -f /home/find/code/thing2/dis/demo/cpupool/regpoll.dis && cp regpoll.dis /home/find/code/thing2/dis/demo/cpupool/regpoll.dis
+(cd lego; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw clockface.b
+limbo64 -I/home/find/code/thing2/module -gw firmdl.b
+limbo64 -I/home/find/code/thing2/module -gw legolink.b
+limbo64 -I/home/find/code/thing2/module -gw rcxsend.b
+limbo64 -I/home/find/code/thing2/module -gw timers.b
+rm -f /home/find/code/thing2/dis/demo/lego/styx.srec && cp styx.srec /home/find/code/thing2/dis/demo/lego/styx.srec
+rm -f /home/find/code/thing2/dis/demo/lego/clockface.dis && cp clockface.dis /home/find/code/thing2/dis/demo/lego/clockface.dis
+rm -f /home/find/code/thing2/dis/demo/lego/firmdl.dis && cp firmdl.dis /home/find/code/thing2/dis/demo/lego/firmdl.dis
+rm -f /home/find/code/thing2/dis/demo/lego/legolink.dis && cp legolink.dis /home/find/code/thing2/dis/demo/lego/legolink.dis
+rm -f /home/find/code/thing2/dis/demo/lego/rcxsend.dis && cp rcxsend.dis /home/find/code/thing2/dis/demo/lego/rcxsend.dis
+rm -f /home/find/code/thing2/dis/demo/lego/timers.dis && cp timers.dis /home/find/code/thing2/dis/demo/lego/timers.dis
+(cd ns; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw ns.b
+rm -f /home/find/code/thing2/dis/demo/ns/ns.dis && cp ns.dis /home/find/code/thing2/dis/demo/ns/ns.dis
+(cd odbc; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw odbcmnt.b
+rm -f /home/find/code/thing2/dis/demo/odbc/odbcmnt.dis && cp odbcmnt.dis /home/find/code/thing2/dis/demo/odbc/odbcmnt.dis
+(cd spree; mk  install)
+mk: 'install' is up to date
+(cd whiteboard; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw wbsrv.b
+limbo64 -I/home/find/code/thing2/module -gw whiteboard.b
+rm -f /home/find/code/thing2/dis/demo/whiteboard/wbsrv.dis && cp wbsrv.dis /home/find/code/thing2/dis/demo/whiteboard/wbsrv.dis
+rm -f /home/find/code/thing2/dis/demo/whiteboard/whiteboard.dis && cp whiteboard.dis /home/find/code/thing2/dis/demo/whiteboard/whiteboard.dis
+(cd ebook; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw cssfont.b
+limbo64 -I/home/find/code/thing2/module -gw cssparser.b
+limbo64 -I/home/find/code/thing2/module -gw ebook.b
+limbo64 -I/home/find/code/thing2/module -gw mimeimage.b
+limbo64 -I/home/find/code/thing2/module -gw oebpackage.b
+limbo64 -I/home/find/code/thing2/module -gw reader.b
+limbo64 -I/home/find/code/thing2/module -gw strmap.b
+limbo64 -I/home/find/code/thing2/module -gw stylesheet.b
+limbo64 -I/home/find/code/thing2/module -gw table.b
+limbo64 -I/home/find/code/thing2/module -gw units.b
+rm -f /home/find/code/thing2/dis/ebook/cssfont.dis && cp cssfont.dis /home/find/code/thing2/dis/ebook/cssfont.dis
+rm -f /home/find/code/thing2/dis/ebook/cssparser.dis && cp cssparser.dis /home/find/code/thing2/dis/ebook/cssparser.dis
+rm -f /home/find/code/thing2/dis/ebook/ebook.dis && cp ebook.dis /home/find/code/thing2/dis/ebook/ebook.dis
+rm -f /home/find/code/thing2/dis/ebook/mimeimage.dis && cp mimeimage.dis /home/find/code/thing2/dis/ebook/mimeimage.dis
+rm -f /home/find/code/thing2/dis/ebook/oebpackage.dis && cp oebpackage.dis /home/find/code/thing2/dis/ebook/oebpackage.dis
+rm -f /home/find/code/thing2/dis/ebook/reader.dis && cp reader.dis /home/find/code/thing2/dis/ebook/reader.dis
+rm -f /home/find/code/thing2/dis/ebook/strmap.dis && cp strmap.dis /home/find/code/thing2/dis/ebook/strmap.dis
+rm -f /home/find/code/thing2/dis/ebook/stylesheet.dis && cp stylesheet.dis /home/find/code/thing2/dis/ebook/stylesheet.dis
+rm -f /home/find/code/thing2/dis/ebook/table.dis && cp table.dis /home/find/code/thing2/dis/ebook/table.dis
+rm -f /home/find/code/thing2/dis/ebook/units.dis && cp units.dis /home/find/code/thing2/dis/ebook/units.dis
+(cd grid; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw blurdemo.b
+limbo64 -I/home/find/code/thing2/module -gw cpupool.b
+limbo64 -I/home/find/code/thing2/module -gw find.b
+limbo64 -I/home/find/code/thing2/module -gw jpg2bit.b
+limbo64 -I/home/find/code/thing2/module -gw query.b
+limbo -I/home/find/code/thing2/module -c -gw readjpg.b
+limbo64 -I/home/find/code/thing2/module -gw register.b
+limbo64 -I/home/find/code/thing2/module -gw reglisten.b
+limbo64 -I/home/find/code/thing2/module -gw regstyxlisten.b
+limbo64 -I/home/find/code/thing2/module -gw remotelogon.b
+limbo64 -I/home/find/code/thing2/module -gw usercreatesrv.b
+(cd demo; mk  install)
+limbo -I/home/find/code/thing2/module -c -gw block.b
+limbo -I/home/find/code/thing2/module -c -gw blur.b
+rm -f /home/find/code/thing2/dis/grid/demo/block.dis && cp block.dis /home/find/code/thing2/dis/grid/demo/block.dis
+rm -f /home/find/code/thing2/dis/grid/demo/blur.dis && cp blur.dis /home/find/code/thing2/dis/grid/demo/blur.dis
+(cd lib; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw announce.b
+limbo64 -I/home/find/code/thing2/module -gw browser.b
+limbo64 -I/home/find/code/thing2/module -gw fbrowse.b
+limbo64 -I/home/find/code/thing2/module -gw srvbrowse.b
+rm -f /home/find/code/thing2/dis/grid/lib/announce.dis && cp announce.dis /home/find/code/thing2/dis/grid/lib/announce.dis
+rm -f /home/find/code/thing2/dis/grid/lib/browser.dis && cp browser.dis /home/find/code/thing2/dis/grid/lib/browser.dis
+rm -f /home/find/code/thing2/dis/grid/lib/fbrowse.dis && cp fbrowse.dis /home/find/code/thing2/dis/grid/lib/fbrowse.dis
+rm -f /home/find/code/thing2/dis/grid/lib/srvbrowse.dis && cp srvbrowse.dis /home/find/code/thing2/dis/grid/lib/srvbrowse.dis
+rm -f /home/find/code/thing2/dis/grid/blurdemo.dis && cp blurdemo.dis /home/find/code/thing2/dis/grid/blurdemo.dis
+rm -f /home/find/code/thing2/dis/grid/cpupool.dis && cp cpupool.dis /home/find/code/thing2/dis/grid/cpupool.dis
+rm -f /home/find/code/thing2/dis/grid/find.dis && cp find.dis /home/find/code/thing2/dis/grid/find.dis
+rm -f /home/find/code/thing2/dis/grid/jpg2bit.dis && cp jpg2bit.dis /home/find/code/thing2/dis/grid/jpg2bit.dis
+rm -f /home/find/code/thing2/dis/grid/query.dis && cp query.dis /home/find/code/thing2/dis/grid/query.dis
+rm -f /home/find/code/thing2/dis/grid/readjpg.dis && cp readjpg.dis /home/find/code/thing2/dis/grid/readjpg.dis
+rm -f /home/find/code/thing2/dis/grid/register.dis && cp register.dis /home/find/code/thing2/dis/grid/register.dis
+rm -f /home/find/code/thing2/dis/grid/reglisten.dis && cp reglisten.dis /home/find/code/thing2/dis/grid/reglisten.dis
+rm -f /home/find/code/thing2/dis/grid/regstyxlisten.dis && cp regstyxlisten.dis /home/find/code/thing2/dis/grid/regstyxlisten.dis
+rm -f /home/find/code/thing2/dis/grid/remotelogon.dis && cp remotelogon.dis /home/find/code/thing2/dis/grid/remotelogon.dis
+rm -f /home/find/code/thing2/dis/grid/usercreatesrv.dis && cp usercreatesrv.dis /home/find/code/thing2/dis/grid/usercreatesrv.dis
+(cd lib; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw arg.b
+limbo64 -I/home/find/code/thing2/module -gw arrays.b
+limbo64 -I/home/find/code/thing2/module -gw asn1.b
+limbo64 -I/home/find/code/thing2/module -gw attrdb.b
+limbo64 -I/home/find/code/thing2/module -gw attrhash.b
+limbo64 -I/home/find/code/thing2/module -gw auth.b
+limbo64 -I/home/find/code/thing2/module -gw auth9.b
+limbo64 -I/home/find/code/thing2/module -gw bloomfilter.b
+limbo64 -I/home/find/code/thing2/module -gw bufio.b
+limbo64 -I/home/find/code/thing2/module -gw cfg.b
+limbo64 -I/home/find/code/thing2/module -gw cfgfile.b
+limbo64 -I/home/find/code/thing2/module -gw chanfill.b
+limbo64 -I/home/find/code/thing2/module -gw complete.b
+limbo64 -I/home/find/code/thing2/module -gw crc.b
+limbo64 -I/home/find/code/thing2/module -gw csv.b
+limbo64 -I/home/find/code/thing2/module -gw daytime.b
+limbo64 -I/home/find/code/thing2/module -gw db.b
+limbo64 -I/home/find/code/thing2/module -gw dbm.b
+limbo64 -I/home/find/code/thing2/module -gw dbsrv.b
+limbo64 -I/home/find/code/thing2/module -gw debug.b
+limbo64 -I/home/find/code/thing2/module -gw deflate.b
+limbo64 -I/home/find/code/thing2/module -gw devpointer.b
+limbo64 -I/home/find/code/thing2/module -gw dhcpclient.b
+limbo64 -I/home/find/code/thing2/module -gw dhcpserver.b
+limbo64 -I/home/find/code/thing2/module -gw dial.b
+limbo64 -I/home/find/code/thing2/module -gw dialog.b
+limbo64 -I/home/find/code/thing2/module -gw dict.b
+limbo64 -I/home/find/code/thing2/module -gw dis.b
+limbo64 -I/home/find/code/thing2/module -gw diskblocks.b
+limbo64 -I/home/find/code/thing2/module -gw disks.b
+limbo64 -I/home/find/code/thing2/module -gw dividers.b
+limbo64 -I/home/find/code/thing2/module -gw env.b
+limbo64 -I/home/find/code/thing2/module -gw ether.b
+limbo64 -I/home/find/code/thing2/module -gw exception.b
+limbo64 -I/home/find/code/thing2/module -gw factotum.b
+limbo64 -I/home/find/code/thing2/module -gw filepat.b
+limbo64 -I/home/find/code/thing2/module -gw format.b
+limbo64 -I/home/find/code/thing2/module -gw fsfilter.b
+limbo64 -I/home/find/code/thing2/module -gw fslib.b
+limbo64 -I/home/find/code/thing2/module -gw fsproto.b
+limbo64 -I/home/find/code/thing2/module -gw hash.b
+limbo64 -I/home/find/code/thing2/module -gw html.b
+limbo64 -I/home/find/code/thing2/module -gw imageremap.b
+limbo64 -I/home/find/code/thing2/module -gw inflate.b
+limbo64 -I/home/find/code/thing2/module -gw iobuf.b
+limbo64 -I/home/find/code/thing2/module -gw ip.b
+limbo64 -I/home/find/code/thing2/module -gw ipattr.b
+limbo64 -I/home/find/code/thing2/module -gw ipval.b
+limbo64 -I/home/find/code/thing2/module -gw ir.b
+limbo64 -I/home/find/code/thing2/module -gw irsage.b
+limbo64 -I/home/find/code/thing2/module -gw irsim.b
+limbo64 -I/home/find/code/thing2/module -gw itslib.b
+limbo64 -I/home/find/code/thing2/module -gw json.b
+limbo64 -I/home/find/code/thing2/module -gw keyset.b
+limbo64 -I/home/find/code/thing2/module -gw libc.b
+limbo64 -I/home/find/code/thing2/module -gw libc0.b
+limbo64 -I/home/find/code/thing2/module -gw lists.b
+limbo64 -I/home/find/code/thing2/module -gw lock.b
+limbo64 -I/home/find/code/thing2/module -gw login.b
+limbo64 -I/home/find/code/thing2/module -gw man.b
+limbo64 -I/home/find/code/thing2/module -gw memfs.b
+limbo64 -I/home/find/code/thing2/module -gw mpeg.b
+limbo64 -I/home/find/code/thing2/module -gw msgio.b
+limbo64 -I/home/find/code/thing2/module -gw nametree.b
+limbo64 -I/home/find/code/thing2/module -gw names.b
+limbo64 -I/home/find/code/thing2/module -gw newns.b
+limbo64 -I/home/find/code/thing2/module -gw ninep.b
+limbo64 -I/home/find/code/thing2/module -gw oldauth.b
+limbo64 -I/home/find/code/thing2/module -gw palm.b
+limbo64 -I/home/find/code/thing2/module -gw palmdb.b
+limbo64 -I/home/find/code/thing2/module -gw palmfile.b
+limbo64 -I/home/find/code/thing2/module -gw parseman.b
+limbo64 -I/home/find/code/thing2/module -gw plumbmsg.b
+limbo64 -I/home/find/code/thing2/module -gw plumbing.b
+limbo64 -I/home/find/code/thing2/module -gw pop3.b
+limbo64 -I/home/find/code/thing2/module -gw popup.b
+limbo64 -I/home/find/code/thing2/module -gw powerman.b
+limbo64 -I/home/find/code/thing2/module -gw profile.b
+limbo64 -I/home/find/code/thing2/module -gw pslib.b
+limbo64 -I/home/find/code/thing2/module -gw quicktime.b
+limbo64 -I/home/find/code/thing2/module -gw rabin.b
+limbo64 -I/home/find/code/thing2/module -gw rand.b
+limbo64 -I/home/find/code/thing2/module -gw random.b
+limbo64 -I/home/find/code/thing2/module -gw readdir.b
+limbo64 -I/home/find/code/thing2/module -gw readgif.b
+limbo64 -I/home/find/code/thing2/module -gw readjpg.b
+limbo64 -I/home/find/code/thing2/module -gw readpicfile.b
+limbo64 -I/home/find/code/thing2/module -gw readpng.b
+limbo64 -I/home/find/code/thing2/module -gw readxbitmap.b
+limbo64 -I/home/find/code/thing2/module -gw regex.b
+limbo64 -I/home/find/code/thing2/module -gw registries.b
+limbo64 -I/home/find/code/thing2/module -gw rfc822.b
+limbo64 -I/home/find/code/thing2/module -gw riff.b
+limbo64 -I/home/find/code/thing2/module -gw scoretable.b
+limbo64 -I/home/find/code/thing2/module -gw scsiio.b
+limbo64 -I/home/find/code/thing2/module -gw secstore.b
+limbo64 -I/home/find/code/thing2/module -gw selectfile.b
+limbo64 -I/home/find/code/thing2/module -gw sets.b
+limbo64 -I/home/find/code/thing2/module -gw sets32.b
+limbo64 -I/home/find/code/thing2/module -gw sexprs.b
+limbo64 -I/home/find/code/thing2/module -gw slip.b
+limbo64 -I/home/find/code/thing2/module -gw smtp.b
+limbo64 -I/home/find/code/thing2/module -gw sort.b
+limbo64 -I/home/find/code/thing2/module -gw ssl.b
+limbo64 -I/home/find/code/thing2/module -gw string.b
+limbo64 -I/home/find/code/thing2/module -gw strinttab.b
+limbo64 -I/home/find/code/thing2/module -gw styx.b
+limbo64 -I/home/find/code/thing2/module -gw styxflush.b
+limbo64 -I/home/find/code/thing2/module -gw styxlib.b
+limbo64 -I/home/find/code/thing2/module -gw styxpersist.b
+limbo64 -I/home/find/code/thing2/module -gw styxservers.b
+limbo64 -I/home/find/code/thing2/module -gw tables.b
+limbo64 -I/home/find/code/thing2/module -gw tabs.b
+limbo64 -I/home/find/code/thing2/module -gw tftp.b
+limbo64 -I/home/find/code/thing2/module -gw timers.b
+limbo64 -I/home/find/code/thing2/module -gw tcl_utils.b
+limbo64 -I/home/find/code/thing2/module -gw tcl_tk.b
+limbo64 -I/home/find/code/thing2/module -gw tcl_symhash.b
+limbo64 -I/home/find/code/thing2/module -gw tcl_string.b
+limbo64 -I/home/find/code/thing2/module -gw tcl_strhash.b
+limbo64 -I/home/find/code/thing2/module -gw tcl_stack.b
+limbo64 -I/home/find/code/thing2/module -gw tcl_modhash.b
+limbo64 -I/home/find/code/thing2/module -gw tcl_list.b
+limbo64 -I/home/find/code/thing2/module -gw tcl_io.b
+limbo64 -I/home/find/code/thing2/module -gw tcl_inthash.b
+limbo64 -I/home/find/code/thing2/module -gw tcl_core.b
+limbo64 -I/home/find/code/thing2/module -gw tcl_calc.b
+limbo64 -I/home/find/code/thing2/module -gw tkclient.b
+limbo64 -I/home/find/code/thing2/module -gw titlebar.b
+limbo64 -I/home/find/code/thing2/module -gw translate.b
+limbo64 -I/home/find/code/thing2/module -gw ubfa.b
+limbo64 -I/home/find/code/thing2/module -gw url.b
+limbo64 -I/home/find/code/thing2/module -gw vac.b
+limbo64 -I/home/find/code/thing2/module -gw venti.b
+limbo64 -I/home/find/code/thing2/module -gw virgil.b
+limbo64 -I/home/find/code/thing2/module -gw volume.b
+limbo64 -I/home/find/code/thing2/module -gw wait.b
+limbo64 -I/home/find/code/thing2/module -gw watchvars.b
+limbo64 -I/home/find/code/thing2/module -gw winplace.b
+limbo64 -I/home/find/code/thing2/module -gw wmclient.b
+limbo64 -I/home/find/code/thing2/module -gw wmlib.b
+limbo64 -I/home/find/code/thing2/module -gw wmsrv.b
+limbo64 -I/home/find/code/thing2/module -gw workdir.b
+limbo64 -I/home/find/code/thing2/module -gw writegif.b
+limbo64 -I/home/find/code/thing2/module -gw xml.b
+limbo64 -I/home/find/code/thing2/module -gw zip.b
+(cd convcs; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw 8bit_stob.b
+limbo64 -I/home/find/code/thing2/module -gw big5_btos.b
+limbo64 -I/home/find/code/thing2/module -gw big5_stob.b
+limbo64 -I/home/find/code/thing2/module -gw convcs.b
+limbo64 -I/home/find/code/thing2/module -gw cp932_btos.b
+limbo64 -I/home/find/code/thing2/module -gw cp_btos.b
+limbo64 -I/home/find/code/thing2/module -gw cp_stob.b
+limbo64 -I/home/find/code/thing2/module -gw euc-jp_btos.b
+limbo64 -I/home/find/code/thing2/module -gw gb2312_btos.b
+limbo64 -I/home/find/code/thing2/module -gw utf8_btos.b
+limbo64 -I/home/find/code/thing2/module -gw utf8_stob.b
+limbo64 -I/home/find/code/thing2/module -gw utf16_btos.b
+limbo64 -I/home/find/code/thing2/module -gw utf16_stob.b
+rm -f /home/find/code/thing2/dis/lib/convcs/8bit_stob.dis && cp 8bit_stob.dis /home/find/code/thing2/dis/lib/convcs/8bit_stob.dis
+rm -f /home/find/code/thing2/dis/lib/convcs/big5_btos.dis && cp big5_btos.dis /home/find/code/thing2/dis/lib/convcs/big5_btos.dis
+rm -f /home/find/code/thing2/dis/lib/convcs/big5_stob.dis && cp big5_stob.dis /home/find/code/thing2/dis/lib/convcs/big5_stob.dis
+rm -f /home/find/code/thing2/dis/lib/convcs/convcs.dis && cp convcs.dis /home/find/code/thing2/dis/lib/convcs/convcs.dis
+rm -f /home/find/code/thing2/dis/lib/convcs/cp932_btos.dis && cp cp932_btos.dis /home/find/code/thing2/dis/lib/convcs/cp932_btos.dis
+rm -f /home/find/code/thing2/dis/lib/convcs/cp_btos.dis && cp cp_btos.dis /home/find/code/thing2/dis/lib/convcs/cp_btos.dis
+rm -f /home/find/code/thing2/dis/lib/convcs/cp_stob.dis && cp cp_stob.dis /home/find/code/thing2/dis/lib/convcs/cp_stob.dis
+rm -f /home/find/code/thing2/dis/lib/convcs/euc-jp_btos.dis && cp euc-jp_btos.dis /home/find/code/thing2/dis/lib/convcs/euc-jp_btos.dis
+rm -f /home/find/code/thing2/dis/lib/convcs/gb2312_btos.dis && cp gb2312_btos.dis /home/find/code/thing2/dis/lib/convcs/gb2312_btos.dis
+rm -f /home/find/code/thing2/dis/lib/convcs/utf8_btos.dis && cp utf8_btos.dis /home/find/code/thing2/dis/lib/convcs/utf8_btos.dis
+rm -f /home/find/code/thing2/dis/lib/convcs/utf8_stob.dis && cp utf8_stob.dis /home/find/code/thing2/dis/lib/convcs/utf8_stob.dis
+rm -f /home/find/code/thing2/dis/lib/convcs/utf16_btos.dis && cp utf16_btos.dis /home/find/code/thing2/dis/lib/convcs/utf16_btos.dis
+rm -f /home/find/code/thing2/dis/lib/convcs/utf16_stob.dis && cp utf16_stob.dis /home/find/code/thing2/dis/lib/convcs/utf16_stob.dis
+(cd crypt; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw pkcs.b
+limbo64 -I/home/find/code/thing2/module -gw ssl3.b
+limbo64 -I/home/find/code/thing2/module -gw sslsession.b
+limbo64 -I/home/find/code/thing2/module -gw x509.b
+rm -f /home/find/code/thing2/dis/lib/crypt/pkcs.dis && cp pkcs.dis /home/find/code/thing2/dis/lib/crypt/pkcs.dis
+rm -f /home/find/code/thing2/dis/lib/crypt/ssl3.dis && cp ssl3.dis /home/find/code/thing2/dis/lib/crypt/ssl3.dis
+rm -f /home/find/code/thing2/dis/lib/crypt/sslsession.dis && cp sslsession.dis /home/find/code/thing2/dis/lib/crypt/sslsession.dis
+rm -f /home/find/code/thing2/dis/lib/crypt/x509.dis && cp x509.dis /home/find/code/thing2/dis/lib/crypt/x509.dis
+(cd ecmascript; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw ecmascript.b
+rm -f /home/find/code/thing2/dis/lib/ecmascript.dis && cp ecmascript.dis /home/find/code/thing2/dis/lib/ecmascript.dis
+(cd encoding; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw base16.b
+limbo64 -I/home/find/code/thing2/module -gw base32.b
+limbo64 -I/home/find/code/thing2/module -gw base32a.b
+limbo64 -I/home/find/code/thing2/module -gw base64.b
+rm -f /home/find/code/thing2/dis/lib/encoding/base16.dis && cp base16.dis /home/find/code/thing2/dis/lib/encoding/base16.dis
+rm -f /home/find/code/thing2/dis/lib/encoding/base32.dis && cp base32.dis /home/find/code/thing2/dis/lib/encoding/base32.dis
+rm -f /home/find/code/thing2/dis/lib/encoding/base32a.dis && cp base32a.dis /home/find/code/thing2/dis/lib/encoding/base32a.dis
+rm -f /home/find/code/thing2/dis/lib/encoding/base64.dis && cp base64.dis /home/find/code/thing2/dis/lib/encoding/base64.dis
+(cd ida; mk  install)
+limbo64 -c -I/home/find/code/thing2/module -gw ida.b
+cp idatab.dist idatab.dis
+rm -f /home/find/code/thing2/dis/lib/ida/ida.dis && cp ida.dis /home/find/code/thing2/dis/lib/ida/ida.dis
+rm -f /home/find/code/thing2/dis/lib/ida/idatab.dis && cp idatab.dis /home/find/code/thing2/dis/lib/ida/idatab.dis
+(cd print; mk  install)
+limbo64 -c -I/home/find/code/thing2/module -gw print.b
+limbo64 -c -I/home/find/code/thing2/module -gw hp_driver.b
+limbo64 -c -I/home/find/code/thing2/module -gw scaler.b
+rm -f /home/find/code/thing2/dis/lib/print/print.dis && cp print.dis /home/find/code/thing2/dis/lib/print/print.dis
+rm -f /home/find/code/thing2/dis/lib/print/hp_driver.dis && cp hp_driver.dis /home/find/code/thing2/dis/lib/print/hp_driver.dis
+rm -f /home/find/code/thing2/dis/lib/print/scaler.dis && cp scaler.dis /home/find/code/thing2/dis/lib/print/scaler.dis
+(cd spki; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw spki.b
+limbo64 -I/home/find/code/thing2/module -gw verifier.b
+rm -f /home/find/code/thing2/dis/lib/spki/spki.dis && cp spki.dis /home/find/code/thing2/dis/lib/spki/spki.dis
+rm -f /home/find/code/thing2/dis/lib/spki/verifier.dis && cp verifier.dis /home/find/code/thing2/dis/lib/spki/verifier.dis
+(cd strokes; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw buildstrokes.b
+limbo64 -I/home/find/code/thing2/module -gw strokes.b
+limbo64 -I/home/find/code/thing2/module -gw readstrokes.b
+limbo64 -I/home/find/code/thing2/module -gw writestrokes.b
+rm -f /home/find/code/thing2/dis/lib/strokes/buildstrokes.dis && cp buildstrokes.dis /home/find/code/thing2/dis/lib/strokes/buildstrokes.dis
+rm -f /home/find/code/thing2/dis/lib/strokes/strokes.dis && cp strokes.dis /home/find/code/thing2/dis/lib/strokes/strokes.dis
+rm -f /home/find/code/thing2/dis/lib/strokes/readstrokes.dis && cp readstrokes.dis /home/find/code/thing2/dis/lib/strokes/readstrokes.dis
+rm -f /home/find/code/thing2/dis/lib/strokes/writestrokes.dis && cp writestrokes.dis /home/find/code/thing2/dis/lib/strokes/writestrokes.dis
+(cd styxconv; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw ostyx.b
+limbo64 -I/home/find/code/thing2/module -gw new2old.b
+limbo64 -I/home/find/code/thing2/module -gw old2new.b
+rm -f /home/find/code/thing2/dis/lib/styxconv/ostyx.dis && cp ostyx.dis /home/find/code/thing2/dis/lib/styxconv/ostyx.dis
+rm -f /home/find/code/thing2/dis/lib/styxconv/new2old.dis && cp new2old.dis /home/find/code/thing2/dis/lib/styxconv/new2old.dis
+rm -f /home/find/code/thing2/dis/lib/styxconv/old2new.dis && cp old2new.dis /home/find/code/thing2/dis/lib/styxconv/old2new.dis
+(cd w3c; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw css.b
+limbo64 -I/home/find/code/thing2/module -gw uris.b
+limbo64 -I/home/find/code/thing2/module -gw xpointers.b
+rm -f /home/find/code/thing2/dis/lib/w3c/css.dis && cp css.dis /home/find/code/thing2/dis/lib/w3c/css.dis
+rm -f /home/find/code/thing2/dis/lib/w3c/uris.dis && cp uris.dis /home/find/code/thing2/dis/lib/w3c/uris.dis
+rm -f /home/find/code/thing2/dis/lib/w3c/xpointers.dis && cp xpointers.dis /home/find/code/thing2/dis/lib/w3c/xpointers.dis
+rm -f /home/find/code/thing2/dis/lib/arg.dis && cp arg.dis /home/find/code/thing2/dis/lib/arg.dis
+rm -f /home/find/code/thing2/dis/lib/arrays.dis && cp arrays.dis /home/find/code/thing2/dis/lib/arrays.dis
+rm -f /home/find/code/thing2/dis/lib/asn1.dis && cp asn1.dis /home/find/code/thing2/dis/lib/asn1.dis
+rm -f /home/find/code/thing2/dis/lib/attrdb.dis && cp attrdb.dis /home/find/code/thing2/dis/lib/attrdb.dis
+rm -f /home/find/code/thing2/dis/lib/attrhash.dis && cp attrhash.dis /home/find/code/thing2/dis/lib/attrhash.dis
+rm -f /home/find/code/thing2/dis/lib/auth.dis && cp auth.dis /home/find/code/thing2/dis/lib/auth.dis
+rm -f /home/find/code/thing2/dis/lib/auth9.dis && cp auth9.dis /home/find/code/thing2/dis/lib/auth9.dis
+rm -f /home/find/code/thing2/dis/lib/bloomfilter.dis && cp bloomfilter.dis /home/find/code/thing2/dis/lib/bloomfilter.dis
+rm -f /home/find/code/thing2/dis/lib/bufio.dis && cp bufio.dis /home/find/code/thing2/dis/lib/bufio.dis
+rm -f /home/find/code/thing2/dis/lib/cfg.dis && cp cfg.dis /home/find/code/thing2/dis/lib/cfg.dis
+rm -f /home/find/code/thing2/dis/lib/cfgfile.dis && cp cfgfile.dis /home/find/code/thing2/dis/lib/cfgfile.dis
+rm -f /home/find/code/thing2/dis/lib/chanfill.dis && cp chanfill.dis /home/find/code/thing2/dis/lib/chanfill.dis
+rm -f /home/find/code/thing2/dis/lib/complete.dis && cp complete.dis /home/find/code/thing2/dis/lib/complete.dis
+rm -f /home/find/code/thing2/dis/lib/crc.dis && cp crc.dis /home/find/code/thing2/dis/lib/crc.dis
+rm -f /home/find/code/thing2/dis/lib/csv.dis && cp csv.dis /home/find/code/thing2/dis/lib/csv.dis
+rm -f /home/find/code/thing2/dis/lib/daytime.dis && cp daytime.dis /home/find/code/thing2/dis/lib/daytime.dis
+rm -f /home/find/code/thing2/dis/lib/db.dis && cp db.dis /home/find/code/thing2/dis/lib/db.dis
+rm -f /home/find/code/thing2/dis/lib/dbm.dis && cp dbm.dis /home/find/code/thing2/dis/lib/dbm.dis
+rm -f /home/find/code/thing2/dis/lib/dbsrv.dis && cp dbsrv.dis /home/find/code/thing2/dis/lib/dbsrv.dis
+rm -f /home/find/code/thing2/dis/lib/debug.dis && cp debug.dis /home/find/code/thing2/dis/lib/debug.dis
+rm -f /home/find/code/thing2/dis/lib/deflate.dis && cp deflate.dis /home/find/code/thing2/dis/lib/deflate.dis
+rm -f /home/find/code/thing2/dis/lib/devpointer.dis && cp devpointer.dis /home/find/code/thing2/dis/lib/devpointer.dis
+rm -f /home/find/code/thing2/dis/lib/dhcpclient.dis && cp dhcpclient.dis /home/find/code/thing2/dis/lib/dhcpclient.dis
+rm -f /home/find/code/thing2/dis/lib/dhcpserver.dis && cp dhcpserver.dis /home/find/code/thing2/dis/lib/dhcpserver.dis
+rm -f /home/find/code/thing2/dis/lib/dial.dis && cp dial.dis /home/find/code/thing2/dis/lib/dial.dis
+rm -f /home/find/code/thing2/dis/lib/dialog.dis && cp dialog.dis /home/find/code/thing2/dis/lib/dialog.dis
+rm -f /home/find/code/thing2/dis/lib/dict.dis && cp dict.dis /home/find/code/thing2/dis/lib/dict.dis
+rm -f /home/find/code/thing2/dis/lib/dis.dis && cp dis.dis /home/find/code/thing2/dis/lib/dis.dis
+rm -f /home/find/code/thing2/dis/lib/diskblocks.dis && cp diskblocks.dis /home/find/code/thing2/dis/lib/diskblocks.dis
+rm -f /home/find/code/thing2/dis/lib/disks.dis && cp disks.dis /home/find/code/thing2/dis/lib/disks.dis
+rm -f /home/find/code/thing2/dis/lib/dividers.dis && cp dividers.dis /home/find/code/thing2/dis/lib/dividers.dis
+rm -f /home/find/code/thing2/dis/lib/env.dis && cp env.dis /home/find/code/thing2/dis/lib/env.dis
+rm -f /home/find/code/thing2/dis/lib/ether.dis && cp ether.dis /home/find/code/thing2/dis/lib/ether.dis
+rm -f /home/find/code/thing2/dis/lib/exception.dis && cp exception.dis /home/find/code/thing2/dis/lib/exception.dis
+rm -f /home/find/code/thing2/dis/lib/factotum.dis && cp factotum.dis /home/find/code/thing2/dis/lib/factotum.dis
+rm -f /home/find/code/thing2/dis/lib/filepat.dis && cp filepat.dis /home/find/code/thing2/dis/lib/filepat.dis
+rm -f /home/find/code/thing2/dis/lib/format.dis && cp format.dis /home/find/code/thing2/dis/lib/format.dis
+rm -f /home/find/code/thing2/dis/lib/fsfilter.dis && cp fsfilter.dis /home/find/code/thing2/dis/lib/fsfilter.dis
+rm -f /home/find/code/thing2/dis/lib/fslib.dis && cp fslib.dis /home/find/code/thing2/dis/lib/fslib.dis
+rm -f /home/find/code/thing2/dis/lib/fsproto.dis && cp fsproto.dis /home/find/code/thing2/dis/lib/fsproto.dis
+rm -f /home/find/code/thing2/dis/lib/hash.dis && cp hash.dis /home/find/code/thing2/dis/lib/hash.dis
+rm -f /home/find/code/thing2/dis/lib/html.dis && cp html.dis /home/find/code/thing2/dis/lib/html.dis
+rm -f /home/find/code/thing2/dis/lib/imageremap.dis && cp imageremap.dis /home/find/code/thing2/dis/lib/imageremap.dis
+rm -f /home/find/code/thing2/dis/lib/inflate.dis && cp inflate.dis /home/find/code/thing2/dis/lib/inflate.dis
+rm -f /home/find/code/thing2/dis/lib/iobuf.dis && cp iobuf.dis /home/find/code/thing2/dis/lib/iobuf.dis
+rm -f /home/find/code/thing2/dis/lib/ip.dis && cp ip.dis /home/find/code/thing2/dis/lib/ip.dis
+rm -f /home/find/code/thing2/dis/lib/ipattr.dis && cp ipattr.dis /home/find/code/thing2/dis/lib/ipattr.dis
+rm -f /home/find/code/thing2/dis/lib/ipval.dis && cp ipval.dis /home/find/code/thing2/dis/lib/ipval.dis
+rm -f /home/find/code/thing2/dis/lib/ir.dis && cp ir.dis /home/find/code/thing2/dis/lib/ir.dis
+rm -f /home/find/code/thing2/dis/lib/irsage.dis && cp irsage.dis /home/find/code/thing2/dis/lib/irsage.dis
+rm -f /home/find/code/thing2/dis/lib/irsim.dis && cp irsim.dis /home/find/code/thing2/dis/lib/irsim.dis
+rm -f /home/find/code/thing2/dis/lib/itslib.dis && cp itslib.dis /home/find/code/thing2/dis/lib/itslib.dis
+rm -f /home/find/code/thing2/dis/lib/json.dis && cp json.dis /home/find/code/thing2/dis/lib/json.dis
+rm -f /home/find/code/thing2/dis/lib/keyset.dis && cp keyset.dis /home/find/code/thing2/dis/lib/keyset.dis
+rm -f /home/find/code/thing2/dis/lib/libc.dis && cp libc.dis /home/find/code/thing2/dis/lib/libc.dis
+rm -f /home/find/code/thing2/dis/lib/libc0.dis && cp libc0.dis /home/find/code/thing2/dis/lib/libc0.dis
+rm -f /home/find/code/thing2/dis/lib/lists.dis && cp lists.dis /home/find/code/thing2/dis/lib/lists.dis
+rm -f /home/find/code/thing2/dis/lib/lock.dis && cp lock.dis /home/find/code/thing2/dis/lib/lock.dis
+rm -f /home/find/code/thing2/dis/lib/login.dis && cp login.dis /home/find/code/thing2/dis/lib/login.dis
+rm -f /home/find/code/thing2/dis/lib/man.dis && cp man.dis /home/find/code/thing2/dis/lib/man.dis
+rm -f /home/find/code/thing2/dis/lib/memfs.dis && cp memfs.dis /home/find/code/thing2/dis/lib/memfs.dis
+rm -f /home/find/code/thing2/dis/lib/mpeg.dis && cp mpeg.dis /home/find/code/thing2/dis/lib/mpeg.dis
+rm -f /home/find/code/thing2/dis/lib/msgio.dis && cp msgio.dis /home/find/code/thing2/dis/lib/msgio.dis
+rm -f /home/find/code/thing2/dis/lib/nametree.dis && cp nametree.dis /home/find/code/thing2/dis/lib/nametree.dis
+rm -f /home/find/code/thing2/dis/lib/names.dis && cp names.dis /home/find/code/thing2/dis/lib/names.dis
+rm -f /home/find/code/thing2/dis/lib/newns.dis && cp newns.dis /home/find/code/thing2/dis/lib/newns.dis
+rm -f /home/find/code/thing2/dis/lib/ninep.dis && cp ninep.dis /home/find/code/thing2/dis/lib/ninep.dis
+rm -f /home/find/code/thing2/dis/lib/oldauth.dis && cp oldauth.dis /home/find/code/thing2/dis/lib/oldauth.dis
+rm -f /home/find/code/thing2/dis/lib/palm.dis && cp palm.dis /home/find/code/thing2/dis/lib/palm.dis
+rm -f /home/find/code/thing2/dis/lib/palmdb.dis && cp palmdb.dis /home/find/code/thing2/dis/lib/palmdb.dis
+rm -f /home/find/code/thing2/dis/lib/palmfile.dis && cp palmfile.dis /home/find/code/thing2/dis/lib/palmfile.dis
+rm -f /home/find/code/thing2/dis/lib/parseman.dis && cp parseman.dis /home/find/code/thing2/dis/lib/parseman.dis
+rm -f /home/find/code/thing2/dis/lib/plumbmsg.dis && cp plumbmsg.dis /home/find/code/thing2/dis/lib/plumbmsg.dis
+rm -f /home/find/code/thing2/dis/lib/plumbing.dis && cp plumbing.dis /home/find/code/thing2/dis/lib/plumbing.dis
+rm -f /home/find/code/thing2/dis/lib/pop3.dis && cp pop3.dis /home/find/code/thing2/dis/lib/pop3.dis
+rm -f /home/find/code/thing2/dis/lib/popup.dis && cp popup.dis /home/find/code/thing2/dis/lib/popup.dis
+rm -f /home/find/code/thing2/dis/lib/powerman.dis && cp powerman.dis /home/find/code/thing2/dis/lib/powerman.dis
+rm -f /home/find/code/thing2/dis/lib/profile.dis && cp profile.dis /home/find/code/thing2/dis/lib/profile.dis
+rm -f /home/find/code/thing2/dis/lib/pslib.dis && cp pslib.dis /home/find/code/thing2/dis/lib/pslib.dis
+rm -f /home/find/code/thing2/dis/lib/quicktime.dis && cp quicktime.dis /home/find/code/thing2/dis/lib/quicktime.dis
+rm -f /home/find/code/thing2/dis/lib/rabin.dis && cp rabin.dis /home/find/code/thing2/dis/lib/rabin.dis
+rm -f /home/find/code/thing2/dis/lib/rand.dis && cp rand.dis /home/find/code/thing2/dis/lib/rand.dis
+rm -f /home/find/code/thing2/dis/lib/random.dis && cp random.dis /home/find/code/thing2/dis/lib/random.dis
+rm -f /home/find/code/thing2/dis/lib/readdir.dis && cp readdir.dis /home/find/code/thing2/dis/lib/readdir.dis
+rm -f /home/find/code/thing2/dis/lib/readgif.dis && cp readgif.dis /home/find/code/thing2/dis/lib/readgif.dis
+rm -f /home/find/code/thing2/dis/lib/readjpg.dis && cp readjpg.dis /home/find/code/thing2/dis/lib/readjpg.dis
+rm -f /home/find/code/thing2/dis/lib/readpicfile.dis && cp readpicfile.dis /home/find/code/thing2/dis/lib/readpicfile.dis
+rm -f /home/find/code/thing2/dis/lib/readpng.dis && cp readpng.dis /home/find/code/thing2/dis/lib/readpng.dis
+rm -f /home/find/code/thing2/dis/lib/readxbitmap.dis && cp readxbitmap.dis /home/find/code/thing2/dis/lib/readxbitmap.dis
+rm -f /home/find/code/thing2/dis/lib/regex.dis && cp regex.dis /home/find/code/thing2/dis/lib/regex.dis
+rm -f /home/find/code/thing2/dis/lib/registries.dis && cp registries.dis /home/find/code/thing2/dis/lib/registries.dis
+rm -f /home/find/code/thing2/dis/lib/rfc822.dis && cp rfc822.dis /home/find/code/thing2/dis/lib/rfc822.dis
+rm -f /home/find/code/thing2/dis/lib/riff.dis && cp riff.dis /home/find/code/thing2/dis/lib/riff.dis
+rm -f /home/find/code/thing2/dis/lib/scoretable.dis && cp scoretable.dis /home/find/code/thing2/dis/lib/scoretable.dis
+rm -f /home/find/code/thing2/dis/lib/scsiio.dis && cp scsiio.dis /home/find/code/thing2/dis/lib/scsiio.dis
+rm -f /home/find/code/thing2/dis/lib/secstore.dis && cp secstore.dis /home/find/code/thing2/dis/lib/secstore.dis
+rm -f /home/find/code/thing2/dis/lib/selectfile.dis && cp selectfile.dis /home/find/code/thing2/dis/lib/selectfile.dis
+rm -f /home/find/code/thing2/dis/lib/sets.dis && cp sets.dis /home/find/code/thing2/dis/lib/sets.dis
+rm -f /home/find/code/thing2/dis/lib/sets32.dis && cp sets32.dis /home/find/code/thing2/dis/lib/sets32.dis
+rm -f /home/find/code/thing2/dis/lib/sexprs.dis && cp sexprs.dis /home/find/code/thing2/dis/lib/sexprs.dis
+rm -f /home/find/code/thing2/dis/lib/slip.dis && cp slip.dis /home/find/code/thing2/dis/lib/slip.dis
+rm -f /home/find/code/thing2/dis/lib/smtp.dis && cp smtp.dis /home/find/code/thing2/dis/lib/smtp.dis
+rm -f /home/find/code/thing2/dis/lib/sort.dis && cp sort.dis /home/find/code/thing2/dis/lib/sort.dis
+rm -f /home/find/code/thing2/dis/lib/ssl.dis && cp ssl.dis /home/find/code/thing2/dis/lib/ssl.dis
+rm -f /home/find/code/thing2/dis/lib/string.dis && cp string.dis /home/find/code/thing2/dis/lib/string.dis
+rm -f /home/find/code/thing2/dis/lib/strinttab.dis && cp strinttab.dis /home/find/code/thing2/dis/lib/strinttab.dis
+rm -f /home/find/code/thing2/dis/lib/styx.dis && cp styx.dis /home/find/code/thing2/dis/lib/styx.dis
+rm -f /home/find/code/thing2/dis/lib/styxflush.dis && cp styxflush.dis /home/find/code/thing2/dis/lib/styxflush.dis
+rm -f /home/find/code/thing2/dis/lib/styxlib.dis && cp styxlib.dis /home/find/code/thing2/dis/lib/styxlib.dis
+rm -f /home/find/code/thing2/dis/lib/styxpersist.dis && cp styxpersist.dis /home/find/code/thing2/dis/lib/styxpersist.dis
+rm -f /home/find/code/thing2/dis/lib/styxservers.dis && cp styxservers.dis /home/find/code/thing2/dis/lib/styxservers.dis
+rm -f /home/find/code/thing2/dis/lib/tables.dis && cp tables.dis /home/find/code/thing2/dis/lib/tables.dis
+rm -f /home/find/code/thing2/dis/lib/tabs.dis && cp tabs.dis /home/find/code/thing2/dis/lib/tabs.dis
+rm -f /home/find/code/thing2/dis/lib/tftp.dis && cp tftp.dis /home/find/code/thing2/dis/lib/tftp.dis
+rm -f /home/find/code/thing2/dis/lib/timers.dis && cp timers.dis /home/find/code/thing2/dis/lib/timers.dis
+rm -f /home/find/code/thing2/dis/lib/tcl_utils.dis && cp tcl_utils.dis /home/find/code/thing2/dis/lib/tcl_utils.dis
+rm -f /home/find/code/thing2/dis/lib/tcl_tk.dis && cp tcl_tk.dis /home/find/code/thing2/dis/lib/tcl_tk.dis
+rm -f /home/find/code/thing2/dis/lib/tcl_symhash.dis && cp tcl_symhash.dis /home/find/code/thing2/dis/lib/tcl_symhash.dis
+rm -f /home/find/code/thing2/dis/lib/tcl_string.dis && cp tcl_string.dis /home/find/code/thing2/dis/lib/tcl_string.dis
+rm -f /home/find/code/thing2/dis/lib/tcl_strhash.dis && cp tcl_strhash.dis /home/find/code/thing2/dis/lib/tcl_strhash.dis
+rm -f /home/find/code/thing2/dis/lib/tcl_stack.dis && cp tcl_stack.dis /home/find/code/thing2/dis/lib/tcl_stack.dis
+rm -f /home/find/code/thing2/dis/lib/tcl_modhash.dis && cp tcl_modhash.dis /home/find/code/thing2/dis/lib/tcl_modhash.dis
+rm -f /home/find/code/thing2/dis/lib/tcl_list.dis && cp tcl_list.dis /home/find/code/thing2/dis/lib/tcl_list.dis
+rm -f /home/find/code/thing2/dis/lib/tcl_io.dis && cp tcl_io.dis /home/find/code/thing2/dis/lib/tcl_io.dis
+rm -f /home/find/code/thing2/dis/lib/tcl_inthash.dis && cp tcl_inthash.dis /home/find/code/thing2/dis/lib/tcl_inthash.dis
+rm -f /home/find/code/thing2/dis/lib/tcl_core.dis && cp tcl_core.dis /home/find/code/thing2/dis/lib/tcl_core.dis
+rm -f /home/find/code/thing2/dis/lib/tcl_calc.dis && cp tcl_calc.dis /home/find/code/thing2/dis/lib/tcl_calc.dis
+rm -f /home/find/code/thing2/dis/lib/tkclient.dis && cp tkclient.dis /home/find/code/thing2/dis/lib/tkclient.dis
+rm -f /home/find/code/thing2/dis/lib/titlebar.dis && cp titlebar.dis /home/find/code/thing2/dis/lib/titlebar.dis
+rm -f /home/find/code/thing2/dis/lib/translate.dis && cp translate.dis /home/find/code/thing2/dis/lib/translate.dis
+rm -f /home/find/code/thing2/dis/lib/ubfa.dis && cp ubfa.dis /home/find/code/thing2/dis/lib/ubfa.dis
+rm -f /home/find/code/thing2/dis/lib/url.dis && cp url.dis /home/find/code/thing2/dis/lib/url.dis
+rm -f /home/find/code/thing2/dis/lib/vac.dis && cp vac.dis /home/find/code/thing2/dis/lib/vac.dis
+rm -f /home/find/code/thing2/dis/lib/venti.dis && cp venti.dis /home/find/code/thing2/dis/lib/venti.dis
+rm -f /home/find/code/thing2/dis/lib/virgil.dis && cp virgil.dis /home/find/code/thing2/dis/lib/virgil.dis
+rm -f /home/find/code/thing2/dis/lib/volume.dis && cp volume.dis /home/find/code/thing2/dis/lib/volume.dis
+rm -f /home/find/code/thing2/dis/lib/wait.dis && cp wait.dis /home/find/code/thing2/dis/lib/wait.dis
+rm -f /home/find/code/thing2/dis/lib/watchvars.dis && cp watchvars.dis /home/find/code/thing2/dis/lib/watchvars.dis
+rm -f /home/find/code/thing2/dis/lib/winplace.dis && cp winplace.dis /home/find/code/thing2/dis/lib/winplace.dis
+rm -f /home/find/code/thing2/dis/lib/wmclient.dis && cp wmclient.dis /home/find/code/thing2/dis/lib/wmclient.dis
+rm -f /home/find/code/thing2/dis/lib/wmlib.dis && cp wmlib.dis /home/find/code/thing2/dis/lib/wmlib.dis
+rm -f /home/find/code/thing2/dis/lib/wmsrv.dis && cp wmsrv.dis /home/find/code/thing2/dis/lib/wmsrv.dis
+rm -f /home/find/code/thing2/dis/lib/workdir.dis && cp workdir.dis /home/find/code/thing2/dis/lib/workdir.dis
+rm -f /home/find/code/thing2/dis/lib/writegif.dis && cp writegif.dis /home/find/code/thing2/dis/lib/writegif.dis
+rm -f /home/find/code/thing2/dis/lib/xml.dis && cp xml.dis /home/find/code/thing2/dis/lib/xml.dis
+rm -f /home/find/code/thing2/dis/lib/zip.dis && cp zip.dis /home/find/code/thing2/dis/lib/zip.dis
+(cd math; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw ack.b
+limbo64 -I/home/find/code/thing2/module -gw crackerbarrel.b
+limbo64 -I/home/find/code/thing2/module -gw factor.b
+limbo64 -I/home/find/code/thing2/module -gw ffts.b
+limbo64 -I/home/find/code/thing2/module -gw fibonacci.b
+limbo64 -I/home/find/code/thing2/module -gw fit.b
+limbo64 -I/home/find/code/thing2/module -gw genprimes.b
+limbo64 -I/home/find/code/thing2/module -gw geodesy.b
+limbo64 -I/home/find/code/thing2/module -gw graph0.b
+limbo64 -I/home/find/code/thing2/module -gw gr.b
+limbo64 -I/home/find/code/thing2/module -gw hist0.b
+limbo64 -I/home/find/code/thing2/module -gw linalg.b
+limbo64 -I/home/find/code/thing2/module -gw linbench.b
+limbo64 -I/home/find/code/thing2/module -gw mersenne.b
+limbo64 -I/home/find/code/thing2/module -gw parts.b
+limbo64 -I/home/find/code/thing2/module -gw perms.b
+limbo64 -I/home/find/code/thing2/module -gw pi.b
+limbo64 -I/home/find/code/thing2/module -gw polyfill.b
+limbo64 -I/home/find/code/thing2/module -gw polyhedra.b
+limbo64 -I/home/find/code/thing2/module -gw powers.b
+limbo64 -I/home/find/code/thing2/module -gw primes.b
+limbo64 -I/home/find/code/thing2/module -gw sieve.b
+rm -f /home/find/code/thing2/dis/math/ack.dis && cp ack.dis /home/find/code/thing2/dis/math/ack.dis
+rm -f /home/find/code/thing2/dis/math/crackerbarrel.dis && cp crackerbarrel.dis /home/find/code/thing2/dis/math/crackerbarrel.dis
+rm -f /home/find/code/thing2/dis/math/factor.dis && cp factor.dis /home/find/code/thing2/dis/math/factor.dis
+rm -f /home/find/code/thing2/dis/math/ffts.dis && cp ffts.dis /home/find/code/thing2/dis/math/ffts.dis
+rm -f /home/find/code/thing2/dis/math/fibonacci.dis && cp fibonacci.dis /home/find/code/thing2/dis/math/fibonacci.dis
+rm -f /home/find/code/thing2/dis/math/fit.dis && cp fit.dis /home/find/code/thing2/dis/math/fit.dis
+rm -f /home/find/code/thing2/dis/math/genprimes.dis && cp genprimes.dis /home/find/code/thing2/dis/math/genprimes.dis
+rm -f /home/find/code/thing2/dis/math/geodesy.dis && cp geodesy.dis /home/find/code/thing2/dis/math/geodesy.dis
+rm -f /home/find/code/thing2/dis/math/graph0.dis && cp graph0.dis /home/find/code/thing2/dis/math/graph0.dis
+rm -f /home/find/code/thing2/dis/math/gr.dis && cp gr.dis /home/find/code/thing2/dis/math/gr.dis
+rm -f /home/find/code/thing2/dis/math/hist0.dis && cp hist0.dis /home/find/code/thing2/dis/math/hist0.dis
+rm -f /home/find/code/thing2/dis/math/linalg.dis && cp linalg.dis /home/find/code/thing2/dis/math/linalg.dis
+rm -f /home/find/code/thing2/dis/math/linbench.dis && cp linbench.dis /home/find/code/thing2/dis/math/linbench.dis
+rm -f /home/find/code/thing2/dis/math/mersenne.dis && cp mersenne.dis /home/find/code/thing2/dis/math/mersenne.dis
+rm -f /home/find/code/thing2/dis/math/parts.dis && cp parts.dis /home/find/code/thing2/dis/math/parts.dis
+rm -f /home/find/code/thing2/dis/math/perms.dis && cp perms.dis /home/find/code/thing2/dis/math/perms.dis
+rm -f /home/find/code/thing2/dis/math/pi.dis && cp pi.dis /home/find/code/thing2/dis/math/pi.dis
+rm -f /home/find/code/thing2/dis/math/polyfill.dis && cp polyfill.dis /home/find/code/thing2/dis/math/polyfill.dis
+rm -f /home/find/code/thing2/dis/math/polyhedra.dis && cp polyhedra.dis /home/find/code/thing2/dis/math/polyhedra.dis
+rm -f /home/find/code/thing2/dis/math/powers.dis && cp powers.dis /home/find/code/thing2/dis/math/powers.dis
+rm -f /home/find/code/thing2/dis/math/primes.dis && cp primes.dis /home/find/code/thing2/dis/math/primes.dis
+rm -f /home/find/code/thing2/dis/math/sieve.dis && cp sieve.dis /home/find/code/thing2/dis/math/sieve.dis
+(cd spree; mk  install)
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o engines/afghan.dis engines/afghan.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o engines/bounce.dis engines/bounce.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o engines/canfield.dis engines/canfield.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o engines/freecell.dis engines/freecell.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o engines/gather.dis engines/gather.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o engines/lobby.dis engines/lobby.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o engines/othello.dis engines/othello.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o engines/racingdemon.dis engines/racingdemon.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o engines/spit.dis engines/spit.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o engines/spider.dis engines/spider.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o engines/whist.dis engines/whist.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o clients/cards.dis clients/cards.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o clients/gather.dis clients/gather.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o clients/lobby.dis clients/lobby.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o clients/othello.dis clients/othello.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o lib/allow.dis lib/allow.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o lib/cardlib.dis lib/cardlib.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o lib/commandline.dis lib/commandline.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o lib/objstore.dis lib/objstore.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o lib/tricks.dis lib/tricks.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o archives.dis archives.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o join.dis join.b
+limbo64 -gw -I/home/find/code/thing2/module -Ilib -o spree.dis spree.b
+cp engines/afghan.dis /home/find/code/thing2/dis/spree/engines/afghan.dis
+cp engines/bounce.dis /home/find/code/thing2/dis/spree/engines/bounce.dis
+cp engines/canfield.dis /home/find/code/thing2/dis/spree/engines/canfield.dis
+cp engines/freecell.dis /home/find/code/thing2/dis/spree/engines/freecell.dis
+cp engines/gather.dis /home/find/code/thing2/dis/spree/engines/gather.dis
+cp engines/lobby.dis /home/find/code/thing2/dis/spree/engines/lobby.dis
+cp engines/othello.dis /home/find/code/thing2/dis/spree/engines/othello.dis
+cp engines/racingdemon.dis /home/find/code/thing2/dis/spree/engines/racingdemon.dis
+cp engines/spit.dis /home/find/code/thing2/dis/spree/engines/spit.dis
+cp engines/spider.dis /home/find/code/thing2/dis/spree/engines/spider.dis
+cp engines/whist.dis /home/find/code/thing2/dis/spree/engines/whist.dis
+cp clients/cards.dis /home/find/code/thing2/dis/spree/clients/cards.dis
+cp clients/gather.dis /home/find/code/thing2/dis/spree/clients/gather.dis
+cp clients/lobby.dis /home/find/code/thing2/dis/spree/clients/lobby.dis
+cp clients/othello.dis /home/find/code/thing2/dis/spree/clients/othello.dis
+cp lib/allow.dis /home/find/code/thing2/dis/spree/lib/allow.dis
+cp lib/cardlib.dis /home/find/code/thing2/dis/spree/lib/cardlib.dis
+cp lib/commandline.dis /home/find/code/thing2/dis/spree/lib/commandline.dis
+cp lib/objstore.dis /home/find/code/thing2/dis/spree/lib/objstore.dis
+cp lib/tricks.dis /home/find/code/thing2/dis/spree/lib/tricks.dis
+cp archives.dis /home/find/code/thing2/dis/spree/archives.dis
+cp join.dis /home/find/code/thing2/dis/spree/join.dis
+cp spree.dis /home/find/code/thing2/dis/spree/spree.dis
+(cd svc; mk  install)
+(cd httpd; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw cache.b
+limbo64 -I/home/find/code/thing2/module -gw contents.b
+limbo64 -I/home/find/code/thing2/module -gw date.b
+limbo64 -I/home/find/code/thing2/module -gw echo.b
+limbo64 -I/home/find/code/thing2/module -gw httpd.b
+limbo64 -I/home/find/code/thing2/module -gw imagemap.b
+limbo64 -I/home/find/code/thing2/module -gw parser.b
+limbo64 -I/home/find/code/thing2/module -gw redirect.b
+limbo64 -I/home/find/code/thing2/module -gw stats.b
+limbo64 -I/home/find/code/thing2/module -gw alarms.b
+limbo64 -I/home/find/code/thing2/module -gw cgiparse.b
+for i in httpd.debug httpd.log httpd.rewrite httpd.suff
+do
+	rm -f /home/find/code/thing2/services/httpd/$i && cp $i /home/find/code/thing2/services/httpd/$i
+done
+# chmod 644 /home/find/code/thing2/services/httpd/httpd.log
+rm -f /home/find/code/thing2/dis/svc/httpd/cache.dis && cp cache.dis /home/find/code/thing2/dis/svc/httpd/cache.dis
+rm -f /home/find/code/thing2/dis/svc/httpd/contents.dis && cp contents.dis /home/find/code/thing2/dis/svc/httpd/contents.dis
+rm -f /home/find/code/thing2/dis/svc/httpd/date.dis && cp date.dis /home/find/code/thing2/dis/svc/httpd/date.dis
+rm -f /home/find/code/thing2/dis/svc/httpd/echo.dis && cp echo.dis /home/find/code/thing2/dis/svc/httpd/echo.dis
+rm -f /home/find/code/thing2/dis/svc/httpd/httpd.dis && cp httpd.dis /home/find/code/thing2/dis/svc/httpd/httpd.dis
+rm -f /home/find/code/thing2/dis/svc/httpd/imagemap.dis && cp imagemap.dis /home/find/code/thing2/dis/svc/httpd/imagemap.dis
+rm -f /home/find/code/thing2/dis/svc/httpd/parser.dis && cp parser.dis /home/find/code/thing2/dis/svc/httpd/parser.dis
+rm -f /home/find/code/thing2/dis/svc/httpd/redirect.dis && cp redirect.dis /home/find/code/thing2/dis/svc/httpd/redirect.dis
+rm -f /home/find/code/thing2/dis/svc/httpd/stats.dis && cp stats.dis /home/find/code/thing2/dis/svc/httpd/stats.dis
+rm -f /home/find/code/thing2/dis/svc/httpd/alarms.dis && cp alarms.dis /home/find/code/thing2/dis/svc/httpd/alarms.dis
+rm -f /home/find/code/thing2/dis/svc/httpd/cgiparse.dis && cp cgiparse.dis /home/find/code/thing2/dis/svc/httpd/cgiparse.dis
+(cd webget; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw date.b
+limbo64 -I/home/find/code/thing2/module -gw file.b
+limbo64 -I/home/find/code/thing2/module -gw ftp.b
+limbo64 -I/home/find/code/thing2/module -gw http.b
+limbo64 -I/home/find/code/thing2/module -gw image2enc.b
+limbo64 -I/home/find/code/thing2/module -gw message.b
+limbo64 -I/home/find/code/thing2/module -gw webget.b
+limbo64 -I/home/find/code/thing2/module -gw wgutils.b
+rm -f /home/find/code/thing2/services/webget/webget.log && cp webget.log /home/find/code/thing2/services/webget/webget.log
+# chmod 644 /home/find/code/thing2/services/webget/webget.log
+rm -f /home/find/code/thing2/dis/svc/webget/date.dis && cp date.dis /home/find/code/thing2/dis/svc/webget/date.dis
+rm -f /home/find/code/thing2/dis/svc/webget/file.dis && cp file.dis /home/find/code/thing2/dis/svc/webget/file.dis
+rm -f /home/find/code/thing2/dis/svc/webget/ftp.dis && cp ftp.dis /home/find/code/thing2/dis/svc/webget/ftp.dis
+rm -f /home/find/code/thing2/dis/svc/webget/http.dis && cp http.dis /home/find/code/thing2/dis/svc/webget/http.dis
+rm -f /home/find/code/thing2/dis/svc/webget/image2enc.dis && cp image2enc.dis /home/find/code/thing2/dis/svc/webget/image2enc.dis
+rm -f /home/find/code/thing2/dis/svc/webget/message.dis && cp message.dis /home/find/code/thing2/dis/svc/webget/message.dis
+rm -f /home/find/code/thing2/dis/svc/webget/webget.dis && cp webget.dis /home/find/code/thing2/dis/svc/webget/webget.dis
+rm -f /home/find/code/thing2/dis/svc/webget/wgutils.dis && cp wgutils.dis /home/find/code/thing2/dis/svc/webget/wgutils.dis
+(cd tiny; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw broke.b
+limbo64 -I/home/find/code/thing2/module -gw kill.b
+limbo64 -I/home/find/code/thing2/module -gw rm.b
+limbo64 -I/home/find/code/thing2/module -gw sh.b
+rm -f /home/find/code/thing2/dis/tiny/broke.dis && cp broke.dis /home/find/code/thing2/dis/tiny/broke.dis
+rm -f /home/find/code/thing2/dis/tiny/kill.dis && cp kill.dis /home/find/code/thing2/dis/tiny/kill.dis
+rm -f /home/find/code/thing2/dis/tiny/rm.dis && cp rm.dis /home/find/code/thing2/dis/tiny/rm.dis
+rm -f /home/find/code/thing2/dis/tiny/sh.dis && cp sh.dis /home/find/code/thing2/dis/tiny/sh.dis
+(cd wm; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw about.b
+limbo64 -I/home/find/code/thing2/module -gw avi.b
+limbo64 -I/home/find/code/thing2/module -gw bounce.b
+limbo64 -I/home/find/code/thing2/module -gw brutus.b
+limbo64 -I/home/find/code/thing2/module -gw c4.b
+limbo64 -I/home/find/code/thing2/module -gw calendar.b
+limbo64 -I/home/find/code/thing2/module -gw clock.b
+limbo64 -I/home/find/code/thing2/module -gw coffee.b
+limbo64 -I/home/find/code/thing2/module -gw collide.b
+limbo64 -I/home/find/code/thing2/module -gw colors.b
+limbo64 -I/home/find/code/thing2/module -gw cprof.b
+limbo64 -I/home/find/code/thing2/module -gw date.b
+limbo64 -I/home/find/code/thing2/module -gw deb.b
+limbo64 -I/home/find/code/thing2/module -gw debdata.b
+limbo64 -I/home/find/code/thing2/module -gw debsrc.b
+limbo64 -I/home/find/code/thing2/module -gw dir.b
+limbo64 -I/home/find/code/thing2/module -gw edit.b
+limbo64 -I/home/find/code/thing2/module -gw filename.b
+limbo64 -I/home/find/code/thing2/module -gw getauthinfo.b
+limbo64 -I/home/find/code/thing2/module -gw keyboard.b
+limbo64 -I/home/find/code/thing2/module -gw logon.b
+limbo64 -I/home/find/code/thing2/module -gw logwindow.b
+limbo64 -I/home/find/code/thing2/module -gw man.b
+limbo64 -I/home/find/code/thing2/module -gw mand.b
+limbo64 -I/home/find/code/thing2/module -gw mash.b
+limbo64 -I/home/find/code/thing2/module -gw memory.b
+limbo64 -I/home/find/code/thing2/module -gw mprof.b
+limbo64 -I/home/find/code/thing2/module -gw pen.b
+limbo64 -I/home/find/code/thing2/module -gw polyhedra.b
+limbo64 -I/home/find/code/thing2/module -gw prof.b
+limbo64 -I/home/find/code/thing2/module -gw readmail.b
+limbo64 -I/home/find/code/thing2/module -gw remotelogon.b
+limbo64 -I/home/find/code/thing2/module -gw reversi.b
+limbo64 -I/home/find/code/thing2/module -gw rmtdir.b
+limbo64 -I/home/find/code/thing2/module -gw rt.b
+limbo64 -I/home/find/code/thing2/module -gw sam.b
+limbo64 -I/home/find/code/thing2/module -gw samstub.b
+limbo64 -I/home/find/code/thing2/module -gw samtk.b
+limbo64 -I/home/find/code/thing2/module -gw sendmail.b
+limbo64 -I/home/find/code/thing2/module -gw sh.b
+limbo64 -I/home/find/code/thing2/module -gw smenu.b
+limbo64 -I/home/find/code/thing2/module -gw snake.b
+limbo64 -I/home/find/code/thing2/module -gw stopwatch.b
+limbo64 -I/home/find/code/thing2/module -gw sweeper.b
+limbo64 -I/home/find/code/thing2/module -gw task.b
+limbo64 -I/home/find/code/thing2/module -gw telnet.b
+limbo64 -I/home/find/code/thing2/module -gw tetris.b
+limbo64 -I/home/find/code/thing2/module -gw toolbar.b
+limbo64 -I/home/find/code/thing2/module -gw unibrowse.b
+limbo64 -I/home/find/code/thing2/module -gw view.b
+limbo64 -I/home/find/code/thing2/module -gw vt.b
+limbo64 -I/home/find/code/thing2/module -gw wish.b
+limbo64 -I/home/find/code/thing2/module -gw wm.b
+limbo64 -I/home/find/code/thing2/module -gw wmplay.b
+(cd brutus; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw excerpt.b
+limbo64 -I/home/find/code/thing2/module -gw image.b
+limbo64 -I/home/find/code/thing2/module -gw mod.b
+limbo64 -I/home/find/code/thing2/module -gw table.b
+rm -f /home/find/code/thing2/dis/wm/brutus/excerpt.dis && cp excerpt.dis /home/find/code/thing2/dis/wm/brutus/excerpt.dis
+rm -f /home/find/code/thing2/dis/wm/brutus/image.dis && cp image.dis /home/find/code/thing2/dis/wm/brutus/image.dis
+rm -f /home/find/code/thing2/dis/wm/brutus/mod.dis && cp mod.dis /home/find/code/thing2/dis/wm/brutus/mod.dis
+rm -f /home/find/code/thing2/dis/wm/brutus/table.dis && cp table.dis /home/find/code/thing2/dis/wm/brutus/table.dis
+(cd drawmux; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw dmview.b
+limbo64 -I/home/find/code/thing2/module -gw dmwm.b
+limbo64 -I/home/find/code/thing2/module -gw drawmux.b
+rm -f /home/find/code/thing2/dis/wm/dmview.dis && cp dmview.dis /home/find/code/thing2/dis/wm/dmview.dis
+rm -f /home/find/code/thing2/dis/wm/dmwm.dis && cp dmwm.dis /home/find/code/thing2/dis/wm/dmwm.dis
+rm -f /home/find/code/thing2/dis/lib/drawmux.dis && cp drawmux.dis /home/find/code/thing2/dis/lib/drawmux.dis
+(cd ftree; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw items.b
+limbo64 -I/home/find/code/thing2/module -gw cptree.b
+limbo64 -I/home/find/code/thing2/module -gw ftree.b
+rm -f /home/find/code/thing2/dis/lib/ftree/items.dis && cp items.dis /home/find/code/thing2/dis/lib/ftree/items.dis
+rm -f /home/find/code/thing2/dis/lib/ftree/cptree.dis && cp cptree.dis /home/find/code/thing2/dis/lib/ftree/cptree.dis
+rm -f /home/find/code/thing2/dis/lib/ftree/ftree.dis && cp ftree.dis /home/find/code/thing2/dis/lib/ftree/ftree.dis
+rm -f /home/find/code/thing2/dis/wm/ftree.dis && cp ftree.dis /home/find/code/thing2/dis/wm/ftree.dis
+(cd mpeg; mk  install)
+limbo64 -I/home/find/code/thing2/module -gw decode.b
+limbo64 -I/home/find/code/thing2/module -gw decode4.b
+limbo64 -I/home/find/code/thing2/module -gw fixidct.b
+limbo64 -I/home/find/code/thing2/module -gw fltidct.b
+limbo64 -I/home/find/code/thing2/module -gw makergbvmap.b
+limbo64 -I/home/find/code/thing2/module -gw mpegio.b
+limbo64 -I/home/find/code/thing2/module -gw refidct.b
+limbo64 -I/home/find/code/thing2/module -gw remap.b
+limbo64 -I/home/find/code/thing2/module -gw remap1.b
+limbo64 -I/home/find/code/thing2/module -gw remap2.b
+limbo64 -I/home/find/code/thing2/module -gw remap4.b
+limbo64 -I/home/find/code/thing2/module -gw remap24.b
+limbo64 -I/home/find/code/thing2/module -gw remap8.b
+limbo64 -I/home/find/code/thing2/module -gw scidct.b
+limbo64 -I/home/find/code/thing2/module -gw vlc.b
+limbo64 -I/home/find/code/thing2/module -gw mpeg.b
+rm -f /home/find/code/thing2/dis/mpeg/decode.dis && cp decode.dis /home/find/code/thing2/dis/mpeg/decode.dis
+rm -f /home/find/code/thing2/dis/mpeg/decode4.dis && cp decode4.dis /home/find/code/thing2/dis/mpeg/decode4.dis
+rm -f /home/find/code/thing2/dis/mpeg/fixidct.dis && cp fixidct.dis /home/find/code/thing2/dis/mpeg/fixidct.dis
+rm -f /home/find/code/thing2/dis/mpeg/fltidct.dis && cp fltidct.dis /home/find/code/thing2/dis/mpeg/fltidct.dis
+rm -f /home/find/code/thing2/dis/mpeg/makergbvmap.dis && cp makergbvmap.dis /home/find/code/thing2/dis/mpeg/makergbvmap.dis
+rm -f /home/find/code/thing2/dis/mpeg/mpegio.dis && cp mpegio.dis /home/find/code/thing2/dis/mpeg/mpegio.dis
+rm -f /home/find/code/thing2/dis/mpeg/refidct.dis && cp refidct.dis /home/find/code/thing2/dis/mpeg/refidct.dis
+rm -f /home/find/code/thing2/dis/mpeg/remap.dis && cp remap.dis /home/find/code/thing2/dis/mpeg/remap.dis
+rm -f /home/find/code/thing2/dis/mpeg/remap1.dis && cp remap1.dis /home/find/code/thing2/dis/mpeg/remap1.dis
+rm -f /home/find/code/thing2/dis/mpeg/remap2.dis && cp remap2.dis /home/find/code/thing2/dis/mpeg/remap2.dis
+rm -f /home/find/code/thing2/dis/mpeg/remap4.dis && cp remap4.dis /home/find/code/thing2/dis/mpeg/remap4.dis
+rm -f /home/find/code/thing2/dis/mpeg/remap24.dis && cp remap24.dis /home/find/code/thing2/dis/mpeg/remap24.dis
+rm -f /home/find/code/thing2/dis/mpeg/remap8.dis && cp remap8.dis /home/find/code/thing2/dis/mpeg/remap8.dis
+rm -f /home/find/code/thing2/dis/mpeg/scidct.dis && cp scidct.dis /home/find/code/thing2/dis/mpeg/scidct.dis
+rm -f /home/find/code/thing2/dis/mpeg/vlc.dis && cp vlc.dis /home/find/code/thing2/dis/mpeg/vlc.dis
+rm -f /home/find/code/thing2/dis/mpeg/mpeg.dis && cp mpeg.dis /home/find/code/thing2/dis/mpeg/mpeg.dis
+rm -f /home/find/code/thing2/dis/wm/about.dis && cp about.dis /home/find/code/thing2/dis/wm/about.dis
+rm -f /home/find/code/thing2/dis/wm/avi.dis && cp avi.dis /home/find/code/thing2/dis/wm/avi.dis
+rm -f /home/find/code/thing2/dis/wm/bounce.dis && cp bounce.dis /home/find/code/thing2/dis/wm/bounce.dis
+rm -f /home/find/code/thing2/dis/wm/brutus.dis && cp brutus.dis /home/find/code/thing2/dis/wm/brutus.dis
+rm -f /home/find/code/thing2/dis/wm/c4.dis && cp c4.dis /home/find/code/thing2/dis/wm/c4.dis
+rm -f /home/find/code/thing2/dis/wm/calendar.dis && cp calendar.dis /home/find/code/thing2/dis/wm/calendar.dis
+rm -f /home/find/code/thing2/dis/wm/clock.dis && cp clock.dis /home/find/code/thing2/dis/wm/clock.dis
+rm -f /home/find/code/thing2/dis/wm/coffee.dis && cp coffee.dis /home/find/code/thing2/dis/wm/coffee.dis
+rm -f /home/find/code/thing2/dis/wm/collide.dis && cp collide.dis /home/find/code/thing2/dis/wm/collide.dis
+rm -f /home/find/code/thing2/dis/wm/colors.dis && cp colors.dis /home/find/code/thing2/dis/wm/colors.dis
+rm -f /home/find/code/thing2/dis/wm/cprof.dis && cp cprof.dis /home/find/code/thing2/dis/wm/cprof.dis
+rm -f /home/find/code/thing2/dis/wm/date.dis && cp date.dis /home/find/code/thing2/dis/wm/date.dis
+rm -f /home/find/code/thing2/dis/wm/deb.dis && cp deb.dis /home/find/code/thing2/dis/wm/deb.dis
+rm -f /home/find/code/thing2/dis/wm/debdata.dis && cp debdata.dis /home/find/code/thing2/dis/wm/debdata.dis
+rm -f /home/find/code/thing2/dis/wm/debsrc.dis && cp debsrc.dis /home/find/code/thing2/dis/wm/debsrc.dis
+rm -f /home/find/code/thing2/dis/wm/dir.dis && cp dir.dis /home/find/code/thing2/dis/wm/dir.dis
+rm -f /home/find/code/thing2/dis/wm/edit.dis && cp edit.dis /home/find/code/thing2/dis/wm/edit.dis
+rm -f /home/find/code/thing2/dis/wm/filename.dis && cp filename.dis /home/find/code/thing2/dis/wm/filename.dis
+rm -f /home/find/code/thing2/dis/wm/getauthinfo.dis && cp getauthinfo.dis /home/find/code/thing2/dis/wm/getauthinfo.dis
+rm -f /home/find/code/thing2/dis/wm/keyboard.dis && cp keyboard.dis /home/find/code/thing2/dis/wm/keyboard.dis
+rm -f /home/find/code/thing2/dis/wm/logon.dis && cp logon.dis /home/find/code/thing2/dis/wm/logon.dis
+rm -f /home/find/code/thing2/dis/wm/logwindow.dis && cp logwindow.dis /home/find/code/thing2/dis/wm/logwindow.dis
+rm -f /home/find/code/thing2/dis/wm/man.dis && cp man.dis /home/find/code/thing2/dis/wm/man.dis
+rm -f /home/find/code/thing2/dis/wm/mand.dis && cp mand.dis /home/find/code/thing2/dis/wm/mand.dis
+rm -f /home/find/code/thing2/dis/wm/mash.dis && cp mash.dis /home/find/code/thing2/dis/wm/mash.dis
+rm -f /home/find/code/thing2/dis/wm/memory.dis && cp memory.dis /home/find/code/thing2/dis/wm/memory.dis
+rm -f /home/find/code/thing2/dis/wm/mprof.dis && cp mprof.dis /home/find/code/thing2/dis/wm/mprof.dis
+rm -f /home/find/code/thing2/dis/wm/pen.dis && cp pen.dis /home/find/code/thing2/dis/wm/pen.dis
+rm -f /home/find/code/thing2/dis/wm/polyhedra.dis && cp polyhedra.dis /home/find/code/thing2/dis/wm/polyhedra.dis
+rm -f /home/find/code/thing2/dis/wm/prof.dis && cp prof.dis /home/find/code/thing2/dis/wm/prof.dis
+rm -f /home/find/code/thing2/dis/wm/readmail.dis && cp readmail.dis /home/find/code/thing2/dis/wm/readmail.dis
+rm -f /home/find/code/thing2/dis/wm/remotelogon.dis && cp remotelogon.dis /home/find/code/thing2/dis/wm/remotelogon.dis
+rm -f /home/find/code/thing2/dis/wm/reversi.dis && cp reversi.dis /home/find/code/thing2/dis/wm/reversi.dis
+rm -f /home/find/code/thing2/dis/wm/rmtdir.dis && cp rmtdir.dis /home/find/code/thing2/dis/wm/rmtdir.dis
+rm -f /home/find/code/thing2/dis/wm/rt.dis && cp rt.dis /home/find/code/thing2/dis/wm/rt.dis
+rm -f /home/find/code/thing2/dis/wm/sam.dis && cp sam.dis /home/find/code/thing2/dis/wm/sam.dis
+rm -f /home/find/code/thing2/dis/wm/samstub.dis && cp samstub.dis /home/find/code/thing2/dis/wm/samstub.dis
+rm -f /home/find/code/thing2/dis/wm/samtk.dis && cp samtk.dis /home/find/code/thing2/dis/wm/samtk.dis
+rm -f /home/find/code/thing2/dis/wm/sendmail.dis && cp sendmail.dis /home/find/code/thing2/dis/wm/sendmail.dis
+rm -f /home/find/code/thing2/dis/wm/sh.dis && cp sh.dis /home/find/code/thing2/dis/wm/sh.dis
+rm -f /home/find/code/thing2/dis/wm/smenu.dis && cp smenu.dis /home/find/code/thing2/dis/wm/smenu.dis
+rm -f /home/find/code/thing2/dis/wm/snake.dis && cp snake.dis /home/find/code/thing2/dis/wm/snake.dis
+rm -f /home/find/code/thing2/dis/wm/stopwatch.dis && cp stopwatch.dis /home/find/code/thing2/dis/wm/stopwatch.dis
+rm -f /home/find/code/thing2/dis/wm/sweeper.dis && cp sweeper.dis /home/find/code/thing2/dis/wm/sweeper.dis
+rm -f /home/find/code/thing2/dis/wm/task.dis && cp task.dis /home/find/code/thing2/dis/wm/task.dis
+rm -f /home/find/code/thing2/dis/wm/telnet.dis && cp telnet.dis /home/find/code/thing2/dis/wm/telnet.dis
+rm -f /home/find/code/thing2/dis/wm/tetris.dis && cp tetris.dis /home/find/code/thing2/dis/wm/tetris.dis
+rm -f /home/find/code/thing2/dis/wm/toolbar.dis && cp toolbar.dis /home/find/code/thing2/dis/wm/toolbar.dis
+rm -f /home/find/code/thing2/dis/wm/unibrowse.dis && cp unibrowse.dis /home/find/code/thing2/dis/wm/unibrowse.dis
+rm -f /home/find/code/thing2/dis/wm/view.dis && cp view.dis /home/find/code/thing2/dis/wm/view.dis
+rm -f /home/find/code/thing2/dis/wm/vt.dis && cp vt.dis /home/find/code/thing2/dis/wm/vt.dis
+rm -f /home/find/code/thing2/dis/wm/wish.dis && cp wish.dis /home/find/code/thing2/dis/wm/wish.dis
+rm -f /home/find/code/thing2/dis/wm/wm.dis && cp wm.dis /home/find/code/thing2/dis/wm/wm.dis
+rm -f /home/find/code/thing2/dis/wm/wmplay.dis && cp wmplay.dis /home/find/code/thing2/dis/wm/wmplay.dis

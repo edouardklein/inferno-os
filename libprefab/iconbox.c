@@ -20,7 +20,7 @@ iconbox(Prefab_Environ *e, Draw_Point p, String *titletext, Draw_Image *icon, Dr
 	Rectangle t;
 	Point pt;
 
-	screen = lookupscreen(e->screen);
+	screen = lookupscreen(e->screen.v);
 	if(screen == nil)
 		return H;
 	h = heapz(TCompound);
@@ -32,10 +32,10 @@ iconbox(Prefab_Environ *e, Draw_Point p, String *titletext, Draw_Image *icon, Dr
 	gchalt++;
 	title = H;
 	if(titletext != H){
-		er.min.x = 0;
-		er.min.y = 0;
-		er.max.x = Dx(icon->r)-5;
-		er.max.y = 0;
+		er.min.x.v = 0;
+		er.min.y.v = 0;
+		er.max.x.v = DxL(icon->r)-5;
+		er.max.y.v = 0;
 		title = textelement(e, titletext, er, ETitle);
 		if(title == H){
     Err:
@@ -43,21 +43,21 @@ iconbox(Prefab_Environ *e, Draw_Point p, String *titletext, Draw_Image *icon, Dr
 			gchalt--;
 			return H;
 		}
-		c->title = (Prefab_Element*)title;
+		c->title.v = (Prefab_Element*)title;
 	}
 
 	r = icon->r;
 	if(title != H)
-		r.max.y += 2+1+title->nkids*e->style->titlefont->height+1;
+		r.max.y.v += 2 + 1 + title->nkids * e->style.v->titlefont.v->height.v + 1;
 
 	er = edgerect(e, p, &r);
 
-	R2R(t, er);
+	R2RL(t, er);
 	disp = allocwindow(screen, t, Refbackup /*refreshcompound*/, DWhite);
 	if(disp == nil)
 		goto Err;
 
-	if((ddisp=mkdrawimage(disp, e->screen, e->screen->display, nil)) == H){
+	if((ddisp = mkdrawimage(disp, e->screen.v, e->screen.v->display.v, nil)) == H){
 		freeimage(disp);
 		goto Err;
 	}
@@ -65,18 +65,18 @@ iconbox(Prefab_Environ *e, Draw_Point p, String *titletext, Draw_Image *icon, Dr
 	ir = r;
 	if(title != H){
 		ir = r;
-		pt.x = r.min.x+3;
-		pt.y = r.min.y+3;
+		pt.x = r.min.x.v + 3;
+		pt.y = r.min.y.v + 3;
 		translateelement(&title->e, pt);
-		ir.min.y = title->e.r.max.y+1;
+		ir.min.y.v = title->e.r.max.y.v + 1;
 	}
 
 	elem = iconelement(e, ir, icon, mask);
 	c->r = r;
-	c->image = ddisp;
-	c->environ = e;
+	c->image.v = ddisp;
+	c->environ.v = e;
 	D2H(e)->ref++;
-	c->contents = (Prefab_Element*)elem;
+	c->contents.v = (Prefab_Element*)elem;
 	pc->display = screen->display;
 	gchalt--;
 	return pc;

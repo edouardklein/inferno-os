@@ -36,11 +36,13 @@ altmark(Channel *c, Prog *p)
 				nrdy++;
 			cqadd(&c->recv, p);
 		}
-		ca++;
+		ca+=2;
 	}
 
 	return nrdy;
 }
+
+typedef MPTR(Channel*) CHANPTR;
 
 /*
  * Remove alt references to an array of channels
@@ -50,14 +52,14 @@ altunmark(Channel *c, WORD *ptr, Prog *p, int sr, Channel **sel, int dn)
 {
 	int n;
 	Array *a;
-	Channel **ca, **ec;
+	CHANPTR *ca, *ec;
 
 	n = 0;
 	a = (Array*)c;
-	ca = (Channel**)a->data;
+	ca = (CHANPTR*)a->data;
 	ec = ca + a->len;
 	while(ca < ec) {
-		c = *ca;
+		c = ca->v;
 		if(c != H && c->recv->prog)
 			cqdelp(&c->recv, p);
 		if(sr == 1 && *sel == c) {
@@ -87,10 +89,10 @@ altrdy(Alt *a, Prog *p)
 	e = nil;
 	nrdy = 0;
 
-	ac = a->ac + a->nsend;
-	eac = ac + a->nrecv;
+	ac = a->ac + a->nsend.v;
+	eac = ac + a->nrecv.v;
 	while(ac < eac) {
-		c = ac->c;
+		c = ac->c.v;
 		ac++;
 		if(c == H) {
 			e = exNilref;
@@ -107,9 +109,9 @@ altrdy(Alt *a, Prog *p)
 	}
 
 	ac = a->ac;
-	eac = ac + a->nsend;
+	eac = ac + a->nsend.v;
 	while(ac < eac) {
-		c = ac->c;
+		c = ac->c.v;
 		ac++;
 		if(c == H) {
 			e = exNilref;
@@ -146,14 +148,14 @@ altdone(Alt *a, Prog *p, Channel *sel, int sr)
 
 	n = 0;
 	ac = a->ac;
-	eac = a->ac + a->nsend;
+	eac = a->ac + a->nsend.v;
 	while(ac < eac) {
-		c = ac->c;
+		c = ac->c.v;
 		if(c != H) {
 			if(c->send->prog)
 				cqdelp(&c->send, p);
 			if(sr == 0 && c == sel) {
-				p->ptr = ac->ptr;
+				p->ptr = ac->ptr.v;
 				W(p->R.d) = n;
 				sel = nil;
 			}
@@ -162,18 +164,18 @@ altdone(Alt *a, Prog *p, Channel *sel, int sr)
 		n++;
 	}
 
-	eac = a->ac + a->nsend + a->nrecv;
+	eac = a->ac + a->nsend.v + a->nrecv.v;
 	while(ac < eac) {
-		c = ac->c;
+		c = ac->c.v;
 		if(c != H) {
 			t = D2H(c)->t;
 			if(t == &Tarray)
-				altunmark(c, ac->ptr, p, sr, &sel, n);
+				altunmark(c, ac->ptr.v, p, sr, &sel, n);
 			else {
 				if(c->recv->prog)
 					cqdelp(&c->recv, p);
 				if(sr == 1 && c == sel) {
-					p->ptr = ac->ptr;
+					p->ptr = ac->ptr.v;
 					W(p->R.d) = n;
 					sel = nil;
 				}
@@ -195,16 +197,17 @@ altcomm(Alt *a, int which)
 	int n, an;
 	WORD *ptr;
 	Altc *ac, *eac;
-	Channel *c, **ca, **ec;
+	Channel *c;
+	CHANPTR *ca, *ec;
 
 	n = 0;
 	ac = a->ac;
-	eac = ac + a->nsend;
+	eac = ac + a->nsend.v;
 	while(ac < eac) {
-		c = ac->c;
+		c = ac->c.v;
 		if((c->recv->prog != nil || CANPUT(c)) && which-- == 0) {
 			W(R.d) = n;
-			R.s = ac->ptr;
+			R.s = ac->ptr.v;
 			R.d = &c;
 			isend();
 			return;
@@ -213,21 +216,21 @@ altcomm(Alt *a, int which)
 		n++;
 	}
 
-	eac = eac + a->nrecv;
+	eac = eac + a->nrecv.v;
 	while(ac < eac) {
-		c = ac->c;
+		c = ac->c.v;
 		t = D2H(c)->t;
 		if(t == &Tarray) {
 			an = 0;
 			r = (Array*)c;
-			ca = (Channel**)r->data;
+			ca = (CHANPTR*)r->data;
 			ec = ca + r->len;
 			while(ca < ec) {
-				c = *ca;
+				c = ca->v;
 				if(c != H && (c->send->prog != nil || CANGET(c)) && which-- == 0) {
 					W(R.d) = n;
 					R.s = &c;
-					ptr = ac->ptr;
+					ptr = ac->ptr.v;
 					R.d = ptr + 1;
 					ptr[0] = an;
 					irecv();
@@ -241,7 +244,7 @@ altcomm(Alt *a, int which)
 		if((c->send->prog != nil || CANGET(c)) && which-- == 0) {
 			W(R.d) = n;
 			R.s = &c;
-			R.d = ac->ptr;
+			R.d = ac->ptr.v;
 			irecv();
 			return;	
 		}
@@ -285,7 +288,7 @@ xecalt(int block)
 			R.t = 1;
 			return;
 		}
-		W(R.d) = a->nsend + a->nrecv;
+		W(R.d) = a->nsend.v + a->nrecv.v;
 		altdone(a, p, nil, -1);
 		return;
 	}

@@ -1,6 +1,5 @@
 Inferno64 todo list:
-- Create both 32 and 64 concurrent versions of Dis (.d32, .d64 and the likes)
-- Update all programs to be compatible with reading and writing both 32bit and 64bit Dis
+- 32/64 bit dis interop
 - Add better encryption to Inferno
 - Native kernel graphics
 - Native kernel networking

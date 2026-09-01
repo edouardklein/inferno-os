@@ -19,10 +19,10 @@ $DISBIN/%.dis:	%.dis
 %.dis:		$MODULES $SYS_MODULE
 
 %.dis:		%.b
-	limbo $LIMBOFLAGS -gw $stem.b
+	limbo64 $LIMBOFLAGS -gw $stem.b
 
 %.s:		%.b
-	limbo $LIMBOFLAGS -w -G -S $stem.b
+	limbo64 $LIMBOFLAGS -w -G -S $stem.b
 
 %.install:V:	$DISBIN/%.dis
 %.installall:V:	$DISBIN/%.dis

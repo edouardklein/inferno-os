@@ -139,6 +139,8 @@ extern	int TKF2I(int);
 #define AUXI(i)		((intptr)i)
 #define TKKEY(i)	((i)&0xFFFF)
 
+#define TKMPTR(T)	union { T v; char padding[8]; }
+
 typedef struct Tk Tk;
 typedef struct TkCol TkCol;
 typedef struct TkCtxt TkCtxt;
@@ -559,14 +561,14 @@ struct TkCtxt
 
 struct TkTop
 {
-	void*	dd;	/* really Draw_Display */
-	void*	wreq;	/* really chan of string */
-	void*	di;		/* really Draw_Image* */
-	void*	wmctxt;	/* really Draw_Wmcontext */
-	intptr	screenr_min_x; /* for Draw_Rect fields due to the sleaze below */
-	intptr	screenr_min_y;
-	intptr	screenr_max_x;
-	intptr	screenr_max_y;
+	TKMPTR(void*)	dd;	/* really Draw_Display */
+	TKMPTR(void*)	wreq;	/* really chan of string */
+	TKMPTR(void*)	di;		/* really Draw_Image* */
+	TKMPTR(void*)	wmctxt;	/* really Draw_Wmcontext */
+	TKMPTR(intptr)	screenr_min_x; /* for Draw_Rect fields due to the sleaze below */
+	TKMPTR(intptr)	screenr_min_y;
+	TKMPTR(intptr)	screenr_max_x;
+	TKMPTR(intptr)	screenr_max_y;
 	Rectangle	screenr;	/* XXX sleazy equiv to Draw_Rect, but what else? */
 
 	/* Private from here on */

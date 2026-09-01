@@ -7,8 +7,7 @@
 #include "raise.h"
 #include <kernel.h>
 
-#define DP if(0){}else print
-#define DNP if(1){}else print
+#define DNP if(9){}else print
 #define	A(r)	*((Array**)(r))
 
 Module*	modules;
@@ -87,6 +86,10 @@ load(char *path)
 	return readmod(path, nil, 0);
 }
 
+/* branch-patch
+ * Patch instruction operands to point to a valid address
+ * to perform a jump
+ */
 int
 brpatch(Inst *ip, Module *m)
 {
@@ -238,6 +241,8 @@ parsemod(char *path, uchar *code, u32 length, Dir *dir)
 		goto bad;
 	}
 
+	/* Load instructions */
+	
 	m->ref = 1;
 	ip = m->prog;
 	for(i = 0; i < isize; i++) {
@@ -246,48 +251,56 @@ parsemod(char *path, uchar *code, u32 length, Dir *dir)
 		ip->reg = 0;
 		ip->s.imm = 0;
 		ip->d.imm = 0;
+
+		/* Check for middle op */
 		switch(ip->add & ARM) {
-		case AXIMM:
-		case AXINF:
-		case AXINM:
-			ip->reg = operand(isp);
-		 	break;
+			case AXIMM:	/* Small intermediate operand */
+			case AXINF:	/* Small offset indirect from FP */
+			case AXINM:	/* Small offset indirect fromm MP */
+				ip->reg = operand(isp);
+				break;
 		}
+
+		/* Check for src op */
 		switch(UXSRC(ip->add)) {
-		case SRC(AFP):
-		case SRC(AMP):	
-		case SRC(AIMM):
-			ip->s.ind = operand(isp);
-			break;
-		case SRC(AIND|AFP):
-		case SRC(AIND|AMP):
-			ip->s.i.f = operand(isp);
-			ip->s.i.s = operand(isp);
-			break;
+			case SRC(AFP):	/* Offset indirect from FP */
+			case SRC(AMP):	/* Offset indirect from MP */
+			case SRC(AIMM):	/* 30-bit intermediate */
+				ip->s.ind = operand(isp);
+				break;
+			case SRC(AIND|AFP):	/* Double-indirect offset from FP */
+			case SRC(AIND|AMP):	/* Double-indirect offset from MP */
+				ip->s.i.f = operand(isp);
+				ip->s.i.s = operand(isp);
+				break;
 		}
+
+		/* Check for dst op */
 		switch(UXDST(ip->add)) {
-		case DST(AFP):
-		case DST(AMP):	
-			ip->d.ind = operand(isp);
-			break;
-		case DST(AIMM):
-			ip->d.ind = operand(isp);
-			if(brpatch(ip, m) == 0) {
-				kwerrstr("bad branch addr");
-				goto bad;
-			}
-			break;
-		case DST(AIND|AFP):
-		case DST(AIND|AMP):
-			ip->d.i.f = operand(isp);
-			ip->d.i.s = operand(isp);
-			break;
+			case DST(AFP):	/* Offset indirect from FP */
+			case DST(AMP):	/* Offset indirect from MP */
+				ip->d.ind = operand(isp);
+				break;
+			case DST(AIMM):	/* 30-bit intermediate */
+				ip->d.ind = operand(isp);
+				if(brpatch(ip, m) == 0) {
+					kwerrstr("bad branch addr");
+					goto bad;
+				}
+				break;
+			case DST(AIND|AFP):	/* Double-indirect offset from FP */
+			case DST(AIND|AMP):	/* Double-indirect offset from MP */
+				ip->d.i.f = operand(isp);
+				ip->d.i.s = operand(isp);
+				break;
 		}
 		if(i % 10 == 0)
 			DNP("#%p\n", ip);
 		DNP("	%d %zd %D\n", i, (intptr)ip, ip);
 		ip++;		
 	}
+
+	/* Load type descriptors */
 
 	DNP("\tentry\t0,%d\n",hsize);
 	m->ntype = hsize;
@@ -333,6 +346,9 @@ parsemod(char *path, uchar *code, u32 length, Dir *dir)
 		DNP("\tm->origmp 0x%p belongs to heap at 0x%p, uses type at 0x%p\n",
 			m->origmp, h, pt);
 	}
+
+	/* Module data */
+	
 	addr = m->origmp;
 	dasp = 0;
 	DNP("\tvar\t@mp, size %d\n", dsize);
@@ -349,31 +365,31 @@ parsemod(char *path, uchar *code, u32 length, Dir *dir)
 		default:
 			kwerrstr("bad data item");
 			goto bad;
-		case DEFS:
+		case DEFS:			/* String */
 			s = c2string((char*)istream, n);
 			asmstring(v, si, s, n, istream);
 			istream += n;
 			*(String**)si = s;
 			break;
-		case DEFB:
-			DNP("\tbyte\t@mp+%d", v);
+		case DEFB:			/* Byte */
+			DNP("\tbyte\t@mp+%d len %d:", v, n);
 			for(i = 0; i < n; i++){
 				DNP(",%d", *istream & 0xff);
 				*si++ = *istream++;
 			}
 			DNP(" n=%d\n", n);
 			break;
-		case DEFW:
+		case DEFW:			/* Word */
 			DNP("\tword\t@mp+%d len %d:", v, n);
 			for(i = 0; i < n; i++) {
 				*(WORD*)si = disw(isp);
 				DNP(" 0x%zx", *(WORD*)si);
-				si += sizeof(WORD);
+				si += 8 /* sizeof(WORD) */;
 			}
 			DNP("\n");
 			break;
-		case DEFL:
-			DNP("\tlong\t@mp+%d", v);
+		case DEFL:			/* Long */
+			DNP("\tlong\t@mp+%d len %d", v, n);
 			for(i = 0; i < n; i++) {
 				hi = disw(isp);
 				lo = disw(isp);
@@ -383,7 +399,7 @@ parsemod(char *path, uchar *code, u32 length, Dir *dir)
 			}
 			DNP("\n");
 			break;
-		case DEFF:
+		case DEFF:			/* Float / Real */
 			DNP("\treal\t@mp+%d", v);
 			for(i = 0; i < n; i++) {
 				DNP(" raw: ");
@@ -421,9 +437,7 @@ parsemod(char *path, uchar *code, u32 length, Dir *dir)
 			ary->root = H;
 			ary->data = (uchar*)ary+sizeof(Array);
 			memset((void*)ary->data, 0, pt->size*v);
-			for(i=(intptr)ary->data;
-				i < v;
-				i++){
+			for(i = (intptr)ary->data; i < v; i++){
 				DNP(",%d",*(uchar*)(i+ary));
 			}
 			DNP("\n");
@@ -458,10 +472,10 @@ parsemod(char *path, uchar *code, u32 length, Dir *dir)
 			break;
 		}
 	}
-	/*DNP("		Initialized origmp\n");
+	DNP("		Initialized origmp\n");
 	for(int i = 0; i < m->type[0]->size/(sizeof(intptr)); i++){
 		DNP("\t\t0x%p\t%zx\n", (intptr*)m->origmp+i, *((intptr*) m->origmp+i));
-	}*/
+	}
 	mod = istream;
 	if(memchr(mod, 0, 128) == 0) {
 		kwerrstr("bad module name");
@@ -476,6 +490,8 @@ parsemod(char *path, uchar *code, u32 length, Dir *dir)
 	while(*istream++)
 		;
 
+	/* Module link table */
+	
 	l = m->ext = (Link*)malloc((lsize+1)*sizeof(Link));
 	if(l == nil){
 		kwerrstr(exNomem);
@@ -513,6 +529,8 @@ parsemod(char *path, uchar *code, u32 length, Dir *dir)
 		goto bad;
 	}
 
+	/* Linkage descriptors */
+
 	if(m->rt & HASLDT){
 		int j, nl;
 		Import *i1, **i2;
@@ -549,6 +567,8 @@ parsemod(char *path, uchar *code, u32 length, Dir *dir)
 		}
 		istream++;
 	}
+
+	/* Exceptions */
 
 	if(m->rt & HASEXCEPT){
 		s32 j, nh, descid;

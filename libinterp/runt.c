@@ -19,6 +19,8 @@ sysmodinit(void)
 	builtinmod("$Sys", Sysmodtab, Sysmodlen);
 }
 
+/* TODO: fix xprint function */
+
 int
 xprint(Prog *xp, void *vfp, void *vva, String *s1, char *buf, int n)
 {
@@ -194,11 +196,11 @@ Sys_sprint(void *fp)
 	F_Sys_sprint *f;
 
 	f = fp;
-	n = xprint(currun(), f, &f->vargs, f->s, buf, sizeof(buf));
+	n = xprint(currun(), f, &f->vargs, f->s.v, buf, sizeof(buf));
 	if (n >= sizeof(buf)-UTFmax-2)
-		n = bigxprint(currun(), f, &f->vargs, f->s, &b, sizeof(buf));
+		n = bigxprint(currun(), f, &f->vargs, f->s.v, &b, sizeof(buf));
 	b[n] = '\0';
-	retstr(b, f->ret);
+	retstr(b, &f->ret.v->v);
 	if (b != buf)
 		free(b);
 }
@@ -211,11 +213,11 @@ Sys_aprint(void *fp)
 	F_Sys_aprint *f;
 
 	f = fp;
-	n = xprint(currun(), f, &f->vargs, f->s, buf, sizeof(buf));
+	n = xprint(currun(), f, &f->vargs, f->s.v, buf, sizeof(buf));
 	if (n >= sizeof(buf)-UTFmax-2)
-		n = bigxprint(currun(), f, &f->vargs, f->s, &b, sizeof(buf));
-	destroy(*f->ret);
-	*f->ret = mem2array(b, n);
+		n = bigxprint(currun(), f, &f->vargs, f->s.v, &b, sizeof(buf));
+	destroy(f->ret.v->v);
+	f->ret.v->v = mem2array(b, n);
 	if (b != buf)
 		free(b);
 }
@@ -250,13 +252,13 @@ Sys_tokenize(void *fp)
 	int n, c, nc, first, last, srune;
 
 	f = fp;
-	s = f->s;
-	d = f->delim;
+	s = f->s.v;
+	d = f->delim.v;
 
 	if(s == H || d == H) {
-		f->ret->t0 = 0;
-		destroy(f->ret->t1);
-		f->ret->t1 = H;
+		f->ret.v->t0.v = 0;
+		destroy(f->ret.v->t1.v);
+		f->ret.v->t1.v = H;
 		return;
 	}
 
@@ -303,9 +305,9 @@ Sys_tokenize(void *fp)
 		n++;
 	}
 
-	f->ret->t0 = n;
-	destroy(f->ret->t1);
-	f->ret->t1 = l;
+	f->ret.v->t0.v = n;
+	destroy(f->ret.v->t1.v);
+	f->ret.v->t1.v = l;
 }
 
 void
@@ -316,12 +318,12 @@ Sys_utfbytes(void *fp)
 	F_Sys_utfbytes *f;
 
 	f = fp;
-	a = f->buf;
-	if(a == H || (UWORD)f->n > a->len)
+	a = f->buf.v;
+	if(a == H || (UWORD)f->n.v > a->len)
 		error(exBounds);
 
-	utfnleng((char*)a->data, f->n, &nbyte);
-	*f->ret = nbyte;
+	utfnleng((char*)a->data, f->n.v, &nbyte);
+	f->ret.v->v = nbyte;
 }
 
 void
@@ -334,15 +336,15 @@ Sys_byte2char(void *fp)
 	F_Sys_byte2char *f;
 
 	f = fp;
-	a = f->buf;
-	n = f->n;
+	a = f->buf.v;
+	n = f->n.v;
 	if(a == H || (UWORD)n >= a->len)
 		error(exBounds);
 	r = a->data[n];
 	if(r < Runeself){
-		f->ret->t0 = r;
-		f->ret->t1 = 1;
-		f->ret->t2 = 1;
+		f->ret.v->t0.v = r;
+		f->ret.v->t1.v = 1;
+		f->ret.v->t2.v = 1;
 		return;
 	}
 	p = (char*)a->data+n;
@@ -350,20 +352,20 @@ Sys_byte2char(void *fp)
 		w = chartorune(&r, p);
 	else {
 		/* insufficient data */
-		f->ret->t0 = Runeerror;
-		f->ret->t1 = 0;
-		f->ret->t2 = 0;
+		f->ret.v->t0.v = Runeerror;
+		f->ret.v->t1.v = 0;
+		f->ret.v->t2.v = 0;
 		return;
 	}
 	if(r == Runeerror && w==1){	/* encoding error */
-		f->ret->t0 = Runeerror;
-		f->ret->t1 = 1;
-		f->ret->t2 = 0;
+		f->ret.v->t0.v = Runeerror;
+		f->ret.v->t1.v = 1;
+		f->ret.v->t2.v = 0;
 		return;
 	}
-	f->ret->t0 = r;
-	f->ret->t1 = w;
-	f->ret->t2 = 1;
+	f->ret.v->t0.v = r;
+	f->ret.v->t1.v = w;
+	f->ret.v->t2.v = 1;
 }
 
 void
@@ -375,24 +377,24 @@ Sys_char2byte(void *fp)
 	Rune r;
 
 	f = fp;
-	a = f->buf;
-	n = f->n;
-	c = f->c;
+	a = f->buf.v;
+	n = f->n.v;
+	c = f->c.v;
 	if(a == H || (UWORD)n>=a->len)
 		error(exBounds);
 	if(c<0 || c>=Runemax)
 		c = Runeerror;
 	if(c < Runeself){
 		a->data[n] = c;
-		*f->ret = 1;
+		f->ret.v->v = 1;
 		return;
 	}
 	r = c;
 	if(n+UTFmax<=a->len || runelen(c)<=a->len-n){
-		*f->ret = runetochar((char*)a->data+n, &r);
+		f->ret.v->v = runetochar((char*)a->data+n, &r);
 		return;
 	}
-	*f->ret = 0;
+	f->ret.v->v = 0;
 }
 
 Module *

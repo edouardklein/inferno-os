@@ -56,47 +56,47 @@ MODULES=\
 <$ROOT/mkfiles/mksyslib-$SHELLTYPE
 
 runt.h:D: $MODULES
-	rm -f $target && limbo -a -I../module ../module/runt.m > $target
+	rm -f $target && limbo64 -a -I../module ../module/runt.m > $target
 
 sysmod.h:D: $MODULES
-	rm -f $target && limbo -t Sys -I../module ../module/runt.m > $target
+	rm -f $target && limbo64 -t Sys -I../module ../module/runt.m > $target
 
 keyring.h:D: $MODULES
-	rm -f $target && limbo -t Keyring -I../module keyringif.m > $target
+	rm -f $target && limbo64 -t Keyring -I../module keyringif.m > $target
 
 drawmod.h:D: $MODULES
-	rm -f $target && limbo -t Draw -I../module ../module/runt.m > $target
+	rm -f $target && limbo64 -t Draw -I../module ../module/runt.m > $target
 
 prefabmod.h:D: $MODULES
-	rm -f $target && limbo -t Prefab -I../module ../module/runt.m > $target
+	rm -f $target && limbo64 -t Prefab -I../module ../module/runt.m > $target
 
 tkmod.h:D: $MODULES
-	rm -f $target && limbo -t Tk -I../module ../module/runt.m > $target
+	rm -f $target && limbo64 -t Tk -I../module ../module/runt.m > $target
 
 mathmod.h:D: $MODULES
-	rm -f $target && limbo -t Math -I../module ../module/runt.m > $target
+	rm -f $target && limbo64 -t Math -I../module ../module/runt.m > $target
 
 loadermod.h:D: $MODULES
-	rm -f $target && limbo -t Loader -I../module ../module/runt.m > $target
+	rm -f $target && limbo64 -t Loader -I../module ../module/runt.m > $target
 
 freetypemod.h:D: $MODULES
-	rm -f $target && limbo -t Freetype -I../module ../module/runt.m > $target
+	rm -f $target && limbo64 -t Freetype -I../module ../module/runt.m > $target
 
 ipintsmod.h:D:	$MODULES
-	rm -f $target && limbo -t IPints -I../module ../module/ipints.m > $target
+	rm -f $target && limbo64 -t IPints -I../module ../module/ipints.m > $target
 
 benchmod.h:D: ../module/bench.m
-	rm -f $target && limbo -t Bench -I../module ../module/bench.m > $target
+	rm -f $target && limbo64 -t Bench -I../module ../module/bench.m > $target
 
 cryptmod.h:D:	$MODULES
-	rm -f $target && limbo -t Crypt -I../module ../module/runt.m > $target
+	rm -f $target && limbo64 -t Crypt -I../module ../module/runt.m > $target
 
 keyringif.h:D:	$MODULES keyringif.m
-	rm -f $target && limbo -a -I../module keyringif.m > $target
+	rm -f $target && limbo64 -a -I../module keyringif.m > $target
 
 
 bench.h:D:../module/bench.m
-	rm -f $target && limbo -a -I../module ../module/bench.m > $target
+	rm -f $target && limbo64 -a -I../module ../module/bench.m > $target
 
 xec.$O:		optab.h  $ROOT/include/pool.h
 tk.$O:		$ROOT/include/tk.h  $ROOT/include/pool.h

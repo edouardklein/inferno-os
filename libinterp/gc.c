@@ -134,10 +134,10 @@ markheap(Type *t, void *vw)
 							t1->mark(t1, H2D(void*, h));
 					}
 				}
-				q++;
+				q+=2;
 			}
 		}
-		w += 8;
+		w += 16;
 	}
 	markdepth--;
 }

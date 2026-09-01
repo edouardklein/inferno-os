@@ -21,7 +21,7 @@ box(Prefab_Environ *e, Draw_Point p, Prefab_Element *title, Prefab_Element *list
 
 	if(list == H)
 		return H;
-	screen = lookupscreen(e->screen);
+	screen = lookupscreen(e->screen.v);
 	if(screen == nil)
 		return H;
 	h = heapz(TCompound);
@@ -33,10 +33,10 @@ box(Prefab_Environ *e, Draw_Point p, Prefab_Element *title, Prefab_Element *list
 	gchalt++;
 	r = list->r;
 	if(title != H){
-		w = 2+1+3+Dx(title->r)+1;
-		if(w > Dx(r))
-			r.max.x = r.min.x + w;
-		r.max.y += 2+1+Dy(title->r)+1;
+		w = 2+1+3+DxL(title->r)+1;
+		if(w > DxL(r))
+			r.max.x.v = r.min.x.v + w;
+		r.max.y.v += 2 + 1 + DyL(title->r) + 1;
 	}
 
 	er = edgerect(e, p, &r);
@@ -48,30 +48,30 @@ box(Prefab_Environ *e, Draw_Point p, Prefab_Element *title, Prefab_Element *list
 		gchalt--;
 		return H;
 	}
-	if((ddisp=mkdrawimage(disp, e->screen, e->screen->display, nil)) == H){
+	if((ddisp=mkdrawimage(disp, e->screen.v, e->screen.v->display.v, nil)) == H){
 		freeimage(disp);
 		goto Err;
 	}
 
 	lr = r;
 	if(title != H){
-		pt.x = r.min.x+3;
-		pt.y = r.min.y+3;
+		pt.x = r.min.x.v + 3;
+		pt.y = r.min.y.v + 3;
 		translateelement(title, pt);
-		lr.min.y = title->r.max.y+1;
+		lr.min.y.v = title->r.max.y.v+1;
 	}
 	translateelement(list, subpt(IPOINT(lr.min), IPOINT(list->r.min)));
 
 	c->r = r;
-	c->image = ddisp;
-	c->environ = e;
+	c->image.v = ddisp;
+	c->environ.v = e;
 	D2H(e)->ref++;
 	if(title != H){
-		c->title = title;
+		c->title.v = title;
 		D2H(title)->ref++;
 	}
 	if(list != H){
-		c->contents = (Prefab_Element*)list;
+		c->contents.v = (Prefab_Element*)list;
 		D2H(list)->ref++;
 	}
 	pc->display = screen->display;

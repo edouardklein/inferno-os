@@ -59,8 +59,8 @@ freeFD(Heap *h, int swept)
 	handle = H2D(FD*, h);
 
 	release();
-	if(handle->fd.fd >= 0)
-		kfgrpclose(handle->grp, handle->fd.fd);
+	if(handle->fd.fd.v >= 0)
+		kfgrpclose(handle->grp, handle->fd.fd.v);
 	closefgrp(handle->grp);
 	acquire();
 }
@@ -74,8 +74,8 @@ freeFileIO(Heap *h, int swept)
 		return;
 
 	fio = H2D(Sys_FileIO*, h);
-	destroy(fio->read);
-	destroy(fio->write);
+	destroy(fio->read.v);
+	destroy(fio->write.v);
 }
 
 Sys_FD*
@@ -87,13 +87,13 @@ mkfd(int fd)
 
 	h = heap(TFD);
 	handle = H2D(FD*, h);
-	handle->fd.fd = fd;
+	handle->fd.fd.v = fd;
 	fg = up->env->fgrp;
 	handle->grp = fg;
 	incref(&fg->r);
 	return (Sys_FD*)handle;
 }
-#define fdchk(x)	((x) == (Sys_FD*)H ? -1 : (x)->fd)
+#define fdchk(x)	((x) == (Sys_FD*)H ? -1 : (x)->fd.v)
 
 void
 seterror(char *err, ...)
@@ -123,7 +123,7 @@ Sys_millisec(void *fp)
 	F_Sys_millisec *f;
 
 	f = fp;
-	*f->ret = osmillisec();
+	f->ret.v->v = osmillisec();
 }
 
 void
@@ -133,42 +133,44 @@ Sys_open(void *fp)
 	F_Sys_open *f;
 
 	f = fp;
-	destroy(*f->ret);
-	*f->ret = H;
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
 	release();
-	fd = kopen(string2c(f->s), f->mode);
+	fd = kopen(string2c(f->s.v), f->mode.v);
 	acquire();
 	if(fd == -1)
 		return;
 
-	*f->ret = mkfd(fd);
+	f->ret.v->v = mkfd(fd);
 }
+
+typedef MPTR(Sys_FD*) FDPTR;
 
 void
 Sys_pipe(void *fp)
 {
 	Array *a;
 	int fd[2];
-	Sys_FD **sfd;
+	FDPTR *sfd;
 	F_Sys_pipe *f;
 
 	f = fp;
-	*f->ret = -1;
+	f->ret.v->v = -1;
 
-	a = f->fds;
+	a = f->fds.v;
 	if(a->len < 2)
 		return;
 	if(kpipe(fd) < 0)
 		return;
 
-	sfd = (Sys_FD**)a->data;
-	destroy(sfd[0]);
-	destroy(sfd[1]);
-	sfd[0] = H;
-	sfd[1] = H;
-	sfd[0] = mkfd(fd[0]);
-	sfd[1] = mkfd(fd[1]);
-	*f->ret = 0;
+	sfd = (FDPTR*)a->data;
+	destroy(sfd[0].v);
+	destroy(sfd[1].v);
+	sfd[0].v = H;
+	sfd[1].v = H;
+	sfd[0].v = mkfd(fd[0]);
+	sfd[1].v = mkfd(fd[1]);
+	f->ret.v->v = 0;
 }
 
 void
@@ -178,14 +180,14 @@ Sys_fildes(void *fp)
 	int fd;
 
 	f = fp;
-	destroy(*f->ret);
-	*f->ret = H;
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
 	release();
-	fd = kdup(f->fd, -1);
+	fd = kdup(f->fd.v, -1);
 	acquire();
 	if(fd == -1)
 		return;
-	*f->ret = mkfd(fd);
+	f->ret.v->v = mkfd(fd);
 }
 
 void
@@ -195,7 +197,7 @@ Sys_dup(void *fp)
 
 	f = fp;
 	release();
-	*f->ret = kdup(f->old, f->new);	
+	f->ret.v->v = kdup(f->old.v, f->new.v);	
 	acquire();
 }
 
@@ -206,15 +208,15 @@ Sys_create(void *fp)
 	F_Sys_create *f;
 
 	f = fp;
-	destroy(*f->ret);
-	*f->ret = H;
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
 	release();
-	fd = kcreate(string2c(f->s), f->mode, f->perm);
+	fd = kcreate(string2c(f->s.v), f->mode.v, f->perm.v);
 	acquire();
 	if(fd == -1)
 		return;
 
-	*f->ret = mkfd(fd);
+	f->ret.v->v = mkfd(fd);
 }
 
 void
@@ -224,7 +226,7 @@ Sys_remove(void *fp)
 
 	f = fp;
 	release();
-	*f->ret = kremove(string2c(f->s));
+	f->ret.v->v = kremove(string2c(f->s.v));
 	acquire();
 }
 
@@ -235,7 +237,7 @@ Sys_seek(void *fp)
 
 	f = fp;
 	release();
-	*f->ret = kseek(fdchk(f->fd), f->off, f->start);
+	f->ret.v->v = kseek(fdchk(f->fd.v), f->off.v, f->start.v);
 	acquire();
 }
 
@@ -246,7 +248,7 @@ Sys_unmount(void *fp)
 
 	f = fp;
 	release();
-	*f->ret = kunmount(string2c(f->s1), string2c(f->s2));
+	f->ret.v->v = kunmount(string2c(f->s1.v), string2c(f->s2.v));
 	acquire();
 }
 
@@ -257,16 +259,16 @@ Sys_read(void *fp)
 	F_Sys_read *f;
 
 	f = fp;
-	n = f->n;
-	if(f->buf == (Array*)H || n < 0) {
-		*f->ret = 0;
+	n = f->n.v;
+	if(f->buf.v == (Array*)H || n < 0) {
+		f->ret.v->v = 0;
 		return;		
 	}
-	if(n > f->buf->len)
-		n = f->buf->len;
+	if(n > f->buf.v->len)
+		n = f->buf.v->len;
 
 	release();
-	*f->ret = kread(fdchk(f->fd), f->buf->data, n);
+	f->ret.v->v = kread(fdchk(f->fd.v), f->buf.v->data, n);
 	acquire();
 }
 
@@ -277,25 +279,25 @@ Sys_readn(void *fp)
 	F_Sys_readn *f;
 
 	f = fp;
-	n = f->n;
-	if(f->buf == (Array*)H || n < 0) {
-		*f->ret = 0;
+	n = f->n.v;
+	if(f->buf.v == (Array*)H || n < 0) {
+		f->ret.v->v = 0;
 		return;		
 	}
-	if(n > f->buf->len)
-		n = f->buf->len;
-	fd = fdchk(f->fd);
+	if(n > f->buf.v->len)
+		n = f->buf.v->len;
+	fd = fdchk(f->fd.v);
 
 	release();
 	for(t = 0; t < n; t += m){
-		m = kread(fd, (char*)f->buf->data+t, n-t);
+		m = kread(fd, (char*)f->buf.v->data+t, n-t);
 		if(m <= 0){
 			if(t == 0)
 				t = m;
 			break;
 		}
 	}
-	*f->ret = t;
+	f->ret.v->v = t;
 	acquire();
 }
 
@@ -306,16 +308,16 @@ Sys_pread(void *fp)
 	F_Sys_pread *f;
 
 	f = fp;
-	n = f->n;
-	if(f->buf == (Array*)H || n < 0) {
-		*f->ret = 0;
+	n = f->n.v;
+	if(f->buf.v == (Array*)H || n < 0) {
+		f->ret.v->v = 0;
 		return;		
 	}
-	if(n > f->buf->len)
-		n = f->buf->len;
+	if(n > f->buf.v->len)
+		n = f->buf.v->len;
 
 	release();
-	*f->ret = kpread(fdchk(f->fd), f->buf->data, n, f->off);
+	f->ret.v->v = kpread(fdchk(f->fd.v), f->buf.v->data, n, f->off.v);
 	acquire();
 }
 
@@ -326,7 +328,7 @@ Sys_chdir(void *fp)
 
 	f = fp;
 	release();
-	*f->ret = kchdir(string2c(f->path));
+	f->ret.v->v = kchdir(string2c(f->path.v));
 	acquire();
 }
 
@@ -337,16 +339,16 @@ Sys_write(void *fp)
 	F_Sys_write *f;
 
 	f = fp;
-	n = f->n;
-	if(f->buf == (Array*)H || n < 0) {
-		*f->ret = 0;
+	n = f->n.v;
+	if(f->buf.v == (Array*)H || n < 0) {
+		f->ret.v->v = 0;
 		return;		
 	}
-	if(n > f->buf->len)
-		n = f->buf->len;
+	if(n > f->buf.v->len)
+		n = f->buf.v->len;
 
 	release();
-	*f->ret = kwrite(fdchk(f->fd), f->buf->data, n);
+	f->ret.v->v = kwrite(fdchk(f->fd.v), f->buf.v->data, n);
 	acquire();
 }
 
@@ -357,35 +359,35 @@ Sys_pwrite(void *fp)
 	F_Sys_pwrite *f;
 
 	f = fp;
-	n = f->n;
-	if(f->buf == (Array*)H || n < 0) {
-		*f->ret = 0;
+	n = f->n.v;
+	if(f->buf.v == (Array*)H || n < 0) {
+		f->ret.v->v = 0;
 		return;		
 	}
-	if(n > f->buf->len)
-		n = f->buf->len;
+	if(n > f->buf.v->len)
+		n = f->buf.v->len;
 
 	release();
-	*f->ret = kpwrite(fdchk(f->fd), f->buf->data, n, f->off);
+	f->ret.v->v = kpwrite(fdchk(f->fd.v), f->buf.v->data, n, f->off.v);
 	acquire();
 }
 
 static void
 unpackdir(Dir *d, Sys_Dir *sd)
 {
-	retstr(d->name, &sd->name);
-	retstr(d->uid, &sd->uid);
-	retstr(d->gid, &sd->gid);
-	retstr(d->muid, &sd->muid);
-	sd->qid.path = d->qid.path;
-	sd->qid.vers = d->qid.vers;
-	sd->qid.qtype = d->qid.type;
-	sd->mode = d->mode;
-	sd->atime = d->atime;
-	sd->mtime = d->mtime;
-	sd->length = d->length;
-	sd->dtype = d->type;
-	sd->dev = d->dev;
+	retstr(d->name, &sd->name.v);
+	retstr(d->uid, &sd->uid.v);
+	retstr(d->gid, &sd->gid.v);
+	retstr(d->muid, &sd->muid.v);
+	sd->qid.path.v = d->qid.path;
+	sd->qid.vers.v = d->qid.vers;
+	sd->qid.qtype.v = d->qid.type;
+	sd->mode.v = d->mode;
+	sd->atime.v = d->atime;
+	sd->mtime.v = d->mtime;
+	sd->length.v = d->length;
+	sd->dtype.v = d->type;
+	sd->dev.v = d->dev;
 }
 
 static Dir*
@@ -395,10 +397,10 @@ packdir(Sys_Dir *sd)
 	int i, n;
 	Dir *d;
 
-	nm[0] = string2c(sd->name);
-	nm[1] = string2c(sd->uid);
-	nm[2] = string2c(sd->gid);
-	nm[3] = string2c(sd->muid);
+	nm[0] = string2c(sd->name.v);
+	nm[1] = string2c(sd->uid.v);
+	nm[2] = string2c(sd->gid.v);
+	nm[3] = string2c(sd->muid.v);
 	n = 0;
 	for(i=0; i<4; i++)
 		n += strlen(nm[i])+1;
@@ -414,15 +416,15 @@ packdir(Sys_Dir *sd)
 	d->uid = nm[1];
 	d->gid = nm[2];
 	d->muid = nm[3];
-	d->qid.path = sd->qid.path;
-	d->qid.vers = sd->qid.vers;
-	d->qid.type = sd->qid.qtype;
-	d->mode = sd->mode;
-	d->atime = sd->atime;
-	d->mtime = sd->mtime;
-	d->length = sd->length;
-	d->type = sd->dtype;
-	d->dev = sd->dev;
+	d->qid.path = sd->qid.path.v;
+	d->qid.vers = sd->qid.vers.v;
+	d->qid.type = sd->qid.qtype.v;
+	d->mode = sd->mode.v;
+	d->atime = sd->atime.v;
+	d->mtime = sd->mtime.v;
+	d->length = sd->length.v;
+	d->type = sd->dtype.v;
+	d->dev = sd->dev.v;
 	return d;
 }
 
@@ -433,15 +435,15 @@ Sys_fstat(void *fp)
 	F_Sys_fstat *f;
 
 	f = fp;
-	f->ret->t0 = -1;
+	f->ret.v->t0.v = -1;
 	release();
-	d = kdirfstat(fdchk(f->fd));
+	d = kdirfstat(fdchk(f->fd.v));
 	acquire();
 	if(d == nil)
 		return;
 	if(waserror() == 0){
-		unpackdir(d, &f->ret->t1);
-		f->ret->t0 = 0;
+		unpackdir(d, &f->ret.v->t1);
+		f->ret.v->t0.v = 0;
 		poperror();
 	}
 	free(d);
@@ -454,15 +456,15 @@ Sys_stat(void *fp)
 	F_Sys_stat *f;
 
 	f = fp;
-	f->ret->t0 = -1;
+	f->ret.v->t0.v = -1;
 	release();
-	d = kdirstat(string2c(f->s));
+	d = kdirstat(string2c(f->s.v));
 	acquire();
 	if(d == nil)
 		return;
 	if(waserror() == 0){
-		unpackdir(d, &f->ret->t1);
-		f->ret->t0 = 0;
+		unpackdir(d, &f->ret.v->t1);
+		f->ret.v->t0.v = 0;
 		poperror();
 	}
 	free(d);
@@ -476,14 +478,14 @@ Sys_fd2path(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 	release();
-	s = kfd2path(fdchk(f->fd));
+	s = kfd2path(fdchk(f->fd.v));
 	acquire();
 	if(waserror() == 0){
-		retstr(s, f->ret);
+		retstr(s, &f->ret.v->v);
 		poperror();
 	}
 	free(s);
@@ -496,7 +498,7 @@ Sys_mount(void *fp)
 
 	f = fp;
 	release();
-	*f->ret = kmount(fdchk(f->fd), fdchk(f->afd), string2c(f->on), f->flags, string2c(f->spec));
+	f->ret.v->v = kmount(fdchk(f->fd.v), fdchk(f->afd.v), string2c(f->on.v), f->flags.v, string2c(f->spec.v));
 	acquire();
 }
 
@@ -507,7 +509,7 @@ Sys_bind(void *fp)
 
 	f = fp;
 	release();
-	*f->ret = kbind(string2c(f->s), string2c(f->on), f->flags);
+	f->ret.v->v = kbind(string2c(f->s.v), string2c(f->on.v), f->flags.v);
 	acquire();
 }
 
@@ -520,7 +522,7 @@ Sys_wstat(void *fp)
 	f = fp;
 	d = packdir(&f->d);
 	release();
-	*f->ret = kdirwstat(string2c(f->s), d);
+	f->ret.v->v = kdirwstat(string2c(f->s.v), d);
 	acquire();
 	free(d);
 }
@@ -534,7 +536,7 @@ Sys_fwstat(void *fp)
 	f = fp;
 	d = packdir(&f->d);
 	release();
-	*f->ret = kdirfwstat(fdchk(f->fd), d);
+	f->ret.v->v = kdirfwstat(fdchk(f->fd.v), d);
 	acquire();
 	free(d);
 }
@@ -554,10 +556,10 @@ Sys_print(void *fp)
 	p = currun();
 
 	release();
-	n = xprint(p, f, &f->vargs, f->s, buf, sizeof(buf));
+	n = xprint(p, f, &f->vargs, f->s.v, buf, sizeof(buf));
 	if (n >= sizeof(buf)-UTFmax-2)
-		n = bigxprint(p, f, &f->vargs, f->s, &b, sizeof(buf));
-	*f->ret = kwrite(1, b, n);
+		n = bigxprint(p, f, &f->vargs, f->s.v, &b, sizeof(buf));
+	f->ret.v->v = kwrite(1, b, n);
 	if (b != buf)
 		free(b);
 	acquire();
@@ -574,10 +576,10 @@ Sys_fprint(void *fp)
 	f = fp;
 	p = currun();
 	release();
-	n = xprint(p, f, &f->vargs, f->s, buf, sizeof(buf));
+	n = xprint(p, f, &f->vargs.v, f->s.v, buf, sizeof(buf));
 	if (n >= sizeof(buf)-UTFmax-2)
-		n = bigxprint(p, f, &f->vargs, f->s, &b, sizeof(buf));
-	*f->ret = kwrite(fdchk(f->fd), b, n);
+		n = bigxprint(p, f, &f->vargs.v, f->s.v, &b, sizeof(buf));
+	f->ret.v->v = kwrite(fdchk(f->fd.v), b, n);
 	if (b != buf)
 		free(b);
 	acquire();
@@ -589,8 +591,8 @@ Sys_werrstr(void *fp)
 	F_Sys_werrstr *f;
 
 	f = fp;
-	*f->ret = 0;
-	kstrcpy(up->env->errstr, string2c(f->s), ERRMAX);
+	f->ret.v->v = 0;
+	kstrcpy(up->env->errstr, string2c(f->s.v), ERRMAX);
 }
 
 void
@@ -601,22 +603,22 @@ Sys_dial(void *fp)
 	F_Sys_dial *f;
 
 	f = fp;
-	a = string2c(f->addr);
-	l = string2c(f->local);
+	a = string2c(f->addr.v);
+	l = string2c(f->local.v);
 	release();
-	f->ret->t0 = kdial(a, l, dir, &cfd);
+	f->ret.v->t0.v = kdial(a, l, dir, &cfd);
 	acquire();
-	destroy(f->ret->t1.dfd);
-	f->ret->t1.dfd = H;
-	destroy(f->ret->t1.cfd);
-	f->ret->t1.cfd = H;
-	if(f->ret->t0 == -1)
+	destroy(f->ret.v->t1.dfd.v);
+	f->ret.v->t1.dfd.v = H;
+	destroy(f->ret.v->t1.cfd.v);
+	f->ret.v->t1.cfd.v = H;
+	if(f->ret.v->t0.v == -1)
 		return;
 
-	f->ret->t1.dfd = mkfd(f->ret->t0);
-	f->ret->t0 = 0;
-	f->ret->t1.cfd = mkfd(cfd);
-	retstr(dir, &f->ret->t1.dir);
+	f->ret.v->t1.dfd.v = mkfd(f->ret.v->t0.v);
+	f->ret.v->t0.v = 0;
+	f->ret.v->t1.cfd.v = mkfd(cfd);
+	retstr(dir, &f->ret.v->t1.dir.v);
 }
 
 void
@@ -626,20 +628,20 @@ Sys_announce(void *fp)
 	F_Sys_announce *f;
 
 	f = fp;
-	a = string2c(f->addr);
+	a = string2c(f->addr.v);
 	release();
-	f->ret->t0 = kannounce(a, dir);
+	f->ret.v->t0.v = kannounce(a, dir);
 	acquire();
-	destroy(f->ret->t1.dfd);
-	f->ret->t1.dfd = H;
-	destroy(f->ret->t1.cfd);
-	f->ret->t1.cfd = H;
-	if(f->ret->t0 == -1)
+	destroy(f->ret.v->t1.dfd.v);
+	f->ret.v->t1.dfd.v = H;
+	destroy(f->ret.v->t1.cfd.v);
+	f->ret.v->t1.cfd.v = H;
+	if(f->ret.v->t0.v == -1)
 		return;
 
-	f->ret->t1.cfd = mkfd(f->ret->t0);
-	f->ret->t0 = 0;
-	retstr(dir, &f->ret->t1.dir);
+	f->ret.v->t1.cfd.v = mkfd(f->ret.v->t0.v);
+	f->ret.v->t0.v = 0;
+	retstr(dir, &f->ret.v->t1.dir.v);
 }
 
 void
@@ -649,21 +651,21 @@ Sys_listen(void *fp)
 	char dir[NETPATHLEN], *d;
 
 	f = fp;
-	d = string2c(f->c.dir);
+	d = string2c(f->c.dir.v);
 	release();
-	f->ret->t0 = klisten(d, dir);
+	f->ret.v->t0.v = klisten(d, dir);
 	acquire();
 
-	destroy(f->ret->t1.dfd);
-	f->ret->t1.dfd = H;
-	destroy(f->ret->t1.cfd);
-	f->ret->t1.cfd = H;
-	if(f->ret->t0 == -1)
+	destroy(f->ret.v->t1.dfd.v);
+	f->ret.v->t1.dfd.v = H;
+	destroy(f->ret.v->t1.cfd.v);
+	f->ret.v->t1.cfd.v = H;
+	if(f->ret.v->t0.v == -1)
 		return;
 
-	f->ret->t1.cfd = mkfd(f->ret->t0);
-	f->ret->t0 = 0;
-	retstr(dir, &f->ret->t1.dir);
+	f->ret.v->t1.cfd.v = mkfd(f->ret.v->t0.v);
+	f->ret.v->t0.v = 0;
+	retstr(dir, &f->ret.v->t1.dir.v);
 }
 
 void
@@ -673,13 +675,13 @@ Sys_sleep(void *fp)
 
 	f = fp;
 	release();
-	if(f->period > 0){
+	if(f->period.v > 0){
 		if(waserror()){
 			acquire();
 			error("");
 		}
 		osenter();
-		*f->ret = limbosleep(f->period);
+		f->ret.v->v = limbosleep(f->period.v);
 		osleave();
 		poperror();
 	}
@@ -696,15 +698,15 @@ Sys_stream(void *fp)
 	int nbytes, t, n;
 
 	f = fp;
-	buf = malloc(f->bufsiz);
+	buf = malloc(f->bufsiz.v);
 	if(buf == nil) {
 		kwerrstr(Enomem);
-		*f->ret = -1;
+		f->ret.v->v = -1;
 		return;
 	}
 
-	src = fdchk(f->src);
-	dst = fdchk(f->dst);
+	src = fdchk(f->src.v);
+	dst = fdchk(f->dst.v);
 
 	p = currun();
 
@@ -712,11 +714,11 @@ Sys_stream(void *fp)
 	t = 0;
 	nbytes = 0;
 	while(p->kill == nil) {
-		n = kread(src, buf+t, f->bufsiz-t);
+		n = kread(src, buf+t, f->bufsiz.v-t);
 		if(n <= 0)
 			break;
 		t += n;
-		if(t >= f->bufsiz) {
+		if(t >= f->bufsiz.v) {
 			if(kwrite(dst, buf, t) != t) {
 				t = 0;
 				break;
@@ -732,7 +734,7 @@ Sys_stream(void *fp)
 	}
 	acquire();
 	free(buf);
-	*f->ret = nbytes;
+	f->ret.v->v = nbytes;
 }
 
 void
@@ -742,7 +744,7 @@ Sys_export(void *fp)
 
 	f = fp;
 	release();
-	*f->ret = export(fdchk(f->c), string2c(f->dir), f->flag&Sys_EXPASYNC);
+	f->ret.v->v = export(fdchk(f->c.v), string2c(f->dir.v), f->flag.v&Sys_EXPASYNC);
 	acquire();
 }
 
@@ -761,21 +763,21 @@ Sys_file2chan(void *fp)
 	fio = H2D(Sys_FileIO*, h);
 
 	c = cnewc(FioTread, movtmp, 16);
-	fio->read = c;
+	fio->read.v = c;
 
 	c = cnewc(FioTwrite, movtmp, 16);
-	fio->write = c;
+	fio->write.v = c;
 
 	f = fp;
-	sv = *f->ret;
-	*f->ret = fio;
+	sv = f->ret.v->v;
+	f->ret.v->v = fio;
 	destroy(sv);
 
 	release();
-	r = srvf2c(string2c(f->dir), string2c(f->file), fio);
+	r = srvf2c(string2c(f->dir.v), string2c(f->file.v), fio);
 	acquire();
 	if(r == -1) {
-		*f->ret = H;
+		f->ret.v->v = H;
 		destroy(fio);
 	}
 }
@@ -805,7 +807,7 @@ Sys_pctl(void *fp)
 	f = fp;
 
 	p = currun();
-	if(f->flags & BlockingPctl)
+	if(f->flags.v & BlockingPctl)
 		release();
 
 	np.np = nil;
@@ -813,19 +815,19 @@ Sys_pctl(void *fp)
 	if(waserror()) {
 		closepgrp(np.np);
 		closeegrp(ne.ne);
-		if(f->flags & BlockingPctl)
+		if(f->flags.v & BlockingPctl)
 			acquire();
-		*f->ret = -1;
+		f->ret.v->v = -1;
 		return;
 	}
 
 	o = p->osenv;
-	if(f->flags & Sys_NEWFD) {
+	if(f->flags.v & Sys_NEWFD) {
 		ofg = o->fgrp;
 		nfg = newfgrp(ofg);
 		lock(&ofg->l);
 		/* file descriptors to preserve */
-		for(l = f->movefd; l != H; l = l->tail) {
+		for(l = f->movefd.v; l != H; l = l->tail) {
 			fd = *(int*)l->data;
 			if(fd >= 0 && fd <= ofg->maxfd) {
 				c = ofg->fd[fd];
@@ -842,17 +844,17 @@ Sys_pctl(void *fp)
 		closefgrp(ofg);
 	}
 	else
-	if(f->flags & Sys_FORKFD) {
+	if(f->flags.v & Sys_FORKFD) {
 		ofg = o->fgrp;
 		fg = dupfgrp(ofg);
 		/* file descriptors to close */
-		for(l = f->movefd; l != H; l = l->tail)
+		for(l = f->movefd.v; l != H; l = l->tail)
 			kclose(*(int*)l->data);
 		o->fgrp = fg;
 		closefgrp(ofg);
 	}
 
-	if(f->flags & Sys_NEWNS) {
+	if(f->flags.v & Sys_NEWNS) {
 		np.np = newpgrp();
 		dot = o->pgrp->dot;
 		np.np->dot = cclone(dot);
@@ -866,7 +868,7 @@ Sys_pctl(void *fp)
 		closepgrp(opg);
 	}
 	else
-	if(f->flags & Sys_FORKNS) {
+	if(f->flags.v & Sys_FORKNS) {
 		np.np = newpgrp();
 		pgrpcpy(np.np, o->pgrp);
 		opg = o->pgrp;
@@ -875,13 +877,13 @@ Sys_pctl(void *fp)
 		closepgrp(opg);
 	}
 
-	if(f->flags & Sys_NEWENV) {
+	if(f->flags.v & Sys_NEWENV) {
 		oe = o->egrp;
 		o->egrp = newegrp();
 		closeegrp(oe);
 	}
 	else
-	if(f->flags & Sys_FORKENV) {
+	if(f->flags.v & Sys_FORKENV) {
 		ne.ne = newegrp();
 		egrpcpy(ne.ne, o->egrp);
 		oe = o->egrp;
@@ -890,18 +892,18 @@ Sys_pctl(void *fp)
 		closeegrp(oe);
 	}
 
-	if(f->flags & Sys_NEWPGRP)
+	if(f->flags.v & Sys_NEWPGRP)
 		newgrp(p);
 
-	if(f->flags & Sys_NODEVS)
+	if(f->flags.v & Sys_NODEVS)
 		o->pgrp->nodevs = 1;
 
 	poperror();
 
-	if(f->flags & BlockingPctl)
+	if(f->flags.v & BlockingPctl)
 		acquire();
 
-	*f->ret = p->pid;
+	f->ret.v->v = p->pid;
 }
 
 void
@@ -916,15 +918,15 @@ Sys_dirread(void *fp)
 	F_Sys_dirread *f;
 
 	f = fp;
-	f->ret->t0 = -1;
-	r = f->ret->t1;
-	f->ret->t1 = H;
+	f->ret.v->t0.v = -1;
+	r = f->ret.v->t1.v;
+	f->ret.v->t1.v = H;
 	destroy(r);
 	release();
-	n = kdirread(fdchk(f->fd), &b);
+	n = kdirread(fdchk(f->fd.v), &b);
 	acquire();
 	if(n <= 0) {
-		f->ret->t0 = n;
+		f->ret.v->t0.v = n;
 		free(b);
 		return;
 	}
@@ -939,8 +941,8 @@ Sys_dirread(void *fp)
 		unpackdir(b+i, (Sys_Dir*)d);
 		d += Sys_Dir_size;
 	}
-	f->ret->t0 = n;
-	f->ret->t1 = H2D(Array*, h);
+	f->ret.v->t0.v = n;
+	f->ret.v->t1.v = H2D(Array*, h);
 	free(b);
 }
 
@@ -952,14 +954,14 @@ Sys_fauth(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 	release();
-	fd = kfauth(fdchk(f->fd), string2c(f->aname));
+	fd = kfauth(fdchk(f->fd.v), string2c(f->aname.v));
 	acquire();
 	if(fd >= 0)
-		*f->ret = mkfd(fd);
+		f->ret.v->v = mkfd(fd);
 }
 
 void
@@ -971,22 +973,22 @@ Sys_fversion(void *fp)
 	char buf[20], *s;
 
 	f = fp;
-	f->ret->t0 = -1;
-	r = f->ret->t1;
-	f->ret->t1 = H;
+	f->ret.v->t0.v = -1;
+	r = f->ret.v->t1.v;
+	f->ret.v->t1.v = H;
 	destroy(r);
-	s = string2c(f->version);
+	s = string2c(f->version.v);
 	n = strlen(s);
 	if(n >= sizeof(buf)-1)
 		n = sizeof(buf)-1;
 	memmove(buf, s, n);
 	buf[n] = 0;
 	release();
-	n = kfversion(fdchk(f->fd), f->msize, buf, sizeof(buf));
+	n = kfversion(fdchk(f->fd.v), f->msize.v, buf, sizeof(buf));
 	acquire();
 	if(n >= 0){
-		f->ret->t0 = f->msize;
-		retnstr(buf, n, &f->ret->t1);
+		f->ret.v->t0.v = f->msize.v;
+		retnstr(buf, n, &f->ret.v->t1.v);
 	}
 }
 
@@ -997,7 +999,7 @@ Sys_iounit(void *fp)
 
 	f = fp;
 	release();
-	*f->ret = kiounit(fdchk(f->fd));
+	f->ret.v->v = kiounit(fdchk(f->fd.v));
 	acquire();
 }
 

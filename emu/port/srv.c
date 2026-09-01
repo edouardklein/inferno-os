@@ -27,8 +27,8 @@ Srv_iph2a(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 	release();
 	qlock(&dbq);
@@ -37,7 +37,7 @@ Srv_iph2a(void *fp)
 		acquire();
 		return;
 	}
-	nhost = so_gethostbyname(string2c(f->host), hostv, nelem(hostv));
+	nhost = so_gethostbyname(string2c(f->host.v), hostv, nelem(hostv));
 	poperror();
 	qunlock(&dbq);
 	acquire();
@@ -64,7 +64,7 @@ Srv_iph2a(void *fp)
 		*h = nl;
 		h = &nl->tail;
 	}
-	*f->ret = l;
+	f->ret.v->v = l;
 }
 
 void
@@ -79,8 +79,8 @@ Srv_ipa2h(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 	release();
 	qlock(&dbq);
@@ -89,7 +89,7 @@ Srv_ipa2h(void *fp)
 		acquire();
 		return;
 	}
-	naliases = so_gethostbyaddr(string2c(f->addr), hostv, nelem(hostv));
+	naliases = so_gethostbyaddr(string2c(f->addr.v), hostv, nelem(hostv));
 	poperror();
 	qunlock(&dbq);
 	acquire();
@@ -116,7 +116,7 @@ Srv_ipa2h(void *fp)
 		*h = nl;
 		h = &nl->tail;
 	}
-	*f->ret = l;
+	f->ret.v->v = l;
 }
 
 void
@@ -128,8 +128,8 @@ Srv_ipn2p(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v;
+	f->ret.v = H;
 	destroy(r);
 	release();
 	qlock(&dbq);
@@ -138,12 +138,12 @@ Srv_ipn2p(void *fp)
 		acquire();
 		return;
 	}
-	n = so_getservbyname(string2c(f->service), string2c(f->net), buf);
+	n = so_getservbyname(string2c(f->service.v), string2c(f->ret.v->v), buf);
 	poperror();
 	qunlock(&dbq);
 	acquire();
 	if(n >= 0)
-		retstr(buf, f->ret);
+		retstr(buf, &f->ret.v->v);
 }
 
 void

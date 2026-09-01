@@ -115,7 +115,7 @@ newPK(Type *t, int pick)
 
 	h = heap(t);
 	sk = H2D(Crypt_PK*, h);
-	sk->pick = pick;
+	sk->pick.v = pick;
 	return sk;
 }
 
@@ -127,18 +127,18 @@ newSK(Crypt_SK** ret, Type *t, int pick)
 
 	h = heap(t);
 	sk = H2D(Crypt_SK*, h);
-	sk->pick = pick;
+	sk->pick.v = pick;
 	if(ret != nil)
 		*ret = sk;
 	switch(pick){
 	case Crypt_PK_RSA:
-		sk->u.RSA.pk = newPK(TPKrsa, Crypt_PK_RSA);
+		sk->u.RSA.pk.v = newPK(TPKrsa, Crypt_PK_RSA);
 		break;
 	case Crypt_PK_Elgamal:
-		sk->u.Elgamal.pk = newPK(TPKeg, Crypt_PK_Elgamal);
+		sk->u.Elgamal.pk.v = newPK(TPKeg, Crypt_PK_Elgamal);
 		break;
 	case Crypt_PK_DSA:
-		sk->u.DSA.pk = newPK(TPKdsa, Crypt_PK_DSA);
+		sk->u.DSA.pk.v = newPK(TPKdsa, Crypt_PK_DSA);
 		break;
 	default:
 		error(exType);
@@ -154,7 +154,7 @@ newPKsig(Type *t, int pick)
 
 	h = heap(t);
 	s = H2D(Crypt_PKsig*, h);
-	s->pick = pick;
+	s->pick.v = pick;
 	return s;
 }
 
@@ -178,16 +178,16 @@ DigestState_copy(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	if(f->d != H){
-		ods = checktype(f->d, TDigestState, "DigestState", 0);
+	if(f->d.v != H){
+		ods = checktype(f->d.v, TDigestState, "DigestState", 0);
 		h = heap(TDigestState);
 		ds = H2D(XDigestState*, h); 	
 		memmove(&ds->state, &ods->state, sizeof(ds->state)); 
-		*f->ret = (Crypt_DigestState*)ds;
+		f->ret.v->v = (Crypt_DigestState*)ds;
 	}
 }
 
@@ -234,11 +234,11 @@ Crypt_sha1(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	*f->ret = crypt_digest_x(f->buf, f->n, f->digest, SHA1dlen, f->state, sha1);
+	f->ret.v->v = crypt_digest_x(f->buf.v, f->n.v, f->digest.v, SHA1dlen, f->state.v, sha1);
 }
 
 void
@@ -248,11 +248,11 @@ Crypt_sha224(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	*f->ret = crypt_digest_x(f->buf, f->n, f->digest, SHA224dlen, f->state, sha224);
+	f->ret.v->v = crypt_digest_x(f->buf.v, f->n.v, f->digest.v, SHA224dlen, f->state.v, sha224);
 }
 
 void
@@ -262,11 +262,11 @@ Crypt_sha256(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	*f->ret = crypt_digest_x(f->buf, f->n, f->digest, SHA256dlen, f->state, sha256);
+	f->ret.v->v = crypt_digest_x(f->buf.v, f->n.v, f->digest.v, SHA256dlen, f->state.v, sha256);
 }
 
 void
@@ -276,11 +276,11 @@ Crypt_sha384(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	*f->ret = crypt_digest_x(f->buf, f->n, f->digest, SHA384dlen, f->state, sha384);
+	f->ret.v->v = crypt_digest_x(f->buf.v, f->n.v, f->digest.v, SHA384dlen, f->state.v, sha384);
 }
 
 void
@@ -290,11 +290,11 @@ Crypt_sha512(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	*f->ret = crypt_digest_x(f->buf, f->n, f->digest, SHA512dlen, f->state, sha512);
+	f->ret.v->v = crypt_digest_x(f->buf.v, f->n.v, f->digest.v, SHA512dlen, f->state.v, sha512);
 }
 
 void
@@ -304,11 +304,11 @@ Crypt_md5(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	*f->ret = crypt_digest_x(f->buf, f->n, f->digest, MD5dlen, f->state, md5);
+	f->ret.v->v = crypt_digest_x(f->buf.v, f->n.v, f->digest.v, MD5dlen, f->state.v, md5);
 }
 
 void
@@ -318,11 +318,11 @@ Crypt_md4(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	*f->ret = crypt_digest_x(f->buf, f->n, f->digest, MD4dlen, f->state, md4);
+	f->ret.v->v = crypt_digest_x(f->buf.v, f->n.v, f->digest.v, MD4dlen, f->state.v, md4);
 }
 
 static Crypt_DigestState*
@@ -371,10 +371,10 @@ Crypt_hmac_sha1(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
-	*f->ret = crypt_hmac_x(f->data, f->n, f->key, f->digest, SHA1dlen, f->state, hmac_sha1);
+	f->ret.v->v = crypt_hmac_x(f->data.v, f->n.v, f->key.v, f->digest.v, SHA1dlen, f->state.v, hmac_sha1);
 }
 
 void
@@ -384,10 +384,10 @@ Crypt_hmac_md5(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
-	*f->ret = crypt_hmac_x(f->data, f->n, f->key, f->digest, MD5dlen, f->state, hmac_md5);
+	f->ret.v->v = crypt_hmac_x(f->data.v, f->n.v, f->key.v, f->digest.v, MD5dlen, f->state.v, hmac_md5);
 }
 
 void
@@ -398,23 +398,23 @@ Crypt_dhparams(void *fp)
 	void *v;
 
 	f = fp;
-	v = f->ret->t0;
-	f->ret->t0 = H;
+	v = f->ret.v->t0.v;
+	f->ret.v->t0.v = H;
 	destroy(v);
-	v = f->ret->t1;
-	f->ret->t1 = H;
+	v = f->ret.v->t1.v;
+	f->ret.v->t1.v = H;
 	destroy(v);
 
 	p = mpnew(0);
 	alpha = mpnew(0);
 	release();
-	if(f->nbits == 1024)
+	if(f->nbits.v == 1024)
 		DSAprimes(alpha, p, nil);
 	else
-		gensafeprime(p, alpha, f->nbits, 0);
+		gensafeprime(p, alpha, f->nbits.v, 0);
 	acquire();
-	f->ret->t0 = newIPint(alpha);
-	f->ret->t1 = newIPint(p);
+	f->ret.v->t0.v = newIPint(alpha);
+	f->ret.v->t1.v = newIPint(p);
 }
 
 void
@@ -452,26 +452,26 @@ Crypt_dessetup(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	if(f->key == H)
+	if(f->key.v == H)
 		error(exNilref);
-	if(f->key->len < 8)
+	if(f->key.v->len < 8)
 		error(exBadKey);
-	if(f->ivec != H){
-		if(f->ivec->len < 8)
+	if(f->ivec.v != H){
+		if(f->ivec.v->len < 8)
 			error(exBadIvec);
-		ivec = f->ivec->data;
+		ivec = f->ivec.v->data;
 	}else
 		ivec = nil;
 
 	h = heap(TDESstate);
 	ds = H2D(XDESstate*, h);
-	setupDESstate(&ds->state, f->key->data, ivec);
+	setupDESstate(&ds->state, f->key.v->data, ivec);
 
-	*f->ret = (Crypt_DESstate*)ds;
+	f->ret.v->v = (Crypt_DESstate*)ds;
 }
 
 void
@@ -484,18 +484,18 @@ Crypt_desecb(void *fp)
 
 	f = fp;
 
-	if(f->buf == H)
+	if(f->buf.v == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	if(f->n.v< 0 || f->n.v > f->buf.v->len)
 		error(exBounds);
-	if(f->n & 7)
+	if(f->n.v& 7)
 		error(exBadBsize);
 
-	ds = checktype(f->state, TDESstate, exBadState, 0);
-	p = f->buf->data;
+	ds = checktype(f->state.v, TDESstate, exBadState, 0);
+	p = f->buf.v->data;
 
-	for(i = 8; i <= f->n; i += 8, p += 8)
-		block_cipher(ds->state.expanded, p, f->direction);
+	for(i = 8; i <= f->n.v; i += 8, p += 8)
+		block_cipher(ds->state.expanded, p, f->direction.v);
 }
 
 void
@@ -508,18 +508,18 @@ Crypt_descbc(void *fp)
 
 	f = fp;
 
-	if(f->buf == H)
+	if(f->buf.v == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	if(f->n.v< 0 || f->n.v> f->buf.v->len)
 		error(exBounds);
-	if(f->n & 7)
+	if(f->n.v& 7)
 		error(exBadBsize);
 
-	ds = checktype(f->state, TDESstate, exBadState, 0);
-	p = f->buf->data;
+	ds = checktype(f->state.v, TDESstate, exBadState, 0);
+	p = f->buf.v->data;
 
-	if(f->direction == 0){
-		for(ep = p + f->n; p < ep; p += 8){
+	if(f->direction.v == 0){
+		for(ep = p + f->n.v; p < ep; p += 8){
 			p2 = p;
 			ip = ds->state.ivec;
 			for(eip = ip+8; ip < eip; )
@@ -528,7 +528,7 @@ Crypt_descbc(void *fp)
 			memmove(ds->state.ivec, p, 8);
 		}
 	} else {
-		for(ep = p + f->n; p < ep; ){
+		for(ep = p + f->n.v; p < ep; ){
 			memmove(tmp, p, 8);
 			block_cipher(ds->state.expanded, p, 1);
 			p2 = tmp;
@@ -551,27 +551,27 @@ Crypt_ideasetup(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	if(f->key == H)
+	if(f->key.v == H)
 		error(exNilref);
-	if(f->key->len < 16)
+	if(f->key.v->len < 16)
 		error(exBadKey);
-	if(f->ivec != H){
-		if(f->ivec->len < 8)
+	if(f->ivec.v != H){
+		if(f->ivec.v->len < 8)
 			error(exBadIvec);
-		ivec = f->ivec->data;
+		ivec = f->ivec.v->data;
 	}else
 		ivec = nil;
 
 	h = heap(TIDEAstate);
 	is = H2D(XIDEAstate*, h);
 
-	setupIDEAstate(&is->state, f->key->data, ivec);
+	setupIDEAstate(&is->state, f->key.v->data, ivec);
 
-	*f->ret = (Crypt_IDEAstate*)is;
+	f->ret.v->v = (Crypt_IDEAstate*)is;
 }
 
 void
@@ -584,18 +584,18 @@ Crypt_ideaecb(void *fp)
 
 	f = fp;
 
-	if(f->buf == H)
+	if(f->buf.v == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	if(f->n.v< 0 || f->n.v> f->buf.v->len)
 		error(exBounds);
-	if(f->n & 7)
+	if(f->n.v& 7)
 		error(exBadBsize);
 
-	is = checktype(f->state, TIDEAstate, exBadState, 0);
-	p = f->buf->data;
+	is = checktype(f->state.v, TIDEAstate, exBadState, 0);
+	p = f->buf.v->data;
 
-	for(i = 8; i <= f->n; i += 8, p += 8)
-		idea_cipher(is->state.edkey, p, f->direction);
+	for(i = 8; i <= f->n.v; i += 8, p += 8)
+		idea_cipher(is->state.edkey, p, f->direction.v);
 }
 
 void
@@ -608,18 +608,18 @@ Crypt_ideacbc(void *fp)
 
 	f = fp;
 
-	if(f->buf == H)
+	if(f->buf.v == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	if(f->n.v< 0 || f->n.v> f->buf.v->len)
 		error(exBounds);
-	if(f->n & 7)
+	if(f->n.v& 7)
 		error(exBadBsize);
 
-	is = checktype(f->state, TIDEAstate, exBadState, 0);
-	p = f->buf->data;
+	is = checktype(f->state.v, TIDEAstate, exBadState, 0);
+	p = f->buf.v->data;
 
-	if(f->direction == 0){
-		for(ep = p + f->n; p < ep; p += 8){
+	if(f->direction.v == 0){
+		for(ep = p + f->n.v; p < ep; p += 8){
 			p2 = p;
 			ip = is->state.ivec;
 			for(eip = ip+8; ip < eip; )
@@ -628,7 +628,7 @@ Crypt_ideacbc(void *fp)
 			memmove(is->state.ivec, p, 8);
 		}
 	} else {
-		for(ep = p + f->n; p < ep; ){
+		for(ep = p + f->n.v; p < ep; ){
 			memmove(tmp, p, 8);
 			idea_cipher(is->state.edkey, p, 1);
 			p2 = tmp;
@@ -651,27 +651,27 @@ Crypt_aessetup(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	if(f->key == H)
+	if(f->key.v == H)
 		error(exNilref);
-	if(f->key->len != 16 && f->key->len != 24 && f->key->len != 32)
+	if(f->key.v->len != 16 && f->key.v->len != 24 && f->key.v->len != 32)
 		error(exBadKey);
-	if(f->ivec != H){
-		if(f->ivec->len < AESbsize)
+	if(f->ivec.v != H){
+		if(f->ivec.v->len < AESbsize)
 			error(exBadIvec);
-		ivec = f->ivec->data;
+		ivec = f->ivec.v->data;
 	}else
 		ivec = nil;
 
 	h = heap(TAESstate);
 	is = H2D(XAESstate*, h);
 
-	setupAESstate(&is->state, f->key->data, f->key->len, ivec);
+	setupAESstate(&is->state, f->key.v->data, f->key.v->len, ivec);
 
-	*f->ret = (Crypt_AESstate*)is;
+	f->ret.v->v = (Crypt_AESstate*)is;
 }
 
 void
@@ -683,18 +683,18 @@ Crypt_aescbc(void *fp)
 
 	f = fp;
 
-	if(f->buf == H)
+	if(f->buf.v == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	if(f->n.v < 0 || f->n.v > f->buf.v->len)
 		error(exBounds);
 
-	is = checktype(f->state, TAESstate, exBadState, 0);
-	p = f->buf->data;
+	is = checktype(f->state.v, TAESstate, exBadState, 0);
+	p = f->buf.v->data;
 
-	if(f->direction == 0)
-		aesCBCencrypt(p, f->n, &is->state);
+	if(f->direction.v == 0)
+		aesCBCencrypt(p, f->n.v, &is->state);
 	else
-		aesCBCdecrypt(p, f->n, &is->state);
+		aesCBCdecrypt(p, f->n.v, &is->state);
 }
 
 void
@@ -707,27 +707,27 @@ Crypt_blowfishsetup(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	if(f->key == H)
+	if(f->key.v == H)
 		error(exNilref);
-	if(f->key->len <= 0)
+	if(f->key.v->len <= 0)
 		error(exBadKey);
-	if(f->ivec != H){
-		if(f->ivec->len != BFbsize)
+	if(f->ivec.v != H){
+		if(f->ivec.v->len != BFbsize)
 			error(exBadIvec);
-		ivec = f->ivec->data;
+		ivec = f->ivec.v->data;
 	}else
 		ivec = nil;
 
 	h = heap(TBFstate);
 	is = H2D(XBFstate*, h);
 
-	setupBFstate(&is->state, f->key->data, f->key->len, ivec);
+	setupBFstate(&is->state, f->key.v->data, f->key.v->len, ivec);
 
-	*f->ret = (Crypt_BFstate*)is;
+	f->ret.v->v = (Crypt_BFstate*)is;
 }
 
 void
@@ -739,20 +739,20 @@ Crypt_blowfishcbc(void *fp)
 
 	f = fp;
 
-	if(f->state == H)
+	if(f->state.v == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	if(f->n.v < 0 || f->n.v > f->buf.v->len)
 		error(exBounds);
-	if(f->n & 7)
+	if(f->n.v & 7)
 		error(exBadBsize);
 
-	is = checktype(f->state, TBFstate, exBadState, 0);
-	p = f->buf->data;
+	is = checktype(f->state.v, TBFstate, exBadState, 0);
+	p = f->buf.v->data;
 
-	if(f->direction == 0)
-		bfCBCencrypt(p, f->n, &is->state);
+	if(f->direction.v == 0)
+		bfCBCencrypt(p, f->n.v, &is->state);
 	else
-		bfCBCdecrypt(p, f->n, &is->state);
+		bfCBCdecrypt(p, f->n.v, &is->state);
 }
 
 void
@@ -764,19 +764,19 @@ Crypt_rc4setup(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	if(f->seed == H)
+	if(f->seed.v == H)
 		error(exNilref);
 
 	h = heap(TRC4state);
 	is = H2D(XRC4state*, h);
 
-	setupRC4state(&is->state, f->seed->data, f->seed->len);
+	setupRC4state(&is->state, f->seed.v->data, f->seed.v->len);
 
-	*f->ret = (Crypt_RC4state*)is;
+	f->ret.v->v = (Crypt_RC4state*)is;
 }
 
 void
@@ -787,13 +787,13 @@ Crypt_rc4(void *fp)
 	uchar *p;
 
 	f = fp;
-	if(f->buf == H)
+	if(f->buf.v == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	if(f->n.v < 0 || f->n.v > f->buf.v->len)
 		error(exBounds);
-	is = checktype(f->state, TRC4state, exBadState, 0);
-	p = f->buf->data;
-	rc4(&is->state, p, f->n);
+	is = checktype(f->state.v, TRC4state, exBadState, 0);
+	p = f->buf.v->data;
+	rc4(&is->state, p, f->n.v);
 }
 
 void
@@ -803,8 +803,8 @@ Crypt_rc4skip(void *fp)
 	XRC4state *is;
 
 	f = fp;
-	is = checktype(f->state, TRC4state, exBadState, 0);
-	rc4skip(&is->state, f->n);
+	is = checktype(f->state.v, TRC4state, exBadState, 0);
+	rc4skip(&is->state, f->n.v);
 }
 
 void
@@ -814,8 +814,8 @@ Crypt_rc4back(void *fp)
 	XRC4state *is;
 
 	f = fp;
-	is = checktype(f->state, TRC4state, exBadState, 0);
-	rc4back(&is->state, f->n);
+	is = checktype(f->state.v, TRC4state, exBadState, 0);
+	rc4back(&is->state, f->n.v);
 }
 
 /*
@@ -831,12 +831,12 @@ dsapk2pub(DSApub* p, Crypt_PK* pk)
 {
 	if(pk == H)
 		error(exNilref);
-	if(pk->pick != Crypt_PK_DSA)
+	if(pk->pick.v != Crypt_PK_DSA)
 		error(exType);
-	p->p = MPX(pk->u.DSA.p);
-	p->q = MPX(pk->u.DSA.q);
-	p->alpha = MPX(pk->u.DSA.alpha);
-	p->key = MPX(pk->u.DSA.key);
+	p->p = MPX(pk->u.DSA.p.v);
+	p->q = MPX(pk->u.DSA.q.v);
+	p->alpha = MPX(pk->u.DSA.alpha.v);
+	p->key = MPX(pk->u.DSA.key.v);
 }
 
 static void
@@ -844,10 +844,10 @@ dsask2priv(DSApriv* p, Crypt_SK* sk)
 {
 	if(sk == H)
 		error(exNilref);
-	if(sk->pick != Crypt_SK_DSA)
+	if(sk->pick.v != Crypt_SK_DSA)
 		error(exType);
-	dsapk2pub(&p->pub, sk->u.DSA.pk);
-	p->secret = MPX(sk->u.DSA.secret);
+	dsapk2pub(&p->pub, sk->u.DSA.pk.v);
+	p->secret = MPX(sk->u.DSA.secret.v);
 }
 
 static void
@@ -855,12 +855,12 @@ dsapriv2sk(Crypt_SK* sk, DSApriv* p)
 {
 	Crypt_PK *pk;
 
-	pk = sk->u.DSA.pk;
-	pk->u.DSA.p = ipcopymp(p->pub.p);
-	pk->u.DSA.q = ipcopymp(p->pub.q);
-	pk->u.DSA.alpha = ipcopymp(p->pub.alpha);
-	pk->u.DSA.key = ipcopymp(p->pub.key);
-	sk->u.DSA.secret = ipcopymp(p->secret);
+	pk = sk->u.DSA.pk.v;
+	pk->u.DSA.p.v = ipcopymp(p->pub.p);
+	pk->u.DSA.q.v = ipcopymp(p->pub.q);
+	pk->u.DSA.alpha.v = ipcopymp(p->pub.alpha);
+	pk->u.DSA.key.v = ipcopymp(p->pub.key);
+	sk->u.DSA.secret.v = ipcopymp(p->secret);
 }
 
 static void
@@ -884,14 +884,14 @@ Crypt_dsagen(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	sk = newSK(f->ret, TSKdsa, Crypt_SK_DSA);
+	sk = newSK(&f->ret.v->v, TSKdsa, Crypt_SK_DSA);
 	oldpk = nil;
-	if(f->oldpk != H && f->oldpk->pick == Crypt_PK_DSA){
-		dsapk2pub(&pub, f->oldpk);
+	if(f->oldpk.v != H && f->oldpk.v->pick.v == Crypt_PK_DSA){
+		dsapk2pub(&pub, f->oldpk.v);
 		oldpk = &pub;
 	}
 	dsaxgen(sk, oldpk);
@@ -906,11 +906,11 @@ egpk2pub(EGpub* p, Crypt_PK* pk)
 {
 	if(pk == H)
 		error(exNilref);
-	if(pk->pick != Crypt_PK_Elgamal)
+	if(pk->pick.v != Crypt_PK_Elgamal)
 		error(exType);
-	p->p = MPX(pk->u.Elgamal.p);
-	p->alpha = MPX(pk->u.Elgamal.alpha);
-	p->key = MPX(pk->u.Elgamal.key);
+	p->p = MPX(pk->u.Elgamal.p.v);
+	p->alpha = MPX(pk->u.Elgamal.alpha.v);
+	p->key = MPX(pk->u.Elgamal.key.v);
 }
 
 static void
@@ -918,10 +918,10 @@ egsk2priv(EGpriv* p, Crypt_SK* sk)
 {
 	if(sk == H)
 		error(exNilref);
-	if(sk->pick != Crypt_SK_Elgamal)
+	if(sk->pick.v != Crypt_SK_Elgamal)
 		error(exType);
-	egpk2pub(&p->pub, sk->u.Elgamal.pk);
-	p->secret = MPX(sk->u.Elgamal.secret);
+	egpk2pub(&p->pub, sk->u.Elgamal.pk.v);
+	p->secret = MPX(sk->u.Elgamal.secret.v);
 }
 
 static void
@@ -929,11 +929,11 @@ egpriv2sk(Crypt_SK* sk, EGpriv* p)
 {
 	Crypt_PK* pk;
 
-	pk = sk->u.Elgamal.pk;
-	pk->u.Elgamal.p = ipcopymp(p->pub.p);
-	pk->u.Elgamal.alpha = ipcopymp(p->pub.alpha);
-	pk->u.Elgamal.key = ipcopymp(p->pub.key);
-	sk->u.Elgamal.secret = ipcopymp(p->secret);
+	pk = sk->u.Elgamal.pk.v;
+	pk->u.Elgamal.p.v = ipcopymp(p->pub.p);
+	pk->u.Elgamal.alpha.v = ipcopymp(p->pub.alpha);
+	pk->u.Elgamal.key.v = ipcopymp(p->pub.key);
+	sk->u.Elgamal.secret.v = ipcopymp(p->secret);
 }
 
 static void
@@ -962,12 +962,12 @@ Crypt_eggen(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	sk = newSK(f->ret, TSKeg, Crypt_SK_Elgamal);
-	egxgen(sk, f->nlen, f->nrep);
+	sk = newSK(&f->ret.v->v, TSKeg, Crypt_SK_Elgamal);
+	egxgen(sk, f->nlen.v, f->nrep.v);
 }
 
 /*
@@ -979,10 +979,10 @@ rsapk2pub(RSApub* p, Crypt_PK* pk)
 {
 	if(pk == H)
 		error(exNilref);
-	if(pk->pick != Crypt_PK_RSA)
+	if(pk->pick.v != Crypt_PK_RSA)
 		error(exType);
-	p->n = MPX(pk->u.RSA.n);
-	p->ek = MPX(pk->u.RSA.ek);
+	p->n = MPX(pk->u.RSA.n.v);
+	p->ek = MPX(pk->u.RSA.ek.v);
 }
 
 static void
@@ -990,15 +990,15 @@ rsask2priv(RSApriv* p, Crypt_SK* sk)
 {
 	if(sk == H)
 		error(exNilref);
-	if(sk->pick != Crypt_SK_RSA)
+	if(sk->pick.v != Crypt_SK_RSA)
 		error(exType);
-	rsapk2pub(&p->pub, sk->u.RSA.pk);
-	p->dk = MPX(sk->u.RSA.dk);
-	p->p = MPX(sk->u.RSA.p);
-	p->q = MPX(sk->u.RSA.q);
-	p->kp = MPX(sk->u.RSA.kp);
-	p->kq = MPX(sk->u.RSA.kq);
-	p->c2 = MPX(sk->u.RSA.c2);
+	rsapk2pub(&p->pub, sk->u.RSA.pk.v);
+	p->dk = MPX(sk->u.RSA.dk.v);
+	p->p = MPX(sk->u.RSA.p.v);
+	p->q = MPX(sk->u.RSA.q.v);
+	p->kp = MPX(sk->u.RSA.kp.v);
+	p->kq = MPX(sk->u.RSA.kq.v);
+	p->c2 = MPX(sk->u.RSA.c2.v);
 }
 
 static void
@@ -1006,15 +1006,15 @@ rsapriv2sk(Crypt_SK* sk, RSApriv* p)
 {
 	Crypt_PK *pk;
 
-	pk = sk->u.RSA.pk;
-	pk->u.RSA.n = ipcopymp(p->pub.n);
-	pk->u.RSA.ek = ipcopymp(p->pub.ek);
-	sk->u.RSA.dk = ipcopymp(p->dk);
-	sk->u.RSA.p = ipcopymp(p->p);
-	sk->u.RSA.q = ipcopymp(p->q);
-	sk->u.RSA.kp = ipcopymp(p->kp);
-	sk->u.RSA.kq = ipcopymp(p->kq);
-	sk->u.RSA.c2 = ipcopymp(p->c2);
+	pk = sk->u.RSA.pk.v;
+	pk->u.RSA.n.v = ipcopymp(p->pub.n);
+	pk->u.RSA.ek.v = ipcopymp(p->pub.ek);
+	sk->u.RSA.dk.v = ipcopymp(p->dk);
+	sk->u.RSA.p.v = ipcopymp(p->p);
+	sk->u.RSA.q.v = ipcopymp(p->q);
+	sk->u.RSA.kp.v = ipcopymp(p->kp);
+	sk->u.RSA.kq.v = ipcopymp(p->kq);
+	sk->u.RSA.c2.v = ipcopymp(p->c2);
 }
 
 static void
@@ -1042,12 +1042,12 @@ Crypt_rsagen(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	sk = newSK(f->ret, TSKrsa, Crypt_SK_RSA);
-	rsaxgen(sk, f->nlen, f->elen, f->nrep);
+	sk = newSK(&f->ret.v->v, TSKrsa, Crypt_SK_RSA);
+	rsaxgen(sk, f->nlen.v, f->elen.v, f->nrep.v);
 }
 
 void
@@ -1059,17 +1059,17 @@ Crypt_rsafill(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	sk = newSK(f->ret, TSKrsa, Crypt_SK_RSA);
+	sk = newSK(&f->ret.v->v, TSKrsa, Crypt_SK_RSA);
 	release();
-	p = rsafill(MPX(f->n), MPX(f->ek), MPX(f->dk),
-			MPX(f->p), MPX(f->q));
+	p = rsafill(MPX(f->n.v), MPX(f->ek.v), MPX(f->dk.v),
+			MPX(f->p.v), MPX(f->q.v));
 	acquire();
 	if(p == nil) {
-		*f->ret = H;
+		f->ret.v->v = H;
 		destroy(sk);
 	}else{
 		rsapriv2sk(sk, p);
@@ -1086,16 +1086,16 @@ Crypt_rsaencrypt(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	rsapk2pub(&p, f->k);
-	m = MPX(f->m);
+	rsapk2pub(&p, f->k.v);
+	m = MPX(f->m.v);
 	release();
 	o = rsaencrypt(&p, m, nil);
 	acquire();
-	*f->ret = newIPint(o);
+	f->ret.v->v = newIPint(o);
 }
 
 void
@@ -1107,16 +1107,16 @@ Crypt_rsadecrypt(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	rsask2priv(&p, f->k);
-	m = MPX(f->m);
+	rsask2priv(&p, f->k.v);
+	m = MPX(f->m.v);
 	release();
 	o = rsadecrypt(&p, m, nil);
 	acquire();
-	*f->ret = newIPint(o);
+	f->ret.v->v = newIPint(o);
 }
 
 /*
@@ -1132,20 +1132,20 @@ Crypt_genSK(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	sa = string2c(f->algname);
+	sa = string2c(f->algname.v);
 	if(strcmp(sa, "rsa") == 0){
-		sk = newSK(f->ret, TSKrsa, Crypt_SK_RSA);
-		rsaxgen(sk, f->length, 6, 0);
+		sk = newSK(&f->ret.v->v, TSKrsa, Crypt_SK_RSA);
+		rsaxgen(sk, f->length.v, 6, 0);
 	}else if(strcmp(sa, "dsa") == 0){
-		sk = newSK(f->ret, TSKdsa, Crypt_SK_DSA);
+		sk = newSK(&f->ret.v->v, TSKdsa, Crypt_SK_DSA);
 		dsaxgen(sk, nil);
 	}else if(strcmp(sa, "elgamal") == 0){
-		sk = newSK(f->ret, TSKeg, Crypt_SK_Elgamal);
-		egxgen(sk, f->length, 0);
+		sk = newSK(&f->ret.v->v, TSKeg, Crypt_SK_Elgamal);
+		egxgen(sk, f->length.v, 0);
 	}
 	/* genSK returns nil for unknown algorithm */
 }
@@ -1158,34 +1158,34 @@ Crypt_genSKfromPK(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	if(f->pk == H)
+	if(f->pk.v == H)
 		error(exNilref);
-	switch(f->pk->pick){
+	switch(f->pk.v->pick.v){
 	case Crypt_PK_RSA: {
 			RSApub p;
 
-			rsapk2pub(&p, f->pk);
-			sk = newSK(f->ret, TSKrsa, Crypt_SK_RSA);
+			rsapk2pub(&p, f->pk.v);
+			sk = newSK(&f->ret.v->v, TSKrsa, Crypt_SK_RSA);
 			rsaxgen(sk, mpsignif(p.n), mpsignif(p.ek), 0);
 		}
 		break;
 	case Crypt_PK_Elgamal: {
 			EGpub p;
 
-			egpk2pub(&p, f->pk);
-			sk = newSK(f->ret, TSKeg, Crypt_SK_Elgamal);
+			egpk2pub(&p, f->pk.v);
+			sk = newSK(&f->ret.v->v, TSKeg, Crypt_SK_Elgamal);
 			egxgen(sk, mpsignif(p.p), 0);
 		}
 		break;
 	case Crypt_PK_DSA: {
 			DSApub p;
 
-			dsapk2pub(&p, f->pk);
-			sk = newSK(f->ret, TSKdsa, Crypt_SK_DSA);
+			dsapk2pub(&p, f->pk.v);
+			sk = newSK(&f->ret.v->v, TSKdsa, Crypt_SK_DSA);
 			dsaxgen(sk, &p);
 		}
 		break;
@@ -1203,20 +1203,20 @@ Crypt_sktopk(void *fp)
 	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
-	if(f->sk == H)
+	if(f->sk.v == H)
 		error(exNilref);
-	switch(f->sk->pick){
+	switch(f->sk.v->pick.v){
 	case Crypt_PK_RSA:
-		pk = f->sk->u.RSA.pk;
+		pk = f->sk.v->u.RSA.pk.v;
 		break;
 	case Crypt_PK_Elgamal:
-		pk = f->sk->u.Elgamal.pk;
+		pk = f->sk.v->u.Elgamal.pk.v;
 		break;
 	case Crypt_PK_DSA:
-		pk = f->sk->u.DSA.pk;
+		pk = f->sk.v->u.DSA.pk.v;
 		break;
 	default:
 		pk = H;
@@ -1225,7 +1225,7 @@ Crypt_sktopk(void *fp)
 	if(pk == H)
 		return;
 	D2H(pk)->ref++;
-	*f->ret = pk;
+	f->ret.v->v = pk;
 }
 
 void
@@ -1237,37 +1237,37 @@ Crypt_sign(void *fp)
 	void *v;
 	
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
-	if(f->m == H || f->sk == H)
+	if(f->m.v == H || f->sk.v == H)
 		error(exNilref);
-	m = MPX(f->m);
-	switch(f->sk->pick){
+	m = MPX(f->m.v);
+	switch(f->sk.v->pick.v){
 	case Crypt_SK_RSA: {
 			RSApriv p;
 			mpint *s;
 
-			rsask2priv(&p, f->sk);
+			rsask2priv(&p, f->sk.v);
 			release();
 			s = rsadecrypt(&p, m, nil);
 			acquire();
 			sig = newPKsig(TPKsigrsa, Crypt_PKsig_RSA);
-			sig->u.RSA.n = newIPint(s);
+			sig->u.RSA.n.v = newIPint(s);
 		}
 		break;
 	case Crypt_SK_Elgamal: {
 			EGpriv p;
 			EGsig *s;
 
-			egsk2priv(&p, f->sk);
+			egsk2priv(&p, f->sk.v);
 			release();
 			s = egsign(&p, m);
 			acquire();
 			sig = newPKsig(TPKsigeg, Crypt_PKsig_Elgamal);
-			sig->u.Elgamal.r = ipcopymp(s->r);
-			sig->u.Elgamal.s = ipcopymp(s->s);
+			sig->u.Elgamal.r.v = ipcopymp(s->r);
+			sig->u.Elgamal.s.v = ipcopymp(s->s);
 			egsigfree(s);
 		}
 		break;
@@ -1275,14 +1275,14 @@ Crypt_sign(void *fp)
 			DSApriv p;
 			DSAsig *s;
 
-			dsask2priv(&p, f->sk);
-			m = MPX(f->m);
+			dsask2priv(&p, f->sk.v);
+			m = MPX(f->m.v);
 			release();
 			s = dsasign(&p, m);
 			acquire();
 			sig = newPKsig(TPKsigdsa, Crypt_PKsig_DSA);
-			sig->u.DSA.r = ipcopymp(s->r);
-			sig->u.DSA.s = ipcopymp(s->s);
+			sig->u.DSA.r.v = ipcopymp(s->r);
+			sig->u.DSA.s.v = ipcopymp(s->s);
 			dsasigfree(s);
 		}
 		break;
@@ -1290,7 +1290,7 @@ Crypt_sign(void *fp)
 		sig = H;
 		error(exType);
 	}
-	*f->ret = sig;
+	f->ret.v->v = sig;
 }
 
 void
@@ -1300,22 +1300,22 @@ Crypt_verify(void *fp)
 	mpint *m;
 
 	f = fp;
-	*f->ret = 0;
-	if(f->sig == H || f->pk == H)
+	f->ret.v->v = 0;
+	if(f->sig.v == H || f->pk.v == H)
 		error(exNilref);
-	if(f->sig->pick != f->pk->pick)
+	if(f->sig.v->pick.v != f->pk.v->pick.v)
 		return;	/* key type and signature mismatch, doesn't validate */
-	m = MPX(f->m);
-	switch(f->pk->pick){
+	m = MPX(f->m.v);
+	switch(f->pk.v->pick.v){
 	case Crypt_PK_RSA: {
 			RSApub p;
 			mpint *sig, *t;
 
-			rsapk2pub(&p, f->pk);
-			sig = MPX(f->sig->u.RSA.n);
+			rsapk2pub(&p, f->pk.v);
+			sig = MPX(f->sig.v->u.RSA.n.v);
 			release();
 			t = rsaencrypt(&p, sig, nil);
-			*f->ret = mpcmp(t, m) == 0;
+			f->ret.v->v = mpcmp(t, m) == 0;
 			mpfree(t);
 			acquire();
 		}
@@ -1324,11 +1324,11 @@ Crypt_verify(void *fp)
 			EGpub p;
 			EGsig sig;
 
-			egpk2pub(&p, f->pk);
-			sig.r = MPX(f->sig->u.Elgamal.r);
-			sig.s = MPX(f->sig->u.Elgamal.s);
+			egpk2pub(&p, f->pk.v);
+			sig.r = MPX(f->sig.v->u.Elgamal.r.v);
+			sig.s = MPX(f->sig.v->u.Elgamal.s.v);
 			release();
-			*f->ret = egverify(&p, &sig, m) == 0;
+			f->ret.v->v = egverify(&p, &sig, m) == 0;
 			acquire();
 		}
 		break;
@@ -1336,11 +1336,11 @@ Crypt_verify(void *fp)
 			DSApub p;
 			DSAsig sig;
 
-			dsapk2pub(&p, f->pk);
-			sig.r = MPX(f->sig->u.DSA.r);
-			sig.s = MPX(f->sig->u.DSA.s);
+			dsapk2pub(&p, f->pk.v);
+			sig.r = MPX(f->sig.v->u.DSA.r.v);
+			sig.s = MPX(f->sig.v->u.DSA.s.v);
 			release();
-			*f->ret = dsaverify(&p, &sig, m) == 0;
+			f->ret.v->v = dsaverify(&p, &sig, m) == 0;
 			acquire();
 		}
 		break;

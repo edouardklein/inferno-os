@@ -47,10 +47,10 @@ Face_haschar(void *fp)
 	F_Face_haschar *f = fp;
 	Face *face;
 
-	*f->ret = 0;
-	face = ckface(f->face);
+	f->ret.v->v = 0;
+	face = ckface(f->face.v);
 	release();
-	*f->ret = fthaschar(face->ftface, f->c);
+	f->ret.v->v = fthaschar(face->ftface, f->c.v);
 	acquire();
 }
 
@@ -65,13 +65,13 @@ Face_loadglyph(void *fp)
 	int n, i, s1bpr, s2bpr;
 	char *err;
 
-	face = ckface(f->face);
+	face = ckface(f->face.v);
 
-	destroy(*f->ret);
-	*f->ret = H;
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
 
 	release();
-	err = ftloadglyph(face->ftface, f->c, &ftg);
+	err = ftloadglyph(face->ftface, f->c.v, &ftg);
 	acquire();
 	if (err != nil) {
 		kwerrstr(err);
@@ -91,19 +91,19 @@ Face_loadglyph(void *fp)
 		kwerrstr(exNomem);
 		return;
 	}
-	g->bitmap = H2D(Array*, h);
-	g->top = ftg.top;
-	g->left = ftg.left;
-	g->height = ftg.height;
-	g->width = ftg.width;
-	g->advance.x = ftg.advx;
-	g->advance.y = ftg.advy;
+	g->bitmap.v = H2D(Array*, h);
+	g->top.v = ftg.top;
+	g->left.v = ftg.left;
+	g->height.v = ftg.height;
+	g->width.v = ftg.width;
+	g->advance.x.v = ftg.advx;
+	g->advance.y.v = ftg.advy;
 
 	s1bpr = ftg.width;
 	s2bpr = ftg.bpr;
 	for (i = 0; i < ftg.height; i++)
-		memcpy(g->bitmap->data+(i*s1bpr), ftg.bitmap+(i*s2bpr), s1bpr);
-	*f->ret = g;
+		memcpy(g->bitmap.v->data+(i*s1bpr), ftg.bitmap+(i*s2bpr), s1bpr);
+	f->ret.v->v = g;
 }
 
 void
@@ -117,8 +117,8 @@ Freetype_newface(void *fp)
 	char *path;
 	char *err;
 
-	destroy(*f->ret);
-	*f->ret = H;
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
 
 	h = heapz(TFace);
 	if (h == H) {
@@ -128,26 +128,26 @@ Freetype_newface(void *fp)
 
 	face = H2D(Face*, h);
 	limboface = (Freetype_Face*)face;
-	*f->ret = limboface;
-	path = strdup(string2c(f->path));	/* string2c() can call error() */
+	f->ret.v->v = limboface;
+	path = strdup(string2c(f->path.v));	/* string2c() can call error() */
 	release();
-	err = ftnewface(path, f->index, &face->ftface, &finfo);
+	err = ftnewface(path, f->index.v, &face->ftface, &finfo);
 	acquire();
 	free(path);
 	if (err != nil) {
-		*f->ret = H;
+		f->ret.v->v = H;
 		destroy(face);
 		kwerrstr(err);
 		return;
 	}
-	limboface->nfaces = finfo.nfaces;
-	limboface->index = finfo.index;
-	limboface->style = finfo.style;
-	limboface->height = finfo.height;
-	limboface->ascent = finfo.ascent;
-	limboface->familyname = c2string(finfo.familyname, strlen(finfo.familyname));
-	limboface->stylename = c2string(finfo.stylename, strlen(finfo.stylename));
-	*f->ret = limboface;
+	limboface->nfaces.v = finfo.nfaces;
+	limboface->index.v = finfo.index;
+	limboface->style.v = finfo.style;
+	limboface->height.v = finfo.height;
+	limboface->ascent.v = finfo.ascent;
+	limboface->familyname.v = c2string(finfo.familyname, strlen(finfo.familyname));
+	limboface->stylename.v = c2string(finfo.stylename, strlen(finfo.stylename));
+	f->ret.v->v = limboface;
 }
 
 void
@@ -155,8 +155,8 @@ Freetype_newmemface(void *fp)
 {
 	F_Freetype_newmemface *f = fp;
 
-	destroy(*f->ret);
-	*f->ret = H;
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
 
 	kwerrstr("not implemented");
 }
@@ -170,16 +170,16 @@ Face_setcharsize(void *fp)
 	FTfaceinfo finfo;
 	char *err;
 
-	face = ckface(f->face);
+	face = ckface(f->face.v);
 	limboface = (Freetype_Face*)face;
 	release();
-	err = ftsetcharsize(face->ftface, f->pts, f->hdpi, f->vdpi, &finfo);
+	err = ftsetcharsize(face->ftface, f->pts.v, f->hdpi.v, f->vdpi.v, &finfo);
 	acquire();
 	if (err == nil) {
-		limboface->height = finfo.height;
-		limboface->ascent = finfo.ascent;
+		limboface->height.v = finfo.height;
+		limboface->ascent.v = finfo.ascent;
 	}
-	retstr(err, f->ret);
+	retstr(err, &f->ret.v->v);
 }
 
 void
@@ -190,19 +190,19 @@ Face_settransform(void *fp)
 	FTvector *v = nil;
 	Face *face;
 
-	face = ckface(f->face);
+	face = ckface(f->face.v);
 
 	/*
 	 * ftsettransform() has no error return
 	 * we have one for consistency - but always nil for now
 	 */
-	destroy(*f->ret);
-	*f->ret = H;
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
 
-	if (f->m != H)
-		m = (FTmatrix*)(f->m);
-	if (f->v != H)
-		v = (FTvector*)(f->v);
+	if (f->m.v != H)
+		m = (FTmatrix*)(f->m.v);
+	if (f->v.v != H)
+		v = (FTvector*)(f->v.v);
 	release();
 	ftsettransform(face->ftface, m, v);
 	acquire();
@@ -214,8 +214,8 @@ freeface(Heap *h, int swept)
 	Face *face = H2D(Face*, h);
 
 	if (!swept) {
-		destroy(face->freetypeface.familyname);
-		destroy(face->freetypeface.stylename);
+		destroy(face->freetypeface.familyname.v);
+		destroy(face->freetypeface.stylename.v);
 	}
 	release();
 	ftdoneface(face->ftface);

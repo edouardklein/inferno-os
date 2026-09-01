@@ -53,20 +53,20 @@ elistelement1(Prefab_Environ *e, Prefab_Element *elem, Prefab_Element *new, enum
 	if(atom == H)
 		goto Return;
 
-	if(elem->kids != pelem->first)
+	if(elem->kids.v != pelem->first)
 		error("list Element has been modified externally");
-	if(elem->kids == H){
-		elem->kids = atom;
+	if(elem->kids.v == H){
+		elem->kids.v = atom;
 		pelem->first = atom;
 		pelem->last = atom;
 		pelem->vfirst = atom;
 		pelem->vlast = atom;
 		first = 1;
 	}
-	if(new->kind!=ESeparator && Dx(elem->r)==0){
+	if(new->kind.v != ESeparator && DxL(elem->r)==0){
 		elem->r = new->r;
-		pelem->drawpt.x = elem->r.min.x;
-		pelem->drawpt.y = elem->r.min.y;
+		pelem->drawpt.x = elem->r.min.x.v;
+		pelem->drawpt.y = elem->r.min.y.v;
 	}
 	pelem->nkids++;
 	if(first)
@@ -74,19 +74,19 @@ elistelement1(Prefab_Environ *e, Prefab_Element *elem, Prefab_Element *new, enum
 	pelem->last->tail = atom;
 	pelem->last = atom;
 	pelem->vlast = atom;
-	if(new->kind != ESeparator){
+	if(new->kind.v != ESeparator){
 		if(kind == EVertical){
-			elem->r.max.y += Dy(new->r);
-			if(elem->r.min.x > new->r.min.x)
-				elem->r.min.x = new->r.min.x;
-			if(elem->r.max.x < new->r.max.x)
-				elem->r.max.x = new->r.max.x;
+			elem->r.max.y.v += DyL(new->r);
+			if(elem->r.min.x.v > new->r.min.x.v)
+				elem->r.min.x.v = new->r.min.x.v;
+			if(elem->r.max.x.v < new->r.max.x.v)
+				elem->r.max.x.v = new->r.max.x.v;
 		}else{
-			elem->r.max.x += Dx(new->r);
-			if(elem->r.min.y > new->r.min.y)
-				elem->r.min.y = new->r.min.y;
-			if(elem->r.max.y < new->r.max.y)
-				elem->r.max.y = new->r.max.y;
+			elem->r.max.x.v += DxL(new->r);
+			if(elem->r.min.y.v > new->r.min.y.v)
+				elem->r.min.y.v = new->r.min.y.v;
+			if(elem->r.max.y.v < new->r.max.y.v)
+				elem->r.max.y.v = new->r.max.y.v;
 		}
 	}
 	pelem->pkind = kind;
@@ -105,9 +105,9 @@ elistelement(Prefab_Environ *e, Prefab_Element *new, enum Elementtype kind)
 PElement*
 appendelist(Prefab_Element *elem, Prefab_Element *new)
 {
-	if(elem->kind!=EVertical && elem->kind!=EHorizontal){
+	if(elem->kind.v != EVertical && elem->kind.v != EHorizontal){
 		kwerrstr("appendelist to non-list");
 		return H;
 	}
-	return elistelement1(elem->environ, elem, new, elem->kind);
+	return elistelement1(elem->environ.v, elem, new, elem->kind.v);
 }

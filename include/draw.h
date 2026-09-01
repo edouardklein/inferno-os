@@ -329,7 +329,9 @@ struct Font
 };
 
 #define	Dx(r)	((r).max.x-(r).min.x)
+#define DxL(r)	((r).max.x.v-(r).min.x.v)
 #define	Dy(r)	((r).max.y-(r).min.y)
+#define DyL(r)	((r).max.y.v-(r).min.y.v)
 
 /*
  * Image management
@@ -549,10 +551,26 @@ extern	void	font_close(Font*);
 */
 #define	IRECT(r)	((Rectangle){IPOINT((r).min),IPOINT((r).max)})
 #define	DRECT(r)	((Draw_Rect){DPOINT((r).min),DPOINT((r).max)})
-#define	IPOINT(p)	((Point){(s32)((p).x),(s32)((p).y)})
-#define	DPOINT(p)	((Draw_Point){(p).x,(p).y})
+#define	IPOINT(p)	((Point){(s32)((p).x.v),(s32)((p).y.v)})
+#define	DPOINT(p)	((Draw_Point){{(p).x},{(p).y}})
 
 #define P2P(p1, p2)	(p1).x = (p2).x, (p1).y = (p2).y
+
+/* Point (Limbo) 2 Point */
+#define PL2P(p1, p2)	(p1).x.v = (p2).x, (p1).y.v = (p2).y
+
+/* Point 2 Point (Limbo) */
+#define P2PL(p1, p2)	(p1).x = (p2).x.v, (p1).y = (p2).y.v
+
 #define R2R(r1, r2)	(r1).min.x = (r2).min.x, (r1).min.y = (r2).min.y,\
 			(r1).max.x = (r2).max.x, (r1).max.y = (r2).max.y
+
+/* Rect (Limbo) 2 Rect */
+#define RL2R(r1, r2)	(r1).min.x.v = (r2).min.x, (r1).min.y.v = (r2).min.y,\
+			(r1).max.x.v = (r2).max.x, (r1).max.y.v = (r2).max.y
+
+/* Rect 2 Rect (Limbo) */
+#define R2RL(r1, r2)	(r1).min.x = (r2).min.x.v, (r1).min.y = (r2).min.y.v,\
+			(r1).max.x = (r2).max.x.v, (r1).max.y = (r2).max.y.v
+
 extern Image*	display_open(Display*, char*);

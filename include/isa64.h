@@ -188,20 +188,22 @@ enum
 	XMAGIC	= 819248,	/* Normal magic */
 	SMAGIC	= 923426,	/* Signed module */
 
-	AMP	= 0x00,		/* Src/Dst op addressing */
-	AFP	= 0x01,
-	AIMM	= 0x02,
-	AXXX	= 0x03,
-	AIND	= 0x04,
-	AMASK	= 0x07,
+	/* Src/Dst op addressing */
+	AMP	= 0x00,			/* Offset indirect from MP */
+	AFP	= 0x01,			/* Offset indirect from FP */
+	AIMM	= 0x02,		/* 30-bit intermediate */
+	AXXX	= 0x03,		/* No operand */
+	AIND	= 0x04,		/* Double indirect (combined with AMP / AFP) */
+	AMASK	= 0x07,		/* Addressing mask */
 	AOFF	= 0x08,
 	AVAL	= 0x10,
 
-	ARM	= 0xC0,		/* Middle op addressing */
-	AXNON	= 0x00,
-	AXIMM	= 0x40,
-	AXINF	= 0x80,
-	AXINM	= 0xC0,
+	/* Middle op addressing */
+	ARM	= 0xC0,			/* Mask */
+	AXNON	= 0x00,		/* No middle operand */
+	AXIMM	= 0x40,		/* Small intermediate middle operand */
+	AXINF	= 0x80,		/* Small offset indirect from FP */
+	AXINM	= 0xC0,		/* Small offset indirect from MP */
 
 	DEFZ	= 0,
 	DEFB	= 1,		/* Byte */

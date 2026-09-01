@@ -94,18 +94,18 @@ Tk_toplevel(void *a)
 	F_Tk_toplevel *f = a;
 	void *r;
 
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
-	disp = checkdisplay(f->d);
+	disp = checkdisplay(f->d.v);
 
 	h = heapz(fakeTkTop);
 	t = H2D(TkTop*, h);
 	tl = (Tk_Toplevel*)t;
 	poolimmutable(h);
 
-	t->dd = f->d;
-	D2H(t->dd)->ref++;
+	t->dd.v = f->d.v;
+	D2H(t->dd.v)->ref++;
 
 	t->execdepth = -1;
 	t->display = disp;
@@ -125,7 +125,7 @@ Tk_toplevel(void *a)
 	tkw = TKobj(TkWin, tk);
 	tkw->di = H;
 
-	tktopopt(tk, string2c(f->arg));
+	tktopopt(tk, string2c(f->arg.v));
 	
 	tk->geom = tkmoveresize;
 	tk->name = tkmkname(".");
@@ -150,8 +150,8 @@ Tk_toplevel(void *a)
 	t->root = tk;
 	Setmark(h);
 	poolmutable(h);
-	t->wreq = cnewc(&Tptr, movp, 8);
-	*f->ret = (Tk_Toplevel*)t;
+	t->wreq.v = cnewc(&Tptr, movp, 8);
+	f->ret.v->v = (Tk_Toplevel*)t;
 }
 
 void
@@ -162,16 +162,16 @@ Tk_cmd(void *a)
 	char *val, *e;
 	F_Tk_cmd *f = a;
 
-	t = (TkTop*)f->t;
+	t = (TkTop*)f->t.v;
 	tl = (Tk_Toplevel*)t;
 	if(t == H || D2H(t)->t != fakeTkTop) {
-		retstr(TkNotop, f->ret);
+		retstr(TkNotop, &f->ret.v->v);
 		return;
 	}
 	lockctxt(t->ctxt);
 	t->screenr = IRECT(tl->screenr);
 	val = nil;
-	e = tkexec(t, string2c(f->arg), &val);
+	e = tkexec(t, string2c(f->arg.v), &val);
 	unlockctxt(t->ctxt);
 	if(e == TkNomem){
 		free(val);
@@ -180,13 +180,13 @@ Tk_cmd(void *a)
 	if(e != nil && t->errx[0] != '\0'){
 		char *s = tkerrstr(t, e);
 
-		retstr(s, f->ret);
+		retstr(s, &f->ret.v->v);
 		free(s);
 	}
 	else
-		retstr(e == nil ? val : e, f->ret);
+		retstr(e == nil ? val : e, &f->ret.v->v);
 	if(tkwiretap != nil)
-		tkwiretap(t, string2c(f->arg), val, nil, nil);
+		tkwiretap(t, string2c(f->arg.v), val, nil, nil);
 	tl->screenr = DRECT(t->screenr);
 	free(val);
 }
@@ -196,10 +196,11 @@ Tk_color(void *fp)
 {
 	ulong rgba;
 	F_Tk_color *f = fp;
-	if(tkparsecolor(string2c(f->col), &rgba) != nil)
-		*f->ret = DNotacolor;
+
+	if(tkparsecolor(string2c(f->col.v), &rgba) != nil)
+		f->ret.v->v = DNotacolor;
 	else
-		*f->ret = rgba;
+		f->ret.v->v = rgba;
 }
 
 void
@@ -213,22 +214,22 @@ Tk_rect(void *fp)
 	Point o;
 	int bd, flags, w, h;
 
-	t = (TkTop*)f->t;
+	t = (TkTop*)f->t.v;
 	tl = (Tk_Toplevel*)t;
 	if(t == H || D2H(t)->t != fakeTkTop){
-		*f->ret = DRECT(ZR);
+		*f->ret.v = DRECT(ZR);
 		return;
 	}
 	lockctxt(t->ctxt);
 	t->screenr = IRECT(tl->screenr);
-	tk = tklook(t, string2c(f->name), 0);
+	tk = tklook(t, string2c(f->name.v), 0);
 	if(tk == nil){
-		*f->ret = DRECT(ZR);
+		*f->ret.v = DRECT(ZR);
 		unlockctxt(t->ctxt);
 		return;
 	}
 	o = tkposn(tk);
-	flags = f->flags;
+	flags = f->flags.v;
 	if(flags & Tk_Local)
 		o = subpt(o, tkposn(tk->env->top->root));
 	if(flags & Tk_Required){
@@ -256,7 +257,7 @@ Tk_rect(void *fp)
 		r.max.x = r.min.x + w;
 		r.max.y = r.min.y + h;
 	}
-	*f->ret = DRECT(r);
+	*f->ret.v = DRECT(r);
 	tl->screenr = DRECT(t->screenr);
 }
 
@@ -345,7 +346,7 @@ Tk_pointer(void *a)
 	F_Tk_pointer *f = a;
 	int b, lastb, inside;
 
-	t = (TkTop*)f->t;
+	t = (TkTop*)f->t.v;
 	tl = (Tk_Toplevel*)t;
 	if(t == H || D2H(t)->t != fakeTkTop)
 		return;
@@ -353,13 +354,13 @@ Tk_pointer(void *a)
 	c = t->ctxt;
 
 	/* ignore no-button-motion for emulated stylus input */
-	if(tkstylus && c->mstate.b == 0 && (f->p.buttons&0x1f)==0)
+	if(tkstylus && c->mstate.b == 0 && (f->p.buttons.v&0x1f)==0)
 		return;
 
 	lockctxt(c);
-//if (f->p.buttons != 0 || c->mstate.b != 0)
+//if (f->p.buttons.v != 0 || c->mstate.b != 0)
 //print("tkmouse %d [%d %d], focused %d[%s], grab %s, entered %s\n",
-//	f->p.buttons, f->p.xy.x, f->p.xy.y, c->focused, tkname(c->mfocus), tkname(c->mgrab), tkname(c->entered));
+//	f->p.buttons.v, f->p.xy.x, f->p.xy.y, c->focused, tkname(c->mfocus), tkname(c->mgrab), tkname(c->entered));
 	/*
 	 * target is the widget that we're deliver the mouse event to.
 	 * inside is true if the mouse point is located inside target.
@@ -367,7 +368,7 @@ Tk_pointer(void *a)
 	t->screenr = IRECT(tl->screenr);
 	inside = 1;
 	if (c->mgrab != nil && (c->mgrab->flag & Tknograb)) {
-		fw = tkfindfocus(t, f->p.xy.x, f->p.xy.y, 1);
+		fw = tkfindfocus(t, f->p.xy.x.v, f->p.xy.y.v, 1);
 		if (fw != nil && (fw->flag & Tknograb))
 			target = fw;
 		else {
@@ -376,7 +377,7 @@ Tk_pointer(void *a)
 		}
 	} else if (c->focused) {
 		if (c->mfocus != nil) {
-			fw = tkfindfocus(t, f->p.xy.x, f->p.xy.y, 1);
+			fw = tkfindfocus(t, f->p.xy.x.v, f->p.xy.y.v, 1);
 			if (fw != c->mfocus)
 				inside = 0;
 		}
@@ -388,7 +389,7 @@ Tk_pointer(void *a)
 		 * so that events to containers underneath the grab arrive
 		 * via the containers (as is usual)
 		 */
-		fw = tkfindfocus(t, f->p.xy.x, f->p.xy.y, 1);
+		fw = tkfindfocus(t, f->p.xy.x.v, f->p.xy.y.v, 1);
 		if (fw != nil && tkdescendant(c->mgrab, fw))
 			target = fw;
 		else {
@@ -396,12 +397,12 @@ Tk_pointer(void *a)
 			inside = 0;
 		}
 	} else
-		target = tkfindfocus(t, f->p.xy.x, f->p.xy.y, 0);
+		target = tkfindfocus(t, f->p.xy.x.v, f->p.xy.y.v, 0);
 
 	lastb = c->mstate.b;
-	c->mstate.x = f->p.xy.x;
-	c->mstate.y = f->p.xy.y;
-	c->mstate.b = f->p.buttons & 0x1f;		/* Just the buttons */
+	c->mstate.x = f->p.xy.x.v;
+	c->mstate.y = f->p.xy.y.v;
+	c->mstate.b = f->p.buttons.v & 0x1f;		/* Just the buttons */
 	m = c->mstate;
 
 	/* XXX if the mouse is being moved with the buttons held down
@@ -429,7 +430,7 @@ Tk_pointer(void *a)
 	if (target != nil) {
 		etype = 0;
 		dtype = 0;
-		if(f->p.buttons & (1<<8))		/* Double */
+		if(f->p.buttons.v & (1<<8))		/* Double */
 			dtype = TkDouble;
 	
 		d = lastb ^ m.b;
@@ -495,7 +496,7 @@ Tk_keyboard(void *a)
 	TkCtxt *c;
 	F_Tk_keyboard *f = a;
 
-	t = (TkTop*)f->t;
+	t = (TkTop*)f->t.v;
 	tl = (Tk_Toplevel*)t;
 	if(t == H || D2H(t)->t != fakeTkTop)
 		return;
@@ -514,7 +515,7 @@ Tk_keyboard(void *a)
 	}
 
 	t = grab->env->top;
-	tkdeliver(grab, TkKey|TKKEY(f->key), nil);
+	tkdeliver(grab, TkKey|TKKEY(f->key.v), nil);
 	tkupdate(t);
 	tl->screenr = DRECT(t->screenr);
 	unlockctxt(c);
@@ -582,19 +583,19 @@ Tk_namechan(void *a)
 	char *name;
 	F_Tk_namechan *f = a;
 
-	t = (TkTop*)f->t;
+	t = (TkTop*)f->t.v;
 	tl = (Tk_Toplevel*)t;
 	if(t == H || D2H(t)->t != fakeTkTop) {
-		retstr(TkNotop, f->ret);
+		retstr(TkNotop, &f->ret.v->v);
 		return;
 	}
-	if(f->c == H) {
-		retstr("nil channel", f->ret);
+	if(f->c.v == H) {
+		retstr("nil channel", &f->ret.v->v);
 		return;
 	}
-	name = string2c(f->n);
+	name = string2c(f->n.v);
 	if(name[0] == '\0') {
-		retstr(TkBadvl, f->ret);
+		retstr(TkBadvl, &f->ret.v->v);
 		return;
 	}
 
@@ -603,22 +604,22 @@ Tk_namechan(void *a)
 	v = tkmkvar(t, name, TkVchan);
 	if(v == nil) {
 		unlockctxt(t->ctxt);
-		retstr(TkNomem, f->ret);
+		retstr(TkNomem, &f->ret.v->v);
 		return;
 	}
 	if(v->type != TkVchan) {
 		unlockctxt(t->ctxt);
-		retstr(TkNotvt, f->ret);
+		retstr(TkNotvt, &f->ret.v->v);
 		return;
 	}
 	destroy(v->value);
-	v->value = f->c;
+	v->value = f->c.v;
 	tl->screenr = DRECT(t->screenr);
 	unlockctxt(t->ctxt);
 	h = D2H(v->value);
 	h->ref++;
 	Setmark(h);
-	retstr("", f->ret);
+	retstr("", &f->ret.v->v);
 }
 
 void
@@ -633,13 +634,13 @@ Tk_quote(void *a)
 
 	f = a;
 
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	s = f->s;
+	s = f->s.v;
 	if(s == H){
-		retstr("{}", f->ret);
+		retstr("{}", &f->ret.v->v);
 		return;
 	}
 	len = s->len;
@@ -693,7 +694,7 @@ Tk_quote(void *a)
 		}
 		*sc= '}';
 	}
-	*f->ret = ns;
+	f->ret.v->v = ns;
 }
 
 static void
@@ -807,23 +808,23 @@ Tk_putimage(void *a)
 
 	f = a;
 
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
 
-	t = (TkTop*)f->t;
+	t = (TkTop*)f->t.v;
 	tl = (Tk_Toplevel*)t;
 	if(t == H || D2H(t)->t != fakeTkTop) {
-		retstr(TkNotop, f->ret);
+		retstr(TkNotop, &f->ret.v->v);
 		return;
 	}
 
-	if(f->i == H) {
-		retstr(TkBadvl, f->ret);
+	if(f->i.v == H) {
+		retstr(TkBadvl, &f->ret.v->v);
 		return;
 	}
 
-	name = string2c(f->name);
+	name = string2c(f->name.v);
 	lockctxt(t->ctxt);
 	t->screenr = IRECT(tl->screenr);
 	e = nil;
@@ -846,7 +847,7 @@ Tk_putimage(void *a)
 					e = TkNotwm;
 					goto Error;
 				}
-				e = tkputwinimage(tk, f->i, reqid);
+				e = tkputwinimage(tk, f->i.v, reqid);
 				found = 1;
 			} else
 			if(tk->type == TKpanel){
@@ -854,10 +855,10 @@ Tk_putimage(void *a)
 					e = TkBadvl;
 					goto Error;
 				}
-				e = tkaddpanelimage(t, f->i, &i);
+				e = tkaddpanelimage(t, f->i.v, &i);
 				if(e != nil)
 					goto Error;
-				e = tkaddpanelimage(t, f->m, &m);
+				e = tkaddpanelimage(t, f->m.v, &m);
 				if(e != nil){
 					tkdelpanelimage(t, i);
 					goto Error;
@@ -881,7 +882,7 @@ Tk_putimage(void *a)
 	
 		d = t->display;
 		locked = lockdisplay(d);
-		tkreplimg(t, f->i, f->m, &tki->img);
+		tkreplimg(t, f->i.v, f->m.v, &tki->img);
 		if(locked)
 			unlockdisplay(d);
 	
@@ -891,7 +892,7 @@ Error:
 	tl->screenr = DRECT(t->screenr);
 	unlockctxt(t->ctxt);
 	if(e != nil)
-		retstr(e, f->ret);
+		retstr(e, &f->ret.v->v);
 	return;
 }
 
@@ -915,7 +916,7 @@ tkimgcopy(TkTop *t, Image *cimg)
 	if(tkwiretap != nil)
 		tkwiretap(t, "imgcopy", nil, cimg, &cimg->r);
 
-	i = mkdrawimage(new, H, t->dd, nil);
+	i = mkdrawimage(new, H, t->dd.v, nil);
 	if(i == H)
 		freeimage(new);
 
@@ -939,24 +940,24 @@ Tk_getimage(void *a)
 
 	f = a;
 
-	r = f->ret->t0;
-	f->ret->t0 = H;
+	r = f->ret.v->t0.v;
+	f->ret.v->t0.v = H;
 	destroy(r);
-	r = f->ret->t1;
-	f->ret->t1 = H;
+	r = f->ret.v->t1.v;
+	f->ret.v->t1.v = H;
 	destroy(r);
-	r = f->ret->t2;
-	f->ret->t2 = H;
+	r = f->ret.v->t2.v;
+	f->ret.v->t2.v = H;
 	destroy(r);
 
-	t = (TkTop*)f->t;
+	t = (TkTop*)f->t.v;
 	tl = (Tk_Toplevel*)t;
 	if(t == H || D2H(t)->t != fakeTkTop) {
-		retstr(TkNotop, &f->ret->t2);
+		retstr(TkNotop, &f->ret.v->t2.v);
 		return;
 	}
 	d = t->ctxt->display;
-	n = string2c(f->name);
+	n = string2c(f->name.v);
 	lockctxt(t->ctxt);
 	t->screenr = IRECT(tl->screenr);
 	i = tkname2img(t, n);
@@ -967,15 +968,15 @@ Tk_getimage(void *a)
 		tk = tklook(t, n, 0);
 		if (tk == nil || (getimgs = tkmethod[tk->type]->getimgs) == nil) {
 			unlockctxt(t->ctxt);
-			retstr(TkBadvl, &f->ret->t2);
+			retstr(TkBadvl, &f->ret.v->t2.v);
 			return;
 		}
 		getimgs(tk, &image, &mask);
 	}
 	locked = lockdisplay(d);
-	f->ret->t0 = tkimgcopy(t, image);
+	f->ret.v->t0.v = tkimgcopy(t, image);
 	if (mask != nil)
-		f->ret->t1 = tkimgcopy(t, mask);
+		f->ret.v->t1.v = tkimgcopy(t, mask);
 	if (locked)
 		unlockdisplay(d);
 	tl->screenr = DRECT(t->screenr);
@@ -997,10 +998,10 @@ tkfreetop(Heap *h, int swept)
 	lockctxt(t->ctxt);
 
 	if(swept) {
-		t->di = H;
-		t->dd = H;
-		t->wreq = H;
-		t->wmctxt = H;
+		t->di.v = H;
+		t->dd.v = H;
+		t->wreq.v = H;
+		t->wmctxt.v = H;
 	}
 
 	t->windows = nil;
@@ -1056,20 +1057,20 @@ tkfreetop(Heap *h, int swept)
 	/* XXX should we leave it locked for this bit? */
 	tkfreectxt(t->ctxt);
 	if(!swept) {
-		r = t->di;
-		t->di = H;
+		r = t->di.v;
+		t->di.v = H;
 		destroy(r);
 
-		r = t->dd;
-		t->dd = H;
+		r = t->dd.v;
+		t->dd.v = H;
 		destroy(r);
 
-		r = t->wreq;
-		t->wreq = H;
+		r = t->wreq.v;
+		t->wreq.v = H;
 		destroy(r);
 
-		r = t->wmctxt;
-		t->wmctxt = H;
+		r = t->wmctxt.v;
+		t->wmctxt.v = H;
 		destroy(r);
 	}
 }
@@ -1077,14 +1078,14 @@ tkfreetop(Heap *h, int swept)
 static void
 tktopimagedptr(TkTop *top, Draw_Image *di)
 {
-	if(top->di != H){
-		destroy(top->di);
-		top->di = H;
+	if(top->di.v != H){
+		destroy(top->di.v);
+		top->di.v = H;
 	}
 	if(di == H)
 		return;
 	D2H(di)->ref++;
-	top->di = di;
+	top->di.v = di;
 }
 
 static void
@@ -1181,7 +1182,7 @@ tkputwinimage(Tk *tk, Draw_Image *di, int reqid)
 	if(reqid != -1 && reqid < tkw->reqid)
 		return "!request out of date";
 
-	bw2 = 2*tk->borderwidth;
+	bw2 = 2 * tk->borderwidth;
 	req.min.x = tkw->req.x;
 	req.min.y = tkw->req.y;
 	req.max.x = req.min.x + tk->act.width + bw2;
@@ -1243,7 +1244,7 @@ tkwreq(TkTop *top, char *fmt, ...)
 	va_start(arg, fmt);
 	buf = vsmprint(fmt, arg);
 	va_end(arg);
-	tktolimbo(top->wreq, buf);
+	tktolimbo(top->wreq.v, buf);
 	free(buf);
 }
 
@@ -1286,13 +1287,13 @@ tkcursorswitch(TkTop *top, Image *i, TkImg *img)
 	int n, maxb, nb;
 
 	if(i == nil && img == nil){
-		tktolimbo(top->wreq, "cursor");
+		tktolimbo(top->wreq.v, "cursor");
 		return nil;
 	}
 
 	if(img != nil){
 		if(img->cursor){
-			tktolimbo(top->wreq, img->cursor);
+			tktolimbo(top->wreq.v, img->cursor);
 			return nil;
 		}
 		i = img->img;
@@ -1324,7 +1325,7 @@ tkcursorswitch(TkTop *top, Image *i, TkImg *img)
 	n = sprint(buf, "cursor %d %d %d %d ", i->r.min.x, i->r.min.y, ci->r.max.x, ci->r.max.y);
 	unloadimage(ci, ci->r, (uchar*)buf+n, maxb-n);
 	hexify(buf+n, nb);
-	tktolimbo(top->wreq, buf);
+	tktolimbo(top->wreq.v, buf);
 	if(img != nil){
 		free(img->cursor);
 		img->cursor = buf;

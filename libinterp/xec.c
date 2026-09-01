@@ -8,7 +8,8 @@
 #include "pool.h"
 
 #undef DBG
-#define DBG if(0) print
+#define DBG if(1) print
+#define DSTK if(1) showframe
 static int debug = 0;
 
 REG	R;			/* Virtual Machine registers */
@@ -22,8 +23,8 @@ String	snil;			/* String known to be zero length */
 #define W(r)	*((WORD*)(R.r))
 #define UW(r)	*((UWORD*)(R.r))
 #define F(r)	*((REAL*)(R.r))
-#define V(r)	*((LONG*)(R.r))	
-#define UV(r)	*((ULONG*)(R.r))	
+#define V(r)	*((LONG*)(R.r))
+#define UV(r)	*((ULONG*)(R.r))
 #define	S(r)	*((String**)(R.r))
 #define	A(r)	*((Array**)(R.r))
 #define	L(r)	*((List**)(R.r))
@@ -231,7 +232,7 @@ OP(indx)
 	print("indx a %p a->len %zd i %zd\n", a, a->len, i);
 		error(exBounds);
 	}
-	W(m) = (WORD)(a->data+i*a->t->size);
+	W(m) = (WORD)(a->data + i * a->t->size);
 }
 OP(indw)
 {
@@ -352,6 +353,14 @@ OP(mnewz)
 	*wp = H2D(WORD*, h);
 	destroy(t);
 }
+/* frame src1, src2
+ * Allocate stack frame for function call
+ * Varadic functions seem to use this as each call varies in type
+ * src1 - Type descriptor of frame to allocate 
+ * src2 void**	- Location of pointer to allocated frame
+ * 	*src2 = allocframe(types[src1]->size)
+ * 	initmem(*src2, types[src1])
+ */
 OP(frame)
 {
 	Type *t;
@@ -419,7 +428,7 @@ OP(mframe)
 		initmem(t, f);
 	T(d) = f;
 	DBG("\t\tframe at *R.d 0x%p is\n", *(intptr**)R.d);
-	if(0) showframe((void *)f, t);
+	DSTK((void *)f, t);
 }
 void
 acheck(int tsz, int sz)
@@ -430,6 +439,16 @@ acheck(int tsz, int sz)
 	if((int)(sizeof(Array) + sizeof(Heap) + tsz*sz) < sz && tsz != 0)
 		error(exHeap);
 }
+/* newa src1, src2, dst
+ * Allocate an array on the heap
+ * src1        - Number of elements
+ * src2 Typeno - Type of elements
+ * dst Array** - Location of array
+ * 	*dst = malloc(types[src2].size * src1)
+ *	for (i := 0; i < src1; i++) {
+ *		initmem((*dst)[i])
+ *	}
+ */
 OP(newa)
 {
 	int sz;
@@ -489,6 +508,8 @@ cnewc(Type *t, void (*mover)(void), int len)
 
 	h = heap(&Tchannel);
 	c = H2D(Channel*, h);
+
+	/* Make queue of progs to perform operations */
 	c->send = malloc(sizeof(Progq));
 	c->recv = malloc(sizeof(Progq));
 	if(c->send == nil || c->recv == nil){
@@ -499,6 +520,8 @@ cnewc(Type *t, void (*mover)(void), int len)
 	c->send->prog = c->recv->prog = nil;
 	c->send->next = c->recv->next = nil;
 	c->mover = mover;
+
+	/* Make buffered channel if desired */
 	c->buf = H;
 	if(len > 0)
 		c->buf = H2D(Array*, heaparray(t, len));
@@ -510,6 +533,9 @@ cnewc(Type *t, void (*mover)(void), int len)
 	}
 	return c;
 }
+/* Creates a new channel possibly deleting whatever was
+ * previously there
+ */
 Channel*
 newc(Type *t, void (*mover)(void))
 {
@@ -528,11 +554,20 @@ newc(Type *t, void (*mover)(void))
 	destroy(oldc);
 	return *cp;
 }
+/* newcx src1, src2, dst
+ * Creates a new channel
+ * src2 - length of buffered channel
+ * dst - Where to place created channel
+ */
 OP(newcl)  { newc(&Tlong, movl);  }
 OP(newcb)  { newc(&Tbyte, movb);  }
 OP(newcw)  { newc(&Tword, movw);  }
 OP(newcf)  { newc(&Treal, movf);  }
 OP(newcp)  { newc(&Tptr, movp);  }
+/* newcm
+ * Channel of memory
+ * src1 - Number of bytes per channel element 
+ */
 OP(newcm)
 {
 	Channel *c;
@@ -546,32 +581,57 @@ OP(newcm)
 	if(t != nil)
 		freetype(t);
 }
+/* newcmp
+ * Channel of type
+ * src1 - Type index of type to use in memory
+ */
 OP(newcmp)
 {
 	newc(R.M->type[W(s)], movtmp);
 }
+/* case src, dst
+ * Performs a cased switch
+ * 	src WORD* - Value to perform comparison against
+ * 	dst Cases* - List of cases 
+ * struct Case {
+ *	WORD pc;
+ * 	WORD lo;
+ * 	WORD hi;
+ * };
+ * struct Cases {
+ * 	WORD nentries;
+ * 	Case[] entries;
+ * };
+ * for (i := 0; i < dst->nentries; i++) {
+ * 	entry := dst->entries[i];
+ * 	if (src >= entry.lo && src <= entry.hi)
+ * 		jmp entry.pc;
+ * }
+ */
+typedef MPTR(WORD) BIGWORD;
 OP(icase)
 {
-	WORD v, *t, *l, d, n, n2;
+	WORD v, d, n, n2;
+	BIGWORD *t, *l;
 
-	v = W(s);
-	t = (WORD*)((WORD)R.d + IBY2WD);
-	n = t[-1];
-	d = t[n*3];
+	v = W(s); /* Value to compare */
+	t = (BIGWORD*)((WORD)R.d + IBY2WD); /* Case[] */
+	n = t[-1].v; /* nentries */
+	d = t[n*3].v; /* Destination */
 
 	while(n > 0) {
-		n2 = n >> 1;
+		n2 = n >> 1; /* n / 2 */
 		l = t + n2*3;
-		if(v < l[0]) {
+		if(v < l[0].v) {
 			n = n2;
 			continue;
 		}
-		if(v >= l[1]) {
+		if(v >= l[1].v) {
 			t = l+3;
 			n -= n2 + 1;
 			continue;
 		}
-		d = l[2];
+		d = l[2].v;
 		break;
 	}
 	if(R.M->compiled) {
@@ -582,27 +642,28 @@ OP(icase)
 }
 OP(casel)
 {
-	WORD *t, *l, d, n, n2;
+	WORD d, n, n2;
+	BIGWORD *t, *l;
 	LONG v;
 
 	v = V(s);
-	t = (WORD*)((WORD)R.d + 2*IBY2WD);
-	n = t[-2];
-	d = t[n*6];
+	t = (BIGWORD*)((WORD)R.d + IBY2LG);
+	n = t[-1].v;
+	d = t[n*3].v;
 
 	while(n > 0) {
 		n2 = n >> 1;
-		l = t + n2*6;
-		if(v < ((LONG*)l)[0]) {
+		l = t + n2*3;
+		if(v < l[0].v) {
 			n = n2;
 			continue;
 		}
-		if(v >= ((LONG*)l)[1]) {
-			t = l+6;
+		if(v >= l[1].v) {
+			t = l+3;
 			n -= n2 + 1;
 			continue;
 		}
-		d = l[4];
+		d = l[2].v;
 		break;
 	}
 	if(R.M->compiled) {
@@ -611,30 +672,51 @@ OP(casel)
 	}
 	R.PC = R.M->prog + d;
 }
+/* casec src, dst
+ * Performs a cased switch
+ * 	src String* - Value to perform comparison against, points
+ *		to initialized string in module
+ * 	dst Cases* - List of cases
+ * struct Casec {
+ *	WORD pc;
+ * 	String* lo;
+ * 	String* hi;
+ * };
+ * struct Cases {
+ * 	WORD nentries;
+ * 	Case[] entries;
+ * };
+ * for (i := 0; i < dst->nentries; i++) {
+ * 	entry := dst->entries[i];
+ * 	if (src >= entry.lo && src <= entry.hi)
+ * 		jmp entry.pc;
+ * }
+ */
 OP(casec)
 {
-	WORD *l, *t, *e, n, n2, r;
+	WORD n, n2, r;
+	BIGWORD *l, *t, *e;
 	String *sl, *sh, *sv;
 	
 	sv = S(s);
-	t = (WORD*)((WORD)R.d + IBY2WD);
-	n = t[-1];
+	t = (BIGWORD*)((WORD)R.d + IBY2WD);
+	n = t[-1].v;
 	e = t + n*3;
 	if(n > 2){
 		while(n > 0){
 			n2 = n>>1;
 			l = t + n2*3;
-			sl = (String*)l[0];
+			sl = (String*)l[0].v;
 			r = stringcmp(sv, sl);
 			if(r == 0){
-				e = &l[2];
+				e = (BIGWORD*)&l[2];
 				break;
 			}
 			if(r < 0){
 				n = n2;
 				continue;
 			}
-			sh = (String*)l[1];
+			sh = (String*)l[1].v;
 			if(sh == H || stringcmp(sv, sh) > 0){
 				t = l+3;
 				n -= n2+1;
@@ -647,17 +729,17 @@ OP(casec)
 	}
 	else{
 		while(t < e) {
-			sl = (String*)t[0];
-			sh = (String*)t[1];
+			sl = (String*)t[0].v;
+			sh = (String*)t[1].v;
 			if(sh == H) {
 				if(stringcmp(sl, sv) == 0) {
-					t = &t[2];
+					t = (BIGWORD*)&t[2].v;
 					goto found;
 				}
 			}
 			else
 			if(stringcmp(sl, sv) <= 0 && stringcmp(sh, sv) >= 0) {
-				t = &t[2];
+				t = (BIGWORD*)&t[2].v;
 				goto found;
 			}
 			t += 3;
@@ -665,22 +747,28 @@ OP(casec)
 	}
 found:
 	if(R.M->compiled) {
-		R.PC = (Inst*)*t;
+		R.PC = (Inst*)*(&t->v);
 		return;
 	}
-	R.PC = R.M->prog + t[0];
+	R.PC = R.M->prog + t[0].v;
 }
 OP(igoto)
 {
-	WORD *t;
+	BIGWORD *t;
 
-	t = (WORD*)((WORD)R.d + (W(s) * IBY2WD));
+	t = (BIGWORD*)((WORD)R.d + (W(s) * IBY2WD));
 	if(R.M->compiled) {
-		R.PC = (Inst*)t[0];
+		R.PC = (Inst*)t[0].v;
 		return;
 	}
-	R.PC = R.M->prog + t[0];
+	R.PC = R.M->prog + t[0].v;
 }
+
+/* call src, dst
+ * Calls a function
+ * src - created stack frame for function
+ * dst - PC of function
+ */
 OP(call)
 {
 	Frame *f;
@@ -834,8 +922,8 @@ OP(mcall)
 	h->ref++;
 
 	DBG("\t\tmcall frame at *R.s 0x%p is\n", f);
-	if(0 && f->t != nil)
-		showframe((void *)f, f->t);
+	if(1 && f->t != nil)
+		DSTK((void *)f, f->t);
 	o = W(m);
 	if(o >= 0){
 		l = &ml->links[o].u;
@@ -907,7 +995,7 @@ cgetb(Channel *c, void *v)
 	if((a = c->buf) == H)
 		return 0;
 	if(c->size > 0){
-		w = a->data+c->front*a->t->size;
+		w = a->data + c->front * a->t->size;
 		c->front++;
 		if(c->front == c->buf->len)
 			c->front = 0;
@@ -924,6 +1012,7 @@ cgetb(Channel *c, void *v)
 	}
 	return 0;
 }
+/* Put pointer into channel buffer */
 static int
 cputb(Channel *c, void *v)
 {
@@ -934,13 +1023,13 @@ cputb(Channel *c, void *v)
 		return 0;
 	len = c->buf->len;
 	if(c->size < len){
-		r = c->front+c->size;
+		r = c->front + c->size;
 		if(r >= len)
 			r -= len;
 		c->size++;
 		R.s = v;
 		R.m = &c->mid;
-		R.d = a->data+r*a->t->size;
+		R.d = a->data + r * a->t->size;
 		c->mover();
 		return 1;
 	}
@@ -1009,7 +1098,11 @@ cqdelp(Progq **q, Prog *p)
 		else
 			q = &(*q)->next;
 	}
-}	
+}
+/* send src, dst 
+ * Sends the 'src' on 'dst'
+ * 	src <-= dst
+ */
 OP(isend)
 {
 	Channel *c;
@@ -1019,18 +1112,21 @@ OP(isend)
 	if(c == H)
 		error(exNilref);
 
-	if((p = c->recv->prog) == nil) {
+	/* If a prog is not waiting to receive */
+	if ((p = c->recv->prog) == nil) {
+		/* If we can put value into queue then we're done */
 		if(c->buf != H && cputb(c, R.s))
 			return;
 		p = delrun(Psend);
 		p->ptr = R.s;
 		p->chan = c;	/* for killprog */
-		R.IC = 1;	
+		R.IC = 1;
 		R.t = 1;
 		cqadd(&c->send, p);
 		return;
 	}
 
+	/* We want to send only on an empty buffer */
 	if(c->buf != H && c->size > 0)
 		print("non-empty buffer in isend\n");
 
@@ -1045,6 +1141,10 @@ OP(isend)
 	addrun(p);
 	R.t = 0;
 }
+/* recv src, dst
+ * Receives from channel 'src' into 'dst'
+ *	dst = <-src
+ */
 OP(irecv)
 {
 	Channel *c;
@@ -1054,6 +1154,7 @@ OP(irecv)
 	if(c == H)
 		error(exNilref);
 
+	/* If a prog is not waiting to send */
 	if((p = c->send->prog) == nil) {
 		if(c->buf != H && cgetb(c, R.d))
 			return;
@@ -1066,6 +1167,7 @@ OP(irecv)
 		return;
 	}
 
+	/* We don't want the buffer to be full */
 	if(c->buf != H && c->size != c->buf->len)
 		print("non-full buffer in irecv\n");
 
@@ -1352,6 +1454,19 @@ OP(slicela)
 	}
 	memmove(ds->data+dl*t->size, ss->data, ss->len*t->size);
 }
+/* alt src, dst
+ * Perform actions on channels ready to communicate
+ * src Alt* - List of channels to alt on
+ * dst WORD - Index of channel alted
+ *	struct Alt {
+ *		WORD nsend;
+ *		WORD nrecv;
+ *		struct {
+ *			Channel *c; Channel
+ *			void* val; Address of value to read/write
+ *		} entries[];
+ *	}
+ */
 OP(alt)
 {
 	R.t = 0;

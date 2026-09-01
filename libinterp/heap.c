@@ -7,6 +7,8 @@
 #include "pool.h"
 #include "raise.h"
 
+#define DNP if(0){}else print
+
 void	freearray(Heap*, int);
 void	freelist(Heap*, int);
 void	freemodlink(Heap*, int);
@@ -29,30 +31,33 @@ void	(*heapmonitor)(int, void*, ulong);
 
 #define	BIT(bt, nb)	(bt & (1<<nb))
 
+typedef MPTR(WORD*) WORDPTR;
+
 void
 freeptrs(void *v, Type *t)
 {
 	int c;
-	WORD **w, *x;
+	WORDPTR *w;
+	WORD *x;
 	uchar *p, *ep;
 
 	if(t->np == 0)
 		return;
 
-	w = (WORD**)v;
+	w = (WORDPTR*)v;
 	p = t->map;
 	ep = p + t->np;
 	while(p < ep) {
 		c = *p;
 		if(c != 0) {
- 			if(BIT(c, 0) && (x = w[7]) != H) destroy(x);
-			if(BIT(c, 1) && (x = w[6]) != H) destroy(x);
- 			if(BIT(c, 2) && (x = w[5]) != H) destroy(x);
-			if(BIT(c, 3) && (x = w[4]) != H) destroy(x);
-			if(BIT(c, 4) && (x = w[3]) != H) destroy(x);
-			if(BIT(c, 5) && (x = w[2]) != H) destroy(x);
-			if(BIT(c, 6) && (x = w[1]) != H) destroy(x);
-			if(BIT(c, 7) && (x = w[0]) != H) destroy(x);
+ 			if(BIT(c, 0) && (x = w[7].v) != H) destroy(x);
+			if(BIT(c, 1) && (x = w[6].v) != H) destroy(x);
+ 			if(BIT(c, 2) && (x = w[5].v) != H) destroy(x);
+			if(BIT(c, 3) && (x = w[4].v) != H) destroy(x);
+			if(BIT(c, 4) && (x = w[3].v) != H) destroy(x);
+			if(BIT(c, 5) && (x = w[2].v) != H) destroy(x);
+			if(BIT(c, 6) && (x = w[1].v) != H) destroy(x);
+			if(BIT(c, 7) && (x = w[0].v) != H) destroy(x);
 		}
 		p++;
 		w += 8;
@@ -284,22 +289,25 @@ freetype(Type *t)
 	free(t);
 }
 
+/* Changed: q++; -> q+=2 | w += 8 -> w += 16 (same for other funcs like newmp)*/
+
 void
 incmem(void *vw, Type *t)
 {
 	Heap *h;
 	uchar *p;
 	int i, c, m;
-	WORD **w, **q, *wp;
+	WORD *wp;
+	WORDPTR *w, *q;
 
-	w = (WORD**)vw;
+	w = (WORDPTR*)vw;
 	p = t->map;
 	for(i = 0; i < t->np; i++) {
 		c = *p++;
 		if(c != 0) {
 			q = w;
 			for(m = 0x80; m != 0; m >>= 1) {
-				if((c & m) && (wp = *q) != H) {
+				if((c & m) && (wp = q->v) != H) {
 					h = D2H(wp);
 					h->ref++;
 					Setmark(h);
@@ -316,16 +324,17 @@ scanptrs(void *vw, Type *t, void (*f)(void*))
 {
 	uchar *p;
 	int i, c, m;
-	WORD **w, **q, *wp;
+	WORD *wp;
+	WORDPTR *w, *q;
 
-	w = (WORD**)vw;
+	w = (WORDPTR*)vw;
 	p = t->map;
 	for(i = 0; i < t->np; i++) {
 		c = *p++;
 		if(c != 0) {
 			q = w;
 			for(m = 0x80; m != 0; m >>= 1) {
-				if((c & m) && (wp = *q) != H)
+				if((c & m) && (wp = q->v) != H)
 					f(D2H(wp));
 				q++;
 			}
@@ -338,23 +347,23 @@ void
 initmem(Type *t, void *vw)
 {
 	int c;
-	WORD **w;
+	WORDPTR *w;
 	uchar *p, *ep;
 
-	w = (WORD**)vw;
+	w = (WORDPTR*)vw;
 	p = t->map;
 	ep = p + t->np;
 	while(p < ep) {
 		c = *p;
 		if(c != 0) {
- 			if(BIT(c, 0)) w[7] = H;
-			if(BIT(c, 1)) w[6] = H;
-			if(BIT(c, 2)) w[5] = H;
-			if(BIT(c, 3)) w[4] = H;
-			if(BIT(c, 4)) w[3] = H;
-			if(BIT(c, 5)) w[2] = H;
-			if(BIT(c, 6)) w[1] = H;
-			if(BIT(c, 7)) w[0] = H;
+ 			if(BIT(c, 0)) w[7].v = H;
+			if(BIT(c, 1)) w[6].v = H;
+			if(BIT(c, 2)) w[5].v = H;
+			if(BIT(c, 3)) w[4].v = H;
+			if(BIT(c, 4)) w[3].v = H;
+			if(BIT(c, 5)) w[2].v = H;
+			if(BIT(c, 6)) w[1].v = H;
+			if(BIT(c, 7)) w[0].v = H;
 		}
 		p++;
 		w += 8;
@@ -461,6 +470,8 @@ initarray(Type *t, Array *a)
 	}
 }
 
+typedef MPTR(void*) VOIDPTR;
+
 void*
 arraycpy(Array *sa)
 {
@@ -468,7 +479,7 @@ arraycpy(Array *sa)
 	Heap *dh;
 	Array *da;
 	uchar *elemp;
-	void **sp, **dp;
+	VOIDPTR *sp, *dp;
 
 	if(sa == H)
 		return H;
@@ -483,14 +494,14 @@ arraycpy(Array *sa)
 	da->root = H;
 	da->data = (uchar*)da + sizeof(Array);
 	if(da->t == &Tarray) {
-		dp = (void**)da->data;
-		sp = (void**)sa->data;
+		dp = (VOIDPTR*)da->data;
+		sp = (VOIDPTR*)sa->data;
 		/*
 		 * Maximum depth of this recursion is set by DADEPTH
 		 * in include/isa.h
 		 */
 		for(i = 0; i < sa->len; i++)
-			dp[i] = arraycpy(sp[i]);			
+			dp[i].v = arraycpy(sp[i].v);			
 	}
 	else {
 		memmove(da->data, sa->data, da->len*sa->t->size);
@@ -508,20 +519,21 @@ newmp(void *dst, void *src, Type *t)
 {
 	Heap *h;
 	int c, i, m;
-	void **uld, *wp, **q;
+	void *wp;
+	VOIDPTR *uld, *q;
 
 	memmove(dst, src, t->size);
-	uld = dst;
+	uld = (VOIDPTR*)dst;
 	for(i = 0; i < t->np; i++) {
 		c = t->map[i];
 		if(c != 0) {
 			m = 0x80;
 			q = uld;
 			while(m != 0) {
-				if((m & c) && (wp = *q) != H) {
+				if((m & c) && (wp = q->v) != H) {
 					h = D2H(wp);
 					if(h->t == &Tarray)
-						*q = arraycpy(wp);
+						q->v = arraycpy(wp);
 					else {
 						h->ref++;
 						Setmark(h);

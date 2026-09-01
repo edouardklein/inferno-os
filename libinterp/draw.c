@@ -221,10 +221,10 @@ lookupimage(Draw_Image *di)
 	i = ((DImage*)di)->image;
 	if(i == nil)
 		return nil;
-	if(!eqrect(IRECT(di->clipr), i->clipr) || di->repl!=i->repl){
+	if(!eqrect(IRECT(di->clipr), i->clipr) || di->repl.v != i->repl){
 		disp = i->display;
 		locked = lockdisplay(disp);
-		replclipr(i, di->repl, IRECT(di->clipr));
+		replclipr(i, di->repl.v, IRECT(di->clipr));
 		if(locked)
 			unlockdisplay(disp);
 	}
@@ -321,14 +321,14 @@ Display_allocate(void *fp)
 	Cache *c;
 
 	f = fp;
-	destroy(*f->ret);
-	*f->ret = H;
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
 	if(cacheqlock == nil){
 		cacheqlock = libqlalloc();
 		if(cacheqlock == nil)
 			return;
 	}
-	dev = string2c(f->dev);
+	dev = string2c(f->dev.v);
 	if(dev[0] == 0)
 		dev = 0;
 	display = initdisplay(dev, dev, nil);	/* TO DO: win, error */
@@ -345,7 +345,7 @@ Display_allocate(void *fp)
 	}
 	dd = H2D(DDisplay*, h);
 	dd->display = display;
-	*f->ret = &dd->drawdisplay;
+	f->ret.v->v = &dd->drawdisplay;
 	dd->dref = dr;
 	display->limbo = dr;
 	dr->display = display;
@@ -364,13 +364,13 @@ Display_allocate(void *fp)
 		}
 	}
 
-	R2R(r, display->image->r);
-	dd->drawdisplay.image = allocdrawimage(dd, r, display->image->chan, display->image, 0, 0);
-	R2R(r, display->white->r);
-	dd->drawdisplay.black = allocdrawimage(dd, r, display->black->chan, display->black, 1, 0);
-	dd->drawdisplay.white = allocdrawimage(dd, r, display->white->chan, display->white, 1, 0);
-	dd->drawdisplay.opaque = allocdrawimage(dd, r, display->opaque->chan, display->opaque, 1, 0);
-	dd->drawdisplay.transparent = allocdrawimage(dd, r, display->transparent->chan, display->transparent, 1, 0);
+	RL2R(r, display->image->r);
+	dd->drawdisplay.image.v = allocdrawimage(dd, r, display->image->chan, display->image, 0, 0);
+	RL2R(r, display->white->r);
+	dd->drawdisplay.black.v = allocdrawimage(dd, r, display->black->chan, display->black, 1, 0);
+	dd->drawdisplay.white.v = allocdrawimage(dd, r, display->white->chan, display->white, 1, 0);
+	dd->drawdisplay.opaque.v = allocdrawimage(dd, r, display->opaque->chan, display->opaque, 1, 0);
+	dd->drawdisplay.transparent.v = allocdrawimage(dd, r, display->transparent->chan, display->transparent, 1, 0);
 
 	/* don't call unlockdisplay because the qlock was left up by initdisplay */
 	libqunlock(display->qlock);
@@ -388,43 +388,43 @@ Display_getwindow(void *fp)
 	void *r;
 
 	f = fp;
-	r = f->ret->t0;
-	f->ret->t0 = H;
+	r = f->ret.v->t0.v;
+	f->ret.v->t0.v = H;
 	destroy(r);
-	r = f->ret->t1;
-	f->ret->t1 = H;
+	r = f->ret.v->t1.v;
+	f->ret.v->t1.v = H;
 	destroy(r);
-	disp = checkdisplay(f->d);
-	if(f->winname == H)
+	disp = checkdisplay(f->d.v);
+	if(f->winname.v == H)
 		wn = "/dev/winname";
 	else
-		wn = string2c(f->winname);
-	if(f->image == H)
+		wn = string2c(f->winname.v);
+	if(f->image.v == H)
 		image = nil;
 	else
-		image = checkimage(f->image);
-	if(f->screen == H)
+		image = checkimage(f->image.v);
+	if(f->screen.v == H)
 		screen = nil;
 	else
-		screen = checkscreen(f->screen);
+		screen = checkscreen(f->screen.v);
 	locked = lockdisplay(disp);
-	if(gengetwindow(disp, wn, &image, &screen, f->backup) < 0){
-		/* TO DO: eliminate f->image and f->screen's references to Image and Screen */
+	if(gengetwindow(disp, wn, &image, &screen, f->backup.v) < 0){
+		/* TO DO: eliminate f->image and f->screen.v's references to Image and Screen */
 		goto Return;
 	}
 	if(screen != nil){
-		if(f->screen != H){
-			f->ret->t0 = f->screen;
-			D2H(f->screen)->ref++;
+		if(f->screen.v != H){
+			f->ret.v->t0.v = f->screen.v;
+			D2H(f->screen.v)->ref++;
 		}else
-			f->ret->t0 = mkdrawscreen(screen, f->d);
+			f->ret.v->t0.v = mkdrawscreen(screen, f->d.v);
 	}
 	if(image != nil){
-		if(f->image != H){
-			f->ret->t1 = f->image;
-			D2H(f->image)->ref++;
+		if(f->image.v != H){
+			f->ret.v->t1.v = f->image.v;
+			D2H(f->image.v)->ref++;
 		}else
-			f->ret->t1 = mkdrawimage(image, f->ret->t0, f->d, nil);
+			f->ret.v->t1.v = mkdrawimage(image, f->ret.v->t0.v, f->d.v, nil);
 	}
 
 Return:
@@ -439,7 +439,7 @@ Display_startrefresh(void *fp)
 	Display *disp;
 
 	f = fp;
-	disp = checkdisplay(f->d);
+	disp = checkdisplay(f->d.v);
 	refreshslave(disp);
 }
 
@@ -474,11 +474,11 @@ freedrawdisplay(Heap *h, int swept)
 	dd = H2D(DDisplay*, h);
 
 	if(!swept) {
-		destroy(dd->drawdisplay.image);
-		destroy(dd->drawdisplay.black);
-		destroy(dd->drawdisplay.white);
-		destroy(dd->drawdisplay.opaque);
-		destroy(dd->drawdisplay.transparent);
+		destroy(dd->drawdisplay.image.v);
+		destroy(dd->drawdisplay.black.v);
+		destroy(dd->drawdisplay.white.v);
+		destroy(dd->drawdisplay.opaque.v);
+		destroy(dd->drawdisplay.transparent.v);
 	}
 	/* we've now released dd->image etc.; make sure they're not freed again */
 	d = dd->display;
@@ -499,11 +499,11 @@ Display_color(void *fp)
 	int locked;
 
 	f = fp;
-	destroy(*f->ret);
-	*f->ret = H;
-	d = checkdisplay(f->d);
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
+	d = checkdisplay(f->d.v);
 	locked = lockdisplay(d);
-	*f->ret = color((DDisplay*)f->d, f->color);
+	f->ret.v->v = color((DDisplay*)f->d.v, f->color.v);
 	if(locked)
 		unlockdisplay(d);
 }
@@ -517,9 +517,9 @@ Image_flush(void *fp)
 	int locked;
 
 	f = fp;
-	d = checkimage(f->win);
-	di = (DImage*)f->win;
-	switch(f->func){
+	d = checkimage(f->win.v);
+	di = (DImage*)f->win.v;
+	switch(f->func.v){
 	case 0:	/* Draw->Flushoff */
 		di->flush = 0;
 		break;
@@ -556,23 +556,23 @@ imagedraw(void *fp, int op)
 	int locked;
 
 	f = fp;
-	d = checkimage(f->dst);
-	if(f->src == H){
+	d = checkimage(f->dst.v);
+	if(f->src.v == H){
 		s = d->display->black;
 	}else{
-		s = checkimage(f->src);
+		s = checkimage(f->src.v);
 	}
-	if(f->matte == H)
+	if(f->matte.v == H)
 		m = d->display->white;	/* ones */
 	else
-		m = checkimage(f->matte);
+		m = checkimage(f->matte.v);
 	if(d->display!=s->display || d->display!=m->display){
 		DP("imagedraw d->display!=s->display || d->display!=m->display\n");
 		return;
 	}
 	locked = lockdisplay(d->display);
 	drawop(d, IRECT(f->r), s, m, IPOINT(f->p), op);
-	checkflush(f->dst);
+	checkflush(f->dst.v);
 	if(locked)
 		unlockdisplay(d->display);
 }
@@ -589,7 +589,7 @@ Image_drawop(void *fp)
 	F_Image_drawop *f;
 
 	f = fp;
-	imagedraw(fp, f->op);
+	imagedraw(fp, f->op.v);
 }
 
 static void
@@ -600,20 +600,20 @@ imagegendraw(void *fp, int op)
 	int locked;
 
 	f = fp;
-	d = checkimage(f->dst);
-	if(f->src == H)
+	d = checkimage(f->dst.v);
+	if(f->src.v == H)
 		s = d->display->black;
 	else
-		s = checkimage(f->src);
-	if(f->matte == H)
+		s = checkimage(f->src.v);
+	if(f->matte.v == H)
 		m = d->display->white;	/* ones */
 	else
-		m = checkimage(f->matte);
+		m = checkimage(f->matte.v);
 	if(d->display!=s->display || d->display!=m->display)
 		return;
 	locked = lockdisplay(d->display);
 	gendrawop(d, IRECT(f->r), s, IPOINT(f->p0), m, IPOINT(f->p1), op);
-	checkflush(f->dst);
+	checkflush(f->dst.v);
 	if(locked)
 		unlockdisplay(d->display);
 }
@@ -630,7 +630,7 @@ Image_gendrawop(void *fp)
 	F_Image_gendrawop *f;
 
 	f = fp;
-	imagegendraw(fp, f->op);
+	imagegendraw(fp, f->op.v);
 }
 
 static void
@@ -641,13 +641,13 @@ drawline(void *fp, int op)
 	int locked;
 
 	f = fp;
-	d = checkimage(f->dst);
-	s = checkimage(f->src);
-	if(d->display != s->display || f->radius < 0)
+	d = checkimage(f->dst.v);
+	s = checkimage(f->src.v);
+	if(d->display != s->display || f->radius.v < 0)
 		return;
 	locked = lockdisplay(d->display);
-	lineop(d, IPOINT(f->p0), IPOINT(f->p1), f->end0, f->end1, f->radius, s, IPOINT(f->sp), op);
-	checkflush(f->dst);
+	lineop(d, IPOINT(f->p0), IPOINT(f->p1), f->end0.v, f->end1.v, f->radius.v, s, IPOINT(f->sp), op);
+	checkflush(f->dst.v);
 	if(locked)
 		unlockdisplay(d->display);
 }
@@ -664,7 +664,7 @@ Image_lineop(void *fp)
 	F_Image_lineop *f;
 
 	f = fp;
-	drawline(fp, f->op);
+	drawline(fp, f->op.v);
 }
 
 static void
@@ -675,19 +675,19 @@ drawsplinepoly(void *fp, int smooth, int op)
 	int locked;
 
 	f = fp;
-	d = checkimage(f->dst);
-	s = checkimage(f->src);
-	if(d->display != s->display|| f->radius < 0)
+	d = checkimage(f->dst.v);
+	s = checkimage(f->src.v);
+	if(d->display != s->display|| f->radius.v < 0)
 		return;
 	locked = lockdisplay(d->display);
 	/* sleazy: we know that Draw_Points have same shape as Points */
 	if(smooth)
-		bezsplineop(d, (Point*)f->p->data, f->p->len,
-			f->end0, f->end1, f->radius, s, IPOINT(f->sp), op);
+		bezsplineop(d, (Point*)f->p.v->data, f->p.v->len,
+			f->end0.v, f->end1.v, f->radius.v, s, IPOINT(f->sp), op);
 	else
-		polyop(d, (Point*)f->p->data, f->p->len, f->end0,
-			f->end1, f->radius, s, IPOINT(f->sp), op);
-	checkflush(f->dst);
+		polyop(d, (Point*)f->p.v->data, f->p.v->len, f->end0.v,
+			f->end1.v, f->radius.v, s, IPOINT(f->sp), op);
+	checkflush(f->dst.v);
 	if(locked)
 		unlockdisplay(d->display);
 }
@@ -704,7 +704,7 @@ Image_polyop(void *fp)
 	F_Image_polyop *f;
 
 	f = fp;
-	drawsplinepoly(fp, 0, f->op);
+	drawsplinepoly(fp, 0, f->op.v);
 }
 
 void
@@ -719,7 +719,7 @@ Image_bezsplineop(void *fp)
 	F_Image_bezsplineop *f;
 
 	f = fp;
-	drawsplinepoly(fp, 1, f->op);
+	drawsplinepoly(fp, 1, f->op.v);
 }
 
 static void
@@ -730,14 +730,14 @@ drawbezier(void *fp, int op)
 	int locked;
 
 	f = fp;
-	d = checkimage(f->dst);
-	s = checkimage(f->src);
-	if(d->display != s->display || f->radius < 0)
+	d = checkimage(f->dst.v);
+	s = checkimage(f->src.v);
+	if(d->display != s->display || f->radius.v < 0)
 		return;
 	locked = lockdisplay(d->display);
 	bezierop(d, IPOINT(f->a), IPOINT(f->b), IPOINT(f->c),
-		  IPOINT(f->d), f->end0, f->end1, f->radius, s, IPOINT(f->sp), op);
-	checkflush(f->dst);
+		  IPOINT(f->d), f->end0.v, f->end1.v, f->radius.v, s, IPOINT(f->sp), op);
+	checkflush(f->dst.v);
 	if(locked)
 		unlockdisplay(d->display);
 }
@@ -754,7 +754,7 @@ Image_bezierop(void *fp)
 	F_Image_bezierop *f;
 
 	f = fp;
-	drawbezier(fp, f->op);
+	drawbezier(fp, f->op.v);
 }
 
 static void
@@ -765,14 +765,14 @@ drawfillbezier(void *fp, int op)
 	int locked;
 
 	f = fp;
-	d = checkimage(f->dst);
-	s = checkimage(f->src);
+	d = checkimage(f->dst.v);
+	s = checkimage(f->src.v);
 	if(d->display != s->display)
 		return;
 	locked = lockdisplay(d->display);
 	fillbezierop(d, IPOINT(f->a), IPOINT(f->b), IPOINT(f->c),
-			IPOINT(f->d), f->wind, s, IPOINT(f->sp), op);
-	checkflush(f->dst);
+			IPOINT(f->d), f->wind.v, s, IPOINT(f->sp), op);
+	checkflush(f->dst.v);
 	if(locked)
 		unlockdisplay(d->display);
 }
@@ -789,7 +789,7 @@ Image_fillbezierop(void *fp)
 	F_Image_fillbezierop *f;
 
 	f = fp;
-	drawfillbezier(fp, f->op);
+	drawfillbezier(fp, f->op.v);
 }
 
 static void
@@ -800,19 +800,19 @@ drawfillsplinepoly(void *fp, int smooth, int op)
 	int locked;
 
 	f = fp;
-	d = checkimage(f->dst);
-	s = checkimage(f->src);
+	d = checkimage(f->dst.v);
+	s = checkimage(f->src.v);
 	if(d->display != s->display)
 		return;
 	locked = lockdisplay(d->display);
 	/* sleazy: we know that Draw_Points have same shape as Points */
 	if(smooth)
-		fillbezsplineop(d, (Point*)f->p->data, f->p->len,
-			f->wind, s, IPOINT(f->sp), op);
+		fillbezsplineop(d, (Point*)f->p.v->data, f->p.v->len,
+			f->wind.v, s, IPOINT(f->sp), op);
 	else
-		fillpolyop(d, (Point*)f->p->data, f->p->len,
-			f->wind, s, IPOINT(f->sp), op);
-	checkflush(f->dst);
+		fillpolyop(d, (Point*)f->p.v->data, f->p.v->len,
+			f->wind.v, s, IPOINT(f->sp), op);
+	checkflush(f->dst.v);
 	if(locked)
 		unlockdisplay(d->display);
 }
@@ -829,7 +829,7 @@ Image_fillpolyop(void *fp)
 	F_Image_fillpolyop *f;
 
 	f = fp;
-	drawfillsplinepoly(fp, 0, f->op);
+	drawfillsplinepoly(fp, 0, f->op.v);
 }
 
 void
@@ -844,7 +844,7 @@ Image_fillbezsplineop(void *fp)
 	F_Image_fillbezsplineop *f;
 
 	f = fp;
-	drawfillsplinepoly(fp, 1, f->op);
+	drawfillsplinepoly(fp, 1, f->op.v);
 }
 
 static void
@@ -855,19 +855,19 @@ drawarcellipse(void *fp, int isarc, int alpha, int phi, int op)
 	int locked;
 
 	f = fp;
-	d = checkimage(f->dst);
-	s = checkimage(f->src);
-	if(d->display != s->display || f->thick < 0 || f->a<0 || f->b<0)
+	d = checkimage(f->dst.v);
+	s = checkimage(f->src.v);
+	if(d->display != s->display || f->thick.v < 0 || f->a.v < 0 || f->b.v < 0)
 		return;
 
 	locked = lockdisplay(d->display);
 	if(isarc)
-		arcop(d, IPOINT(f->c), f->a, f->b, f->thick, s,
+		arcop(d, IPOINT(f->c), f->a.v, f->b.v, f->thick.v, s,
 			IPOINT(f->sp), alpha, phi, op);
 	else
-		ellipseop(d, IPOINT(f->c), f->a, f->b, f->thick, s,
+		ellipseop(d, IPOINT(f->c), f->a.v, f->b.v, f->thick.v, s,
 			IPOINT(f->sp), op);
-	checkflush(f->dst);
+	checkflush(f->dst.v);
 	if(locked)
 		unlockdisplay(d->display);
 }
@@ -884,7 +884,7 @@ Image_ellipseop(void *fp)
 	F_Image_ellipseop *f;
 
 	f = fp;
-	drawarcellipse(fp, 0, 0, 0, f->op);
+	drawarcellipse(fp, 0, 0, 0, f->op.v);
 }
 
 void
@@ -893,7 +893,7 @@ Image_arc(void *fp)
 	F_Image_arc *f;
 
 	f = fp;
-	drawarcellipse(fp, 1, f->alpha, f->phi, SoverD);
+	drawarcellipse(fp, 1, f->alpha.v, f->phi.v, SoverD);
 }
 
 void
@@ -902,7 +902,7 @@ Image_arcop(void *fp)
 	F_Image_arcop *f;
 
 	f = fp;
-	drawarcellipse(fp, 1, f->alpha, f->phi, f->op);
+	drawarcellipse(fp, 1, f->alpha.v, f->phi.v, f->op.v);
 }
 
 static void
@@ -913,17 +913,20 @@ drawfillarcellipse(void *fp, int isarc, int alpha, int phi, int op)
 	int locked;
 
 	f = fp;
-	d = checkimage(f->dst);
-	s = checkimage(f->src);
-	if(d->display != s->display || f->a<0 || f->b<0)
+	DP("drawfillarcellipse: (%d, %d), a: %d, b: %d, (%d, %d)\n",
+		f->c.x.v, f->c.y.v, f->a.v, f->b.v, f->sp.x.v, f->sp.y.v);
+
+	d = checkimage(f->dst.v);
+	s = checkimage(f->src.v);
+	if(d->display != s->display || f->a.v < 0 || f->b.v < 0)
 		return;
 
 	locked = lockdisplay(d->display);
 	if(isarc)
-		fillarcop(d, IPOINT(f->c), f->a, f->b, s, IPOINT(f->sp), alpha, phi, op);
+		fillarcop(d, IPOINT(f->c), f->a.v, f->b.v, s, IPOINT(f->sp), alpha, phi, op);
 	else
-		fillellipseop(d, IPOINT(f->c), f->a, f->b, s, IPOINT(f->sp), op);
-	checkflush(f->dst);
+		fillellipseop(d, IPOINT(f->c), f->a.v, f->b.v, s, IPOINT(f->sp), op);
+	checkflush(f->dst.v);
 	if(locked)
 		unlockdisplay(d->display);
 }
@@ -940,7 +943,7 @@ Image_fillellipseop(void *fp)
 	F_Image_fillellipseop *f;
 
 	f = fp;
-	drawfillarcellipse(fp, 0, 0, 0, f->op);
+	drawfillarcellipse(fp, 0, 0, 0, f->op.v);
 }
 
 void
@@ -949,7 +952,7 @@ Image_fillarc(void *fp)
 	F_Image_fillarc *f;
 
 	f = fp;
-	drawfillarcellipse(fp, 1, f->alpha, f->phi, SoverD);
+	drawfillarcellipse(fp, 1, f->alpha.v, f->phi.v, SoverD);
 }
 
 void
@@ -958,7 +961,7 @@ Image_fillarcop(void *fp)
 	F_Image_fillarcop *f;
 
 	f = fp;
-	drawfillarcellipse(fp, 1, f->alpha, f->phi, f->op);
+	drawfillarcellipse(fp, 1, f->alpha.v, f->phi.v, f->op.v);
 }
 
 static void
@@ -972,14 +975,14 @@ drawtext(void *fp, int op)
 	int locked;
 
 	f = fp;
-	if(f->dst == H || f->src == H)
+	if(f->dst.v == H || f->src.v == H)
 		goto Return;
-	if(f->font == H || f->str == H)
+	if(f->font.v == H || f->str.v == H)
 		goto Return;
-	str = f->str;
-	d = checkimage(f->dst);
-	s = checkimage(f->src);
-	font = checkfont(f->font);
+	str = f->str.v;
+	d = checkimage(f->dst.v);
+	s = checkimage(f->src.v);
+	font = checkfont(f->font.v);
 	if(d->display!=s->display || d->display!=font->display)
 		return;
 	locked = lockdisplay(d->display);
@@ -987,11 +990,11 @@ drawtext(void *fp, int op)
 		pt = stringnop(d, IPOINT(f->p), s, IPOINT(f->sp), font, str->Sascii, str->len, op);
 	else
 		pt = runestringnop(d, IPOINT(f->p), s, IPOINT(f->sp), font, str->Srune, -str->len, op);
-	checkflush(f->dst);
+	checkflush(f->dst.v);
 	if(locked)
 		unlockdisplay(d->display);
     Return:
-	P2P(*f->ret, pt);
+	PL2P(*f->ret.v, pt);
 }
 
 void
@@ -1006,7 +1009,7 @@ Image_textop(void *fp)
 	F_Image_textop *f;
 
 	f = fp;
-	drawtext(fp, f->op);
+	drawtext(fp, f->op.v);
 }
 
 static void
@@ -1020,15 +1023,15 @@ drawtextbg(void *fp, int op)
 	int locked;
 
 	f = fp;
-	if(f->dst == H || f->src == H)
+	if(f->dst.v == H || f->src.v == H)
 		goto Return;
-	if(f->font == H || f->str == H)
+	if(f->font.v == H || f->str.v == H)
 		goto Return;
-	str = f->str;
-	d = checkimage(f->dst);
-	s = checkimage(f->src);
-	bg = checkimage(f->bg);
-	font = checkfont(f->font);
+	str = f->str.v;
+	d = checkimage(f->dst.v);
+	s = checkimage(f->src.v);
+	bg = checkimage(f->bg.v);
+	font = checkfont(f->font.v);
 	if(d->display!=s->display || d->display!=font->display)
 		return;
 	locked = lockdisplay(d->display);
@@ -1036,11 +1039,11 @@ drawtextbg(void *fp, int op)
 		pt = stringnbgop(d, IPOINT(f->p), s, IPOINT(f->sp), font, str->Sascii, str->len, bg, IPOINT(f->bgp), op);
 	else
 		pt = runestringnbgop(d, IPOINT(f->p), s, IPOINT(f->sp), font, str->Srune, -str->len, bg, IPOINT(f->bgp), op);
-	checkflush(f->dst);
+	checkflush(f->dst.v);
 	if(locked)
 		unlockdisplay(d->display);
     Return:
-	P2P(*f->ret, pt);
+	PL2P(*f->ret.v, pt);
 }
 
 void
@@ -1055,7 +1058,7 @@ Image_textbgop(void *fp)
 	F_Image_textbgop *f;
 
 	f = fp;
-	drawtextbg(fp, f->op);
+	drawtextbg(fp, f->op.v);
 }
 
 static void
@@ -1066,13 +1069,13 @@ drawborder(void *fp, int op)
 	int locked;
 
 	f = fp;
-	d = checkimage(f->dst);
-	s = checkimage(f->src);
+	d = checkimage(f->dst.v);
+	s = checkimage(f->src.v);
 	if(d->display != s->display)
 		return;
 	locked = lockdisplay(d->display);
-	borderop(d, IRECT(f->r), f->i, s, IPOINT(f->sp), op);
-	checkflush(f->dst);
+	borderop(d, IRECT(f->r), f->i.v, s, IPOINT(f->sp), op);
+	checkflush(f->dst.v);
 	if(locked)
 		unlockdisplay(d->display);
 }
@@ -1091,12 +1094,12 @@ Display_newimage(void *fp)
 	int locked;
 
 	f = fp;
-	d = checkdisplay(f->d);
-	destroy(*f->ret);
-	*f->ret = H;
+	d = checkdisplay(f->d.v);
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
 	locked = lockdisplay(d);
-	*f->ret = allocdrawimage((DDisplay*)f->d, f->r, f->chans.desc,
-				nil, f->repl, f->color);
+	f->ret.v->v = allocdrawimage((DDisplay*)f->d.v, f->r, f->chans.desc.v,
+				nil, f->repl.v, f->color.v);
 	if(locked)
 		unlockdisplay(d);
 }
@@ -1110,14 +1113,14 @@ Display_colormix(void *fp)
 	int locked;
 
 	f = fp;
-	destroy(*f->ret);
-	*f->ret = H;
-	disp = checkdisplay(f->d);
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
+	disp = checkdisplay(f->d.v);
 	locked = lockdisplay(disp);
-	i = allocimagemix(disp, f->c1, f->c2);
+	i = allocimagemix(disp, f->c1.v, f->c2.v);
 	if(locked)
 		unlockdisplay(disp);
-	*f->ret = mkdrawimage(i, H, f->d, nil);
+	f->ret.v->v = mkdrawimage(i, H, f->d.v, nil);
 }
 
 void
@@ -1129,10 +1132,10 @@ Image_readpixels(void *fp)
 	int locked;
 
 	f = fp;
-	R2R(r, f->r);
-	i = checkimage(f->src);
+	R2RL(r, f->r);
+	i = checkimage(f->src.v);
 	locked = lockdisplay(i->display);
-	*f->ret = unloadimage(i, r, f->data->data, f->data->len);
+	f->ret.v->v = unloadimage(i, r, f->data.v->data, f->data.v->len);
 	if(locked)
 		unlockdisplay(i->display);
 }
@@ -1146,11 +1149,11 @@ Image_writepixels(void *fp)
 	int locked;
 
 	f = fp;
-	R2R(r, f->r);
-	i = checkimage(f->dst);
+	R2RL(r, f->r);
+	i = checkimage(f->dst.v);
 	locked = lockdisplay(i->display);
-	*f->ret = loadimage(i, r, f->data->data, f->data->len);
-	checkflush(f->dst);
+	f->ret.v->v = loadimage(i, r, f->data.v->data, f->data.v->len);
+	checkflush(f->dst.v);
 	if(locked)
 		unlockdisplay(i->display);
 }
@@ -1161,7 +1164,7 @@ Image_arrow(void *fp)
 	F_Image_arrow *f;
 
 	f = fp;
-	*f->ret = ARROW(f->a, f->b, f->c);
+	f->ret.v->v = ARROW(f->a.v, f->b.v, f->c.v);
 }
 
 void
@@ -1173,20 +1176,20 @@ Image_name(void *fp)
 	char *name;
 
 	f = fp;
-	*f->ret = -1;
-	i = checkimage(f->src);
-	name = string2c(f->name);
+	f->ret.v->v = -1;
+	i = checkimage(f->src.v);
+	name = string2c(f->name.v);
 	locked = lockdisplay(i->display);
-	*f->ret = ok = nameimage(i, name, f->in);
+	f->ret.v->v = ok = nameimage(i, name, f->in.v);
 	if(locked)
 		unlockdisplay(i->display);
 	if(ok){
-		destroy(f->src->iname);
-		if(f->in){
-			f->src->iname = f->name;
-			D2H(f->name)->ref++;
+		destroy(f->src.v->iname.v);
+		if(f->in.v){
+			f->src.v->iname.v = f->name.v;
+			D2H(f->name.v)->ref++;
 		}else
-			f->src->iname = H;
+			f->src.v->iname.v = H;
 	}
 }
 
@@ -1213,15 +1216,15 @@ Display_open(void *fp)
 	F_Display_open *f;
 
 	f = fp;
-	destroy(*f->ret);
-	*f->ret = H;
-	disp = lookupdisplay(f->d);
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
+	disp = lookupdisplay(f->d.v);
 	if(disp == nil)
 		return;
-	i = display_open(disp, string2c(f->name));
+	i = display_open(disp, string2c(f->name.v));
 	if(i == nil)
 		return;
-	*f->ret = allocdrawimage((DDisplay*)f->d, DRECT(i->r), i->chan, i, 0, 0);
+	f->ret.v->v = allocdrawimage((DDisplay*)f->d.v, DRECT(i->r), i->chan, i, 0, 0);
 }
 
 void
@@ -1234,25 +1237,25 @@ Display_namedimage(void *fp)
 	int locked;
 
 	f = fp;
-	destroy(*f->ret);
-	*f->ret = H;
-	d = checkdisplay(f->d);
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
+	d = checkdisplay(f->d.v);
 	locked = lockdisplay(d);
-	i = namedimage(d, string2c(f->name));
+	i = namedimage(d, string2c(f->name.v));
 	if(locked)
 		unlockdisplay(d);
 	if(i == nil)
 		return;
-	di =  allocdrawimage((DDisplay*)f->d, DRECT(i->r), i->chan, i, i->repl, 0);
-	*f->ret = di;
+	di =  allocdrawimage((DDisplay*)f->d.v, DRECT(i->r), i->chan, i, i->repl, 0);
+	f->ret.v->v = di;
 	if(di == H){
 		locked = lockdisplay(d);
 		freeimage(i);
 		if(locked)
 			unlockdisplay(d);
 	}else{
-		di->iname = f->name;
-		D2H(f->name)->ref++;
+		di->iname.v = f->name.v;
+		D2H(f->name.v)->ref++;
 	}
 }
 
@@ -1266,17 +1269,17 @@ Display_readimage(void *fp)
 	int locked;
 
 	f = fp;
-	destroy(*f->ret);
-	*f->ret = H;
-	fd = f->fd;
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
+	fd = f->fd.v;
 	if(fd == H)
 		return;
-	disp = checkdisplay(f->d);
-	i = readimage(disp, fd->fd, 1);
+	disp = checkdisplay(f->d.v);
+	i = readimage(disp, fd->fd.v, 1);
 	if(i == nil)
 		return;
-	*f->ret = allocdrawimage((DDisplay*)f->d, DRECT(i->r), i->chan, i, 0, 0);
-	if(*f->ret == H){
+	f->ret.v->v = allocdrawimage((DDisplay*)f->d.v, DRECT(i->r), i->chan, i, 0, 0);
+	if(f->ret.v->v == H){
 		locked = lockdisplay(disp);
 		freeimage(i);
 		if(locked)
@@ -1292,14 +1295,14 @@ Display_writeimage(void *fp)
 	Sys_FD *fd;
 
 	f = fp;
-	*f->ret = -1;
-	fd = f->fd;
+	f->ret.v->v = -1;
+	fd = f->fd.v;
 	if(fd == H)
 		return;
-	i = checkimage(f->i);
-	if(checkdisplay(f->d) != i->display)
+	i = checkimage(f->i.v);
+	if(checkdisplay(f->d.v) != i->display)
 		return;
-	*f->ret = writeimage(fd->fd, i, 1);	/* TO DO: dolock? */
+	f->ret.v->v = writeimage(fd->fd.v, i, 1);	/* TO DO: dolock? */
 }
 
 Draw_Screen*
@@ -1316,13 +1319,13 @@ mkdrawscreen(Screen *s, Draw_Display *display)
 		return nil;
 	ds = H2D(DScreen*, h);
 	ds->screen = s;
-	ds->drawscreen.fill = dfill;
+	ds->drawscreen.fill.v = dfill;
 	D2H(dfill)->ref++;
-	ds->drawscreen.image = dimage;
+	ds->drawscreen.image.v = dimage;
 	D2H(dimage)->ref++;
-	ds->drawscreen.display = dimage->display;
-	D2H(dimage->display)->ref++;
-	ds->drawscreen.id = s->id;
+	ds->drawscreen.display.v = dimage->display.v;
+	D2H(dimage->display.v)->ref++;
+	ds->drawscreen.id.v = s->id;
 	ds->dref = s->display->limbo;
 	ds->dref->ref++;
 	return &ds->drawscreen;
@@ -1346,13 +1349,13 @@ allocdrawscreen(Draw_Image *dimage, Draw_Image *dfill, int public)
 		return nil;
 	ds = H2D(DScreen*, h);
 	ds->screen = s;
-	ds->drawscreen.fill = dfill;
+	ds->drawscreen.fill.v = dfill;
 	D2H(dfill)->ref++;
-	ds->drawscreen.image = dimage;
+	ds->drawscreen.image.v = dimage;
 	D2H(dimage)->ref++;
-	ds->drawscreen.display = dimage->display;
-	D2H(dimage->display)->ref++;
-	ds->drawscreen.id = s->id;
+	ds->drawscreen.display.v = dimage->display.v;
+	D2H(dimage->display.v)->ref++;
+	ds->drawscreen.id.v = s->id;
 	ds->dref = image->display->limbo;
 	ds->dref->ref++;
 	return ds;
@@ -1367,14 +1370,14 @@ Screen_allocate(void *fp)
 	int locked;
 
 	f = fp;
-	destroy(*f->ret);
-	*f->ret = H;
-	image = checkimage(f->image);
-	checkimage(f->fill);
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
+	image = checkimage(f->image.v);
+	checkimage(f->fill.v);
 	locked = lockdisplay(image->display);
-	ds = allocdrawscreen(f->image, f->fill, f->public);
+	ds = allocdrawscreen(f->image.v, f->fill.v, f->public.v);
 	if(ds != nil)
-		*f->ret = &ds->drawscreen;
+		f->ret.v->v = &ds->drawscreen;
 	if(locked)
 		unlockdisplay(image->display);
 }
@@ -1390,11 +1393,11 @@ Display_publicscreen(void *fp)
 	int locked;
 
 	f = fp;
-	destroy(*f->ret);
-	*f->ret = H;
-	disp = checkdisplay(f->d);
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
+	disp = checkdisplay(f->d.v);
 	locked = lockdisplay(disp);
-	s = publicscreen(disp, f->id, disp->image->chan);
+	s = publicscreen(disp, f->id.v, disp->image->chan);
 	if(locked)
 		unlockdisplay(disp);
 	if(s == nil)
@@ -1404,14 +1407,14 @@ Display_publicscreen(void *fp)
 		return;
 	ds = H2D(DScreen*, h);
 	ds->screen = s;
-	ds->drawscreen.fill = H;
-	ds->drawscreen.image =H;
-	ds->drawscreen.id = s->id;
-	ds->drawscreen.display = f->d;
-	D2H(f->d)->ref++;
+	ds->drawscreen.fill.v = H;
+	ds->drawscreen.image.v = H;
+	ds->drawscreen.id.v = s->id;
+	ds->drawscreen.display.v = f->d.v;
+	D2H(f->d.v)->ref++;
 	ds->dref = disp->limbo;
 	ds->dref->ref++;
-	*f->ret = &ds->drawscreen;
+	f->ret.v->v = &ds->drawscreen;
 }
 
 void
@@ -1424,9 +1427,9 @@ freedrawscreen(Heap *h, int swept)
 
 	ds = H2D(DScreen*, h);
 	if(!swept) {
-		destroy(ds->drawscreen.image);
-		destroy(ds->drawscreen.fill);
-		destroy(ds->drawscreen.display);
+		destroy(ds->drawscreen.image.v);
+		destroy(ds->drawscreen.fill.v);
+		destroy(ds->drawscreen.display.v);
 	}
 	s = lookupscreen(&ds->drawscreen);
 	if(s == nil){
@@ -1457,11 +1460,11 @@ Font_build(void *fp)
 	int locked;
 
 	f = fp;
-	destroy(*f->ret);
-	*f->ret = H;
-	disp = checkdisplay(f->d);
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
+	disp = checkdisplay(f->d.v);
 
-	name = string2c(f->name);
+	name = string2c(f->name.v);
 	font = font_open(disp, name);
 	if(font == nil) {
 		if(strcmp(name, deffontname) == 0) {
@@ -1471,10 +1474,10 @@ Font_build(void *fp)
 			data = buf;
 		}
 		else
-		if(f->desc == H)
+		if(f->desc.v == H)
 			return;
 		else
-			data = string2c(f->desc);
+			data = string2c(f->desc.v);
 
 		locked = lockdisplay(disp);
 		font = buildfont(disp, data, name);
@@ -1490,16 +1493,16 @@ Font_build(void *fp)
 
 	dfont = H2D(DFont*, h);
 	dfont->font = font;
-	dfont->drawfont.name = f->name;
-	D2H(f->name)->ref++;
-	dfont->drawfont.height = font->height;
-	dfont->drawfont.ascent = font->ascent;
-	dfont->drawfont.display = f->d;
-	D2H(f->d)->ref++;
+	dfont->drawfont.name.v = f->name.v;
+	D2H(f->name.v)->ref++;
+	dfont->drawfont.height.v = font->height;
+	dfont->drawfont.ascent.v = font->ascent;
+	dfont->drawfont.display.v = f->d.v;
+	D2H(f->d.v)->ref++;
 	dfont->dref = disp->limbo;
 	dfont->dref->ref++;
 
-	*f->ret = &dfont->drawfont;
+	f->ret.v->v = &dfont->drawfont;
 }
 
 Font*
@@ -1634,11 +1637,11 @@ Font_open(void *fp)
 
 	f = fp;
 
-	destroy(*f->ret);
-	*f->ret = H;
-	disp = checkdisplay(f->d);
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
+	disp = checkdisplay(f->d.v);
 
-	font = font_open(disp, string2c(f->name));
+	font = font_open(disp, string2c(f->name.v));
 	if(font == 0)
 		return;
 
@@ -1648,15 +1651,15 @@ Font_open(void *fp)
 
 	df = H2D(DFont*, h);
 	df->font = font;
-	df->drawfont.name = f->name;
-	D2H(f->name)->ref++;
-	df->drawfont.height = font->height;
-	df->drawfont.ascent = font->ascent;
-	df->drawfont.display = f->d;
-	D2H(f->d)->ref++;
+	df->drawfont.name.v = f->name.v;
+	D2H(f->name.v)->ref++;
+	df->drawfont.height.v = font->height;
+	df->drawfont.ascent.v = font->ascent;
+	df->drawfont.display.v = f->d.v;
+	D2H(f->d.v)->ref++;
 	df->dref = disp->limbo;
 	df->dref->ref++;
-	*f->ret = &df->drawfont;
+	f->ret.v->v = &df->drawfont;
 }
 
 void
@@ -1668,13 +1671,13 @@ Font_width(void *fp)
 	int locked;
 
 	f = fp;
-	s = string2c(f->str);
-	if(f->f == H || s[0]=='\0')
-		*f->ret = 0;
+	s = string2c(f->str.v);
+	if(f->f.v == H || s[0]=='\0')
+		f->ret.v->v = 0;
 	else{
-		font = checkfont(f->f);
+		font = checkfont(f->f.v);
 		locked = lockdisplay(font->display);
-		*f->ret = stringwidth(font, s);
+		f->ret.v->v = stringwidth(font, s);
 		if(locked)
 			unlockdisplay(font->display);
 	}
@@ -1688,9 +1691,9 @@ Font_bbox(void *fp)
 
 	/* place holder for the real thing */
 	f = fp;
-	ret = f->ret;
-	ret->min.x = ret->min.y = 0;
-	ret->max.x = ret->max.y = 0;
+	ret = f->ret.v;
+	ret->min.x.v = ret->min.y.v = 0;
+	ret->max.x.v = ret->max.y.v = 0;
 }
 
 /*
@@ -1706,8 +1709,8 @@ freedrawfont(Heap*h, int swept)
 	d = H2D(Draw_Font*, h);
 	f = lookupfont(d);
 	if(!swept) {
-		destroy(d->name);
-		destroy(d->display);
+		destroy(d->name.v);
+		destroy(d->display.v);
 	}
 	font_close(f);
 	display_dec(((DFont*)d)->dref);
@@ -1720,10 +1723,10 @@ Chans_text(void *fp)
 	char buf[16];
 
 	f = fp;
-	destroy(*f->ret);
-	*f->ret = H;
-	if(chantostr(buf, f->c.desc) != nil)
-		retstr(buf, f->ret);
+	destroy(f->ret.v->v);
+	f->ret.v->v = H;
+	if(chantostr(buf, f->c.desc.v) != nil)
+		retstr(buf, &f->ret.v->v);
 }
 
 void
@@ -1732,7 +1735,7 @@ Chans_depth(void *fp)
 	F_Chans_depth *f;
 
 	f = fp;
-	*f->ret = chantodepth(f->c.desc);
+	f->ret.v->v = chantodepth(f->c.desc.v);
 }
 
 void
@@ -1741,7 +1744,7 @@ Chans_eq(void *fp)
 	F_Chans_eq *f;
 
 	f = fp;
-	*f->ret = f->c.desc == f->d.desc;
+	f->ret.v->v = f->c.desc.v == f->d.desc.v;
 }
 
 void
@@ -1750,7 +1753,7 @@ Chans_mk(void *fp)
 	F_Chans_mk *f;
 
 	f = fp;
-	f->ret->desc = strtochan(string2c(f->s));
+	f->ret.v->desc.v = strtochan(string2c(f->s.v));
 }
 
 void
@@ -1763,15 +1766,15 @@ Display_rgb(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
+	r = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(r);
-	disp = checkdisplay(f->d);
+	disp = checkdisplay(f->d.v);
 
-	c = ((f->r&255)<<24)|((f->g&255)<<16)|((f->b&255)<<8)|0xFF;
+	c = ((f->r.v&255)<<24)|((f->g.v&255)<<16)|((f->b.v&255)<<8)|0xFF;
 
 	locked = lockdisplay(disp);
-	*f->ret = color((DDisplay*)f->d, c);
+	f->ret.v->v = color((DDisplay*)f->d.v, c);
 	if(locked)
 		unlockdisplay(disp);
 }
@@ -1783,7 +1786,7 @@ Display_rgb2cmap(void *fp)
 
 	f = fp;
 	/* f->display is unused, but someday may have color map */
-	*f->ret = rgb2cmap(f->r, f->g, f->b);
+	f->ret.v->v = rgb2cmap(f->r.v, f->g.v, f->b.v);
 }
 
 void
@@ -1794,10 +1797,10 @@ Display_cmap2rgb(void *fp)
 
 	f = fp;
 	/* f->display is unused, but someday may have color map */
-	c = cmap2rgb(f->c);
-	f->ret->t0 = (c>>16)&0xFF;
-	f->ret->t1 = (c>>8)&0xFF;
-	f->ret->t2 = (c>>0)&0xFF;
+	c = cmap2rgb(f->c.v);
+	f->ret.v->t0.v = (c>>16)&0xFF;
+	f->ret.v->t1.v = (c>>8)&0xFF;
+	f->ret.v->t2.v = (c>>0)&0xFF;
 }
 
 void
@@ -1807,7 +1810,7 @@ Display_cmap2rgba(void *fp)
 
 	f = fp;
 	/* f->display is unused, but someday may have color map */
-	*f->ret = cmap2rgba(f->c);
+	f->ret.v->v = cmap2rgba(f->c.v);
 }
 
 void
@@ -1816,7 +1819,7 @@ Draw_setalpha(void *fp)
 	F_Draw_setalpha *f;
 
 	f = fp;
-	*f->ret = setalpha(f->c, f->a);
+	f->ret.v->v = setalpha(f->c.v, f->a.v);
 }
 
 void
@@ -1826,9 +1829,9 @@ Draw_icossin(void *fp)
 	s32 s, c;
 
 	f = fp;
-	icossin(f->deg, &s, &c);
-	f->ret->t0 = s;
-	f->ret->t1 = c;
+	icossin(f->deg.v, &s, &c);
+	f->ret.v->t0.v = s;
+	f->ret.v->t1.v = c;
 }
 
 void
@@ -1838,9 +1841,9 @@ Draw_icossin2(void *fp)
 	s32 s, c;
 
 	f = fp;
-	icossin2(f->p.x, f->p.y, &s, &c);
-	f->ret->t0 = s;
-	f->ret->t1 = c;
+	icossin2(f->p.x.v, f->p.y.v, &s, &c);
+	f->ret.v->t0.v = s;
+	f->ret.v->t1.v = c;
 }
 
 void
@@ -1849,7 +1852,7 @@ Draw_bytesperline(void *fp)
 	F_Draw_bytesperline *f;
 
 	f = fp;
-	*f->ret = bytesperline(IRECT(f->r), f->d);
+	f->ret.v->v = bytesperline(IRECT(f->r), f->d.v);
 }
 
 Draw_Image*
@@ -1858,10 +1861,10 @@ color(DDisplay *dd, ulong color)
 	int c;
 	Draw_Rect r;
 
-	r.min.x = 0;
-	r.min.y = 0;
-	r.max.x = 1;
-	r.max.y = 1;
+	r.min.x.v = 0;
+	r.min.y.v = 0;
+	r.max.x.v = 1;
+	r.max.y.v = 1;
 	c = (color&0xff) == 0xff ? RGB24: RGBA32;
 	return allocdrawimage(dd, r, c, nil, 1, color);
 }
@@ -1878,19 +1881,19 @@ mkdrawimage(Image *i, Draw_Screen *screen, Draw_Display *display, void *ref)
 
 	di = H2D(DImage*, h);
 	di->image = i;
-	di->drawimage.screen = screen;
+	di->drawimage.screen.v = screen;
 	if(screen != H)
 		D2H(screen)->ref++;
-	di->drawimage.display = display;
+	di->drawimage.display.v = display;
 	if(display != H)
 		D2H(display)->ref++;
 	di->refreshptr = ref;
 
-	R2R(di->drawimage.r, i->r);
-	R2R(di->drawimage.clipr, i->clipr);
-	di->drawimage.chans.desc = i->chan;
-	di->drawimage.depth = i->depth;
-	di->drawimage.repl = i->repl;
+	RL2R(di->drawimage.r, i->r);
+	RL2R(di->drawimage.clipr, i->clipr);
+	di->drawimage.chans.desc.v = i->chan;
+	di->drawimage.depth.v = i->depth;
+	di->drawimage.repl.v = i->repl;
 	di->flush = 1;
 	di->dref = i->display->limbo;
 	di->dref->ref++;
@@ -1908,44 +1911,47 @@ Screen_newwindow(void *fp)
 	void *v;
 
 	f = fp;
-	s = checkscreen(f->screen);
-	R2R(r, f->r);
+	s = checkscreen(f->screen.v);
+	R2RL(r, f->r);
 
-	if(f->backing != Refnone && f->backing != Refbackup)
-		f->backing = Refbackup;
+	if(f->backing.v != Refnone && f->backing.v != Refbackup)
+		f->backing.v = Refbackup;
 
-	v = *f->ret;
-	*f->ret = H;
+	v = f->ret.v->v;
+	f->ret.v->v = H;
 	destroy(v);
 
 	locked = lockdisplay(s->display);
-	i = allocwindow(s, r, f->backing, f->color);
+	i = allocwindow(s, r, f->backing.v, f->color.v);
 	if(locked)
 		unlockdisplay(s->display);
 	if(i == nil)
 		return;
 
-	*f->ret = mkdrawimage(i, f->screen, f->screen->display, 0);
+	f->ret.v->v = mkdrawimage(i, f->screen.v, f->screen.v->display.v, 0);
 }
+
+/* Arrays are allocated based on compiler descs which treat pointers as 8 bytes */
+typedef MPTR(Draw_Image*) DIMGPTR;
 
 static
 void
 screentopbot(Draw_Screen *screen, Array *array, void (*topbot)(Image **, int))
 {
 	Screen *s;
-	Draw_Image **di;
+	DIMGPTR *di;
 	Image **ip;
 	int i, n, locked;
 
 	s = checkscreen(screen);
-	di = (Draw_Image**)array->data;
+	di = (DIMGPTR*)array->data;
 	ip = malloc(array->len * sizeof(Image*));
 	if(ip == nil)
 		return;
 	n = 0;
 	for(i=0; i<array->len; i++)
-		if(di[i] != H){
-			ip[n] = lookupimage(di[i]);
+		if(di[i].v != H){
+			ip[n] = lookupimage(di[i].v);
 			if(ip[n]==nil || ip[n]->screen != s){
 				free(ip);
 				return;
@@ -1969,7 +1975,7 @@ Screen_top(void *fp)
 {
 	F_Screen_top *f;
 	f = fp;
-	screentopbot(f->screen, f->wins, topnwindows);
+	screentopbot(f->screen.v, f->wins.v, topnwindows);
 }
 
 void
@@ -1977,7 +1983,7 @@ Screen_bottom(void *fp)
 {
 	F_Screen_top *f;
 	f = fp;
-	screentopbot(f->screen, f->wins, bottomnwindows);
+	screentopbot(f->screen.v, f->wins.v, bottomnwindows);
 }
 
 void
@@ -2012,7 +2018,7 @@ Image_top(void *fp)
 	int locked;
 
 	f = fp;
-	i = checkimage(f->win);
+	i = checkimage(f->win.v);
 	locked = lockdisplay(i->display);
 	topwindow(i);
 	flushimage(i->display, 1);
@@ -2028,14 +2034,14 @@ Image_origin(void *fp)
 	int locked;
 
 	f = fp;
-	i = checkimage(f->win);
+	i = checkimage(f->win.v);
 	locked = lockdisplay(i->display);
 	if(originwindow(i, IPOINT(f->log), IPOINT(f->scr)) < 0)
-		*f->ret = -1;
+		f->ret.v->v = -1;
 	else{
-		f->win->r = DRECT(i->r);
-		f->win->clipr = DRECT(i->clipr);
-		*f->ret = 1;
+		f->win.v->r = DRECT(i->r);
+		f->win.v->clipr = DRECT(i->clipr);
+		f->ret.v->v = 1;
 	}
 	if(locked)
 		unlockdisplay(i->display);
@@ -2049,7 +2055,7 @@ Image_bottom(void *fp)
 	int locked;
 
 	f = fp;
-	i = checkimage(f->win);
+	i = checkimage(f->win.v);
 	locked = lockdisplay(i->display);
 	bottomwindow(i);
 	flushimage(i->display, 1);
@@ -2067,7 +2073,7 @@ allocdrawimage(DDisplay *ddisplay, Draw_Rect r, ulong chan, Image *iimage, int r
 
 	image = iimage;
 	if(iimage == nil){
-		R2R(rr, r);
+		R2RL(rr, r);
 		image = allocimage(ddisplay->display, rr, chan, repl, color);
 		if(image == nil)
 			return H;
@@ -2082,13 +2088,13 @@ allocdrawimage(DDisplay *ddisplay, Draw_Rect r, ulong chan, Image *iimage, int r
 
 	di = H2D(DImage*, h);
 	di->drawimage.r = r;
-	R2R(di->drawimage.clipr, image->clipr);
-	di->drawimage.chans.desc = chan;
-	di->drawimage.depth = chantodepth(chan);
-	di->drawimage.repl = repl;
-	di->drawimage.display = (Draw_Display*)ddisplay;
-	D2H(di->drawimage.display)->ref++;
-	di->drawimage.screen = H;
+	RL2R(di->drawimage.clipr, image->clipr);
+	di->drawimage.chans.desc.v = chan;
+	di->drawimage.depth.v = chantodepth(chan);
+	di->drawimage.repl.v = repl;
+	di->drawimage.display.v = (Draw_Display*)ddisplay;
+	D2H(di->drawimage.display.v)->ref++;
+	di->drawimage.screen.v = H;
 	di->dref = ddisplay->display->limbo;
 	di->dref->ref++;
 	di->image = image;

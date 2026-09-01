@@ -43,11 +43,11 @@ Math_import_int(void *fp)
 	int *x;
 
 	f = fp;
-	n = f->x->len;
-	if(f->b->len!=4*n)
+	n = f->x.v->len;
+	if(f->b.v->len!=4*n)
 		error(exMathia);
-	bp = (unsigned char *)(f->b->data);
-	x = (int*)(f->x->data);
+	bp = (unsigned char *)(f->b.v->data);
+	x = (int*)(f->x.v->data);
 	for(i=0; i<n; i++){
 		u = *bp++;
 		u = (u<<8) | *bp++;
@@ -67,11 +67,11 @@ Math_import_real32(void *fp)
 	double *x;
 
 	f = fp;
-	n = f->x->len;
-	if(f->b->len!=4*n)
+	n = f->x.v->len;
+	if(f->b.v->len!=4*n)
 		error(exMathia);
-	bp = (unsigned char *)(f->b->data);
-	x = (double*)(f->x->data);
+	bp = (unsigned char *)(f->b.v->data);
+	x = (double*)(f->x.v->data);
 	for(i=0; i<n; i++){
 		u = *bp++;
 		u = (u<<8) | *bp++;
@@ -92,11 +92,11 @@ Math_import_real(void *fp)
 	double *x;
 
 	f = fp;
-	n = f->x->len;
-	if(f->b->len!=8*n)
+	n = f->x.v->len;
+	if(f->b.v->len!=8*n)
 		error(exMathia);
-	bp = f->b->data;
-	x = (double*)(f->x->data);
+	bp = f->b.v->data;
+	x = (double*)(f->x.v->data);
 	for(i=0; i<n; i++){
 		u = *bp++;
 		u = (u<<8) | *bp++;
@@ -121,11 +121,11 @@ Math_export_int(void *fp)
 	int *x;
 
 	f = fp;
-	n = f->x->len;
-	if(f->b->len!=4*n)
+	n = f->x.v->len;
+	if(f->b.v->len!=4*n)
 		error(exMathia);
-	bp = (unsigned char *)(f->b->data);
-	x = (int*)(f->x->data);
+	bp = (unsigned char *)(f->b.v->data);
+	x = (int*)(f->x.v->data);
 	for(i=0; i<n; i++){
 		u = x[i];
 		*bp++ = u>>24;
@@ -145,11 +145,11 @@ Math_export_real32(void *fp)
 	double *x;
 
 	f = fp;
-	n = f->x->len;
-	if(f->b->len!=4*n)
+	n = f->x.v->len;
+	if(f->b.v->len!=4*n)
 		error(exMathia);
-	bp = (unsigned char *)(f->b->data);
-	x = (double*)(f->x->data);
+	bp = (unsigned char *)(f->b.v->data);
+	x = (double*)(f->x.v->data);
 	for(i=0; i<n; i++){
 		bits32.x = x[i];
 		u = bits32.u;
@@ -170,11 +170,11 @@ Math_export_real(void *fp)
 	double *x;
 
 	f = fp;
-	n = f->x->len;
-	if(f->b->len!=8*n)
+	n = f->x.v->len;
+	if(f->b.v->len!=8*n)
 		error(exMathia);
-	bp = (unsigned char *)(f->b->data);
-	x = (double*)(f->x->data);
+	bp = (unsigned char *)(f->b.v->data);
+	x = (double*)(f->x.v->data);
 	for(i=0; i<n; i++){
 		bits64.x = x[i];
 		u = bits64.u;
@@ -196,8 +196,8 @@ Math_bits32real(void *fp)
 	F_Math_bits32real *f;
 
 	f = fp;
-	bits32.u = f->b;
-	*f->ret = bits32.x;
+	bits32.u = f->b.v;
+	f->ret.v->v = bits32.x;
 }
 
 void
@@ -206,8 +206,8 @@ Math_bits64real(void *fp)
 	F_Math_bits64real *f;
 
 	f = fp;
-	bits64.u = f->b;
-	*f->ret = bits64.x;
+	bits64.u = f->b.v;
+	f->ret.v->v = bits64.x;
 }
 
 void
@@ -216,8 +216,8 @@ Math_realbits32(void *fp)
 	F_Math_realbits32 *f;
 
 	f = fp;
-	bits32.x = f->x;
-	*f->ret = bits32.u;
+	bits32.x = f->x.v;
+	f->ret.v->v = bits32.u;
 }
 
 void
@@ -226,8 +226,8 @@ Math_realbits64(void *fp)
 	F_Math_realbits64 *f;
 
 	f = fp;
-	bits64.x = f->x;
-	*f->ret = bits64.u;
+	bits64.x = f->x.v;
+	f->ret.v->v = bits64.u;
 }
 
 
@@ -238,7 +238,7 @@ Math_getFPcontrol(void *fp)
 
 	f = fp;
 
-	*f->ret = getFPcontrol();
+	f->ret.v->v = getFPcontrol();
 }
 
 void
@@ -248,7 +248,7 @@ Math_getFPstatus(void *fp)
 
 	f = fp;
 
-	*f->ret = getFPstatus();
+	f->ret.v->v = getFPstatus();
 }
 
 void
@@ -258,7 +258,7 @@ Math_finite(void *fp)
 
 	f = fp;
 
-	*f->ret = finite(f->x);
+	f->ret.v->v = finite(f->x.v);
 }
 
 void
@@ -268,7 +268,7 @@ Math_ilogb(void *fp)
 
 	f = fp;
 
-	*f->ret = ilogb(f->x);
+	f->ret.v->v = ilogb(f->x.v);
 }
 
 void
@@ -278,7 +278,7 @@ Math_isnan(void *fp)
 
 	f = fp;
 
-	*f->ret = isNaN(f->x);
+	f->ret.v->v = isNaN(f->x.v);
 }
 
 void
@@ -288,7 +288,7 @@ Math_acos(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_acos(f->x);
+	f->ret.v->v = __ieee754_acos(f->x.v);
 }
 
 void
@@ -298,7 +298,7 @@ Math_acosh(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_acosh(f->x);
+	f->ret.v->v = __ieee754_acosh(f->x.v);
 }
 
 void
@@ -308,7 +308,7 @@ Math_asin(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_asin(f->x);
+	f->ret.v->v = __ieee754_asin(f->x.v);
 }
 
 void
@@ -318,7 +318,7 @@ Math_asinh(void *fp)
 
 	f = fp;
 
-	*f->ret = asinh(f->x);
+	f->ret.v->v = asinh(f->x.v);
 }
 
 void
@@ -328,7 +328,7 @@ Math_atan(void *fp)
 
 	f = fp;
 
-	*f->ret = atan(f->x);
+	f->ret.v->v = atan(f->x.v);
 }
 
 void
@@ -338,7 +338,7 @@ Math_atanh(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_atanh(f->x);
+	f->ret.v->v = __ieee754_atanh(f->x.v);
 }
 
 void
@@ -348,7 +348,7 @@ Math_cbrt(void *fp)
 
 	f = fp;
 
-	*f->ret = cbrt(f->x);
+	f->ret.v->v = cbrt(f->x.v);
 }
 
 void
@@ -358,7 +358,7 @@ Math_ceil(void *fp)
 
 	f = fp;
 
-	*f->ret = ceil(f->x);
+	f->ret.v->v = ceil(f->x.v);
 }
 
 void
@@ -368,7 +368,7 @@ Math_cos(void *fp)
 
 	f = fp;
 
-	*f->ret = cos(f->x);
+	f->ret.v->v = cos(f->x.v);
 }
 
 void
@@ -378,7 +378,7 @@ Math_cosh(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_cosh(f->x);
+	f->ret.v->v = __ieee754_cosh(f->x.v);
 }
 
 void
@@ -388,7 +388,7 @@ Math_erf(void *fp)
 
 	f = fp;
 
-	*f->ret = erf(f->x);
+	f->ret.v->v = erf(f->x.v);
 }
 
 void
@@ -398,7 +398,7 @@ Math_erfc(void *fp)
 
 	f = fp;
 
-	*f->ret = erfc(f->x);
+	f->ret.v->v = erfc(f->x.v);
 }
 
 void
@@ -408,7 +408,7 @@ Math_exp(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_exp(f->x);
+	f->ret.v->v = __ieee754_exp(f->x.v);
 }
 
 void
@@ -418,7 +418,7 @@ Math_expm1(void *fp)
 
 	f = fp;
 
-	*f->ret = expm1(f->x);
+	f->ret.v->v = expm1(f->x.v);
 }
 
 void
@@ -428,7 +428,7 @@ Math_fabs(void *fp)
 
 	f = fp;
 
-	*f->ret = fabs(f->x);
+	f->ret.v->v = fabs(f->x.v);
 }
 
 void
@@ -438,7 +438,7 @@ Math_floor(void *fp)
 
 	f = fp;
 
-	*f->ret = floor(f->x);
+	f->ret.v->v = floor(f->x.v);
 }
 
 void
@@ -448,7 +448,7 @@ Math_j0(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_j0(f->x);
+	f->ret.v->v = __ieee754_j0(f->x.v);
 }
 
 void
@@ -458,7 +458,7 @@ Math_j1(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_j1(f->x);
+	f->ret.v->v = __ieee754_j1(f->x.v);
 }
 
 void
@@ -468,7 +468,7 @@ Math_log(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_log(f->x);
+	f->ret.v->v = __ieee754_log(f->x.v);
 }
 
 void
@@ -478,7 +478,7 @@ Math_log10(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_log10(f->x);
+	f->ret.v->v = __ieee754_log10(f->x.v);
 }
 
 void
@@ -488,7 +488,7 @@ Math_log1p(void *fp)
 
 	f = fp;
 
-	*f->ret = log1p(f->x);
+	f->ret.v->v = log1p(f->x.v);
 }
 
 void
@@ -498,7 +498,7 @@ Math_rint(void *fp)
 
 	f = fp;
 
-	*f->ret = rint(f->x);
+	f->ret.v->v = rint(f->x.v);
 }
 
 void
@@ -508,7 +508,7 @@ Math_sin(void *fp)
 
 	f = fp;
 
-	*f->ret = sin(f->x);
+	f->ret.v->v = sin(f->x.v);
 }
 
 void
@@ -518,7 +518,7 @@ Math_sinh(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_sinh(f->x);
+	f->ret.v->v = __ieee754_sinh(f->x.v);
 }
 
 void
@@ -528,7 +528,7 @@ Math_sqrt(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_sqrt(f->x);
+	f->ret.v->v = __ieee754_sqrt(f->x.v);
 }
 
 void
@@ -538,7 +538,7 @@ Math_tan(void *fp)
 
 	f = fp;
 
-	*f->ret = tan(f->x);
+	f->ret.v->v = tan(f->x.v);
 }
 
 void
@@ -548,7 +548,7 @@ Math_tanh(void *fp)
 
 	f = fp;
 
-	*f->ret = tanh(f->x);
+	f->ret.v->v = tanh(f->x.v);
 }
 
 void
@@ -558,7 +558,7 @@ Math_y0(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_y0(f->x);
+	f->ret.v->v = __ieee754_y0(f->x.v);
 }
 
 void
@@ -568,7 +568,7 @@ Math_y1(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_y1(f->x);
+	f->ret.v->v = __ieee754_y1(f->x.v);
 }
 
 void
@@ -578,7 +578,7 @@ Math_fdim(void *fp)
 
 	f = fp;
 
-	*f->ret = fdim(f->x, f->y);
+	f->ret.v->v = fdim(f->x.v, f->y.v);
 }
 
 void
@@ -588,7 +588,7 @@ Math_fmax(void *fp)
 
 	f = fp;
 
-	*f->ret = fmax(f->x, f->y);
+	f->ret.v->v = fmax(f->x.v, f->y.v);
 }
 
 void
@@ -598,7 +598,7 @@ Math_fmin(void *fp)
 
 	f = fp;
 
-	*f->ret = fmin(f->x, f->y);
+	f->ret.v->v = fmin(f->x.v, f->y.v);
 }
 
 void
@@ -608,7 +608,7 @@ Math_fmod(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_fmod(f->x, f->y);
+	f->ret.v->v = __ieee754_fmod(f->x.v, f->y.v);
 }
 
 void
@@ -618,7 +618,7 @@ Math_hypot(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_hypot(f->x, f->y);
+	f->ret.v->v = __ieee754_hypot(f->x.v, f->y.v);
 }
 
 void
@@ -628,7 +628,7 @@ Math_nextafter(void *fp)
 
 	f = fp;
 
-	*f->ret = nextafter(f->x, f->y);
+	f->ret.v->v = nextafter(f->x.v, f->y.v);
 }
 
 void
@@ -638,7 +638,7 @@ Math_pow(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_pow(f->x, f->y);
+	f->ret.v->v = __ieee754_pow(f->x.v, f->y.v);
 }
 
 
@@ -650,7 +650,7 @@ Math_FPcontrol(void *fp)
 
 	f = fp;
 
-	*f->ret = FPcontrol(f->r, f->mask);
+	f->ret.v->v = FPcontrol(f->r.v, f->mask.v);
 }
 
 void
@@ -660,7 +660,7 @@ Math_FPstatus(void *fp)
 
 	f = fp;
 
-	*f->ret = FPstatus(f->r, f->mask);
+	f->ret.v->v = FPstatus(f->r.v, f->mask.v);
 }
 
 void
@@ -670,7 +670,7 @@ Math_atan2(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_atan2(f->y, f->x);
+	f->ret.v->v = __ieee754_atan2(f->y.v, f->x.v);
 }
 
 void
@@ -680,7 +680,7 @@ Math_copysign(void *fp)
 
 	f = fp;
 
-	*f->ret = copysign(f->x, f->s);
+	f->ret.v->v = copysign(f->x.v, f->s.v);
 }
 
 void
@@ -690,7 +690,7 @@ Math_jn(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_jn(f->n, f->x);
+	f->ret.v->v = __ieee754_jn(f->n.v, f->x.v);
 }
 
 void
@@ -700,7 +700,7 @@ Math_lgamma(void *fp)
 
 	f = fp;
 
-	f->ret->t1 = __ieee754_lgamma_r(f->x, (int*)&f->ret->t0);
+	f->ret.v->t1.v = __ieee754_lgamma_r(f->x.v, (int*)&f->ret.v->t0.v);
 }
 
 void
@@ -711,8 +711,8 @@ Math_modf(void *fp)
 
 	f = fp;
 
-	f->ret->t1 = modf(f->x, &ipart);
-	f->ret->t0 = ipart;
+	f->ret.v->t1.v = modf(f->x.v, &ipart);
+	f->ret.v->t0.v = ipart;
 }
 
 void
@@ -722,7 +722,7 @@ Math_pow10(void *fp)
 
 	f = fp;
 
-	*f->ret = ipow10(f->p);
+	f->ret.v->v = ipow10(f->p.v);
 }
 
 void
@@ -732,7 +732,7 @@ Math_remainder(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_remainder(f->x, f->p);
+	f->ret.v->v = __ieee754_remainder(f->x.v, f->p.v);
 }
 
 void
@@ -742,7 +742,7 @@ Math_scalbn(void *fp)
 
 	f = fp;
 
-	*f->ret = scalbn(f->x, f->n);
+	f->ret.v->v = scalbn(f->x.v, f->n.v);
 }
 
 void
@@ -752,7 +752,7 @@ Math_yn(void *fp)
 
 	f = fp;
 
-	*f->ret = __ieee754_yn(f->n, f->x);
+	f->ret.v->v = __ieee754_yn(f->n.v, f->x.v);
 }
 
 
@@ -848,9 +848,9 @@ Math_sort(void*fp)
 	f = fp;
 
 	/* check that permutation contents are in [0,n-1] !!! */
-	p = (int*) (f->pi->data);
-	pilen = f->pi->len;
-	xlen = f->x->len - 1;
+	p = (int*) (f->pi.v->data);
+	pilen = f->pi.v->len;
+	xlen = f->x.v->len - 1;
 
 	for(i = 0; i < pilen; i++) {
 		if((*p < 0) || (xlen < *p))
@@ -858,7 +858,7 @@ Math_sort(void*fp)
 		p++;
 	}
 
-	rqsort( (int*)(f->pi->data), f->pi->len, (double*)(f->x->data));
+	rqsort( (int*)(f->pi.v->data), f->pi.v->len, (double*)(f->x.v->data));
 }
 
 
@@ -870,9 +870,9 @@ Math_dot(void *fp)
 	F_Math_dot *f;
 
 	f = fp;
-	if(f->x->len!=f->y->len)
+	if(f->x.v->len!=f->y.v->len)
 		error(exMathia);	/* incompatible lengths */
-	*f->ret = dot(f->x->len, (double*)(f->x->data), (double*)(f->y->data));
+	f->ret.v->v = dot(f->x.v->len, (double*)(f->x.v->data), (double*)(f->y.v->data));
 }
 
 void
@@ -882,7 +882,7 @@ Math_iamax(void *fp)
 
 	f = fp;
 
-	*f->ret = iamax(f->x->len, (double*)(f->x->data));
+	f->ret.v->v = iamax(f->x.v->len, (double*)(f->x.v->data));
 }
 
 void
@@ -892,7 +892,7 @@ Math_norm2(void *fp)
 
 	f = fp;
 
-	*f->ret = norm2(f->x->len, (double*)(f->x->data));
+	f->ret.v->v = norm2(f->x.v->len, (double*)(f->x.v->data));
 }
 
 void
@@ -902,7 +902,7 @@ Math_norm1(void *fp)
 
 	f = fp;
 
-	*f->ret = norm1(f->x->len, (double*)(f->x->data));
+	f->ret.v->v = norm1(f->x.v->len, (double*)(f->x.v->data));
 }
 
 void
@@ -911,49 +911,49 @@ Math_gemm(void *fp)
 	F_Math_gemm *f = fp;
 	int nrowa, ncola, nrowb, ncolb, mn, ld, m, n;
 	double *adata = 0, *bdata = 0, *cdata;
-	int nota = f->transa=='N';
-	int notb = f->transb=='N';
+	int nota = f->transa.v == 'N';
+	int notb = f->transb.v == 'N';
 	if(nota){
-		nrowa = f->m;
-		ncola = f->k;
+		nrowa = f->m.v;
+		ncola = f->k.v;
 	}else{
-		nrowa = f->k;
-		ncola = f->m;
+		nrowa = f->k.v;
+		ncola = f->m.v;
 	}
 	if(notb){
-		nrowb = f->k;
-		ncolb = f->n;
+		nrowb = f->k.v;
+		ncolb = f->n.v;
 	}else{
-		nrowb = f->n;
-		ncolb = f->k;
+		nrowb = f->n.v;
+		ncolb = f->k.v;
 	}
-	if(     (!nota && f->transa!='C' && f->transa!='T') ||
-		(!notb && f->transb!='C' && f->transb!='T') ||
-		(f->m < 0 || f->n < 0 || f->k < 0) ){
+	if(     (!nota && f->transa.v != 'C' && f->transa.v != 'T') ||
+		(!notb && f->transb.v != 'C' && f->transb.v != 'T') ||
+		(f->m.v < 0 || f->n.v < 0 || f->k.v < 0) ){
 		error(exMathia);
 	}
-	if(f->a != H){
-		mn = f->a->len;
-		adata = (double*)(f->a->data);
-		ld = f->lda;
+	if(f->a.v != H){
+		mn = f->a.v->len;
+		adata = (double*)(f->a.v->data);
+		ld = f->lda.v;
 		if(ld<nrowa || ld*(ncola-1)>mn)
 			error(exBounds);
 	}
-	if(f->b != H){
-		mn = f->b->len;
-		ld = f->ldb;
-		bdata = (double*)(f->b->data);
+	if(f->b.v != H){
+		mn = f->b.v->len;
+		ld = f->ldb.v;
+		bdata = (double*)(f->b.v->data);
 		if(ld<nrowb || ld*(ncolb-1)>mn)
 			error(exBounds);
 	}
-	m = f->m;
-	n = f->n;
-	mn = f->c->len;
-	cdata = (double*)(f->c->data);
-	ld = f->ldc;
+	m = f->m.v;
+	n = f->n.v;
+	mn = f->c.v->len;
+	cdata = (double*)(f->c.v->data);
+	ld = f->ldc.v;
 	if(ld<m || ld*(n-1)>mn)
 		error(exBounds);
 
-	gemm(f->transa, f->transb, f->m, f->n, f->k, f->alpha,
-		adata, f->lda, bdata, f->ldb, f->beta, cdata, f->ldc);
+	gemm(f->transa.v, f->transb.v, f->m.v, f->n.v, f->k.v, f->alpha.v,
+		adata, f->lda.v, bdata, f->ldb.v, f->beta.v, cdata, f->ldc.v);
 }
