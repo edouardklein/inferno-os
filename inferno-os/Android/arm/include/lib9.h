@@ -3,12 +3,8 @@
 
 /* define _BSD_SOURCE to use ISO C, POSIX, and 4.3BSD things. */
 
-typedef unsigned int size_t;
-//typedef unsigned short wchar_t;
-typedef signed int ptrdiff_t;
-
-#define NULL ((void*)0)
-
+/* Compiler-provided size_t, ptrdiff_t and NULL also permit host tooling. */
+#include <stddef.h>
 
 #define	USE_PTHREADS
 #ifndef _DEFAULT_SOURCE
@@ -34,6 +30,7 @@ typedef signed int ptrdiff_t;
 #include <errno.h>
 #define __NO_STRING_INLINES
 #include <string.h>
+#include <time.h>
 #include "math.h"
 #include <fcntl.h>
 #include <setjmp.h>
@@ -497,12 +494,12 @@ extern char *argv0;
 #define	setbinmode()
 
 /* need the inline because the link register is not saved in a known location */
-static __inline uintptr getcallerpc(void* dummy) {
-	ulong lr;
- 	__asm__(	"mov	%0, %%lr;" 
- 			: "=r" (lr) 
- 	); 
-	return lr;
+/* Native compiler return-address extraction handles AArch64 PAC and x86-64 as well as ARM32. */
+static __inline __attribute__((always_inline)) uintptr
+getcallerpc(void *dummy)
+{
+	(void)dummy;
+	return (uintptr)__builtin_extract_return_addr(__builtin_return_address(0));
 }
 
 
@@ -511,26 +508,27 @@ extern	void	setfsr(ulong);
 extern	ulong	getfcr(void);
 extern	ulong	getfsr(void);
 
-/* FCR */
-#define	FPINEX	(1<<5)
-#define	FPUNFL	((1<<4)|(1<<1))
-#define	FPOVFL	(1<<3)
-#define	FPZDIV	(1<<2)
-#define	FPINVAL	(1<<0)
-#define	FPRNR	(0<<10)
-#define	FPRZ	(3<<10)
-#define	FPRPINF	(2<<10)
-#define	FPRNINF	(1<<10)
-#define	FPRMASK	(3<<10)
-#define	FPPEXT	(3<<8)
-#define	FPPSGL	(0<<8)
-#define	FPPDBL	(2<<8)
-#define	FPPMASK	(3<<8)
-/* FSR */
-#define	FPAINEX	FPINEX
-#define	FPAOVFL	FPOVFL
-#define	FPAUNFL	FPUNFL
-#define	FPAZDIV	FPZDIV
-#define	FPAINVAL	FPINVAL
+/* VFP FPSCR: trap enables and accumulated flags occupy different bits. */
+#include "arm-fp.h"
+#define FPINEX (1<<12)
+#define FPUNFL (1<<11)
+#define FPOVFL (1<<10)
+#define FPZDIV (1<<9)
+#define FPINVAL (1<<8)
+#define FPRNR (0<<22)
+#define FPRZ (3<<22)
+#define FPRPINF (1<<22)
+#define FPRNINF (2<<22)
+#define FPRMASK ARM_FPSCR_ROUND_MASK
+/* VFP precision is selected by each instruction, not a global FCR field. */
+#define FPPEXT 0
+#define FPPSGL 0
+#define FPPDBL 0
+#define FPPMASK 0
+#define FPAINEX (1<<4)
+#define FPAOVFL (1<<2)
+#define FPAUNFL (1<<3)
+#define FPAZDIV (1<<1)
+#define FPAINVAL (1<<0)
 
 #endif

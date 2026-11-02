@@ -218,28 +218,29 @@ rmcall(void)
 		error(p->kill);
 }
 
+/* Validate the descriptor and remaining stack span before forming a frame. */
 static void
 rmfram(void)
 {
 	Type *t;
 	Frame *f;
-	uchar *nsp;
 
-	if(R.d == H)
-                error(exModule);
-        t = (Type*)R.s;
-        if(t == H)
-                error(exModule);
-
-	nsp = R.SP + t->size;
-	if(nsp >= R.TS) {
+	if(R.d == H || R.d == nil)
+		error(exModule);
+	t = (Type*)R.s;
+	if(t == H || t == nil)
+		error(exModule);
+	if(t->size < (int)sizeof(Frame))
+		error(exHeap);
+	if(R.SP == nil || R.TS == nil || R.SP > R.TS ||
+	   (ulong)t->size >= (ulong)(R.TS-R.SP)) {
 		R.s = t;
 		extend();
 		T(d) = R.s;
 		return;
 	}
 	f = (Frame*)R.SP;
-	R.SP = nsp;
+	R.SP += t->size;
 	f->t = t;
 	f->mr = nil;
 	initmem(t, f);
@@ -766,6 +767,7 @@ shll(Inst *i)
 	opflst(i, Ostw, RA0);
 }
 
+/* Emit one instruction, retaining checked VM fallbacks for invalid frame metadata. */
 static void
 comp(Inst *i)
 {
@@ -917,7 +919,10 @@ comp(Inst *i)
 		movloop(i, Oldbu, Ostb);
 		break;
 	case IFRAME:
-		if(UXSRC(i->add) != SRC(AIMM)) {
+		/* Invalid constant descriptors must reach the checked VM frame path. */
+		if(UXSRC(i->add) != SRC(AIMM) ||
+		   i->s.imm < 0 || i->s.imm >= mod->ntype || mod->type == nil ||
+		   mod->type[i->s.imm] == nil || mod->type[i->s.imm]->size < (int)sizeof(Frame)) {
 			punt(i, SRCOP|DSTOP, optab[i->op]);
 			break;
 		}
@@ -1625,20 +1630,25 @@ macmcal(void)
 	mem(Ostw, O(REG,PC),RREG, RA0);
 }
 
+/* Reject wrapped stack addresses before testing the unsigned extent limit. */
 static void
 macfram(void)
 {
-	ulong *lab1;
+	ulong *lab1, *overflow;
 
 	mem(Oldw, O(REG, SP), RREG, RA0);	// MOVL	R.SP, RA0
 	mem(Oldw, O(Type, size), RA3, RA1);
-	FM3(2, Oadd, RA0, RA1, RA0);
+	FM3(2, Oaddcc, RA0, RA1, RA0);
+	overflow = code;
+	BRA(Obcs, 0);	// carry means the address wrapped
+	NOOP;
 	mem(Oldw, O(REG, TS), RREG, RA1);
 	FM3(2, Ocmp, RA1, RA0, RZ);
 	lab1 = code;
-	BRA(Obl, 0);
+	BRA(Obcs, 0);	// unsigned nsp < R.TS
 	NOOP;
 
+	PATCH(overflow);
 	mem(Ostw, O(REG, s), RREG, RA3);
 	mem(Ostw, O(REG, st), RREG, RLINK);
 	CALL(extend);				// CALL	extend
@@ -1777,6 +1787,7 @@ patchex(Module *m, ulong *p)
 	}
 }
 
+/* Validate module shape and start both passes with clear frame-helper marks. */
 int
 compile(Module *m, int size, Modlink *ml)
 {
@@ -1785,9 +1796,21 @@ compile(Module *m, int size, Modlink *ml)
 	int i, n;
 	ulong *s, *tmp;
 
+	/* Reject malformed input before allocating or changing compiler globals. */
+	if(m == nil || m == H || ml == H || m->compiled ||
+	   size <= 0 || size != m->nprog || m->prog == nil || m->prog == H ||
+	   m->entry == nil || m->entry == H || m->ext == nil || m->ext == H ||
+	   m->ntype < 0 || m->type == H ||
+	   (m->ntype != 0 && m->type == nil) ||
+	   size > 0x7fffffff/sizeof(Inst) || size >= 0x7fffffff/sizeof(*patch) ||
+	   m->ntype > 0x7fffffff/sizeof(*tinit) ||
+	   (ml != nil && ml->nlinks < 0))
+		return 0;
+	/* Input is valid; the legacy compiler may now acquire working storage. */
 	base = nil;
-	patch = mallocz(size*sizeof(*patch), 0);
-	tinit = malloc(m->ntype*sizeof(*tinit));
+	patch = mallocz((size+1)*sizeof(*patch), 0);
+	/* Only descriptors selected by frame instructions need generated helpers. */
+	tinit = mallocz(m->ntype*sizeof(*tinit), 1);
 	tmp = mallocz(1024*sizeof(ulong), 0);
 	if(tinit == nil || patch == nil || tmp == nil)
 		goto bad;
@@ -1805,6 +1828,9 @@ compile(Module *m, int size, Modlink *ml)
 		patch[i] = n;
 		n += code - tmp;
 	}
+
+	/* Calls and helper punts may request the successor of the final Dis PC. */
+	patch[size] = n;
 
 	for(i = 0; i < nelem(mactab); i++) {
 		code = tmp;

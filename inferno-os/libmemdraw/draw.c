@@ -12,6 +12,10 @@
 #define  LOGI(...)  __android_log_print(ANDROID_LOG_INFO,LOG_TAG,__VA_ARGS__)
 #define  LOGW(...)  __android_log_print(ANDROID_LOG_WARN,LOG_TAG,__VA_ARGS__)
 #define  LOGE(...)  __android_log_print(ANDROID_LOG_ERROR,LOG_TAG,__VA_ARGS__)
+#else
+#define  LOGI(...)  print(__VA_ARGS__)
+#define  LOGW(...)  print(__VA_ARGS__)
+#define  LOGE(...)  print(__VA_ARGS__)
 #endif
 
 
@@ -1855,7 +1859,7 @@ boolmemmove(Buffer bdst, Buffer bsrc, Buffer b1, int dx, int i, int o)
 	USED(i);
 	USED(o);
 	USED(b1.grey);
-LOGI("%s: %d", __func__, __LINE__);
+//LOGI("%s: %d", __func__, __LINE__);
 	memmove(bdst.red, bsrc.red, dx*bdst.delta);
 	return bdst;
 }

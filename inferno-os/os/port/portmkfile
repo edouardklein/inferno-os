@@ -1,4 +1,5 @@
 PORTHFILES=\
+	$ROOT/include/vmstartup.h\
 	../port/error.h\
 	../port/lib.h\
 	../port/portdat.h\
@@ -118,6 +119,15 @@ $ROOT/libinterp/runt.h:
 RUNT=$ROOT/libinterp/runt.h		# for culling dependencies
 INTERP=$ROOT/include/interp.h
 
+# Native C channel entries share readiness checks and protected REG borrowing.
+inferno.$O: $ROOT/include/vmchannel.h $ROOT/include/raise.h
+
+# Checked bytecode fetch is shared by instrumented VM device executors.
+devprof.$O devprog.$O devbench.$O: $ROOT/include/vmfetch.h $ROOT/include/raise.h $ROOT/include/isa.h
+
+# Benchmark accumulation uses the public floating control/status masks.
+devbench.$O: $ROOT/include/mathi.h
+
 alloc.$O:	$INTERP
 devdbg.$O:	$INTERP
 
@@ -130,6 +140,8 @@ devprog.$O:	$RUNT $INTERP
 devroot.$O:	errstr.h
 devsign.$O:	$RUNT $INTERP
 devsrv.$O:	$RUNT	$INTERP
+# Caller leases inline frame validation; rebuild the owner when that contract changes.
+dis.$O: $ROOT/include/native64-caller.h $ROOT/include/native64-frame-cell.h $ROOT/include/native64-model.h $ROOT/include/dis-layout.h
 dis.$O:	$INTERP
 discall.$O:	$INTERP
 exception.$O:	$RUNT	$INTERP

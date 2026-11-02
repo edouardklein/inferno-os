@@ -11,11 +11,6 @@
 
 #include "ipintsmod.h"
 
-enum
-{
-	MaxBigBytes = 1024
-};
-
 /* infinite precision integer */
 struct IPint
 {
@@ -37,19 +32,40 @@ ipintsmodinit(void)
 	builtinmod("$IPints", IPintsmodtab, IPintsmodlen);
 }
 
-//IPints_IPint*
-void*
-newIPint(mpint* b)
+typedef struct IPintBuild IPintBuild;
+struct IPintBuild
 {
-	Heap *h;
-	IPint *ip;
+	mpint *number;
+	IPint *result;
+};
 
-	if(b == nil)
+/* Attach an owned magnitude only after its VM heap object exists. */
+static int
+ipintbuild(void *arg)
+{
+	IPintBuild *build;
+
+	build = arg;
+	build->result = H2D(IPint*, heap(TIPint));
+	build->result->b = build->number;
+	return 1;
+}
+
+/* Consume the supplied magnitude on both success and VM allocation failure. */
+void*
+newIPint(mpint *number)
+{
+	IPintBuild build;
+
+	if(number == nil)
 		error(exHeap);
-	h = heap(TIPint);	/* TO DO: caller might lose other values if heap raises error here */
-	ip = H2D(IPint*, h);
-	ip->b = b;
-	return (IPints_IPint*)ip;
+	build.number = number;
+	build.result = nil;
+	if(!kprotect(ipintbuild, &build)){
+		mpfree(number);
+		krethrow();
+	}
+	return (IPints_IPint*)build.result;
 }
 
 mpint*
@@ -79,118 +95,193 @@ freeIPint(Heap *h, int swept)
 	freeheap(h, 0);
 }
 
+typedef struct IPintText IPintText;
+struct IPintText
+{
+	mpint *number;
+	int base;
+	int leadingzero;
+	uchar *bytes;
+	char *text;
+	String **result;
+};
+
+/* Bound the signed size arithmetic used by libmp's formatting helpers. */
+static void
+ipintexportsize(mpint *number)
+{
+	if(number->top < 0 ||
+	   (uvlong)number->top > (0x7fffffff-Dbits-2)/Dbits)
+		error(exHeap);
+}
+
+/* Build a dynamically sized encoding before publishing the VM string. */
+static int
+ipinttextbuild(void *arg)
+{
+	IPintText *build;
+	int n, capacity;
+
+	build = arg;
+	if(build->leadingzero){
+		n = mptobe(build->number, nil, 0, &build->bytes);
+		if(n < 0)
+			error(exHeap);
+		if(n > 0 && (build->bytes[0]&0x80)){
+			/* mptobe's extra digit leaves space for this compatibility byte. */
+			memmove(build->bytes+1, build->bytes, n);
+			build->bytes[0] = 0;
+			n++;
+		}
+		capacity = 4*((n+2)/3)+1;
+		build->text = malloc(capacity);
+		if(build->text == nil)
+			error(exHeap);
+		if(enc64(build->text, capacity, build->bytes, n) != capacity-1)
+			error(exHeap);
+	}else{
+		build->text = mptoa(build->number, build->base, nil, 0);
+		if(build->text == nil)
+			error(exHeap);
+	}
+	retstr(build->text, build->result);
+	return 1;
+}
+
+/* Reclaim native buffers after either a successful export or a VM exception. */
+static void
+ipinttext(mpint *number, int base, int leadingzero, String **result)
+{
+	IPintText build;
+	int ok;
+
+	ipintexportsize(number);
+	build.number = number;
+	build.base = base;
+	build.leadingzero = leadingzero;
+	build.bytes = nil;
+	build.text = nil;
+	build.result = result;
+	ok = kprotect(ipinttextbuild, &build);
+	free(build.bytes);
+	free(build.text);
+	if(!ok)
+		krethrow();
+}
+
+/* Export the magnitude directly into an exactly sized VM byte array. */
+static void
+ipintbytes(mpint *number, Array **result)
+{
+	Array *bytes, *old;
+	int bits, n;
+
+	ipintexportsize(number);
+	bits = mpsignif(number);
+	n = bits/8 + (bits%8 != 0);
+	if(n == 0)
+		n = 1;
+	bytes = mem2array(nil, n);
+	if(mptobe(number, bytes->data, n, nil) != n){
+		destroy(bytes);
+		error(exHeap);
+	}
+	old = *result;
+	*result = bytes;
+	destroy(old);
+}
+
+/* Retain the legacy unsigned base64 representation with a leading zero byte. */
 void
 IPint_iptob64z(void *fp)
 {
-	F_IPint_iptob64 *f;
-	mpint *b;
-	char buf[MaxBigBytes];	/* TO DO: should allocate these */
-	uchar *p;
-	int n, o;
-	void *v;
+	F_IPint_iptob64z *f;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	b = MP(f->i);
-	n = (b->top+1)*Dbytes;
-	p = malloc(n+1);
-	if(p == nil)
-		error(exHeap);
-	n = mptobe(b, p+1, n, nil);
-	if(n < 0){
-		free(p);
-		return;
-	}
-	p[0] = 0;
-	if(n != 0 && (p[1]&0x80)){
-		/* force leading 0 byte for compatibility with older representation */
-		o = 0;
-		n++;
-	}else
-		o = 1;
-	enc64(buf, sizeof(buf), p+o, n);
-	retstr(buf, f->ret);
-	free(p);
+	ipinttext(MP(f->i), 64, 1, f->ret);
 }
 
+/* Export base64 without a fixed stack-buffer limit. */
 void
 IPint_iptob64(void *fp)
 {
 	F_IPint_iptob64 *f;
-	char buf[MaxBigBytes];
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	mptoa(MP(f->i), 64, buf, sizeof(buf));
-	retstr(buf, f->ret);
+	ipinttext(MP(f->i), 64, 0, f->ret);
 }
 
+/* Preserve the historical magnitude-only byte representation. */
 void
 IPint_iptobytes(void *fp)
 {
 	F_IPint_iptobytes *f;
-	uchar buf[MaxBigBytes];
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	/* TO DO: two's complement or have ipmagtobe? */
-	*f->ret = mem2array(buf, mptobe(MP(f->i), buf, sizeof(buf), nil));	/* for now we'll ignore sign */
+	ipintbytes(MP(f->i), f->ret);
 }
 
+/* Export the complete big-endian magnitude, including values over 1024 bytes. */
 void
 IPint_iptobebytes(void *fp)
 {
 	F_IPint_iptobebytes *f;
-	uchar buf[MaxBigBytes];
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	*f->ret = mem2array(buf, mptobe(MP(f->i), buf, sizeof(buf), nil));
+	ipintbytes(MP(f->i), f->ret);
 }
 
+/* Retain native base fallback rules without truncating a full VM word. */
+static int
+ipintbase(WORD base)
+{
+	if(base < (-0x7fffffff-1) || base > 0x7fffffff)
+		error(exInval);
+	return (int)base;
+}
+
+/* Format a number before replacing the caller's previous string result. */
 void
 IPint_iptostr(void *fp)
 {
 	F_IPint_iptostr *f;
-	char buf[MaxBigBytes];
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	mptoa(MP(f->i), f->base, buf, sizeof(buf));
-	retstr(buf, f->ret);
+	ipinttext(MP(f->i), ipintbase(f->base), 0, f->ret);
 }
 
+/* Parse the whole VM string, rejecting embedded terminators and unrelated padding. */
 static IPints_IPint*
 strtoipint(String *s, int base)
 {
 	char *p, *q;
 	mpint *b;
+	int i, count;
 
+	if(s == H)
+		return H;
+	if(s == nil)
+		error(exNilref);
+	if(D2H(s)->t != &Tstring)
+		error(exType);
+	if(s->len >= 0){
+		if(memchr(s->Sascii, 0, s->len) != nil)
+			return H;
+	}else{
+		if(s->len < -(0x7fffffff-UTFmax)/UTFmax)
+			error(exHeap);
+		count = -s->len;
+		for(i = 0; i < count; i++)
+			if(s->Srune[i] == 0)
+				return H;
+	}
 	p = string2c(s);
 	b = strtomp(p, &q, base, nil);
 	if(b == nil)
 		return H;
-	while(*q == '=')
-		q++;
+	if(base == 32 || base == 64)
+		while(*q == '=')
+			q++;
 	if(q == p || *q != 0){
 		mpfree(b);
 		return H;
@@ -198,324 +289,394 @@ strtoipint(String *s, int base)
 	return newIPint(b);
 }
 
+/* Finish base64 parsing before replacing the caller's previous result. */
 void
 IPint_b64toip(void *fp)
 {
 	F_IPint_b64toip *f;
-	void *v;
+	IPints_IPint *result, *old;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	*f->ret = strtoipint(f->str, 64);
+	result = strtoipint(f->str, 64);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
+/* Validate full VM-array lengths before the native byte-count conversion. */
+static void
+ipintfrombytes(Array *bytes, IPints_IPint **result)
+{
+	mpint *number;
+	IPints_IPint *value, *old;
+
+	if(bytes == H || bytes == nil)
+		error(exNilref);
+	if(D2H(bytes)->t != &Tarray || bytes->t != &Tbyte)
+		error(exType);
+	if(bytes->len < 0 || (uvlong)bytes->len > (0x7fffffff-(Dbits-1))/8)
+		error(exHeap);
+	number = betomp(bytes->data, (uint)bytes->len, nil);
+	value = newIPint(number);
+	old = *result;
+	*result = value;
+	destroy(old);
+}
+
+/* Preserve the historical unsigned byte representation with staged ownership. */
 void
 IPint_bytestoip(void *fp)
 {
 	F_IPint_bytestoip *f;
-	mpint *b;
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	if(f->buf == H)
-		error(exNilref);
-
-	b = betomp(f->buf->data, f->buf->len, nil);	/* for now we'll ignore sign */
-	*f->ret = newIPint(b);
+	ipintfrombytes(f->buf, f->ret);
 }
 
+/* Import an unsigned big-endian magnitude without narrowing unchecked lengths. */
 void
 IPint_bebytestoip(void *fp)
 {
 	F_IPint_bebytestoip *f;
-	mpint *b;
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	if(f->mag == H)
-		error(exNilref);
-
-	b = betomp(f->mag->data, f->mag->len, nil);
-	*f->ret = newIPint(b);
+	ipintfrombytes(f->mag, f->ret);
 }
 
+/* Invalid text returns nil; VM errors leave the previous result untouched. */
 void
 IPint_strtoip(void *fp)
 {
 	F_IPint_strtoip *f;
-	void *v;
+	IPints_IPint *result, *old;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	*f->ret = strtoipint(f->str, f->base);
+	result = strtoipint(f->str, ipintbase(f->base));
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
-/* create a random integer */
+/* Validate the VM-word size before narrowing or releasing the interpreter lock. */
 void
 IPint_random(void *fp)
 {
 	F_IPint_random *f;
-	mpint *b;
-	void *v;
+	mpint *number;
+	IPints_IPint *result, *old;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
+	if(f->nbits < 0 || (uvlong)f->nbits > 0x7fffffff-(Dbits-1))
+		error(exInval);
 	release();
-	b = mprand(f->nbits, genrandom, nil);
+	number = mprand((int)f->nbits, genrandom, nil);
 	acquire();
-	*f->ret = newIPint(b);
+	result = newIPint(number);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
-/* number of bits in number */
+/* Validate before replacing the scalar result and keep the legacy zero width. */
 void
 IPint_bits(void *fp)
 {
 	F_IPint_bits *f;
-	int n;
+	mpint *number;
+	int bits;
 
 	f = fp;
-	*f->ret = 0;
-	if(f->i == H)
+	if(f->i == H){
+		*f->ret = 0;
 		return;
-
-	n = mpsignif(MP(f->i));
-	if(n == 0)
-		n = 1;	/* compatibility */
-	*f->ret = n;
+	}
+	number = MP(f->i);
+	ipintexportsize(number);
+	bits = mpsignif(number);
+	*f->ret = bits == 0 ? 1 : bits;
 }
 
-/* create a new IP from an int */
+/* Import the complete VM word rather than an implicitly narrowed C int. */
 void
 IPint_inttoip(void *fp)
 {
 	F_IPint_inttoip *f;
-	void *v;
+	IPints_IPint *result, *old;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	*f->ret = newIPint(itomp(f->i, nil));
+	result = newIPint(vtomp((vlong)f->i, nil));
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
+/* Saturate to the active VM-word width and retain scalar output on validation errors. */
 void
 IPint_iptoint(void *fp)
 {
 	F_IPint_iptoint *f;
+	mpint *number;
+	WORD value;
 
 	f = fp;
-	*f->ret = 0;
-	if(f->i == H)
+	if(f->i == H){
+		*f->ret = 0;
 		return;
-	*f->ret = mptoi(MP(f->i));
+	}
+	number = MP(f->i);
+	if(sizeof(WORD) == sizeof(vlong))
+		value = mptov(number);
+	else
+		value = mptoi(number);
+	*f->ret = value;
 }
 
-/* modular exponentiation */
+/* Validate modular powers before entering native fatal-error paths. */
 void
 IPint_expmod(void *fp)
 {
 	F_IPint_expmod *f;
-	mpint *ret, *mod, *base, *exp;
-	void *v;
+	mpint *number, *mod, *base, *exp;
+	IPints_IPint *result, *old;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
 	base = MP(f->base);
 	exp = MP(f->exp);
-	if(f->mod != H)
+	if(exp->top != 0 && exp->sign < 0)
+		error(exInval);
+	mod = nil;
+	if(f->mod != H){
 		mod = MP(f->mod);
-	else
-		mod = nil;
-	ret = mpnew(0);
-	if(ret != nil)
-		mpexp(base, exp, mod, ret);
-	*f->ret = newIPint(ret);
+		if(mod->top == 0)
+			error(exZdiv);
+		if(mod->sign < 0)
+			error(exInval);
+	}
+	number = mpnew(0);
+	if(number == nil)
+		error(exHeap);
+	mpexp(base, exp, mod, number);
+	result = newIPint(number);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
-/* multiplicative inverse */
+/* Reject noninvertible inputs as VM errors rather than native fatal errors. */
 void
 IPint_invert(void *fp)
 {
 	F_IPint_invert *f;
-	mpint *ret;
-	void *v;
+	mpint *input, *base, *mod, *gcd, *number, *other;
+	IPints_IPint *result, *old;
+	int invertible;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	ret = mpnew(0);
-	if(ret != nil)
-		mpinvert(MP(f->base), MP(f->mod), ret);
-	*f->ret = newIPint(ret);
+	input = MP(f->base);
+	mod = MP(f->mod);
+	if(mod->top == 0)
+		error(exZdiv);
+	if(mod->sign < 0)
+		error(exInval);
+	/* Normalize negative bases before the nonnegative extended-GCD routine. */
+	base = mpnew(0);
+	gcd = mpnew(0);
+	number = mpnew(0);
+	other = mpnew(0);
+	mpmod(input, mod, base);
+	mpextendedgcd(base, mod, gcd, number, other);
+	invertible = mpcmp(gcd, mpone) == 0;
+	mpfree(base);
+	mpfree(gcd);
+	mpfree(other);
+	if(!invertible){
+		mpfree(number);
+		error(exInval);
+	}
+	mpmod(number, mod, number);
+	result = newIPint(number);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
-/* basic math */
+/* Finish binary arithmetic before releasing a possibly aliased old result. */
+static void
+ipintbinary(IPints_IPint *a, IPints_IPint *b, IPints_IPint **result,
+	void (*calculate)(mpint*, mpint*, mpint*))
+{
+	mpint *left, *right, *number;
+	IPints_IPint *value, *old;
+
+	left = MP(a);
+	right = MP(b);
+	number = mpnew(0);
+	calculate(left, right, number);
+	value = newIPint(number);
+	old = *result;
+	*result = value;
+	destroy(old);
+}
+
+/* Add only after validating both operands and retain the result on failure. */
 void
 IPint_add(void *fp)
 {
 	F_IPint_add *f;
-	mpint *i1, *i2, *ret;
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	i1 = MP(f->i1);
-	i2 = MP(f->i2);
-	ret = mpnew(0);
-	if(ret != nil)
-		mpadd(i1, i2, ret);
-
-	*f->ret = newIPint(ret);
+	ipintbinary(f->i1, f->i2, f->ret, mpadd);
 }
+
+/* Subtract before replacing an output that can also be an input. */
 void
 IPint_sub(void *fp)
 {
 	F_IPint_sub *f;
-	mpint *i1, *i2, *ret;
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	i1 = MP(f->i1);
-	i2 = MP(f->i2);
-	ret = mpnew(0);
-	if(ret != nil)
-		mpsub(i1, i2, ret);
-
-	*f->ret = newIPint(ret);
+	ipintbinary(f->i1, f->i2, f->ret, mpsub);
 }
+
+/* Multiply with the same ownership and error guarantees as addition. */
 void
 IPint_mul(void *fp)
 {
 	F_IPint_mul *f;
-	mpint *i1, *i2, *ret;
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	i1 = MP(f->i1);
-	i2 = MP(f->i2);
-	ret = mpnew(0);
-	if(ret != nil)
-		mpmul(i1, i2, ret);
-
-	*f->ret = newIPint(ret);
+	ipintbinary(f->i1, f->i2, f->ret, mpmul);
 }
+
+typedef struct IPintDivide IPintDivide;
+struct IPintDivide
+{
+	mpint *dividend;
+	mpint *divisor;
+	mpint *quotient;
+	mpint *remainder;
+	IPints_IPint *q;
+	IPints_IPint *r;
+};
+
+/* Stage both results so any VM allocation failure can release the whole pair. */
+static int
+ipintdivide(void *arg)
+{
+	IPintDivide *divide;
+	mpint *number;
+
+	divide = arg;
+	divide->quotient = mpnew(0);
+	if(divide->quotient == nil)
+		error(exHeap);
+	divide->remainder = mpnew(0);
+	if(divide->remainder == nil)
+		error(exHeap);
+	mpdiv(divide->dividend, divide->divisor, divide->quotient, divide->remainder);
+	/* newIPint consumes its argument even when its VM allocation fails. */
+	number = divide->quotient;
+	divide->quotient = nil;
+	divide->q = newIPint(number);
+	number = divide->remainder;
+	divide->remainder = nil;
+	divide->r = newIPint(number);
+	return 1;
+}
+
+/* Reject zero divisors in the VM and publish quotient/remainder atomically. */
 void
 IPint_div(void *fp)
 {
 	F_IPint_div *f;
-	mpint *i1, *i2, *quo, *rem;
-	void *v;
+	IPintDivide divide;
+	IPints_IPint *oldq, *oldr;
 
 	f = fp;
-	v = f->ret->t0;
-	f->ret->t0 = H;
-	destroy(v);
-	v = f->ret->t1;
-	f->ret->t1 = H;
-	destroy(v);
-
-	i1 = MP(f->i1);
-	i2 = MP(f->i2);
-	quo = mpnew(0);
-	if(quo == nil)
-		error(exHeap);
-	rem = mpnew(0);
-	if(rem == nil){
-		mpfree(quo);
-		error(exHeap);
+	divide.dividend = MP(f->i1);
+	divide.divisor = MP(f->i2);
+	if(divide.divisor->top == 0)
+		error(exZdiv);
+	divide.quotient = nil;
+	divide.remainder = nil;
+	divide.q = H;
+	divide.r = H;
+	if(!kprotect(ipintdivide, &divide)){
+		mpfree(divide.quotient);
+		mpfree(divide.remainder);
+		destroy(divide.q);
+		destroy(divide.r);
+		krethrow();
 	}
-	mpdiv(i1, i2, quo, rem);
-
-	f->ret->t0 = newIPint(quo);
-	f->ret->t1 = newIPint(rem);
+	oldq = f->ret->t0;
+	oldr = f->ret->t1;
+	f->ret->t0 = divide.q;
+	f->ret->t1 = divide.r;
+	destroy(oldq);
+	destroy(oldr);
 }
+
+/* Validate the modulus and finish allocation before replacing the old result. */
 void
 IPint_mod(void *fp)
 {
 	F_IPint_mod *f;
-	mpint *i1, *i2, *ret;
-	void *v;
+	mpint *i1, *i2, *number;
+	IPints_IPint *result, *old;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
 	i1 = MP(f->i1);
 	i2 = MP(f->i2);
-	ret = mpnew(0);
-	if(ret != nil)
-		mpmod(i1, i2, ret);
-
-	*f->ret = newIPint(ret);
+	if(i2->top == 0)
+		error(exZdiv);
+	number = mpnew(0);
+	if(number == nil)
+		error(exHeap);
+	mpmod(i1, i2, number);
+	result = newIPint(number);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
+
+/* Copy a magnitude before replacing its owner and keep zero nonnegative. */
+static void
+ipintcopy(IPints_IPint *input, IPints_IPint **result, int negate)
+{
+	mpint *number;
+	IPints_IPint *value, *old;
+
+	number = mpcopy(MP(input));
+	if(number == nil)
+		error(exHeap);
+	if(negate && number->top != 0)
+		number->sign = -number->sign;
+	if(number->top == 0)
+		number->sign = 1;
+	value = newIPint(number);
+	old = *result;
+	*result = value;
+	destroy(old);
+}
+
+/* Negate without freeing an aliased source or introducing negative zero. */
 void
 IPint_neg(void *fp)
 {
 	F_IPint_neg *f;
-	mpint *ret;
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	ret = mpcopy(MP(f->i));
-	if(ret == nil)
-		error(exHeap);
-	ret->sign = -ret->sign;
-
-	*f->ret = newIPint(ret);
+	ipintcopy(f->i, f->ret, 1);
 }
 
-/* copy */
+/* Publish an independent copy only after its VM allocation succeeds. */
 void
 IPint_copy(void *fp)
 {
 	F_IPint_copy *f;
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	*f->ret = newIPint(mpcopy(MP(f->i)));
+	ipintcopy(f->i, f->ret, 0);
 }
 
 
@@ -539,44 +700,63 @@ IPint_cmp(void *fp)
 	*f->ret = mpcmp(MP(f->i1), MP(f->i2));
 }
 
-/* shifts */
+/* Bound and direct a full VM-word count before narrowing to libmp's int. */
+static void
+ipintshift(mpint *number, WORD count, int left, IPints_IPint **result)
+{
+	UWORD amount;
+	uvlong bits, limit;
+	mpint *shifted;
+	IPints_IPint *value, *old;
+
+	amount = count;
+	if(count < 0){
+		amount = (UWORD)0-amount;
+		left = !left;
+	}
+	limit = 0x7fffffff-(Dbits-1);
+	bits = (uvlong)number->top*Dbits;
+	if(number->top < 0 || bits > limit)
+		error(exHeap);
+	if(left && bits != 0 && (uvlong)amount > limit-bits)
+		error(exHeap);
+
+	shifted = mpnew(0);
+	if(shifted == nil)
+		error(exHeap);
+	if(bits == 0 || (!left && (uvlong)amount >= bits))
+		mpassign(mpzero, shifted);
+	else if(left)
+		mpleft(number, (int)amount, shifted);
+	else
+		mpright(number, (int)amount, shifted);
+	value = newIPint(shifted);
+	old = *result;
+	*result = value;
+	destroy(old);
+}
+
+/* Preserve the previous result when a left shift cannot be represented. */
 void
 IPint_shl(void *fp)
 {
 	F_IPint_shl *f;
-	mpint *ret, *i;
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	i = MP(f->i);
-	ret = mpnew(0);
-	if(ret != nil)
-		mpleft(i, f->n, ret);
-	*f->ret = newIPint(ret);
+	ipintshift(MP(f->i), f->n, 1, f->ret);
 }
+
+/* Large right shifts produce zero without truncating the VM-word count. */
 void
 IPint_shr(void *fp)
 {
 	F_IPint_shr *f;
-	mpint *ret, *i;
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	i = MP(f->i);
-	ret = mpnew(0);
-	if(ret != nil)
-		mpright(i, f->n, ret);
-	*f->ret = newIPint(ret);
+	ipintshift(MP(f->i), f->n, 0, f->ret);
 }
 
+/* Intersect magnitudes while retaining the historical left-operand sign. */
 static void
 mpand(mpint *b, mpint *m, mpint *res)
 {
@@ -585,6 +765,7 @@ mpand(mpint *b, mpint *m, mpint *res)
 	res->sign = b->sign;
 	if(b->top == 0 || m->top == 0){
 		res->top = 0;
+		res->sign = 1;
 		return;
 	}
 	mpbits(res, b->top*Dbits);
@@ -598,6 +779,7 @@ mpand(mpint *b, mpint *m, mpint *res)
 	mpnorm(res);
 }
 
+/* Combine magnitudes using the existing larger-operand sign convention. */
 static void
 mpor(mpint *b1, mpint *b2, mpint *res)
 {
@@ -623,6 +805,7 @@ mpor(mpint *b1, mpint *b2, mpint *res)
 	mpnorm(res);
 }
 
+/* XOR magnitudes and normalize complete cancellation to positive zero. */
 static void
 mpxor(mpint *b1, mpint *b2, mpint *res)
 {
@@ -648,6 +831,7 @@ mpxor(mpint *b1, mpint *b2, mpint *res)
 	mpnorm(res);
 }
 
+/* Complement the stored limbs, preserving the existing finite-width syntax. */
 static void
 mpnot(mpint *b1, mpint *res)
 {
@@ -661,188 +845,242 @@ mpnot(mpint *b1, mpint *res)
 	mpnorm(res);
 }
 
-/* bits */
+/* Intersect only after both operands are validated and before replacing output. */
 void
 IPint_and(void *fp)
 {
 	F_IPint_and *f;
-	mpint *ret, *i1, *i2;
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	i1 = MP(f->i1);
-	i2 = MP(f->i2);
-	ret = mpnew(0);
-	if(ret != nil)
-		mpand(i1, i2, ret);
-	*f->ret = newIPint(ret);
+	ipintbinary(f->i1, f->i2, f->ret, mpand);
 }
 
+/* Publish a bitwise union with the binary arithmetic ownership guarantees. */
 void
 IPint_ori(void *fp)
 {
 	F_IPint_ori *f;
-	mpint *ret, *i1, *i2;
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	i1 = MP(f->i1);
-	i2 = MP(f->i2);
-	ret = mpnew(0);
-	if(ret != nil)
-		mpor(i1, i2, ret);
-	*f->ret = newIPint(ret);
+	ipintbinary(f->i1, f->i2, f->ret, mpor);
 }
 
+/* Retain both inputs until the XOR result has its VM heap object. */
 void
 IPint_xor(void *fp)
 {
 	F_IPint_xor *f;
-	mpint *ret, *i1, *i2;
-	void *v;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	i1 = MP(f->i1);
-	i2 = MP(f->i2);
-	ret = mpnew(0);
-	if(ret != nil)
-		mpxor(i1, i2, ret);
-	*f->ret = newIPint(ret);
+	ipintbinary(f->i1, f->i2, f->ret, mpxor);
 }
 
+/* Complete a finite-width complement before releasing an output-owned input. */
 void
 IPint_not(void *fp)
 {
 	F_IPint_not *f;
-	mpint *ret, *i1;
-	void *v;
+	mpint *input, *number;
+	IPints_IPint *result, *old;
 
 	f = fp;
-	v = *f->ret;
-	*f->ret = H;
-	destroy(v);
-
-	i1 = MP(f->i1);
-	ret = mpnew(0);
-	if(ret != nil)
-		mpnot(i1, ret);
-	*f->ret = newIPint(ret);
+	input = MP(f->i1);
+	number = mpnew(0);
+	mpnot(input, number);
+	result = newIPint(number);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
 /*
  * primes
  */
 
+/* Validate references and repetition counts before releasing the interpreter. */
 void
 IPints_probably_prime(void *fp)
 {
 	F_IPints_probably_prime *f;
+	mpint *number;
+	int repetitions, result;
 
 	f = fp;
+	number = MP(f->n);
+	if(f->nrep > 0x7fffffff)
+		error(exInval);
+	repetitions = f->nrep <= 0 ? 18 : (int)f->nrep;
 	release();
-	*f->ret = probably_prime(checkIPint(f->n), f->nrep);
+	result = probably_prime(number, repetitions);
 	acquire();
+	*f->ret = result;
 }
 
+/* Reject invalid sizes before native fatal paths and retain output on VM failure. */
 void
 IPints_genprime(void *fp)
 {
 	F_IPints_genprime *f;
-	mpint *p;
-	void *r;
+	mpint *number;
+	IPints_IPint *result, *old;
+	int repetitions;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
-	destroy(r);
-	p = mpnew(0);
+	if(f->nbits < 2 || (uvlong)f->nbits > 0x7fffffff-(Dbits-1) ||
+	   f->nrep > 0x7fffffff)
+		error(exInval);
+	repetitions = f->nrep <= 0 ? 18 : (int)f->nrep;
+	number = mpnew(0);
 	release();
-	genprime(p, f->nbits, f->nrep);
+	genprime(number, (int)f->nbits, repetitions);
 	acquire();
-	*f->ret = newIPint(p);
+	result = newIPint(number);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
+/* Bound full-word arguments before native generation and retain output on failure. */
 void
 IPints_genstrongprime(void *fp)
 {
 	F_IPints_genstrongprime *f;
-	mpint *p;
-	void *r;
+	mpint *number;
+	IPints_IPint *result, *old;
+	int bits, repetitions;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
-	destroy(r);
-	p = mpnew(0);
+	/* Gordon's algorithm historically rounds requests below 64 bits upward. */
+	if(f->nbits < 0 || (uvlong)f->nbits > 0x7fffffff-2*Dbits ||
+	   f->nrep > 0x7fffffff)
+		error(exInval);
+	bits = f->nbits < 64 ? 64 : (int)f->nbits;
+	repetitions = f->nrep <= 0 ? 18 : (int)f->nrep;
+	number = mpnew(0);
 	release();
-	genstrongprime(p, f->nbits, f->nrep);
+	genstrongprime(number, bits, repetitions);
 	acquire();
-	*f->ret = newIPint(p);
+	result = newIPint(number);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
+typedef struct IPintPrimePair IPintPrimePair;
+struct IPintPrimePair
+{
+	mpint *p;
+	mpint *alpha;
+	IPints_IPint *prime;
+	IPints_IPint *generator;
+};
+
+/* Transfer each native magnitude to its VM owner, even on allocation failure. */
+static int
+ipintprimepair(void *arg)
+{
+	IPintPrimePair *pair;
+	mpint *number;
+
+	pair = arg;
+	number = pair->p;
+	pair->p = nil;
+	pair->prime = newIPint(number);
+	number = pair->alpha;
+	pair->alpha = nil;
+	pair->generator = newIPint(number);
+	return 1;
+}
+
+/* Validate native sizes and publish the safe prime and generator atomically. */
 void
 IPints_gensafeprime(void *fp)
 {
 	F_IPints_gensafeprime *f;
-	mpint *p, *alpha;
-	void *v;
+	IPintPrimePair pair;
+	IPints_IPint *oldp, *olda;
+	int repetitions;
 
 	f = fp;
-	v = f->ret->t0;
-	f->ret->t0 = H;
-	destroy(v);
-	v = f->ret->t1;
-	f->ret->t1 = H;
-	destroy(v);
-
-	p = mpnew(0);
-	alpha = mpnew(0);
+	if(f->nbits < 3 || (uvlong)f->nbits > 0x7fffffff-(Dbits-1) ||
+	   f->nrep > 0x7fffffff)
+		error(exInval);
+	repetitions = f->nrep <= 0 ? 18 : (int)f->nrep;
+	pair.p = mpnew(0);
+	pair.alpha = mpnew(0);
+	pair.prime = H;
+	pair.generator = H;
 	release();
-	gensafeprime(p, alpha, f->nbits, f->nrep);
+	gensafeprime(pair.p, pair.alpha, (int)f->nbits, repetitions);
 	acquire();
-	f->ret->t0 = newIPint(p);
-	f->ret->t1 = newIPint(alpha);
+	if(!kprotect(ipintprimepair, &pair)){
+		mpfree(pair.p);
+		mpfree(pair.alpha);
+		destroy(pair.prime);
+		destroy(pair.generator);
+		krethrow();
+	}
+	oldp = f->ret->t0;
+	olda = f->ret->t1;
+	f->ret->t0 = pair.prime;
+	f->ret->t1 = pair.generator;
+	destroy(oldp);
+	destroy(olda);
 }
 
+typedef struct IPintDSAPrimes IPintDSAPrimes;
+struct IPintDSAPrimes
+{
+	IPintPrimePair pair;
+	Array *seed;
+	uchar bytes[SHA1dlen];
+};
+
+/* Build all three VM owners before publishing any part of the DSA result. */
+static int
+ipintdsaprimes(void *arg)
+{
+	IPintDSAPrimes *primes;
+
+	primes = arg;
+	ipintprimepair(&primes->pair);
+	primes->seed = mem2array(primes->bytes, SHA1dlen);
+	return 1;
+}
+
+/* Keep the seed private while unlocked and reclaim the entire tuple on error. */
 void
 IPints_DSAprimes(void *fp)
 {
 	F_IPints_DSAprimes *f;
-	mpint *p, *q;
-	Heap *h;
-	void *v;
+	IPintDSAPrimes primes;
+	IPints_IPint *oldq, *oldp;
+	Array *oldseed;
 
 	f = fp;
-	v = f->ret->t0;
-	f->ret->t0 = H;
-	destroy(v);
-	v = f->ret->t1;
-	f->ret->t1 = H;
-	destroy(v);
-	v = f->ret->t2;
-	f->ret->t2 = H;
-	destroy(v);
-
-	h = heaparray(&Tbyte, SHA1dlen);
-	f->ret->t2 = H2D(Array*, h);
-
-	p = mpnew(0);
-	q = mpnew(0);
+	primes.pair.p = mpnew(0);
+	primes.pair.alpha = mpnew(0);
+	primes.pair.prime = H;
+	primes.pair.generator = H;
+	primes.seed = H;
 	release();
-	DSAprimes(q, p, f->ret->t2->data);
+	DSAprimes(primes.pair.p, primes.pair.alpha, primes.bytes);
 	acquire();
-	f->ret->t0 = newIPint(q);
-	f->ret->t1 = newIPint(p);
+	if(!kprotect(ipintdsaprimes, &primes)){
+		mpfree(primes.pair.p);
+		mpfree(primes.pair.alpha);
+		destroy(primes.pair.prime);
+		destroy(primes.pair.generator);
+		destroy(primes.seed);
+		krethrow();
+	}
+	oldq = f->ret->t0;
+	oldp = f->ret->t1;
+	oldseed = f->ret->t2;
+	f->ret->t0 = primes.pair.prime;
+	f->ret->t1 = primes.pair.generator;
+	f->ret->t2 = primes.seed;
+	destroy(oldq);
+	destroy(oldp);
+	destroy(oldseed);
 }

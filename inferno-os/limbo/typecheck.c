@@ -12,11 +12,12 @@ void checkraises(Node *n);
 #define rewind rewind_
 
 
+/* Retain every declaration in an import link chain with checked counts. */
 static void
 increfs(Decl *id)
 {
 	for( ; id != nil; id = id->link)
-		id->refs++;
+		id->refs = declrefsum(id->refs, 1);
 }
 
 static int
@@ -199,6 +200,8 @@ fnref(Node *n, Decl *id)
 		nerror(n, "cannot have a polymorphic adt function reference %s", id->sym->name);
 }
 
+
+/* Check global declarations and retain their referenced module bindings. */
 Decl*
 typecheck(int checkimp)
 {
@@ -258,7 +261,7 @@ typecheck(int checkimp)
 		 */
 		for(dm = impdecls; dm != nil; dm = dm->next){
 			im = dm->d;
-			im->refs++;
+			im->refs = declrefsum(im->refs, 1);
 			im->ty = usetype(im->ty);
 			if(im->store != Dtype || im->ty->kind != Tmodule){
 				error(im->src.start, "cannot implement %K", im);
@@ -275,7 +278,7 @@ typecheck(int checkimp)
 			im = dm->d;
 			for(m = im->ty->ids; m != nil; m = m->next){
 				m->ty = usetype(m->ty);
-				m->refs++;
+				m->refs = declrefsum(m->refs, 1);
 	
 				if(m->sym == s && m->ty->kind == Tfn && entry == nil)
 					entry = m;
@@ -287,7 +290,7 @@ typecheck(int checkimp)
 					for(d = m->ty->ids; d != nil; d = d->next){
 						d->ty = usetype(d->ty);
 						modrefable(d->ty);
-						d->refs++;
+						d->refs = declrefsum(d->refs, 1);
 					}
 				}
 			}
@@ -359,74 +362,133 @@ gdecl(Node *n)
 	}
 }
 
-/*
- * bind all global type ids,
- * including those nested inside modules
- * this needs to be done, since we may use such
- * a type later in a nested scope, so if we bound
- * the type ids then, the type could get bound
- * to a nested declaration
- */
+
+/* Binding continuations preserve lexical scope teardown after a nested declaration. */
+typedef struct GlobalBind GlobalBind;
+
+struct GlobalBind {
+	Node *node; // Parent whose sibling or scope cleanup is deferred.
+	Decl *declaration; // Pick declaration captured before its body is bound.
+	int phase; // Sequence continuation, pick entry/exit or aggregate scope exit.
+};
+
+enum {
+	BindSequence, // Read the parent's right subtree after its left subtree returns.
+	BindPickEnter, // Bind and expose pick fields after the common fields finish.
+	BindPickExit, // Restore pick fields and propagate newly undefined identifiers.
+	BindAggregateExit, // Restore aggregate fields, then its generic parameters.
+};
+
+
+/* Save a lexical binding continuation without changing source AST links. */
+static void
+globalbindpush(GlobalBind **work, GlobalBind *local, int *used, int *capacity,
+	Node *node, Decl *declaration, int phase)
+{
+	GlobalBind *grown, *frame;
+
+	if(*used == *capacity){
+		if(*capacity > 0x7fffffff/2/sizeof(**work))
+			fatal("global binding expression too complex");
+		*capacity *= 2;
+		grown = allocmem(*capacity*sizeof(*grown));
+		memmove(grown, *work, *used*sizeof(*grown));
+		if(*work != local)
+			free(*work);
+		*work = grown;
+	}
+	frame = &(*work)[(*used)++];
+	frame->node = node;
+	frame->declaration = declaration;
+	frame->phase = phase;
+}
+
+
+/* Bind global Type identifiers before nested scopes can hide their declarations. */
 void
 gbind(Node *n)
 {
+	GlobalBind local[32], *work, frame;
 	Decl *d, *ids;
+	int used, capacity;
 
+	work = local;
+	used = 0;
+	capacity = nelem(local);
 	for(;;){
 		if(n == nil)
-			return;
-		if(n->op != Oseq)
+			goto returned;
+		switch(n->op){
+		case Oseq:
+			globalbindpush(&work, local, &used, &capacity, n, nil, BindSequence);
+			n = n->left;
+			continue;
+		case Oas:
+		case Ocondecl:
+		case Odas:
+		case Oexdecl:
+		case Ofunc:
+		case Oimport:
+		case Onothing:
+		case Ovardecl:
+		case Ovardecli:
 			break;
-		gbind(n->left);
-		n = n->right;
+		case Ofielddecl:
+			bindtypes(n->decl->ty);
+			break;
+		case Otypedecl:
+			bindtypes(n->decl->ty);
+			n = n->left;
+			continue;
+		case Opickdecl:
+			globalbindpush(&work, local, &used, &capacity, n, nil, BindPickEnter);
+			n = n->left;
+			continue;
+		case Oadtdecl:
+		case Omoddecl:
+			bindtypes(n->ty);
+			if(n->ty->polys != nil)
+				repushids(n->ty->polys);
+			repushids(n->ty->ids);
+			globalbindpush(&work, local, &used, &capacity, n, nil, BindAggregateExit);
+			n = n->left;
+			continue;
+		default:
+			fatal("can't deal with %O in gbind", n->op);
+		}
+returned:
+		if(used == 0)
+			break;
+		frame = work[--used];
+		n = frame.node;
+		switch(frame.phase){
+		case BindSequence:
+			n = n->right;
+			continue;
+		case BindPickEnter:
+			d = n->right->left->decl;
+			bindtypes(d->ty);
+			repushids(d->ty->ids);
+			globalbindpush(&work, local, &used, &capacity, n, d, BindPickExit);
+			n = n->right->right;
+			continue;
+		case BindPickExit:
+			ids = popids(frame.declaration->ty->ids);
+			if(ids != nil)
+				installids(Dundef, ids);
+			break;
+		case BindAggregateExit:
+			ids = popids(n->ty->ids);
+			if(ids != nil)
+				installids(Dundef, ids);
+			if(n->ty->polys != nil)
+				popids(n->ty->polys);
+			break;
+		}
+		n = nil;
 	}
-	switch(n->op){
-	case Oas:
-	case Ocondecl:
-	case Odas:
-	case Oexdecl:
-	case Ofunc:
-	case Oimport:
-	case Onothing:
-	case Ovardecl:
-	case Ovardecli:
-		break;
-	case Ofielddecl:
-		bindtypes(n->decl->ty);
-		break;
-	case Otypedecl:
-		bindtypes(n->decl->ty);
-		if(n->left != nil)
-			gbind(n->left);
-		break;
-	case Opickdecl:
-		gbind(n->left);
-		d = n->right->left->decl;
-		bindtypes(d->ty);
-		repushids(d->ty->ids);
-		gbind(n->right->right);
-		/* get new ids for undefined types; propagate outwards */
-		ids = popids(d->ty->ids);
-		if(ids != nil)
-			installids(Dundef, ids);
-		break;
-	case Oadtdecl:
-	case Omoddecl:
-		bindtypes(n->ty);
-		if(n->ty->polys != nil)
-			repushids(n->ty->polys);
-		repushids(n->ty->ids);
-		gbind(n->left);
-		/* get new ids for undefined types; propagate outwards */
-		ids = popids(n->ty->ids);
-		if(ids != nil)
-			installids(Dundef, ids);
-		if(n->ty->polys != nil)
-			popids(n->ty->polys);
-		break;
-	default:
-		fatal("can't deal with %O in gbind", n->op);
-	}
+	if(work != local)
+		free(work);
 }
 
 /*
@@ -610,6 +672,8 @@ fncheck(Decl *d)
 	d->caninline = fninline(d);
 }
 
+
+/* Check statements and retain referenced labels without wrapping their counts. */
 Node*
 scheck(Node *n, Type *ret, int kind)
 {
@@ -758,7 +822,7 @@ scheck(Node *n, Type *ret, int kind)
 					&& labstack[i]->op != Ofor && labstack[i]->op != Odo)
 						continue;
 					if(s != nil)
-						labstack[i]->decl->refs++;
+						labstack[i]->decl->refs = declrefsum(labstack[i]->decl->refs, 1);
 					return top;
 				}
 			}
@@ -786,15 +850,26 @@ scheck(Node *n, Type *ret, int kind)
 	return top;
 }
 
+
+/* Grow the label stack only after count and native byte capacity have been checked. */
 void
 pushlabel(Node *n)
 {
 	Sym *s;
-	int i;
+	Node **grown;
+	int i, capacity;
 
-	if(labdep >= maxlabdep){
-		maxlabdep += MaxScope;
-		labstack = reallocmem(labstack, maxlabdep * sizeof *labstack);
+	if(labdep < 0 || maxlabdep < 0 || labdep > maxlabdep)
+		fatal("invalid label stack depth");
+	if(labdep == maxlabdep){
+		if(maxlabdep > 0x7fffffff-MaxScope)
+			fatal("label stack too large");
+		capacity = maxlabdep+MaxScope;
+		if((ulong)capacity > (ulong)-1/sizeof(*labstack))
+			fatal("label stack too large");
+		grown = reallocmem(labstack, (ulong)capacity*sizeof(*labstack));
+		labstack = grown;
+		maxlabdep = capacity;
 	}
 	if(n->decl != nil){
 		s = n->decl->sym;
@@ -867,39 +942,45 @@ concheck(Node *n, int isglobal)
 	}
 }
 
+/* Build a complete exception name within the compiler's signed string limit. */
 static char*
 exname(Decl *d)
 {
-	int n;
 	Sym *m;
-	char *s;
+	char *s, *p, *parts[4];
 	char buf[16];
+	ulong n, len;
+	int i, count;
 
-	n = 0;
 	sprint(buf, "%d", scope-ScopeGlobal);
 	m = nil;
 	if(d->dot)
 		m = d->dot->sym;
 	else if(impmods)
 		m = impmods->sym;
+	count = 0;
 	if(m)
-		n += strlen(m->name)+1;
+		parts[count++] = m->name;
 	if(fndec)
-		n += strlen(fndec->sym->name)+1;
-	n += strlen(buf)+1+strlen(d->sym->name)+1;
-	s = malloc(n);
-	strcpy(s, "");
-	if(m){
-		strcat(s, m->name);
-		strcat(s, ".");
+		parts[count++] = fndec->sym->name;
+	parts[count++] = buf;
+	parts[count++] = d->sym->name;
+	n = 1;
+	for(i = 0; i < count; i++){
+		len = strlen(parts[i]);
+		if(n > 0x7fffffff-(i != 0) || len > 0x7fffffff-n-(i != 0))
+			fatal("exception name too long");
+		n += len+(i != 0);
 	}
-	if(fndec){
-		strcat(s, fndec->sym->name);
-		strcat(s, ".");
+	s = p = allocmem(n);
+	for(i = 0; i < count; i++){
+		if(i != 0)
+			*p++ = '.';
+		len = strlen(parts[i]);
+		memmove(p, parts[i], len);
+		p += len;
 	}
-	strcat(s, buf);
-	strcat(s, ".");
-	strcat(s, d->sym->name);
+	*p = '\0';
 	return s;
 }
 
@@ -960,6 +1041,8 @@ importcheck(Node *n, int isglobal)
 	}
 }
 
+
+/* Rewrite a call while retaining the declaration references it introduces. */
 static Decl*
 rewcall(Node *n, Decl *d)
 {
@@ -975,10 +1058,11 @@ rewcall(Node *n, Decl *d)
 	else
 		fatal("bad op in Ocall rewcall");
 	n->ty = n->right->ty = d->ty;
-	d->refs++;
+	d->refs = declrefsum(d->refs, 1);
 	usetype(d->ty);
 	return d;
 }
+
 
 /*
  * annotate the expression with types
@@ -1108,9 +1192,9 @@ echeck(Node *n, int typeok, int isglobal, Node *par)
 			ok.allok = 0;
 			break;
 		}
-if(n->ty->tof->decl->refs != 0)
-n->ty->tof->decl->refs++;
-n->ty->decl->refs++;
+		if(n->ty->tof->decl->refs != 0)
+			n->ty->tof->decl->refs = declrefsum(n->ty->tof->decl->refs, 1);
+		n->ty->decl->refs = declrefsum(n->ty->decl->refs, 1);
 		usetype(n->ty->tof);
 		break;
 	case Oref:
@@ -1182,7 +1266,7 @@ n->ty->decl->refs++;
 			/* save a little space */
 			s->unbound = nil;
 			n->decl = id;
-			id->refs++;
+			id->refs = declrefsum(id->refs, 1);
 		}
 		n->ty = id->ty = usetype(id->ty);
 		switch(id->store){
@@ -1626,7 +1710,7 @@ n->ty->decl->refs++;
 			ok.ok = ok.allok = 0;
 			return ok;
 		}
-		id->refs++;
+		id->refs = declrefsum(id->refs, 1);
 		right->decl = id;
 		n->ty = id->ty = usetype(id->ty);
 		if(id->store == Dglobal)
@@ -2470,7 +2554,7 @@ if(debug['w']){
 if(debug['v']) print("fnlookup: %p\n", id);
 			if(id == nil)	/* error flagged already */
 				continue;
-			id->refs++;
+			id->refs = declrefsum(id->refs, 1);
 			id->caninline = -1;
 			if(tt->kind == Tmodule){	/* mod an actual parameter */
 				for(;;){
@@ -2967,6 +3051,7 @@ casecheck(Node *cn, Type *ret)
 	t->cse = c;
 }
 
+
 /*
  * check the labels and bodies of a pick statment
  */
@@ -3059,7 +3144,7 @@ pickcheck(Node *n, Type *ret)
 			q->left = fold(q->left);
 
 	d = popscope();
-	d->refs++;
+	d->refs = declrefsum(d->refs, 1);
 	if(d->next != nil)
 		fatal("pickcheck: installing more than one id");
 	fndecls = appdecls(fndecls, d);
@@ -3326,9 +3411,8 @@ casesort(Type *t, Label *aux, Label *labs, int start, int stop)
 	memmove(&labs[start], &aux[0], (stop-start) * sizeof *labs);
 }
 
-/*
- * binary search for the label corresponding to a given value
- */
+
+/* Locate a case interval without overflowing the binary-search midpoint. */
 int
 findlab(Type *ty, Node *v, Label *labs, int nlab)
 {
@@ -3339,7 +3423,7 @@ findlab(Type *ty, Node *v, Label *labs, int nlab)
 	l = 1;
 	r = nlab - 1;
 	while(l <= r){
-		m = (r + l) / 2;
+		m = l + (r - l) / 2;
 		if(casecmp(ty, labs[m].start, v) <= 0)
 			l = m + 1;
 		else
@@ -3408,20 +3492,53 @@ altcheck(Node *an, Type *ret)
 	an->ty = mktalt(c);
 }
 
+
+/* Find the first communication in preorder without depth-proportional C recursion.
+ * All nodes are borrowed; release pending work on both misses and early hits. */
 Node*
 hascomm(Node *n)
 {
-	Node *r;
+	enum { InlineNodes = 64 }; // Pending right branches kept on the host stack.
+	Node *inlinework[InlineNodes], **work, **next, *result;
+	ulong used, capacity;
 
-	if(n == nil)
-		return nil;
-	if(n->op == Osnd || n->op == Orcv)
-		return n;
-	r = hascomm(n->left);
-	if(r != nil)
-		return r;
-	return hascomm(n->right);
+	work = inlinework;
+	used = 0;
+	capacity = InlineNodes;
+	result = nil;
+	for(;;){
+		while(n != nil){
+			if(n->op == Osnd || n->op == Orcv){
+				result = n;
+				goto done;
+			}
+			if(n->right != nil){
+				if(used == capacity){
+					if(capacity > (ulong)-1/2/sizeof(*work))
+						fatal("communication traversal storage overflow");
+					next = malloc(2*capacity*sizeof(*work));
+					if(next == nil)
+						fatal("out of memory finding communication");
+					memmove(next, work, used*sizeof(*work));
+					if(work != inlinework)
+						free(work);
+					work = next;
+					capacity *= 2;
+				}
+				work[used++] = n->right;
+			}
+			n = n->left;
+		}
+		if(used == 0)
+			break;
+		n = work[--used];
+	}
+done:
+	if(work != inlinework)
+		free(work);
+	return result;
 }
+
 
 void
 raisescheck(Type *t)
@@ -3446,50 +3563,81 @@ struct Elist{
 	Elist *nxt;
 };
 
+/* Release a temporary exception set without changing any compiler declarations. */
+static void
+efree(Elist *el)
+{
+	Elist *next;
+
+	for(; el != nil; el = next){
+		next = el->nxt;
+		free(el);
+	}
+}
+
+/* Copy a borrowed handler set so branch analysis always returns independent owners. */
+static Elist*
+ecopy(Elist *el)
+{
+	Elist *head, **tail, *entry;
+
+	head = nil;
+	tail = &head;
+	for(; el != nil; el = el->nxt){
+		entry = allocmem(sizeof(Elist));
+		entry->d = el->d;
+		entry->nxt = nil;
+		*tail = entry;
+		tail = &entry->nxt;
+	}
+	return head;
+}
+
+/* Consume two independent sets, retaining each declaration once and freeing duplicates. */
 static Elist*
 emerge(Elist *el1, Elist *el2)
 {
-	int f;
-	Elist *el, *nxt;
+	Elist *el, *next;
 
-	for( ; el1 != nil; el1 = nxt){
-		f = 0;
-		for(el = el2; el != nil; el = el->nxt){
-			if(el1->d == el->d){
-				f = 1;
+	for(; el1 != nil; el1 = next){
+		next = el1->nxt;
+		for(el = el2; el != nil; el = el->nxt)
+			if(el1->d == el->d)
 				break;
-			}
-		}
-		nxt = el1->nxt;
-		if(!f){
+		if(el == nil){
 			el1->nxt = el2;
 			el2 = el1;
-		}
+		}else
+			free(el1);
 	}
 	return el2;
 }
 
+/* Collect known handler qualifiers; a wildcard gives no finite re-raise set. */
 static Elist*
 equals(Node *n)
 {
 	Node *q, *nn;
-	Elist *e, *el;
+	Elist *entry, *el;
 
 	el = nil;
 	for(q = n->left->left; q != nil; q = q->right){
 		nn = q->left;
-		if(nn->op == Owild)
+		if(nn->op == Owild){
+			efree(el);
 			return nil;
+		}
 		if(nn->ty->kind != Texception)
 			continue;
-		e = (Elist*)malloc(sizeof(Elist));
-		e->d = nn->decl;
-		e->nxt = el;
-		el = e;
+		entry = allocmem(sizeof(Elist));
+		entry->d = nn->decl;
+		entry->nxt = nil;
+		el = emerge(entry, el);
 	}
 	return el;
 }
 
+/* Test only this try statement's handlers when filtering its protected body. */
 static int
 caught(Decl *d, Node *n)
 {
@@ -3500,86 +3648,88 @@ caught(Decl *d, Node *n)
 			nn = q->left;
 			if(nn->op == Owild)
 				return 1;
-			if(nn->ty->kind != Texception)
-				continue;
-			if(d == nn->decl)
+			if(nn->ty->kind == Texception && d == nn->decl)
 				return 1;
 		}
 	}
 	return 0;
 }
 
+/* Preserve accumulated raises and borrow the nearest handler context through nested control flow. */
 static Elist*
 raisecheck(Node *n, Elist *ql)
 {
+	Node *e, *arm;
+	Elist *el, *branch, *entry, *next, *pending, *handler;
 	int exc;
-	Node *e;
-	Elist *el, *nel, *nxt;
 
-	if(n == nil)
-		return nil;
 	el = nil;
 	for(; n != nil; n = n->right){
 		switch(n->op){
 		case Oscope:
-			return raisecheck(n->right, ql);
 		case Olabel:
 		case Odo:
-			return raisecheck(n->right, ql);
+			return emerge(el, raisecheck(n->right, ql));
 		case Oif:
 		case Ofor:
-			return emerge(raisecheck(n->right->left, ql),
-					        raisecheck(n->right->right, ql));
+			branch = emerge(raisecheck(n->right->left, ql),
+				raisecheck(n->right->right, ql));
+			return emerge(el, branch);
 		case Oalt:
 		case Ocase:
 		case Opick:
 		case Oexcept:
 			exc = n->op == Oexcept;
-			for(n = n->right; n != nil; n = n->right){
-				ql = nil;
+			for(arm = n->right; arm != nil; arm = arm->right){
+				handler = exc ? equals(arm) : ql;
+				branch = raisecheck(arm->left->right, handler);
 				if(exc)
-					ql = equals(n);
-				el = emerge(raisecheck(n->left->right, ql), el);
+					efree(handler);
+				el = emerge(branch, el);
 			}
 			return el;
 		case Oseq:
 			el = emerge(raisecheck(n->left, ql), el);
 			break;
 		case Oexstmt:
-			el = raisecheck(n->left, ql);
-			nel = nil;
-			for( ; el != nil; el = nxt){
-				nxt = el->nxt;
-				if(!caught(el->d, n->right)){
-					el->nxt = nel;
-					nel = el;
+			branch = raisecheck(n->left, ql);
+			pending = nil;
+			for(; branch != nil; branch = next){
+				next = branch->nxt;
+				if(caught(branch->d, n->right))
+					free(branch);
+				else{
+					branch->nxt = pending;
+					pending = branch;
 				}
-			}		
-			return emerge(nel, raisecheck(n->right, ql));
+			}
+			branch = emerge(pending, raisecheck(n->right, ql));
+			return emerge(el, branch);
 		case Oraise:
 			e = n->left;
-			if(e->ty && e->ty->kind == Texception){
+			if(e->ty != nil && e->ty->kind == Texception){
 				if(!e->ty->cons)
-					return ql;
+					return emerge(el, ecopy(ql));
 				if(e->op == Ocall)
 					e = e->left;
 				if(e->op == Omdot)
 					e = e->right;
 				if(e->op != Oname)
 					fatal("exception %n not a name", e);
-				el = (Elist*)malloc(sizeof(Elist));
-				el->d = e->decl;
-				el->nxt = nil;
-				return el;
+				entry = allocmem(sizeof(Elist));
+				entry->d = e->decl;
+				entry->nxt = nil;
+				return emerge(el, entry);
 			}
-			return nil;
+			return el;
 		default:
-			return nil;
+			return el;
 		}
 	}
 	return el;
 }
 
+/* Diagnose the final exception set and release every temporary node. */
 void
 checkraises(Node *n)
 {
@@ -3608,24 +3758,49 @@ checkraises(Node *n)
 	for(e = el; e != nil; e = e->nxt)
 		if(e->d != nil)
 			nwarn(n, "function %V raises %s but not declared", n->left, e->d->sym->name);
+	efree(el);
 }
 
-/* sort all globals in modules now that we've finished with 'last' pointers
- * and before any code generation
- */
+
+/* Sort verified module globals in source order after declaration tails expire.
+ * Traverse only Oseq branches, retaining terminal-node and callback ordering. */
 void
 gsort(Node *n)
 {
+	enum { InlineNodes = 64 }; // Pending sequence branches kept on the host stack.
+	Node *inlinework[InlineNodes], **work, **next;
+	ulong used, capacity;
+
+	work = inlinework;
+	used = 0;
+	capacity = InlineNodes;
 	for(;;){
-		if(n == nil)
-			return;
-		if(n->op != Oseq)
+		while(n != nil && n->op == Oseq){
+			if(n->right != nil){
+				if(used == capacity){
+					if(capacity > (ulong)-1/2/sizeof(*work))
+						fatal("global sort traversal storage overflow");
+					next = malloc(2*capacity*sizeof(*work));
+					if(next == nil)
+						fatal("out of memory traversing global declarations");
+					memmove(next, work, used*sizeof(*work));
+					if(work != inlinework)
+						free(work);
+					work = next;
+					capacity *= 2;
+				}
+				work[used++] = n->right;
+			}
+			n = n->left;
+		}
+		if(n != nil && n->op == Omoddecl && (n->ty->ok & OKverify)){
+			n->ty->ids = namesort(n->ty->ids);
+			sizeids(n->ty->ids, 0);
+		}
+		if(used == 0)
 			break;
-		gsort(n->left);
-		n = n->right;
+		n = work[--used];
 	}
-	if(n->op == Omoddecl && n->ty->ok & OKverify){
-		n->ty->ids = namesort(n->ty->ids);
-		sizeids(n->ty->ids, 0);
-	}
+	if(work != inlinework)
+		free(work);
 }

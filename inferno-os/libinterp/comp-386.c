@@ -190,26 +190,29 @@ rmcall(void)
 		error(p->kill);
 }
 
+/* Validate the descriptor and remaining stack span before forming a frame. */
 static void
 rmfram(void)
 {
 	Type *t;
 	Frame *f;
-	uchar *nsp;
 
-	t = (Type*)R.s;
-	if(t == H)
+	if(R.d == H || R.d == nil)
 		error(exModule);
-
-	nsp = R.SP + t->size;
-	if(nsp >= R.TS) {
+	t = (Type*)R.s;
+	if(t == H || t == nil)
+		error(exModule);
+	if(t->size < (int)sizeof(Frame))
+		error(exHeap);
+	if(R.SP == nil || R.TS == nil || R.SP > R.TS ||
+	   (ulong)t->size >= (ulong)(R.TS-R.SP)) {
 		R.s = t;
 		extend();
 		T(d) = R.s;
 		return;
 	}
 	f = (Frame*)R.SP;
-	R.SP = nsp;
+	R.SP += t->size;
 	f->t = t;
 	f->mr = nil;
 	initmem(t, f);
@@ -244,13 +247,18 @@ gen2(uchar o1, uchar o2)
 	code += 2;
 }
 
+/* Emit little-endian words without requiring the byte cursor to be aligned. */
 static void
 genw(ulong o)
 {
-	*(ulong*)code = o;
+	code[0] = o;
+	code[1] = o>>8;
+	code[2] = o>>16;
+	code[3] = o>>24;
 	code += 4;
 }
 
+/* Encode displacement bytes through the alignment-safe word emitter. */
 static void
 modrm(int inst, ulong disp, int rm, int r)
 {
@@ -266,8 +274,7 @@ modrm(int inst, ulong disp, int rm, int r)
 		return;
 	}
 	*code++ = (2<<6)|(r<<3)|rm;
-	*(ulong*)code = disp;
-	code += 4;
+	genw(disp);
 }
 
 static void
@@ -475,6 +482,23 @@ mid(Inst *i, uchar mi, int r)
 	modrm(mi, i->reg, ir, r);
 }
 
+/*
+ * Dis bytes are unsigned. Clear stale upper register bits and divide EDX:EAX
+ * by the zero-extended byte in EBX; byte IDIV misinterprets values >= 128.
+ */
+static void
+divbyte(int remainder)
+{
+	gen2(0x0f, Omovzxb);
+	genb((3<<6)|(RAX<<3)|RAX);
+	gen2(0x0f, Omovzxb);
+	genb((3<<6)|(RTMP<<3)|RTMP);
+	gen2(Oxor, (3<<6)|(RDX<<3)|RDX);
+	gen2(0xf7, (3<<6)|(6<<3)|RTMP);
+	if(remainder)
+		genb(OxchgAX+RDX);
+}
+
 static void
 arith(Inst *i, int op2, int rm)
 {
@@ -668,6 +692,7 @@ cbraf(Inst *i, int jmp)
 	rbra(patch[i->d.ins-mod->prog], jmp);
 }
 
+/* Relocate checked word/string tables, retaining the absent-default sentinel. */
 static void
 comcase(Inst *i, int w)
 {
@@ -702,9 +727,12 @@ comcase(Inst *i, int w)
 		t[2] = (ulong)base + patch[t[2]];
 		t += 3;
 	}
-	t[0] = (ulong)base + patch[t[0]];
+	/* Exhaustive cases may have no default target. */
+	if(t[0] != -1)
+		t[0] = (ulong)base + patch[t[0]];
 }
 
+/* Relocate checked long tables, retaining the absent-default sentinel. */
 static void
 comcasel(Inst *i)
 {
@@ -726,42 +754,53 @@ comcasel(Inst *i)
 		t[4] = (ulong)base + patch[t[4]];
 		t += 6;
 	}
-	t[0] = (ulong)base + patch[t[0]];
+	/* Exhaustive cases may have no default target. */
+	if(t[0] != -1)
+		t[0] = (ulong)base + patch[t[0]];
 }
 
+/* Check imported frame metadata before using the native allocation helper. */
 static void
 commframe(Inst *i)
 {
-	int o;
-	uchar *punt, *mlnil;
+	int j, o;
+	uchar *slow[6], *native;
 
 	opwld(i, Oldw, RAX);
 	cmpl(RAX, (ulong)H);
 	gen2(Ojeqb, 0);
-	mlnil = code - 1;
-	if((i->add&ARM) == AXIMM) {
-		o = OA(Modlink, links)+i->reg*sizeof(Modl)+O(Modl, frame);
-		modrm(Oldw, o, RAX, RTA);
-	} else {
-		gen2(Oldw, (3<<6)|(RTMP<<3)|RAX);	// MOVL	AX, RTMP
-		mid(i, Oldw, RCX);			// index
-		gen2(Olea, (0<<6)|(0<<3)|4);		// lea	(AX)(RCX*8)
-		genb((3<<6)|(RCX<<3)|RAX);		// assumes sizeof(Modl) == 8 hence 3
-		o = OA(Modlink, links)+O(Modl, frame);
-		modrm(Oldw, o, RAX, RTA);		// frame
-		genb(OxchgAX+RTMP);			// get old AX back
-	}
-	modrm(0x83, O(Type, initialize), RTA, 7);
+	slow[0] = code-1;
+	cmpl(RAX, 0);
+	gen2(Ojeqb, 0);
+	slow[1] = code-1;
+	modrm(Oldw, O(Modlink, nlinks), RAX, RCX);
+	cmpl(RCX, i->reg);
+	gen2(Ojleb, 0);
+	slow[2] = code-1;
+	o = OA(Modlink, links)+i->reg*sizeof(Modl)+O(Modl, frame);
+	modrm(Oldw, o, RAX, RTA);
+	cmpl(RTA, (ulong)H);
+	gen2(Ojeqb, 0);
+	slow[3] = code-1;
+	cmpl(RTA, 0);
+	gen2(Ojeqb, 0);
+	slow[4] = code-1;
+	modrm(Ocmpi, O(Type, size), RTA, 7);
+	genb(sizeof(Frame));
+	gen2(Ojltb, 0);
+	slow[5] = code-1;
+	modrm(Ocmpi, O(Type, initialize), RTA, 7);
 	genb(0);
 	gen2(Ojneb, 0);
-	punt = code - 1;
-	genb(OxchgAX+RTA);
-	opwst(i, Olea, RTA);
-	*mlnil = code-mlnil-1;
-	rbra(macro[MacMFRA], Ocall);
+	native = code-1;
+
+	/* Preserve full VM lookup semantics for missing or uncompiled descriptors. */
+	for(j = 0; j < nelem(slow); j++)
+		*slow[j] = code-slow[j]-1;
+	punt(i, SRCOP|DSTOP|THREOP, optab[i->op]);
 	rbra(patch[i-mod->prog+1], Ojmp);
 
-	*punt = code-punt-1;
+	*native = code-native-1;
 	rbra(macro[MacFRAM], Ocall);
 	opwst(i, Ostw, RCX);
 }
@@ -876,6 +915,7 @@ compdbg(void)
 	print("%s:%lud@%.8lux\n", R.M->m->name, *(ulong*)R.m, *(ulong*)R.s);
 }
 
+/* Emit one instruction, retaining checked VM fallbacks for invalid frame metadata. */
 static void
 comp(Inst *i)
 {
@@ -975,7 +1015,8 @@ comp(Inst *i)
 		punt(i, SRCOP|DSTOP|THREOP, optab[i->op]);
 		break;
 	case IMFRAME:
-		if((i->add&ARM) == AXIMM)
+		/* Negative immediates name exports, not entries in the import table. */
+		if((i->add&ARM) == AXIMM && (short)i->reg >= 0)
 			commframe(i);
 		else
 			punt(i, SRCOP|DSTOP|THREOP, optab[i->op]);
@@ -1052,7 +1093,11 @@ comp(Inst *i)
 		rbra(macro[MacRET], Ojmp);
 		break;
 	case IFRAME:
-		if(UXSRC(i->add) != SRC(AIMM)) {
+		/* Invalid constant descriptors must reach the checked VM frame path. */
+		if(UXSRC(i->add) != SRC(AIMM) ||
+		   i->s.imm < 0 || i->s.imm >= mod->ntype || mod->type == nil ||
+		   mod->type[i->s.imm] == nil || mod->type[i->s.imm] == H ||
+		   mod->type[i->s.imm]->size < (int)sizeof(Frame)) {
 			punt(i, SRCOP|DSTOP, optab[i->op]);
 			break;
 		}
@@ -1332,12 +1377,8 @@ comp(Inst *i)
 		opwld(i, Oldb, RTMP);
 		if(i->op == IMULB)
 			gen2(0xf6, (3<<6)|(4<<3)|RTMP);
-		else {
-			genb(Ocdq);
-			gen2(0xf6, (3<<6)|(7<<3)|RTMP);	// IDIV AX, RTMP
-			if(i->op == IMODB)
-				genb(0x90+RDX);		// XCHG	AX, DX
-		}
+		else
+			divbyte(i->op == IMODB);
 		opwst(i, Ostb, RAX);
 		break;
 	case IINDX:
@@ -1514,17 +1555,22 @@ comp(Inst *i)
 	}
 }
 
-static void
+/* Keep unpublished helper storage reachable across a VM error unwind. */
+static uchar *x86helpertemp, *x86helpercode;
+
+/* Publish the entry stub only after allocation, emission and cache flush succeed. */
+static int
 preamble(void)
 {
+	uchar *start;
+
 	if(comvec)
-		return;
-
-	comvec = malloc(32);
-	if(comvec == nil)
-		error(exNomem);
-	code = (uchar*)comvec;
-
+		return 1;
+	start = malloc(32);
+	x86helpercode = start;
+	if(start == nil)
+		return 0;
+	code = start;
 	genb(Opushl+RBX);
 	genb(Opushl+RCX);
 	genb(Opushl+RDX);
@@ -1534,8 +1580,14 @@ preamble(void)
 	modrm(Oldw, O(REG, FP), RTMP, RFP);
 	modrm(Oldw, O(REG, MP), RTMP, RMP);
 	modrm(Ojmprm, O(REG, PC), RTMP, 4);
-
-	segflush(comvec, 32);
+	if(segflush(start, 32) != 0){
+		free(start);
+		x86helpercode = nil;
+		return 0;
+	}
+	comvec = (void(*)(void))start;
+	x86helpercode = nil;
+	return 1;
 }
 
 static void
@@ -1737,17 +1789,21 @@ macmcal(void)
 	genb(Oret);
 }
 
+/* Reject wrapped stack addresses before testing the unsigned extent limit. */
 static void
 macfram(void)
 {
-	uchar *label;
+	uchar *label, *overflow;
 
 	con((ulong)&R, RTMP);			// MOVL	$R, RTMP
 	modrm(Oldw, O(REG, SP), RTMP, RAX);	// MOVL	R.SP, AX
-	modrm(0x03, O(Type, size), RTA, RAX);	// ADDL size(RCX), RAX
+	modrm(0x03, O(Type, size), RTA, RAX);	// ADDL size(RTA), RAX
+	gen2(0x72, 0x00);			// JC expand: address wrapped
+	overflow = code-1;
 	modrm(0x3b, O(REG, TS), RTMP, RAX);	// CMPL	AX, R.TS
-	gen2(0x7c, 0x00);			// JL	.+(patch)
+	gen2(0x72, 0x00);			// JB: unsigned nsp < R.TS
 	label = code-1;
+	*overflow = code-overflow-1;
 
 	modrm(Ostw, O(REG, s), RTMP, RTA);
 	modrm(Ostw, O(REG, FP), RTMP, RFP);	// MOVL	RFP, R.FP
@@ -1834,41 +1890,55 @@ comi(Type *t)
 	genb(Oret);
 }
 
+/* Build and synchronize both type helpers before publishing either pointer. */
 void
 typecom(Type *t)
 {
-	int n;
-	uchar *tmp;
+	int n, destructorbytes;
+	ulong capacity;
+	uchar *tmp, *start, *destructor;
 
-	if(t == nil || t->initialize != 0)
+	if(t == nil || t == H || t->initialize != nil)
 		return;
-
-	tmp = mallocz(4096*sizeof(uchar), 0);
+	/* Eight large-offset loads/stores and calls per map byte fit within
+	 * 256 bytes; one extra block covers the return and initializer constant. */
+	if(t->np < 0 || (ulong)t->np > 0x7fffffff/256-1)
+		return;
+	capacity = ((ulong)t->np+1)*256;
+	tmp = mallocz(capacity, 0);
+	x86helpertemp = tmp;
 	if(tmp == nil)
-		error(exNomem);
-
-	code = tmp;
-	comi(t);
-	n = code - tmp;
-	code = tmp;
-	comd(t);
-	n += code - tmp;
-	free(tmp);
-
-	code = mallocz(n, 0);
-	if(code == nil)
 		return;
-
-	t->initialize = code;
+	code = tmp;
 	comi(t);
-	t->destroy = code;
+	n = code-tmp;
+	code = tmp;
 	comd(t);
-
+	destructorbytes = code-tmp;
+	free(tmp);
+	x86helpertemp = nil;
+	if(n < 0 || destructorbytes < 0 || n > 0x7fffffff-destructorbytes)
+		return;
+	n += destructorbytes;
+	start = mallocz(n, 0);
+	x86helpercode = start;
+	if(start == nil)
+		return;
+	code = start;
+	comi(t);
+	destructor = code;
+	comd(t);
+	if(code-start != n || segflush(start, n) != 0){
+		free(start);
+		x86helpercode = nil;
+		return;
+	}
+	t->initialize = start;
+	t->destroy = destructor;
+	x86helpercode = nil;
 	if(cflag > 3)
-		print("typ= %.8lux %4d i %.8lux d %.8lux asm=%d\n",
-			(ulong)t, t->size, (ulong)t->initialize, (ulong)t->destroy, n);
-
-	segflush(t->initialize, n);
+		print("typ= %.8p %4d i %.8p d %.8p asm=%d\n",
+			t, t->size, t->initialize, t->destroy, n);
 }
 
 static void
@@ -1889,103 +1959,329 @@ patchex(Module *m, ulong *p)
 	}
 }
 
-int
-compile(Module *m, int size, Modlink *ml)
-{
-	ulong v;
-	Modl *e;
-	Link *l;
-	int i, n;
-	uchar *s, *tmp;
+#include "jit-tables.h"
 
+/* Check PC alignment and bounds without subtracting unrelated C pointers. */
+static int
+x86validpc(Module *m, Inst *pc, int size)
+{
+	uintptr start, address, offset;
+	start = (uintptr)m->prog;
+	address = (uintptr)pc;
+	if(address < start)
+		return 0;
+	offset = address-start;
+	return offset%sizeof(Inst) == 0 && offset/sizeof(Inst) < size;
+}
+
+/* Validate all publication PCs before indexing the relocation table. */
+static int
+x86validmeta(Module *m, int size, Modlink *ml)
+{
+	Link *l;
+	Handler *h;
+	Except *e;
+	int i;
+	/* Type snapshots and helper generation dereference these descriptors. */
+	for(i = 0; i < m->ntype; i++)
+		if(m->type[i] == H || (m->type[i] != nil &&
+		   (m->type[i]->size < 0 || m->type[i]->np < 0)))
+			return 0;
+	if(!x86validpc(m,m->entry,size))
+		return 0;
+	for(l=m->ext; l->name; l++)
+		if(l->frame == H || (l->frame != nil &&
+		   (l->frame->size < 0 || l->frame->np < 0)) ||
+		   !x86validpc(m,l->u.pc,size))
+			return 0;
+	if(ml != nil) {
+		if(ml->nlinks < 0)
+			return 0;
+		for(i=0; i<ml->nlinks; i++)
+			if(ml->links[i].frame == H || (ml->links[i].frame != nil &&
+			   (ml->links[i].frame->size < 0 || ml->links[i].frame->np < 0)) ||
+			   !x86validpc(m,ml->links[i].u.pc,size))
+				return 0;
+	}
+	if(m->htab != nil)
+		for(h=m->htab; h->etab != nil; h++) {
+			if(h->pc1 < 0 || h->pc2 < h->pc1 || h->pc2 > size)
+				return 0;
+			for(e=h->etab; e->s != nil; e++)
+				if(e->pc < 0 || e->pc >= size)
+					return 0;
+			if(e->pc != -1 && (e->pc < 0 || e->pc >= size))
+				return 0;
+		}
+	return jitvalidtables(m, size);
+}
+
+typedef struct X86TypeState X86TypeState;
+struct X86TypeState {
+	Type *type;
+	void *initialize, *destroy;
+};
+
+/* Save each shared type once so rollback preserves pre-existing helpers. */
+static int
+x86remember(X86TypeState *saved, int count, Type *t)
+{
+	int i;
+
+	if(t == nil)
+		return count;
+	for(i=0; i<count; i++)
+		if(saved[i].type == t)
+			return count;
+	saved[count].type = t;
+	saved[count].initialize = t->initialize;
+	saved[count].destroy = t->destroy;
+	return count+1;
+}
+
+typedef struct X86Compile X86Compile;
+struct X86Compile {
+	Module *m, *shadow;
+	Modlink *ml;
+	int size, ntypes;
+	uchar *tmp;
+	uchar *stagedmp;
+	X86TypeState *savedtypes;
+};
+
+/* Generate against private metadata and publish only after all fallible work. */
+static int
+x86compile(void *arg)
+{
+	X86Compile *c;
+	Module *m;
+	Modlink *ml;
+	int size;
+	Link *l;
+	Modl *e;
+	int i, n, capacity, datasize, bytes, codebytes;
+	uchar *s;
+	Type *t;
+
+	c = arg;
+	m = c->m;
+	ml = c->ml;
+	size = c->size;
+	if(m == nil || m == H || ml == H || m->compiled || size <= 0 || size != m->nprog ||
+	   m->ntype < 0 || m->prog == nil || m->prog == H ||
+	   m->ext == nil || m->ext == H || m->type == H || m->htab == H ||
+	   (m->ntype != 0 && m->type == nil) ||
+	   size >= 0x7fffffff/sizeof(*patch) ||
+	   size > 0x7fffffff/sizeof(Inst) || !x86validmeta(m,size,ml))
+		return 0;
 	base = nil;
-	patch = mallocz(size*sizeof(*patch), 0);
-	tinit = malloc(m->ntype*sizeof(*tinit));
-	tmp = mallocz(4096*sizeof(uchar),0);
-	if(tinit == nil || patch == nil || tmp == nil)
+	patch = nil;
+	tinit = nil;
+	c->tmp = nil;
+	c->stagedmp = nil;
+	c->shadow = nil;
+	c->savedtypes = nil;
+	c->ntypes = 0;
+	datasize = 0;
+	/* Reserve all rollback records before any table or Type can change. */
+	capacity=m->ntype;
+	for(l=m->ext; l->name; l++) {
+		if(capacity == 0x7fffffff)
+			goto bad;
+		capacity++;
+	}
+	if(ml != nil) {
+		if(ml->nlinks < 0 || ml->nlinks > 0x7fffffff-capacity)
+			goto bad;
+		capacity+=ml->nlinks;
+	}
+	if(capacity > 0x7fffffff/sizeof(*c->savedtypes))
+		goto bad;
+	if(capacity != 0) {
+		c->savedtypes=malloc(capacity*sizeof(*c->savedtypes));
+		if(c->savedtypes == nil)
+			goto bad;
+	}
+	for(i=0; i<m->ntype; i++)
+		c->ntypes=x86remember(c->savedtypes,c->ntypes,m->type[i]);
+	for(l=m->ext; l->name; l++)
+		c->ntypes=x86remember(c->savedtypes,c->ntypes,l->frame);
+	if(ml != nil)
+		for(i=0; i<ml->nlinks; i++)
+			c->ntypes=x86remember(c->savedtypes,c->ntypes,ml->links[i].frame);
+	if(m->origmp != H) {
+		if(m->ntype == 0 || m->type[0] == nil ||
+		   m->type[0]->size < 0 || m->origmp == nil)
+			goto bad;
+		datasize=m->type[0]->size;
+		if(datasize != 0) {
+			c->stagedmp=malloc(datasize);
+			if(c->stagedmp == nil)
+				goto bad;
+			memmove(c->stagedmp,m->origmp,datasize);
+		}
+	}
+	c->shadow=malloc(sizeof(*c->shadow));
+	if(c->shadow == nil)
+		goto bad;
+	memmove(c->shadow,m,sizeof(*c->shadow));
+	if(c->stagedmp != nil)
+		c->shadow->origmp=c->stagedmp;
+	patch=mallocz((size+1)*sizeof(*patch),0);
+	if(m->ntype != 0)
+		tinit=mallocz(m->ntype*sizeof(*tinit),1);
+	c->tmp=malloc(4096);
+	if(patch == nil || c->tmp == nil || (m->ntype != 0 && tinit == nil))
 		goto bad;
 
-	preamble();
-
-	mod = m;
+	pass=0;
+	if(!preamble())
+		goto bad;
+	mod = c->shadow;
 	n = 0;
-	pass = 0;
 	nlit = 0;
-
-	for(i = 0; i < size; i++) {
-		code = tmp;
+	for(i=0; i<size; i++) {
+		code=c->tmp;
 		comp(&m->prog[i]);
-		patch[i] = n;
-		n += code - tmp;
+		patch[i]=n;
+		bytes=code-c->tmp;
+		if(bytes < 0 || bytes > 0x7fffffff/sizeof(*code)-n)
+			goto bad;
+		n+=bytes;
 	}
-
-	for(i = 0; i < nelem(mactab); i++) {
-		code = tmp;
+	patch[size]=n; /* handler ranges may end just past the last Dis PC */
+	for(i=0; i<nelem(mactab); i++) {
+		code=c->tmp;
 		mactab[i].gen();
-		macro[mactab[i].idx] = n;
-		n += code - tmp;
+		macro[mactab[i].idx]=n;
+		bytes=code-c->tmp;
+		if(bytes < 0 || bytes > 0x7fffffff/sizeof(*code)-n)
+			goto bad;
+		n+=bytes;
 	}
-
-	n = (n+3)&~3;
-
-	nlit *= sizeof(ulong);
-	base = mallocz(n + nlit, 0);
+	codebytes=n;
+	if(n > 0x7fffffff-3)
+		goto bad;
+	n=(n+3)&~3;
+	if(nlit < 0 || nlit > (0x7fffffff-n)/sizeof(*litpool))
+		goto bad;
+	base=mallocz(n+nlit*sizeof(*litpool),0);
 	if(base == nil)
 		goto bad;
-
 	if(cflag > 3)
-		print("dis=%5d %5d 386=%5d asm=%.8lux lit=%d: %s\n",
-			size, size*sizeof(Inst), n, (ulong)base, nlit, m->name);
-
-	pass++;
+		print("dis=%5d %5d 386=%5d asm=%.8p: %s\n",size,size*sizeof(Inst),n,base,m->name);
+	pass = 1;
 	nlit = 0;
 	litpool = (ulong*)(base+n);
 	code = base;
-
-	for(i = 0; i < size; i++) {
-		s = code;
+	n = 0;
+	for(i=0; i<size; i++) {
+		s=code;
 		comp(&m->prog[i]);
+		if(patch[i] != n)
+			goto bad;
+		n+=code-s;
 		if(cflag > 4) {
-			print("%D\n", &m->prog[i]);
-			das(s, code-s);
+			print("%3d %D\n",i,&m->prog[i]);
+			das(s,code-s);
 		}
 	}
-
-	for(i = 0; i < nelem(mactab); i++)
+	for(i=0; i<nelem(mactab); i++) {
+		s=code;
 		mactab[i].gen();
-
-	v = (ulong)base;
-	for(l = m->ext; l->name; l++) {
-		l->u.pc = (Inst*)(v+patch[l->u.pc-m->prog]);
-		typecom(l->frame);
-	}
-	if(ml != nil) {
-		e = &ml->links[0];
-		for(i = 0; i < ml->nlinks; i++) {
-			e->u.pc = (Inst*)(v+patch[e->u.pc-m->prog]);
-			typecom(e->frame);
-			e++;
+		if(macro[mactab[i].idx] != n)
+			goto bad;
+		n+=code-s;
+		if(cflag > 4) {
+			print("macro %d:\n",mactab[i].idx);
+			das(s,code-s);
 		}
 	}
-	for(i = 0; i < m->ntype; i++) {
-		if(tinit[i] != 0)
-			typecom(m->type[i]);
+	if(n != codebytes)
+		goto bad;
+
+	if(segflush(base,n*sizeof(*base)) != 0)
+		goto bad;
+	/* Type helper generation is fallible; retain all old PCs until it and
+	 * the module's own cache synchronization have succeeded. */
+	for(l=m->ext; l->name; l++) {
+		typecom(l->frame);
+		if(l->frame != nil && l->frame->initialize == nil)
+			goto bad;
 	}
-	patchex(m, patch);
-	m->entry = (Inst*)(v+patch[mod->entry-mod->prog]);
-	free(patch);
-	free(tinit);
-	free(tmp);
+	if(ml != nil)
+		for(i=0; i<ml->nlinks; i++) {
+			t=ml->links[i].frame;
+			typecom(t);
+			if(t != nil && t->initialize == nil)
+				goto bad;
+		}
+	for(i=0; i<m->ntype; i++)
+		if(tinit[i] != 0) {
+			typecom(m->type[i]);
+			if(m->type[i] != nil && m->type[i]->initialize == nil)
+				goto bad;
+		}
+	if(c->stagedmp != nil)
+		memmove(m->origmp,c->stagedmp,datasize);
+	for(l=m->ext; l->name; l++)
+		l->u.pc=(Inst*)(base+patch[l->u.pc-m->prog]);
+	if(ml != nil) {
+		e=&ml->links[0];
+		for(i=0; i<ml->nlinks; i++,e++)
+			e->u.pc=(Inst*)(base+patch[e->u.pc-m->prog]);
+	}
+	patchex(m,patch);
+	m->entry=(Inst*)(base+patch[m->entry-m->prog]);
 	free(m->prog);
-	m->prog = (Inst*)base;
-	m->compiled = 1;
-	segflush(base, n*sizeof(base));
+	m->prog=(Inst*)base;
+	m->compiled=1;
 	return 1;
 bad:
-	free(patch);
-	free(tinit);
-	free(tmp);
-	free(base);
 	return 0;
 }
 
+/* Reclaim private buffers and restore type helpers after any VM error. */
+int
+compile(Module *m, int size, Modlink *ml)
+{
+	X86Compile c;
+	Type *t;
+	int i, ok;
+
+	memset(&c, 0, sizeof(c));
+	c.m = m;
+	c.size = size;
+	c.ml = ml;
+	base = nil;
+	patch = nil;
+	tinit = nil;
+	x86helpertemp = nil;
+	x86helpercode = nil;
+	ok=kprotect(x86compile, &c);
+	if(!ok) {
+		for(i=0; i<c.ntypes; i++) {
+			t=c.savedtypes[i].type;
+			if(t->initialize != c.savedtypes[i].initialize)
+				free(t->initialize);
+			t->initialize=c.savedtypes[i].initialize;
+			t->destroy=c.savedtypes[i].destroy;
+		}
+		free(base);
+		base=nil;
+	}
+	free(x86helpertemp);
+	free(x86helpercode);
+	x86helpertemp = nil;
+	x86helpercode = nil;
+	free(patch);
+	free(tinit);
+	free(c.tmp);
+	free(c.stagedmp);
+	free(c.shadow);
+	free(c.savedtypes);
+	patch = nil;
+	tinit = nil;
+	mod = m;
+	return ok;
+}

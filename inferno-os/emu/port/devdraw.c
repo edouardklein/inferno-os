@@ -12,13 +12,18 @@
 #include "interp.h"
 
 
+#ifdef ANDROID_NO_DEF
 #include <android/log.h>
-
 
 #define  LOG_TAG    "inferno D-DRW"
 #define  LOGI(...)  __android_log_print(ANDROID_LOG_INFO,LOG_TAG,__VA_ARGS__)
 #define  LOGW(...)  __android_log_print(ANDROID_LOG_WARN,LOG_TAG,__VA_ARGS__)
 #define  LOGE(...)  __android_log_print(ANDROID_LOG_ERROR,LOG_TAG,__VA_ARGS__)
+#else
+#define  LOGI(...)  //print(__VA_ARGS__)
+#define  LOGW(...)  //print(__VA_ARGS__)
+#define  LOGE(...)  //print(__VA_ARGS__)
+#endif
 
 
 
@@ -1177,7 +1182,6 @@ drawwrite(Chan *c, void *a, long n, vlong off)
 	Client *cl;
 	int i, m, red, green, blue, x;
 	ulong offset = off;
-
 
 //print("<< %s: %d prog=%p, proc=%p, qid=%d\n", "drawwrite", __LINE__, currun(), up, QID(c->qid));
 

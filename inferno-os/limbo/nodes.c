@@ -1,69 +1,59 @@
 #include "limbo.h"
 
+/*
+ * Fold integer powers with defined wraparound. Negative powers of integers
+ * other than +/-1 truncate to zero; foldc diagnoses zero to a negative power.
+ */
 static vlong
 ipow(vlong x, int n)
 {
-	int inv;
-	vlong r;
+	uvlong base, result;
+	uint exponent;
 
-	inv = 0;
 	if(n < 0){
-		n = -n;
-		inv = 1;
+		if(x == 1)
+			return 1;
+		if(x == -1)
+			return n&1 ? -1 : 1;
+		return 0;
 	}
-	r = 1;
+	base = x;
+	exponent = n;
+	result = 1;
 	for(;;){
-		if(n&1)
-			r *= x;
-		if((n >>= 1) == 0)
+		if(exponent&1)
+			result *= base;
+		if((exponent >>= 1) == 0)
 			break;
-		x *= x;
+		base *= base;
 	}
-	if(inv)
-		r = 1/r;
-	return r;
+	return result;
 }
 
+/*
+ * Use an unsigned exponent magnitude so INT_MIN terminates normally.
+ * Invert the base first to avoid overflowing before a small reciprocal result.
+ */
 double
 rpow(double x, int n)
 {
-	int inv;
-	double r;
+	uint exponent;
+	double result;
 
-	inv = 0;
+	exponent = n;
 	if(n < 0){
-		n = -n;
-		inv = 1;
+		exponent = 0-exponent;
+		x = 1/x;
 	}
-	r = 1;
+	result = 1;
 	for(;;){
-		if(n&1)
-			r *= x;
-		if((n >>= 1) == 0)
+		if(exponent&1)
+			result *= x;
+		if((exponent >>= 1) == 0)
 			break;
 		x *= x;
 	}
-	if(inv)
-		r = 1/r;
-	return r;
-}
-
-Long
-real2fix(double v, Type *t)
-{
-	v /= scale(t);
-	v = v < 0 ? v-0.5: v+0.5;
-	return v;
-}
-
-Long
-fix2fix(Long v, Type *f, Type *t)
-{
-	double r;
-
-	r = (double)v * (scale(f)/scale(t));
-	r = r < 0 ? r-0.5: r+0.5;
-	return r;
+	return result;
 }
 
 double
@@ -262,52 +252,148 @@ elemsort(Node *e)
 	return recelemsort(e, n);
 }
 
+
+/* Compare in left-to-right order without depth-proportional host recursion.
+ * Constants remain terminal and pointer-identical nodes remain immediately equal.
+ * Pending node pairs are borrowed; all private work storage is released on return. */
 int
 sametree(Node *n1, Node *n2)
 {
-	if(n1 == n2)
-		return 1;
-	if(n1 == nil || n2 == nil)
-		return 0;
-	if(n1->op != n2->op || n1->ty != n2->ty)
-		return 0;
-	if(n1->op == Oconst){
-		switch(n1->ty->kind){
-		case Tbig:
-		case Tbyte:
-		case Tint:
-			return n1->val == n2->val;
-		case Treal:
-			return n1->rval == n2->rval;
-		case Tfix:
-			return n1->val == n2->val && tequal(n1->ty, n2->ty);
-		case Tstring:
-			return n1->decl->sym == n2->decl->sym;
+	enum { InlineNodes = 64 }; // Pointer slots for pending right-child pairs.
+	Node *inlinework[InlineNodes], **work, **next;
+	ulong used, capacity;
+	int same;
+
+	work = inlinework;
+	used = 0;
+	capacity = InlineNodes;
+	same = 1;
+	for(;;){
+		for(;;){
+			if(n1 == n2)
+				break;
+			if(n1 == nil || n2 == nil || n1->op != n2->op || n1->ty != n2->ty){
+				same = 0;
+				goto done;
+			}
+			if(n1->op == Oconst){
+				switch(n1->ty->kind){
+				case Tbig:
+				case Tbyte:
+				case Tint:
+					same = n1->val == n2->val;
+					break;
+				case Treal:
+					same = n1->rval == n2->rval;
+					break;
+				case Tfix:
+					same = n1->val == n2->val && tequal(n1->ty, n2->ty);
+					break;
+				case Tstring:
+					same = n1->decl->sym == n2->decl->sym;
+					break;
+				default:
+					same = 0;
+					break;
+				}
+				if(!same)
+					goto done;
+				break;
+			}
+			if(n1->decl != n2->decl){
+				same = 0;
+				goto done;
+			}
+			if(n1->right != n2->right){
+				if(used == capacity){
+					if(capacity > (ulong)-1/2/sizeof(*work))
+						fatal("tree comparison storage overflow");
+					next = malloc(2*capacity*sizeof(*work));
+					if(next == nil)
+						fatal("out of memory comparing trees");
+					memmove(next, work, used*sizeof(*work));
+					if(work != inlinework)
+						free(work);
+					work = next;
+					capacity *= 2;
+				}
+				work[used++] = n1->right;
+				work[used++] = n2->right;
+			}
+			n1 = n1->left;
+			n2 = n2->left;
 		}
-		return 0;
+		if(used == 0)
+			break;
+		n2 = work[--used];
+		n1 = work[--used];
 	}
-	return n1->decl == n2->decl && sametree(n1->left, n2->left) && sametree(n1->right, n2->right);
+done:
+	if(work != inlinework)
+		free(work);
+	return same;
 }
 
+
+/* Count uses with bounded C stack for either association and mixed trees.
+ * Nodes/Decl are borrowed and never changed; Oname remains terminal even if it
+ * has populated child metadata. Temporary work storage is released on success.
+ * Allocation, storage-size or signed-count exhaustion is a compiler fatal. */
 int
 occurs(Decl *d, Node *n)
 {
-	if(n == nil)
-		return 0;
-	if(n->op == Oname){
-		if(d == n->decl)
-			return 1;
-		return 0;
+	enum { InlineNodes = 64 };
+	Node *inlinework[InlineNodes], **work, **next;
+	ulong used, capacity;
+	int count;
+
+	work = inlinework;
+	used = 0;
+	capacity = InlineNodes;
+	count = 0;
+	for(;;){
+		while(n != nil){
+			if(n->op == Oname){
+				if(d == n->decl){
+					if(count == 0x7fffffff)
+						fatal("declaration use count overflow");
+					count++;
+				}
+				break;
+			}
+			if(n->right != nil){
+				if(used == capacity){
+					if(capacity > (ulong)-1/2/sizeof(*work))
+						fatal("declaration traversal storage overflow");
+					next = malloc(2*capacity*sizeof(*work));
+					if(next == nil)
+						fatal("out of memory counting declaration uses");
+					memmove(next, work, used*sizeof(*work));
+					if(work != inlinework)
+						free(work);
+					work = next;
+					capacity *= 2;
+				}
+				work[used++] = n->right;
+			}
+			n = n->left;
+		}
+		if(used == 0)
+			break;
+		n = work[--used];
 	}
-	return occurs(d, n->left) + occurs(d, n->right);
+	if(work != inlinework)
+		free(work);
+	return count;
 }
 
-/*
- * left and right subtrees the same
- */
+
+/* Preserve IEEE values and boolean normalization in same-tree identities. */
 Node*
 folds(Node *n)
 {
+	if(n->left->ty == treal)
+		return n;
 	if(hasside(n, 1))
 		return n;
 	switch(n->op){
@@ -328,9 +414,12 @@ folds(Node *n)
 		break;
 	case Oand:
 	case Oor:
+		return n->left;
 	case Oandand:
 	case Ooror:
-		return n->left;
+		if(isrelop[n->left->op])
+			return n->left;
+		return n;
 	default:
 		return n;
 	}
@@ -356,6 +445,31 @@ fold(Node *n)
 	return n;
 }
 
+/* Count all encoded characters, including NULs inside a length-delimited constant. */
+static Long
+foldstringlen(Sym *symbol)
+{
+	char *p, *end;
+	Long length;
+
+	p = symbol->name;
+	end = p+symbol->len;
+	length = 0;
+	while(p < end){
+		length += utflen(p);
+		p += strlen(p);
+		if(p < end){
+			length++;
+			p++;
+		}
+	}
+	return length;
+}
+
+/*
+ * Fold typed expressions without reassociating inexact real/fixed arithmetic
+ * or discarding operand evaluations that can raise run-time errors.
+ */
 Node*
 efold(Node *n)
 {
@@ -437,7 +551,7 @@ efold(Node *n)
 		left = efold(left);
 		n->left = left;
 		if(left->ty == tstring && left->op == Oconst)
-			n = mkconst(&n->src, utflen(left->decl->sym->name));
+			n = mkconst(&n->src, foldstringlen(left->decl->sym));
 		break;
 	case Oslice:
 		if(right->left->op == Onothing)
@@ -496,15 +610,22 @@ efold(Node *n)
 		}
 		n->left = efold(left);
 		break;
+	case Oandand:
+	case Ooror:
+		n->left = left = efold(left);
+		/* A discarded operand must not trigger constant-expression diagnostics. */
+		if(left->op == Oconst && left->ty == tint &&
+		   ((n->op == Oandand && left->val == 0) ||
+		    (n->op == Ooror && left->val != 0)))
+			return mkconst(&n->src, n->op == Ooror);
+		n->right = efold(right);
+		break;
 	case Oif:
 		n->left = left = efold(left);
-		n->right = right = efold(right);
-		if(left->op == Oconst){
-			if(left->val)
-				return right->left;
-			else
-				return right->right;
-		}
+		/* Inlining can make the condition constant before either arm is folded. */
+		if(left->op == Oconst)
+			return efold(left->val ? right->left : right->right);
+		n->right = efold(right);
 		break;
 	default:
 		n->left = efold(left);
@@ -529,11 +650,6 @@ efold(Node *n)
 
 	if(left->op == Oconst){
 		switch(n->op){
-		case Olsh:
-		case Orsh:
-			if(left->val == 0 && !hasside(right, 1))
-				return left;
-			break;
 		case Ooror:
 			if(left->ty == tint || left->ty == tbyte || left->ty == tbig){
 				if(left->val == 0){
@@ -569,7 +685,7 @@ efold(Node *n)
 	}
 	if(right->op == Oconst && left->op == n->op && left->right->op == Oconst
 	&& (n->op == Oadd || n->op == Omul || n->op == Oor || n->op == Oxor || n->op == Oand)
-	&& n->ty != tstring){
+	&& (n->ty == tint || n->ty == tbyte || n->ty == tbig)){
 		n->left = left->left;
 		left->left = right;
 		right = efold(left);
@@ -595,51 +711,306 @@ efold(Node *n)
 	return n;
 }
 
-/*
- * does evaluating the node have any side effects?
- */
+
+/* Find observable effects, including traps in strict mode, in preorder.
+ * Borrow all nodes unchanged; use checked heap storage for pending right edges. */
 int
 hasside(Node *n, int strict)
 {
-	for(; n != nil; n = n->right){
-		if(sideeffect[n->op] && (strict || n->op != Oadr && n->op != Oind))
-			return 1;
-		if(hasside(n->left, strict))
-			return 1;
+	enum { InlineNodes = 64 }; // Pending branches kept on the fixed host stack.
+	Node *inlinework[InlineNodes], **work, **next;
+	ulong used, capacity;
+	int result;
+
+	work = inlinework;
+	used = 0;
+	capacity = InlineNodes;
+	result = 0;
+	for(;;){
+		while(n != nil){
+			if(sideeffect[n->op] && (strict || n->op != Oadr && n->op != Oind)){
+				result = 1;
+				goto done;
+			}
+			if(n->right != nil){
+				if(used == capacity){
+					if(capacity > (ulong)-1/2/sizeof(*work))
+						fatal("node traversal storage overflow");
+					next = malloc(2*capacity*sizeof(*work));
+					if(next == nil)
+						fatal("out of memory traversing nodes");
+					memmove(next, work, used*sizeof(*work));
+					if(work != inlinework)
+						free(work);
+					work = next;
+					capacity *= 2;
+				}
+				work[used++] = n->right;
+			}
+			n = n->left;
+		}
+		if(used == 0)
+			break;
+		n = work[--used];
 	}
-	return 0;
+done:
+	if(work != inlinework)
+		free(work);
+	return result;
 }
 
+
+/* Find calls or spawns without growing the host stack with AST depth.
+ * Borrow all nodes unchanged; use checked heap storage for pending right edges. */
 int
 hascall(Node *n)
 {
-	for(; n != nil; n = n->right){
-		if(n->op == Ocall || n->op == Ospawn)
-			return 1;
-		if(hascall(n->left))
-			return 1;
+	enum { InlineNodes = 64 }; // Pending branches kept on the fixed host stack.
+	Node *inlinework[InlineNodes], **work, **next;
+	ulong used, capacity;
+	int result;
+
+	work = inlinework;
+	used = 0;
+	capacity = InlineNodes;
+	result = 0;
+	for(;;){
+		while(n != nil){
+			if(n->op == Ocall || n->op == Ospawn){
+				result = 1;
+				goto done;
+			}
+			if(n->right != nil){
+				if(used == capacity){
+					if(capacity > (ulong)-1/2/sizeof(*work))
+						fatal("node traversal storage overflow");
+					next = malloc(2*capacity*sizeof(*work));
+					if(next == nil)
+						fatal("out of memory traversing nodes");
+					memmove(next, work, used*sizeof(*work));
+					if(work != inlinework)
+						free(work);
+					work = next;
+					capacity *= 2;
+				}
+				work[used++] = n->right;
+			}
+			n = n->left;
+		}
+		if(used == 0)
+			break;
+		n = work[--used];
 	}
-	return 0;
+done:
+	if(work != inlinework)
+		free(work);
+	return result;
 }
 
+
+/* Find consumed expressions, preserving call and nothing exceptions.
+ * Borrow all nodes unchanged; use checked heap storage for pending right edges. */
 int
 hasasgns(Node *n)
 {
-	if(n == nil)
-		return 0;
-	if(n->op != Ocall && isused[n->op] && n->op != Onothing)
-		return 1;
-	return hasasgns(n->left) || hasasgns(n->right);
+	enum { InlineNodes = 64 }; // Pending branches kept on the fixed host stack.
+	Node *inlinework[InlineNodes], **work, **next;
+	ulong used, capacity;
+	int result;
+
+	work = inlinework;
+	used = 0;
+	capacity = InlineNodes;
+	result = 0;
+	for(;;){
+		while(n != nil){
+			if(n->op != Ocall && isused[n->op] && n->op != Onothing){
+				result = 1;
+				goto done;
+			}
+			if(n->right != nil){
+				if(used == capacity){
+					if(capacity > (ulong)-1/2/sizeof(*work))
+						fatal("node traversal storage overflow");
+					next = malloc(2*capacity*sizeof(*work));
+					if(next == nil)
+						fatal("out of memory traversing nodes");
+					memmove(next, work, used*sizeof(*work));
+					if(work != inlinework)
+						free(work);
+					work = next;
+					capacity *= 2;
+				}
+				work[used++] = n->right;
+			}
+			n = n->left;
+		}
+		if(used == 0)
+			break;
+		n = work[--used];
+	}
+done:
+	if(work != inlinework)
+		free(work);
+	return result;
 }
 
+
+/* Count tree edges, including repeated DAG visits, with checked arithmetic.
+ * Borrow all nodes unchanged; use checked heap storage for pending right edges. */
 int
 nodes(Node *n)
 {
-	if(n == nil)
-		return 0;
-	return 1+nodes(n->left)+nodes(n->right);
+	enum { InlineNodes = 64 }; // Pending branches kept on the fixed host stack.
+	Node *inlinework[InlineNodes], **work, **next;
+	ulong used, capacity;
+	int result;
+
+	work = inlinework;
+	used = 0;
+	capacity = InlineNodes;
+	result = 0;
+	for(;;){
+		while(n != nil){
+			if(result == 0x7fffffff)
+				fatal("node count overflow");
+			result++;
+			if(n->right != nil){
+				if(used == capacity){
+					if(capacity > (ulong)-1/2/sizeof(*work))
+						fatal("node traversal storage overflow");
+					next = malloc(2*capacity*sizeof(*work));
+					if(next == nil)
+						fatal("out of memory traversing nodes");
+					memmove(next, work, used*sizeof(*work));
+					if(work != inlinework)
+						free(work);
+					work = next;
+					capacity *= 2;
+				}
+				work[used++] = n->right;
+			}
+			n = n->left;
+		}
+		if(used == 0)
+			break;
+		n = work[--used];
+	}
+	if(work != inlinework)
+		free(work);
+	return result;
 }
 
+
+/* Canonicalize a Limbo int using widened arithmetic instead of signed shifts. */
+static Long
+foldint32(Long value)
+{
+	uvlong bits;
+
+	bits = (uvlong)value;
+	return (Long)(bits & 0x7fffffff)-(Long)(bits & 0x80000000);
+}
+
+/* Leave exceptional or out-of-range real conversions for ordinary execution. */
+static int
+foldrealint(Real value, int kind, Long *result)
+{
+	if(!(value >= -9223372036854775808.0 && value < 9223372036854775808.0))
+		return 0;
+	/* Byte conversions use a representable Dis int before narrowing. */
+	if(kind != Tbig && (value <= -2147483649.0 || value >= 2147483648.0))
+		return 0;
+	*result = (Long)value;
+	return 1;
+}
+
+/* Match the real-to-fixed instruction's reciprocal multiply before rounding. */
+static int
+foldrealtofixed(Real value, Type *type, Long *result)
+{
+	Real converted;
+
+	converted = value*(1.0/scale(type));
+	converted = converted < 0 ? converted-.5 : converted+.5;
+	return foldrealint(converted, Tint, result);
+}
+
+/* Evaluate the selected WORD32 fixed conversion with the VM's exact bit steps. */
+static int
+foldfixedcast(Long value, Type *from, Type *to, Long *result)
+{
+	int op, shift, coefficient, flags;
+	Long correction, converted;
+	uvlong bits, mask;
+
+	op = fixop(ICVTXX, from, tint, to, &shift, &coefficient);
+	if(op == IMOVW){
+		*result = 0;
+		return 1;
+	}
+	flags = 0;
+	if(op == ICVTXX1){
+		flags = shift&3;
+		shift >>= 2;
+	}else if(op != ICVTXX && op != ICVTXX0)
+		return 0;
+	if(shift < -63 || shift > 63 || (op != ICVTXX && coefficient <= 0))
+		return 0;
+	value = foldint32(value);
+	correction = 0;
+	mask = 0;
+	if(flags&2){
+		correction = coefficient-1;
+		if(value < 0)
+			correction = -correction;
+	}
+	if((flags&1) && ((!(flags&2) && value < 0) || ((flags&2) && value > 0))){
+		if(shift >= 0)
+			return 0;
+		mask = ((uvlong)1<<(-shift))-1;
+	}
+	bits = (uvlong)value+mask;
+	if(shift >= 0)
+		bits <<= shift;
+	else if(bits>>63)
+		bits = ~((~bits)>>(-shift));
+	else
+		bits >>= -shift;
+	bits += (uvlong)correction;
+	converted = (Long)bits;
+	if(op != ICVTXX)
+		converted /= coefficient;
+	*result = foldint32(converted);
+	return 1;
+}
+
+/* Fold decimal prefixes only in the common 32-bit strtol range of all targets. */
+static int
+foldstringint(char *text, Long *result)
+{
+	uvlong value, limit;
+	int negative, digit;
+
+	while(*text == ' ' || *text == '\t' || *text == '\n' ||
+	      *text == '\r' || *text == '\f' || *text == '\v')
+		text++;
+	negative = *text == '-';
+	if(*text == '-' || *text == '+')
+		text++;
+	value = 0;
+	limit = negative ? (uvlong)0x80000000 : (uvlong)0x7fffffff;
+	while(*text >= '0' && *text <= '9'){
+		digit = *text++-'0';
+		if(value > (limit-digit)/10)
+			return 0;
+		value = value*10+digit;
+	}
+	*result = negative ? -(Long)value : (Long)value;
+	return 1;
+}
+
+/* Fold casts only when their native intermediate conversion is representable. */
 Node*
 foldcast(Node *n, Node *left)
 {
@@ -648,9 +1019,7 @@ foldcast(Node *n, Node *left)
 
 	switch(left->ty->kind){
 	case Tint:
-		left->val &= 0xffffffff;
-		if(left->val & 0x80000000)
-			left->val |= (Long)0xffffffff << 32;
+		left->val = foldint32(left->val);
 		return foldcasti(n, left);
 	case Tbyte:
 		left->val &= 0xff;
@@ -663,10 +1032,13 @@ foldcast(Node *n, Node *left)
 		case Tbyte:
 		case Tbig:
 			r = left->rval;
-			left->val = r < 0 ? r - .5 : r + .5;
-			break;
+			r = r < 0 ? r-.5 : r+.5;
+			if(!foldrealint(r, n->ty->kind, &left->val))
+				return n;
+			return foldcasti(n, left);
 		case Tfix:
-			left->val = real2fix(left->rval, n->ty);
+			if(!foldrealtofixed(left->rval, n->ty, &left->val))
+				return n;
 			break;
 		case Tstring:
 			buf = allocmem(NumSize);
@@ -681,15 +1053,22 @@ foldcast(Node *n, Node *left)
 		case Tint:
 		case Tbyte:
 		case Tbig:
-			left->val = fix2real(left->val, left->ty);
-			break;
+			if(n->ty->kind == Tbig){
+				r = fix2real(left->val, left->ty);
+				r = r < 0 ? r-.5 : r+.5;
+				if(!foldrealint(r, Tbig, &left->val))
+					return n;
+			}else if(!foldfixedcast(left->val, left->ty, tint, &left->val))
+				return n;
+			return foldcasti(n, left);
 		case Treal:
 			left->rval = fix2real(left->val, left->ty);
 			break;
 		case Tfix:
 			if(tequal(left->ty, n->ty))
 				return left;
-			left->val = fix2fix(left->val, left->ty, n->ty);
+			if(!foldfixedcast(left->val, left->ty, n->ty, &left->val))
+				return n;
 			break;
 		case Tstring:
 			buf = allocmem(NumSize);
@@ -703,14 +1082,18 @@ foldcast(Node *n, Node *left)
 		switch(n->ty->kind){
 		case Tint:
 		case Tbyte:
+			if(!foldstringint(left->decl->sym->name, &left->val))
+				return n;
+			return foldcasti(n, left);
 		case Tbig:
-			left->val = strtoi(left->decl->sym->name, 10);
-			break;
+			left->val = strtoll(left->decl->sym->name, nil, 10);
+			return foldcasti(n, left);
 		case Treal:
 			left->rval = strtod(left->decl->sym->name, nil);
 			break;
 		case Tfix:
-			left->val = real2fix(strtod(left->decl->sym->name, nil), n->ty);
+			if(!foldrealtofixed(strtod(left->decl->sym->name, nil), n->ty, &left->val))
+				return n;
 			break;
 		default:
 			return n;
@@ -724,9 +1107,7 @@ foldcast(Node *n, Node *left)
 	return left;
 }
 
-/*
- * left is some kind of int type
- */
+/* Narrow integer constants before changing their type or exposing their value. */
 Node*
 foldcasti(Node *n, Node *left)
 {
@@ -734,9 +1115,7 @@ foldcasti(Node *n, Node *left)
 
 	switch(n->ty->kind){
 	case Tint:
-		left->val &= 0xffffffff;
-		if(left->val & 0x80000000)
-			left->val |= (Long)0xffffffff << 32;
+		left->val = foldint32(left->val);
 		break;
 	case Tbyte:
 		left->val &= 0xff;
@@ -747,7 +1126,11 @@ foldcasti(Node *n, Node *left)
 		left->rval = left->val;
 		break;
 	case Tfix:
-		left->val = real2fix(left->val, n->ty);
+		if(left->ty->kind == Tbig){
+			if(!foldrealtofixed((Real)left->val, n->ty, &left->val))
+				return n;
+		}else if(!foldfixedcast(left->val, tint, n->ty, &left->val))
+			return n;
 		break;
 	case Tstring:
 		buf = allocmem(NumSize);
@@ -762,7 +1145,9 @@ foldcasti(Node *n, Node *left)
 }
 
 /*
- * right is a const int
+ * Fold a constant right operand without changing boolean normalization
+ * or discarding evaluation of a left operand with side effects.
+ * Preserve the expression type when its right operand has a different type.
  */
 Node*
 foldvc(Node *n)
@@ -778,11 +1163,17 @@ foldvc(Node *n)
 	case Oxor:
 	case Olsh:
 	case Orsh:
-	case Ooror:
 		if(right->val == 0)
 			return left;
-		if(n->op == Ooror && !hasside(left, 1))
+		break;
+	case Ooror:
+		if(right->val == 0){
+			if(isrelop[left->op])
+				return left;
+		}else if(!hasside(left, 1)){
+			right->val = 1;
 			return right;
+		}
 		break;
 	case Oand:
 		if(right->val == 0 && !hasside(left, 1))
@@ -805,16 +1196,23 @@ foldvc(Node *n)
 		}
 		break;
 	case Oexp:
-		if(right->val == 0){
-			right->val = 1;
-			return right;
+		if(right->val == 0 && !hasside(left, 1)){
+			/* The exponent is int even when the power's result is big. */
+			n->op = Oconst;
+			n->val = 1;
+			n->left = n->right = nil;
+			n->decl = nil;
+			return n;
 		}
 		if(right->val == 1)
 			return left;
 		break;
 	case Oandand:
-		if(right->val != 0)
-			return left;
+		if(right->val != 0){
+			if(isrelop[left->op])
+				return left;
+			break;
+		}
 		if(!hasside(left, 1))
 			return right;
 		break;
@@ -823,14 +1221,18 @@ foldvc(Node *n)
 			return n;
 		if(right->val == 0)
 			return left;
+		if(right->val != 1)
+			break;
 		n->op = Onot;
 		n->right = nil;
 		break;
 	case Oeq:
 		if(!isrelop[left->op])
 			return n;
-		if(right->val != 0)
+		if(right->val == 1)
 			return left;
+		if(right->val != 0)
+			break;
 		n->op = Onot;
 		n->right = nil;
 		break;
@@ -839,7 +1241,8 @@ foldvc(Node *n)
 }
 
 /*
- * left and right are const ints
+ * Fold constant integers using unsigned arithmetic for wraparound.
+ * Shift masks must use the full width of Long, independently of host int.
  */
 Node*
 foldc(Node *n)
@@ -852,27 +1255,35 @@ foldc(Node *n)
 	right = n->right;
 	switch(n->op){
 	case Oadd:
-		v = left->val + right->val;
+		v = (uvlong)left->val + (uvlong)right->val;
 		break;
 	case Osub:
-		v = left->val - right->val;
+		v = (uvlong)left->val - (uvlong)right->val;
 		break;
 	case Omul:
-		v = left->val * right->val;
+		v = (uvlong)left->val * (uvlong)right->val;
 		break;
 	case Odiv:
 		if(right->val == 0){
 			nerror(n, "divide by 0 in constant expression");
 			return n;
 		}
-		v = left->val / right->val;
+		/* Avoid the host divide trap for the minimum Long divided by -1. */
+		if(right->val == -1)
+			v = (uvlong)0 - (uvlong)left->val;
+		else
+			v = left->val / right->val;
 		break;
 	case Omod:
 		if(right->val == 0){
 			nerror(n, "mod by 0 in constant expression");
 			return n;
 		}
-		v = left->val % right->val;
+		/* The remainder is zero for every numerator when the divisor is -1. */
+		if(right->val == -1)
+			v = 0;
+		else
+			v = left->val % right->val;
 		break;
 	case Oexp:
 		if(left->val == 0 && right->val < 0){
@@ -901,7 +1312,7 @@ foldc(Node *n)
 			v = lv;
 			break;
 		}
-		v = lv << rv;
+		v = (uvlong)lv << rv;
 		break;
 	case Orsh:
 		lv = left->val;
@@ -922,14 +1333,14 @@ foldc(Node *n)
 		 */
 		if((n->ty == tint || n->ty == tbig)
 		&& rv != 0
-		&& (lv & (1<<(nb-1)))){
+		&& ((uvlong)lv & ((uvlong)1<<(nb-1)))){
 			lv = 0;
 			lv = ~lv;
-			v |= lv << (nb - rv);
+			v |= (uvlong)lv << (nb - rv);
 		}
 		break;
 	case Oneg:
-		v = -left->val;
+		v = (uvlong)0 - (uvlong)left->val;
 		break;
 	case Ocomp:
 		v = ~left->val;
@@ -967,7 +1378,7 @@ foldc(Node *n)
 	if(n->ty == tint){
 		v &= 0xffffffff;
 		if(v & 0x80000000)
-			v |= (Long)0xffffffff << 32;
+			v |= (uvlong)0xffffffff << 32;
 	}else if(n->ty == tbyte)
 		v &= 0xff;
 	n->left = nil;
@@ -1055,16 +1466,31 @@ foldr(Node *n)
 	return n;
 }
 
+
+/* Build right-associated declaration assignments without one C frame per name. */
 Node*
 varinit(Decl *d, Node *e)
 {
-	Node *n;
+	Node *names, *name, *result;
 
-	n = mkdeclname(&e->src, d);
-	if(d->next == nil)
-		return mkbin(Oas, n, e);
-	return mkbin(Oas, n, varinit(d->next, e));
+	/* Private name links retain the recursive constructor's allocation order. */
+	names = nil;
+	do{
+		name = mkdeclname(&e->src, d);
+		name->right = names;
+		names = name;
+		d = d->next;
+	}while(d != nil);
+	result = e;
+	while(names != nil){
+		name = names;
+		names = name->right;
+		name->right = nil;
+		result = mkbin(Oas, name, result);
+	}
+	return result;
 }
+
 
 /*
  * given: an Oseq list with left == next or the last child
@@ -1090,20 +1516,22 @@ rotater(Node *e)
 	return e;
 }
 
-/*
- * reverse the case labels list
- */
+
+/* Reverse label links iteratively, retaining any existing suffix and node metadata. */
 Node*
 caselist(Node *s, Node *nr)
 {
-	Node *r;
+	Node *next;
 
-	r = s->right;
-	s->right = nr;
-	if(r == nil)
-		return s;
-	return caselist(r, s);
+	do{
+		next = s->right;
+		s->right = nr;
+		nr = s;
+		s = next;
+	}while(s != nil);
+	return nr;
 }
+
 
 /*
  * e is a seq of expressions; make into cons's to build a list
@@ -1131,21 +1559,70 @@ etolist(Node *e)
 	return e;
 }
 
+
+typedef struct NodeCopy NodeCopy;
+
+/* Pending source edges and private output slots for preorder tree copying. */
+struct NodeCopy {
+	Node *source; // Borrowed subtree copied when earlier left branches finish.
+	Node **destination; // Child cell belonging to an already allocated copy.
+};
+
+
+/* Duplicate every tree edge in the original allocation order with bounded C stack.
+ * Type/Decl and other metadata remain borrowed, and source positions are optional.
+ * Shared subtrees are duplicated per edge, preserving the recursive contract. */
 Node*
 dupn(int resrc, Src *src, Node *n)
 {
-	Node *nn;
+	enum { InlineNodes = 64 }; // Pending right subtrees on the fixed host stack.
+	NodeCopy inlinework[InlineNodes], *work, *next;
+	Node *root, *nn, **destination;
+	ulong used, capacity;
 
-	nn = allocmem(sizeof *nn);
-	*nn = *n;
-	if(resrc)
-		nn->src = *src;
-	if(nn->left != nil)
-		nn->left = dupn(resrc, src, nn->left);
-	if(nn->right != nil)
-		nn->right = dupn(resrc, src, nn->right);
-	return nn;
+	root = nil;
+	destination = &root;
+	work = inlinework;
+	used = 0;
+	capacity = InlineNodes;
+	for(;;){
+		nn = allocmem(sizeof(*nn));
+		*nn = *n;
+		if(resrc)
+			nn->src = *src;
+		*destination = nn;
+		if(n->right != nil){
+			if(used == capacity){
+				if(capacity > (ulong)-1/2/sizeof(*work))
+					fatal("node copy storage overflow");
+				next = malloc(2*capacity*sizeof(*work));
+				if(next == nil)
+					fatal("out of memory copying nodes");
+				memmove(next, work, used*sizeof(*work));
+				if(work != inlinework)
+					free(work);
+				work = next;
+				capacity *= 2;
+			}
+			work[used].source = n->right;
+			work[used++].destination = &nn->right;
+		}
+		if(n->left != nil){
+			n = n->left;
+			destination = &nn->left;
+			continue;
+		}
+		if(used == 0)
+			break;
+		used--;
+		n = work[used].source;
+		destination = work[used].destination;
+	}
+	if(work != inlinework)
+		free(work);
+	return root;
 }
+
 
 Node*
 mkn(int op, Node *left, Node *right)
@@ -1181,6 +1658,8 @@ mkbin(int op, Node *left, Node *right)
 	return n;
 }
 
+
+/* Build a name node and retain its borrowed declaration with a checked count. */
 Node*
 mkdeclname(Src *src, Decl *d)
 {
@@ -1190,7 +1669,7 @@ mkdeclname(Src *src, Decl *d)
 	n->src = *src;
 	n->decl = d;
 	n->ty = d->ty;
-	d->refs++;
+	d->refs = declrefsum(d->refs, 1);
 	return n;
 }
 
@@ -1280,6 +1759,8 @@ etconv(Fmt *f)
 	return fmtstrcpy(f, buf);
 }
 
+
+/* Reserve the closing quote and NUL even when expression text fills its span. */
 int
 expconv(Fmt *f)
 {
@@ -1292,225 +1773,268 @@ expconv(Fmt *f)
 	if(f->r == 'V')
 		*p++ = '\'';
 	p = eprint(p, buf+sizeof(buf)-1, n);
+	if(p >= buf+sizeof(buf)-1)
+		p = buf+sizeof(buf)-2;
 	if(f->r == 'V')
 		*p++ = '\'';
 	*p = 0;
 	return fmtstrcpy(f, buf);
 }
 
-char*
-eprint(char *buf, char *end, Node *n)
+
+#define NodePrintPlan 16 // Maximum actions in one diagnostic node expansion.
+
+/* Pending diagnostic actions retain traversal order without using the C call stack. */
+typedef struct NodePrint NodePrint;
+
+struct NodePrint {
+	int kind; // Node, list, text, Type or debug-dump action.
+	Node *node; // Borrowed AST node; diagnostics never mutate the tree.
+	char *text; // Borrowed text or list separator.
+	Type *ty; // Borrowed Type for an interleaved type conversion.
+	int indent; // Nonnegative indentation for a debug dump.
+};
+
+enum {
+	PrintNode, // Expand one expression into ordered output actions.
+	PrintList, // Expand one sequence cell without recursive list traversal.
+	PrintText, // Copy literal text through the bounded diagnostic helper.
+	PrintType, // Render a Type at its original place in the output stream.
+	PrintAtom, // Render one leaf expression or statement.
+	PrintDump, // Render a debug node before its two children.
+};
+
+
+/* Append a small expansion; callers bound every node expansion to sixteen actions. */
+static void
+nodeprintadd(NodePrint *plan, int *count, int kind, Node *n, char *text, Type *ty)
 {
+	NodePrint *p;
+
+	if(*count >= NodePrintPlan)
+		fatal("diagnostic node expansion too large");
+	p = &plan[(*count)++];
+	p->kind = kind;
+	p->node = n;
+	p->text = text;
+	p->ty = ty;
+	p->indent = 0;
+}
+
+
+/* Expand a node in reading order; the driver reverses these actions onto its stack. */
+static int
+nodeprintplan(NodePrint *plan, NodePrint *current)
+{
+	Node *n;
+	int count;
+
+#define PN(node) nodeprintadd(plan, &count, PrintNode, (node), nil, nil) // Schedule an expression.
+#define PL(node, sep) nodeprintadd(plan, &count, PrintList, (node), (sep), nil) // Schedule a sequence.
+#define PT(text) nodeprintadd(plan, &count, PrintText, nil, (text), nil) // Schedule literal output.
+#define PY(type) nodeprintadd(plan, &count, PrintType, nil, nil, (type)) // Schedule a Type conversion.
+
+	n = current->node;
+	count = 0;
 	if(n == nil)
-		return buf;
+		return 0;
+	if(current->kind == PrintList){
+		if(n->right == nil){
+			PN(n->left);
+		}else if(n->op == Onothing){
+			PL(n->right, current->text);
+		}else if(n->left->op != Ofnptr){
+			PN(n->left);
+			if(n->right->left->op != Ofnptr)
+				PT(current->text);
+			PL(n->right, current->text);
+		}
+		return count;
+	}
 	if(n->flags & PARENS)
-		buf = secpy(buf, end, "(");
+		PT("(");
 	switch(n->op){
 	case Obreak:
 	case Ocont:
-		buf = secpy(buf, end, opname[n->op]);
-		if(n->decl != nil){
-			buf = seprint(buf, end, " %s", n->decl->sym->name);
-		}
-		break;
 	case Oexit:
 	case Owild:
-		buf = secpy(buf, end, opname[n->op]);
+	case Oname:
+	case Oconst:
+		nodeprintadd(plan, &count, PrintAtom, n, nil, nil);
 		break;
 	case Onothing:
 		break;
 	case Oadr:
 	case Oused:
-		buf = eprint(buf, end, n->left);
+		PN(n->left);
 		break;
 	case Oseq:
-		buf = eprintlist(buf, end, n, ", ");
-		break;
-	case Oname:
-		if(n->decl == nil)
-			buf = secpy(buf, end, "<nil>");
-		else
-			buf = seprint(buf, end, "%s", n->decl->sym->name);
-		break;
-	case Oconst:
-		if(n->ty->kind == Tstring){
-			buf = stringpr(buf, end, n->decl->sym);
-			break;
-		}
-		if(n->decl != nil && n->decl->sym != nil){
-			buf = seprint(buf, end, "%s", n->decl->sym->name);
-			break;
-		}
-		switch(n->ty->kind){
-		case Tint:
-		case Tbyte:
-			buf = seprint(buf, end, "%ld", (long)n->val);
-			break;
-		case Tbig:
-			buf = seprint(buf, end, "%lld", n->val);
-			break;
-		case Treal:
-			buf = seprint(buf, end, "%g", n->rval);
-			break;
-		case Tfix:
-			buf = seprint(buf, end, "%ld(%g)", (long)n->val, n->ty->val->rval);
-			break;
-		default:
-			buf = secpy(buf, end, opname[n->op]);
-			break;
-		}
+		PL(n, ", ");
 		break;
 	case Ocast:
-		buf = seprint(buf, end, "%T ", n->ty);
-		buf = eprint(buf, end, n->left);
+		PY(n->ty);
+		PT(" ");
+		PN(n->left);
 		break;
 	case Otuple:
 		if(n->ty != nil && n->ty->kind == Tadt)
-			buf = seprint(buf, end, "%s", n->ty->decl->sym->name);
-		buf = seprint(buf, end, "(");
-		buf = eprintlist(buf, end, n->left, ", ");
-		buf = secpy(buf, end, ")");
+			PT(n->ty->decl->sym->name);
+		PT("(");
+		PL(n->left, ", ");
+		PT(")");
 		break;
 	case Ochan:
-		if(n->left){
-			buf = secpy(buf, end, "chan [");
-			buf = eprint(buf, end, n->left);
-			buf = secpy(buf, end, "] of ");
-			buf = seprint(buf, end, "%T", n->ty->tof);
+		if(n->left != nil){
+			PT("chan [");
+			PN(n->left);
+			PT("] of ");
 		}else
-			buf = seprint(buf, end, "chan of %T", n->ty->tof);
+			PT("chan of ");
+		PY(n->ty->tof);
 		break;
 	case Oarray:
-		buf = secpy(buf, end, "array [");
-		if(n->left != nil)
-			buf = eprint(buf, end, n->left);
-		buf = secpy(buf, end, "] of ");
+		PT("array [");
+		PN(n->left);
+		PT("] of ");
 		if(n->right != nil){
-			buf = secpy(buf, end, "{");
-			buf = eprintlist(buf, end, n->right, ", ");
-			buf = secpy(buf, end, "}");
-		}else{
-			buf = seprint(buf, end, "%T", n->ty->tof);
-		}
+			PT("{");
+			PL(n->right, ", ");
+			PT("}");
+		}else
+			PY(n->ty->tof);
 		break;
 	case Oelem:
 	case Olabel:
 		if(n->left != nil){
-			buf = eprintlist(buf, end, n->left, " or ");
-			buf = secpy(buf, end, " =>");
+			PL(n->left, " or ");
+			PT(" =>");
 		}
-		buf = eprint(buf, end, n->right);
+		PN(n->right);
 		break;
 	case Orange:
-		buf = eprint(buf, end, n->left);
-		buf = secpy(buf, end, " to ");
-		buf = eprint(buf, end, n->right);
+		PN(n->left);
+		PT(" to ");
+		PN(n->right);
 		break;
 	case Ospawn:
-		buf = secpy(buf, end, "spawn ");
-		buf = eprint(buf, end, n->left);
-		break;
 	case Oraise:
-		buf = secpy(buf, end, "raise ");
-		buf = eprint(buf, end, n->left);
+		PT(n->op == Ospawn ? "spawn " : "raise ");
+		PN(n->left);
 		break;
 	case Ocall:
-		buf = eprint(buf, end, n->left);
-		buf = secpy(buf, end, "(");
-		buf = eprintlist(buf, end, n->right, ", ");
-		buf = secpy(buf, end, ")");
+		PN(n->left);
+		PT("(");
+		PL(n->right, ", ");
+		PT(")");
 		break;
 	case Oinc:
 	case Odec:
-		buf = eprint(buf, end, n->left);
-		buf = secpy(buf, end, opname[n->op]);
+		PN(n->left);
+		PT(opname[n->op]);
 		break;
 	case Oindex:
 	case Oindx:
 	case Oinds:
-		buf = eprint(buf, end, n->left);
-		buf = secpy(buf, end, "[");
-		buf = eprint(buf, end, n->right);
-		buf = secpy(buf, end, "]");
+		PN(n->left);
+		PT("[");
+		PN(n->right);
+		PT("]");
 		break;
 	case Oslice:
-		buf = eprint(buf, end, n->left);
-		buf = secpy(buf, end, "[");
-		buf = eprint(buf, end, n->right->left);
-		buf = secpy(buf, end, ":");
-		buf = eprint(buf, end, n->right->right);
-		buf = secpy(buf, end, "]");
+		PN(n->left);
+		PT("[");
+		PN(n->right->left);
+		PT(":");
+		PN(n->right->right);
+		PT("]");
 		break;
 	case Oload:
-		buf = seprint(buf, end, "load %T ", n->ty);
-		buf = eprint(buf, end, n->left);
+		PT("load ");
+		PY(n->ty);
+		PT(" ");
+		PN(n->left);
 		break;
 	case Oref:
 	case Olen:
 	case Ohd:
 	case Otl:
 	case Otagof:
-		buf = secpy(buf, end, opname[n->op]);
-		buf = secpy(buf, end, " ");
-		buf = eprint(buf, end, n->left);
+		PT(opname[n->op]);
+		PT(" ");
+		PN(n->left);
 		break;
 	default:
 		if(n->right == nil){
-			buf = secpy(buf, end, opname[n->op]);
-			buf = eprint(buf, end, n->left);
+			PT(opname[n->op]);
+			PN(n->left);
 		}else{
-			buf = eprint(buf, end, n->left);
-			buf = secpy(buf, end, opname[n->op]);
-			buf = eprint(buf, end, n->right);
+			PN(n->left);
+			PT(opname[n->op]);
+			PN(n->right);
 		}
 		break;
 	}
 	if(n->flags & PARENS)
-		buf = secpy(buf, end, ")");
-	return buf;
+		PT(")");
+	return count;
+#undef PN
+#undef PL
+#undef PT
+#undef PY
 }
 
-char*
-eprintlist(char *buf, char *end, Node *elist, char *sep)
+
+/* Preserve leaf spelling and numeric conversion independently of traversal storage. */
+static char*
+nodeprintatom(char *buf, char *end, Node *n)
 {
-	if(elist == nil)
+	switch(n->op){
+	case Obreak:
+	case Ocont:
+		buf = secpy(buf, end, opname[n->op]);
+		if(n->decl != nil)
+			buf = seprint(buf, end, " %s", n->decl->sym->name);
 		return buf;
-	for(; elist->right != nil; elist = elist->right){
-		if(elist->op == Onothing)
-			continue;
-		if(elist->left->op == Ofnptr)
-			return buf;
-		buf = eprint(buf, end, elist->left);
-		if(elist->right->left->op != Ofnptr)
-			buf = secpy(buf, end, sep);
+	case Oexit:
+	case Owild:
+		return secpy(buf, end, opname[n->op]);
+	case Oname:
+		if(n->decl == nil)
+			return secpy(buf, end, "<nil>");
+		return seprint(buf, end, "%s", n->decl->sym->name);
+	case Oconst:
+		if(n->ty->kind == Tstring)
+			return stringpr(buf, end, n->decl->sym);
+		if(n->decl != nil && n->decl->sym != nil)
+			return seprint(buf, end, "%s", n->decl->sym->name);
+		switch(n->ty->kind){
+		case Tint:
+	case Tbyte:
+			return seprint(buf, end, "%ld", (long)n->val);
+		case Tbig:
+			return seprint(buf, end, "%lld", n->val);
+		case Treal:
+			return seprint(buf, end, "%g", n->rval);
+		case Tfix:
+			return seprint(buf, end, "%ld(%g)", (long)n->val, n->ty->val->rval);
+		default:
+			return secpy(buf, end, opname[n->op]);
+		}
 	}
-	buf = eprint(buf, end, elist->left);
 	return buf;
 }
 
-int
-nodeconv(Fmt *f)
-{
-	Node *n;
-	char buf[4096];
 
-	n = va_arg(f->args, Node*);
-	buf[0] = 0;
-	nprint(buf, buf+sizeof(buf), n, 0);
-	return fmtstrcpy(f, buf);
-}
-
-char*
-nprint(char *buf, char *end, Node *n, int indent)
+/* Render one debug header, bounding indentation before visiting any descendants. */
+static char*
+nodeprintdump(char *buf, char *end, Node *n, int indent)
 {
 	int i;
 
-	if(n == nil)
-		return buf;
 	buf = seprint(buf, end, "\n");
-	for(i = 0; i < indent; i++)
-		if(buf < end-1)
-			*buf++ = ' ';
+	for(i = 0; i < indent && buf < end-1; i++)
+		*buf++ = ' ';
+	*buf = 0;
 	switch(n->op){
 	case Oname:
 		if(n->decl == nil)
@@ -1530,9 +2054,109 @@ nprint(char *buf, char *end, Node *n, int indent)
 		buf = seprint(buf, end, "%O", n->op);
 		break;
 	}
-	buf = seprint(buf, end, " %T %d %d", n->ty, n->addable, n->temps);
-	indent += 2;
-	buf = nprint(buf, end, n->left, indent);
-	buf = nprint(buf, end, n->right, indent);
+	return seprint(buf, end, " %T %d %d", n->ty, n->addable, n->temps);
+}
+
+
+/* Stop when output is full and use checked heap storage for deferred siblings. */
+static char*
+nodeprintwork(char *buf, char *end, Node *n, int kind, char *sep, int indent)
+{
+	NodePrint inlinework[64], plan[NodePrintPlan], current, *work, *grown;
+	int used, capacity, count, i, next;
+
+	if(buf >= end || n == nil)
+		return buf;
+	*buf = 0;
+	work = inlinework;
+	capacity = nelem(inlinework);
+	used = 0;
+	nodeprintadd(work, &used, kind, n, sep, nil);
+	work[0].indent = indent;
+	while(used != 0 && buf < end-1){
+		current = work[--used];
+		count = 0;
+		switch(current.kind){
+		case PrintText:
+			buf = secpy(buf, end, current.text);
+			break;
+		case PrintType:
+			buf = seprint(buf, end, "%T", current.ty);
+			break;
+		case PrintAtom:
+			buf = nodeprintatom(buf, end, current.node);
+			break;
+		case PrintDump:
+			if(current.node == nil)
+				break;
+			buf = nodeprintdump(buf, end, current.node, current.indent);
+			next = current.indent > 0x7fffffff-2 ? 0x7fffffff : current.indent+2;
+			nodeprintadd(plan, &count, PrintDump, current.node->left, nil, nil);
+			nodeprintadd(plan, &count, PrintDump, current.node->right, nil, nil);
+			plan[0].indent = plan[1].indent = next;
+			break;
+		default:
+			count = nodeprintplan(plan, &current);
+			break;
+		}
+		/* secpy historically returns end on truncation; expose the live NUL cursor. */
+		if(buf >= end-1){
+			buf = end-1;
+			*buf = 0;
+			break;
+		}
+		if(count > capacity-used){
+			if(capacity > 0x7fffffff/2/sizeof(*work))
+				fatal("diagnostic expression too complex");
+			capacity *= 2;
+			grown = allocmem(capacity*sizeof(*work));
+			memmove(grown, work, used*sizeof(*work));
+			if(work != inlinework)
+				free(work);
+			work = grown;
+		}
+		for(i = count; i != 0; i--)
+			work[used++] = plan[i-1];
+	}
+	if(work != inlinework)
+		free(work);
 	return buf;
+}
+
+
+/* Print a complete expression without recursion through its AST edges. */
+char*
+eprint(char *buf, char *end, Node *n)
+{
+	return nodeprintwork(buf, end, n, PrintNode, nil, 0);
+}
+
+
+/* Print sequence cells with their historical separators and function-pointer stop rule. */
+char*
+eprintlist(char *buf, char *end, Node *elist, char *sep)
+{
+	return nodeprintwork(buf, end, elist, PrintList, sep, 0);
+}
+
+
+/* Convert a debug tree through the bounded nonrecursive printer. */
+int
+nodeconv(Fmt *f)
+{
+	Node *n;
+	char buf[4096];
+
+	n = va_arg(f->args, Node*);
+	buf[0] = 0;
+	nprint(buf, buf+sizeof(buf), n, 0);
+	return fmtstrcpy(f, buf);
+}
+
+
+/* Print debug headers and descendants using the same bounded action stack. */
+char*
+nprint(char *buf, char *end, Node *n, int indent)
+{
+	return nodeprintwork(buf, end, n, PrintDump, nil, indent);
 }

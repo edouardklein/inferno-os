@@ -9,6 +9,9 @@ CONF=emu			#default configuration
 CONFLIST=emu
 CLEANCONFLIST=
 
+# Keep the full build as mk's first target, before machine-specific object rules.
+default:V:	all
+
 INSTALLDIR=$ROOT/$SYSTARG/$OBJTYPE/bin	#path of directory where kernel is installed
 
 #end configurable parameters
@@ -22,13 +25,13 @@ X11LIBS= -lX11 -lXext	# can remove or override using env section in config files
 
 OBJ=\
 	asm-$OBJTYPE.$O\
+	storage.$O\
 	$ARCHFILES\
 	os.$O\
 	kproc-pthreads.$O\
 	segflush-$OBJTYPE.$O\
 	$CONF.root.$O\
 	lock.$O\
-	telldir.$O\
 	getdtablesize.$O\
 	$DEVS\
 	$PORT\
@@ -36,7 +39,7 @@ OBJ=\
 LIBNAMES=${LIBS:%=lib%.a}
 #libs=${LIBS:%=$ROOT/$OBJDIR/lib/lib%.a}
 
-HFILES=\
+HFILES= amain.h fdlimit.h\
 
 CFLAGS='-DROOT="'$ROOT'"' -DEMU -I. -I../port -I$ROOT/$SYSTARG/$OBJTYPE/include -I$ROOT/include -I$ROOT/libinterp $CTHREADFLAGS $CFLAGS $EMUOPTIONS
 #SYSLIBS= $X11LIBS -lm -lpthread
@@ -55,7 +58,7 @@ KERNDATE=`{$NDATE}
 
 <../port/portmkfile
 
-devfs.$O:	../port/devfs-posix.c
+devfs.$O:	devfs-posix-a.c
 
 
 
@@ -69,7 +72,6 @@ LIBDIR=$ROOT/$OBJDIR/lib
 LIBRARY=$LIBDIR/$LIB.a
 LIBOBJ=${OFILES:%=$LIBRARY(%)}
 
-default:V:	all
 
 all install:V:	$LIBRARY
 
@@ -96,9 +98,14 @@ $LIBRARY(%.$O):N:	%.$O
 
 
 
-#telldir.$O:	./compat/telldir.c
-
 #getdtablesize.$O:	./compat/getdtablesize.c
 
 #<$ROOT/mkfiles/mksyslib-$SHELLTYPE
 
+
+# Path configuration is shared by startup and the native startup resolver.
+
+storage.$O amain.$O: storage.h
+
+# The scalar APK entry includes the portable parser and must track its transitive model gates.
+scalar-main.$O: ../port/main.c ../port/error.h $ROOT/include/version.h $ROOT/include/legacy-native-abi.h $ROOT/include/native64-scalar-boot.h $ROOT/include/native64-model.h

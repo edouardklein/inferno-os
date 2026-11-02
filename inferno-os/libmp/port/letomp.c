@@ -3,12 +3,15 @@
 #include "dat.h"
 
 // convert a little endian byte array (least significant byte first) to an mpint
+/* Validate byte counts before allocation; rejected imports retain the destination. */
 mpint*
 letomp(uchar *s, uint n, mpint *b)
 {
 	int i=0, m = 0;
 	mpdigit x=0;
 
+	if(n > (0x7fffffff-(Dbits-1))/8 || (n != 0 && s == nil))
+		return nil;
 	if(b == nil)
 		b = mpnew(0);
 	mpbits(b, 8*n);
@@ -24,5 +27,7 @@ letomp(uchar *s, uint n, mpint *b)
 	if(i > 0)
 		b->p[m++] = x;
 	b->top = m;
+	b->sign = 1;
+	mpnorm(b);
 	return b;
 }

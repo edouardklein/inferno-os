@@ -156,6 +156,27 @@ isfix(Node *n)
 	return 0;
 }
 
+/* Select known control-flow paths before rewriting can inline discarded calls. */
+static Node*
+rewritecontrol(Node *n)
+{
+	Node *left, *right;
+
+	right = n->right;
+	n->left = left = simplify(n->left);
+	if(left->op == Oconst){
+		if(n->op == Oif)
+			return rewrite(left->val ? right->left : right->right);
+		if(left->ty == tint &&
+		   ((n->op == Oandand && left->val == 0) ||
+		    (n->op == Ooror && left->val != 0)))
+			return mkconst(&n->src, n->op == Ooror);
+	}
+	n->right = rewrite(right);
+	return n;
+}
+
+
 /*
  * rewrite an expression to make it easiser to compile,
  * or give the correct results
@@ -178,6 +199,10 @@ rewrite(Node *n)
 	 * rewrites
 	 */
 	switch(n->op){
+	case Oandand:
+	case Ooror:
+	case Oif:
+		return rewritecontrol(n);
 	case Oname:
 		d = n->decl;
 		if(d->importid != nil){
@@ -479,7 +504,7 @@ if(debug['U']) print("call %n\n", left);
 		if(selfdecl == nil){
 			d = selfdecl = mkids(&n->src, enter(strdup(".self"), 5), tany, nil);
 			installids(Dglobal, d);
-			d->refs++;
+			d->refs = declrefsum(d->refs, 1);
 		}
 		nn = mkn(Oload, nil, nil);
 		nn->src = n->src;
@@ -747,38 +772,64 @@ mktn(Type *t)
 	return n;
 }
 
-/* does a tuple of the form (a, b, ...) form a contiguous block
- * of memory on the stack when offsets are assigned later
- * - only when (a, b, ...) := rhs and none of the names nil
- * can we guarantee this
- */
+
+/* Check whether (a, b, ...) forms one contiguous stack block after layout.
+ * Only fresh := names without nil entries can guarantee that adjacency.
+ * Use explicit continuations and preserve the partial last-Decl output on failure. */
 static int
 tupblk0(Node *n, Decl **dd)
 {
+	Node *local[32], **work, **grown, *list;
 	Decl *d;
-	int nid;
+	int used, capacity, ok, nid;
 
-	switch(n->op){
-	case Otuple:
-		for(n = n->left; n != nil; n = n->right)
-			if(!tupblk0(n->left, dd))
-				return 0;
-		return 1;
-	case Oname:
-		if(n->decl == nildecl)
-			return 0;
-		d = *dd;
-		if(d != nil && d->next != n->decl)
-			return 0;
-		nid = n->decl->nid;
-		if(d == nil && nid == 1)
-			return 0;
-		if(d != nil && nid != 0)
-			return 0;
-		*dd = n->decl;
-		return 1;
+	work = local;
+	used = 0;
+	capacity = nelem(local);
+	ok = 1;
+	for(;;){
+		if(n->op == Otuple){
+			list = n->left;
+			if(list != nil)
+				goto descend;
+		}else if(n->op == Oname){
+			if(n->decl == nildecl)
+				goto mismatch;
+			d = *dd;
+			if(d != nil && d->next != n->decl)
+				goto mismatch;
+			nid = n->decl->nid;
+			if((d == nil && nid == 1) || (d != nil && nid != 0))
+				goto mismatch;
+			*dd = n->decl;
+		}else
+			goto mismatch;
+		if(used == 0)
+			break;
+		list = work[--used];
+descend:
+		if(list->right != nil){
+			if(used == capacity){
+				if(capacity > 0x7fffffff/2/sizeof(*work))
+					fatal("tuple block expression too complex");
+				capacity *= 2;
+				grown = allocmem(capacity*sizeof(*grown));
+				memmove(grown, work, used*sizeof(*grown));
+				if(work != local)
+					free(work);
+				work = grown;
+			}
+			work[used++] = list->right;
+		}
+		n = list->left;
 	}
-	return 0;
+	goto done;
+mismatch:
+	ok = 0;
+done:
+	if(work != local)
+		free(work);
+	return ok;
 }
 
 /* could force locals to be next to each other
@@ -1307,13 +1358,28 @@ ecom(Src *src, Node *nto, Node *n)
 		tfree(&tl);
 		break;
 	case Oarray:
-		if(left->addable >= Rcant)
-			left = eacom(left, &tl, nto);
-		genrawop(esrc(src, &left->src, nto), arrayz ? INEWAZ : INEWA, left, mktn(n->ty->tof), nto);
-		if(right != nil)
-			arraycom(nto, right);
-		tfree(&tl);
-		break;
+        if(left->addable >= Rcant) {
+            left = eacom(left, &tl, nto);
+        }
+        if(right != nil) {
+            /* [GC:] Keep the old destination reachable while initializer values
+             * may read it, including through an ADT field or another alias.
+             * A fresh typed temporary roots the new array until all elements
+             * are initialized; publish only then and release the temporary. */
+            talloc(&tto, n->ty, nil);
+            genrawop(esrc(src, &left->src, nto), arrayz ? INEWAZ : INEWA,
+                     left, mktn(n->ty->tof), &tto);
+            arraycom(&tto, right);
+            if(nto != nil) {
+                genmove(src, Mas, n->ty, &tto, nto);
+            }
+            tfree(&tto);
+        } else {
+            genrawop(esrc(src, &left->src, nto), arrayz ? INEWAZ : INEWA,
+                     left, mktn(n->ty->tof), nto);
+        }
+        tfree(&tl);
+        break;
 	case Oslice:
 		tn = right->right;
 		right = right->left;
@@ -2357,39 +2423,90 @@ pickdupcom(Src *src, Node *nto, Node *n)
 	installids(Dglobal, d);
 }
 
-/*
- * see if name n occurs anywhere in e
- */
-int
-tupaliased(Node *n, Node *e)
+
+/* Save a borrowed sibling for an ordered alias query without changing AST links. */
+static void
+aliassave(Node ***work, Node **local, int *used, int *capacity, Node *n)
 {
-	for(;;){
-		if(e == nil)
-			return 0;
-		if(e->op == Oname && e->decl == n->decl)
-			return 1;
-		if(tupaliased(n, e->left))
-			return 1;
-		e = e->right;
+	Node **grown;
+
+	if(n == nil)
+		return;
+	if(*used == *capacity){
+		if(*capacity > 0x7fffffff/2/sizeof(**work))
+			fatal("tuple alias query too complex");
+		*capacity *= 2;
+		grown = allocmem(*capacity*sizeof(*grown));
+		memmove(grown, *work, *used*sizeof(*grown));
+		if(*work != local)
+			free(*work);
+		*work = grown;
 	}
+	(*work)[(*used)++] = n;
 }
 
-/*
- * see if any name in n occurs anywere in e
- */
+
+/* Find the same declaration in preorder, including metadata children of nonmatching names. */
+int
+tupaliased(Node *name, Node *e)
+{
+	Node *local[32], **work;
+	int used, capacity, found;
+
+	work = local;
+	used = 0;
+	capacity = nelem(local);
+	found = 0;
+	for(;;){
+		while(e != nil){
+			if(e->op == Oname && e->decl == name->decl){
+				found = 1;
+				goto done;
+			}
+			aliassave(&work, local, &used, &capacity, e->right);
+			e = e->left;
+		}
+		if(used == 0)
+			break;
+		e = work[--used];
+	}
+done:
+	if(work != local)
+		free(work);
+	return found;
+}
+
+
+/* Test tuple names in preorder and stop at the first matching expression declaration. */
 int
 tupsaliased(Node *n, Node *e)
 {
+	Node *local[32], **work;
+	int used, capacity, found;
+
+	work = local;
+	used = 0;
+	capacity = nelem(local);
+	found = 0;
 	for(;;){
-		if(n == nil)
-			return 0;
-		if(n->op == Oname && tupaliased(n, e))
-			return 1;
-		if(tupsaliased(n->left, e))
-			return 1;
-		n = n->right;
+		while(n != nil){
+			if(n->op == Oname && tupaliased(n, e)){
+				found = 1;
+				goto done;
+			}
+			aliassave(&work, local, &used, &capacity, n->right);
+			n = n->left;
+		}
+		if(used == 0)
+			break;
+		n = work[--used];
 	}
+done:
+	if(work != local)
+		free(work);
+	return found;
 }
+
 
 /*
  * put unaddressable constants in the global data area
@@ -2408,11 +2525,13 @@ globalconst(Node *n)
 		d = mkids(&n->src, s, tint, nil);
 		installids(Dglobal, d);
 		d->init = n;
-		d->refs++;
+		d->refs = declrefsum(d->refs, 1);
 	}
 	return d;
 }
 
+
+/* Intern a big constant without losing its full bit pattern or reference count. */
 Decl*
 globalBconst(Node *n)
 {
@@ -2420,7 +2539,7 @@ globalBconst(Node *n)
 	Sym *s;
 	char buf[32];
 
-	seprint(buf, buf+sizeof(buf), ".B.%.8lux.%8lux", (long)(n->val>>32), (long)n->val);
+	seprint(buf, buf+sizeof(buf), ".B.%.8lux.%.8lux", (ulong)(((uvlong)n->val >> 32) & 0xffffffffUL), (ulong)((uvlong)n->val & 0xffffffffUL));
 
 	s = enter(buf, 0);
 	d = s->decl;
@@ -2428,11 +2547,13 @@ globalBconst(Node *n)
 		d = mkids(&n->src, s, tbig, nil);
 		installids(Dglobal, d);
 		d->init = n;
-		d->refs++;
+		d->refs = declrefsum(d->refs, 1);
 	}
 	return d;
 }
 
+
+/* Intern a byte constant and account for its initial declaration reference. */
 Decl*
 globalbconst(Node *n)
 {
@@ -2447,11 +2568,13 @@ globalbconst(Node *n)
 		d = mkids(&n->src, s, tbyte, nil);
 		installids(Dglobal, d);
 		d->init = n;
-		d->refs++;
+		d->refs = declrefsum(d->refs, 1);
 	}
 	return d;
 }
 
+
+/* Intern a real constant and account for its initial declaration reference. */
 Decl*
 globalfconst(Node *n)
 {
@@ -2468,11 +2591,13 @@ globalfconst(Node *n)
 		d = mkids(&n->src, s, treal, nil);
 		installids(Dglobal, d);
 		d->init = n;
-		d->refs++;
+		d->refs = declrefsum(d->refs, 1);
 	}
 	return d;
 }
 
+
+/* Intern a string constant and retain each use with a checked count. */
 Decl*
 globalsconst(Node *n)
 {
@@ -2486,7 +2611,7 @@ globalsconst(Node *n)
 		installids(Dglobal, d);
 		d->init = n;
 	}
-	d->refs++;
+	d->refs = declrefsum(d->refs, 1);
 	return d;
 }
 

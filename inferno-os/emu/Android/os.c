@@ -13,6 +13,7 @@
 #include	"dat.h"
 #include	"fns.h"
 #include	"error.h"
+#include "amain.h"
 
 #include <semaphore.h>
 
@@ -30,6 +31,17 @@
 #define  LOGW(...)  __android_log_print(ANDROID_LOG_WARN,LOG_TAG,__VA_ARGS__)
 #define  LOGE(...)  __android_log_print(ANDROID_LOG_ERROR,LOG_TAG,__VA_ARGS__)
 
+
+
+/* Publish memory updates across Android worker threads on every supported CPU. */
+static void
+androidcoherence(void)
+{
+	__sync_synchronize();
+}
+
+
+void (*coherence)(void) = androidcoherence; // Shared fence used by core locks and drawing.
 
 
 void *sig_ctx = nil;

@@ -7,11 +7,12 @@
 	solution: r has def pc, s has def pc+1 and next instruction has pc pc+2
 */
 
-#define BLEN	(8*sizeof(ulong))
-#define BSHIFT	5	/* assumes ulong 4 */
+/* Optimizer sets use 32-bit cells regardless of the host or target word size. */
+#define BLEN	32
+#define BSHIFT	5
 #define BMASK	(BLEN-1)
 
-#define	SIGN(n)		(1<<(n-1))
+#define	SIGN(n)		((u32int)1<<((n)-1))
 #define	MSK(n)		(SIGN(n)|(SIGN(n)-1))
 #define	MASK(a, b)	(MSK((b)-(a)+1)<<(a))
 
@@ -131,7 +132,7 @@ struct Array
 struct Bits
 {
 	int	n;
-	ulong	*b;
+	u32int	*b;
 };
 
 struct Blist
@@ -174,13 +175,14 @@ Idlist *frelist;
 Idlist *deflist;
 Idlist *uselist;
 
+/* Reuse a free list cell or report allocation failure before linking a new one. */
 static void
 addlist(Idlist **hd, int id)
 {
 	Idlist *il;
 
 	if(frelist == nil)
-		il = (Idlist*)malloc(sizeof(Idlist));
+		il = allocmem(sizeof(Idlist));
 	else{
 		il = frelist;
 		frelist = frelist->next;
@@ -398,6 +400,7 @@ pop(int i)
 }
 */
 
+/* Count bits in one fixed-width optimizer cell. */
 static int
 bitc(uint x)
 {
@@ -426,6 +429,7 @@ top(uint x)
 }
 */
 
+/* Return the highest set position in one 32-bit cell. */
 static int
 topb(uint x)
 {
@@ -469,6 +473,7 @@ lowb(uint x)
 }
 */
 
+/* Return the lowest set position in one 32-bit cell. */
 static int
 lowb(uint x)
 {
@@ -496,10 +501,12 @@ lowb(uint x)
 	return i+1-(x&1);
 }
 		
+/* Print cell positions without signed left-shift overflow. */
 static void
-pbit(int x, int n)
+pbit(u32int x, int n)
 {
-	int i, m;
+	int i;
+	u32int m;
 
 	m = 1;
 	for(i = 0; i < BLEN; i++){
@@ -509,8 +516,9 @@ pbit(int x, int n)
 	}
 }
 
-static ulong
-bop(int o, ulong s, ulong d)
+/* Apply a Boolean operation within exactly 32 bits. */
+static u32int
+bop(int o, u32int s, u32int d)
 {
 	switch(o){
 	case Bclr:	return 0;
@@ -533,49 +541,61 @@ bop(int o, ulong s, ulong d)
 	return 0;
 }
 
+
+/* Bound bitmap storage and every padded bit index before allocation.
+ * Cell-mode callers must obey the same signed-position limit as bit-mode callers. */
 static Bits
 bnew(int n, int bits)
 {
 	Bits b;
 
+	if(n < 0 || (!bits && n > 0x7fffffff/BLEN+1))
+		fatal("optimizer bitmap too large");
 	if(bits)
-		b.n = (n+BLEN-1)>>BSHIFT;
+		b.n = n/BLEN+(n%BLEN != 0);
 	else
 		b.n = n;
-	b.b = allocmem(b.n*sizeof(ulong));
-	memset(b.b, 0, b.n*sizeof(ulong));
+	b.b = allocmem(b.n*sizeof(*b.b));
+	memset(b.b, 0, b.n*sizeof(*b.b));
 	return b;
 }
 
+/* Release the storage owned by a bit set. */
 static void
 bfree(Bits b)
 {
 	free(b.b);
 }
 
+/* Set a bit using an unsigned mask, including cell bit 31. */
 static void
 bset(Bits b, int n)
 {
-	b.b[n>>BSHIFT] |= 1<<(n&BMASK);
+	b.b[n>>BSHIFT] |= (u32int)1<<(n&BMASK);
 }
 
+/* Clear one bit without extending a signed mask. */
 static void
 bclr(Bits b, int n)
 {
-	b.b[n>>BSHIFT] &= ~(1<<(n&BMASK));
+	b.b[n>>BSHIFT] &= ~((u32int)1<<(n&BMASK));
 }
 
+/* Test membership as a Boolean independent of the sign bit. */
 static int
 bmem(Bits b, int n)
 {
-	return b.b[n>>BSHIFT] & (1<<(n&BMASK));
+	return (b.b[n>>BSHIFT] & ((u32int)1<<(n&BMASK))) != 0;
 }
 
+/* Include an inclusive range, treating reversed ranges as empty. */
 static void
 bsets(Bits b, int m, int n)
 {
 	int i, c1, c2;
 
+	if(m > n)
+		return;
 	c1 = m>>BSHIFT;
 	c2 = n>>BSHIFT;
 	m &= BMASK;
@@ -590,13 +610,16 @@ bsets(Bits b, int m, int n)
 	b.b[c2] |= MASK(0, n);
 }
 
+/* Clear an inclusive range; a negative end denotes the last stored bit. */
 static void
 bclrs(Bits b, int m, int n)
 {
 	int i, c1, c2;
 
 	if(n < 0)
-		n = (b.n<<BSHIFT)-1;
+		n = b.n == 0 ? -1 : (b.n-1)*BLEN+BMASK;
+	if(m > n)
+		return;
 	c1 = m>>BSHIFT;
 	c2 = n>>BSHIFT;
 	m &= BMASK;
@@ -612,6 +635,7 @@ bclrs(Bits b, int m, int n)
 }
 	
 /* b = a op b */
+/* Apply a cell operation to equally sized bit sets. */
 static Bits
 boper(int o, Bits a, Bits b)
 {
@@ -625,18 +649,23 @@ boper(int o, Bits a, Bits b)
 	return b;
 }
 
+
+/* Reject incompatible bitmap rows before comparing their storage. */
 static int
 beq(Bits a, Bits b)
 {
 	int i, n;
 
 	n = a.n;
+	if(b.n != n)
+		fatal("beq %d %d", a.n, b.n);
 	for(i = 0; i < n; i++)
 		if(a.b[i] != b.b[i])
 			return 0;
 	return 1;
 }
 
+/* Test whether every stored cell is empty. */
 static int
 bzero(Bits b)
 {
@@ -649,10 +678,13 @@ bzero(Bits b)
 	return 1;
 }
 
-static int
+
+/* Count set positions without signed overflow in a large padded bitmap. */
+static uvlong
 bitcnt(Bits b)
 {
-	int i, m, n;
+	int i, m;
+	uvlong n;
 
 	m = b.n;
 	n = 0;
@@ -661,6 +693,7 @@ bitcnt(Bits b)
 	return n;
 }
 
+/* Find the highest stored set position, or -1 for an empty set. */
 static int
 topbit(Bits b)
 {
@@ -673,6 +706,7 @@ topbit(Bits b)
 	return -1;
 }
 
+/* Find the lowest stored set position, or -1 for an empty set. */
 static int
 lowbit(Bits b)
 {
@@ -685,6 +719,7 @@ lowbit(Bits b)
 	return -1;
 }
 
+/* Print set positions in increasing cell order. */
 static void
 pbits(Bits b)
 {
@@ -703,34 +738,52 @@ decname(Decl *d)
 	return d->sym->name;
 }
 
+/* Bound and assemble alias names before passing the diagnostic to warn. */
 static void
 warning(Inst *i, char *s, Decl *d, Decl *sd)
 {
-	int n;
-	char *f;
+	ulong n, len;
+	int found;
+	char *f, *end;
 	Decl *ds;
 
-	n = 0;
-	for(ds = sd; ds != nil; ds = ds->next)
-		if(ds->link == d)
-			n += strlen(ds->sym->name)+1;
-	if(n == 0){
+	n = strlen(d->sym->name);
+	if(n > 0x7fffffff-1)
+		fatal("warning name too long");
+	n++;
+	found = 0;
+	for(ds = sd; ds != nil; ds = ds->next){
+		if(ds->link == d){
+			len = strlen(ds->sym->name);
+			if(n >= 0x7fffffff || len > 0x7fffffff-n-1)
+				fatal("warning name too long");
+			n += len+1;
+			found = 1;
+		}
+	}
+	if(!found){
 		warn(i->src.start, "%s: %s", d->sym->name, s);
 		return;
 	}
-	n += strlen(d->sym->name);
-	f = malloc(n+1);
-	strcpy(f, d->sym->name);
+	f = allocmem(n);
+	len = strlen(d->sym->name);
+	memmove(f, d->sym->name, len);
+	end = f+len;
 	for(ds = sd; ds != nil; ds = ds->next){
 		if(ds->link == d){
-			strcat(f, "/");
-			strcat(f, ds->sym->name);
+			*end++ = '/';
+			len = strlen(ds->sym->name);
+			memmove(end, ds->sym->name, len);
+			end += len;
 		}
 	}
+	*end = '\0';
 	warn(i->src.start, "%s: %s", f, s);
 	free(f);
 }
 
+
+/* Keep instruction counts representable before assigning signed bitmap PCs. */
 static int
 inspc(Inst *in)
 {
@@ -738,8 +791,11 @@ inspc(Inst *in)
 	Inst *i;
 
 	n = 0;
-	for(i = in; i != nil; i = i->next)
+	for(i = in; i != nil; i = i->next){
+		if(n == 0x7fffffff)
+			fatal("too many optimizer instructions");
 		i->pc = n++;
+	}
 	return n;
 }
 
@@ -867,33 +923,45 @@ freeblks(Block *b)
 	}
 }
 
+
+/* Count declarations without wrapping use/def row indices. */
 static int
 len(Decl *d)
 {
 	int n;
 
 	n = 0;
-	for( ; d != nil; d = d->next)
+	for( ; d != nil; d = d->next){
+		if(n == 0x7fffffff)
+			fatal("too many optimizer declarations");
 		n++;
+	}
 	return n;
 }
 
+
+/* Check row bytes and position counts before allocating any use/def row. */
 static Bits*
 allocbits(int nv, int npc)
 {
 	int i;
 	Bits *defs;
 
-	defs = (Bits*)allocmem(nv*sizeof(Bits));
+	if(nv <= 0 || (ulong)nv > 0x7fffffff/sizeof(Bits) || npc < 0)
+		fatal("optimizer use/def table too large");
+	defs = (Bits*)allocmem((ulong)nv*sizeof(Bits));
 	for(i = 0; i < nv; i++)
 		defs[i] = bnew(npc, 1);
 	return defs;
 }
 
-static int
+
+/* Preserve aggregate use/def counts beyond the signed and unsigned 32-bit limits. */
+static uvlong
 bitcount(Bits *bs, int nv)
 {
-	int i, n;
+	int i;
+	uvlong n;
 
 	n = 0;
 	for(i = 0; i < nv; i++)
@@ -923,18 +991,24 @@ mkblist(Block *b, Blist *nbl)
 	return bl;
 }
 
+
+/* Grow the leader table within compiler byte limits before publishing a block. */
 static void
 leader(Inst *i, Array *ab)
 {
-	int m, n;
+	int m, n, capacity, limit;
 	Block *b, **a;
 
 	if(i != nil && i->pc == 0){
 		if((n = ab->n) == (m = ab->m)){
+			limit = 0x7fffffff/sizeof(Block*);
+			if(m <= 0 || m >= limit)
+				fatal("too many optimizer blocks");
+			capacity = m > limit/2 ? limit : 2*m;
 			a = ab->a;
-			ab->a = allocmem(2*m*sizeof(Block*));
-			memcpy(ab->a, a, m*sizeof(Block*));
-			ab->m = 2*m;
+			ab->a = allocmem((ulong)capacity*sizeof(Block*));
+			memcpy(ab->a, a, (ulong)m*sizeof(Block*));
+			ab->m = capacity;
 			free(a);
 		}
 		b = mkblock(i);
@@ -944,13 +1018,15 @@ leader(Inst *i, Array *ab)
 	}
 }
 
+
+/* Resolve only leader indices owned by this graph. */
 static Block*
 findb(Inst *i, Array *ab)
 {
 	if(i == nil)
 		return nil;
-	if(i->pc <= 0)
-		fatal("pc <= 0 in findb");
+	if(i->pc <= 0 || i->pc > ab->n)
+		fatal("invalid pc in findb");
 	return ab->a[i->pc-1];
 }
 
@@ -995,6 +1071,8 @@ predsucc(Block *b1, Block *b2)
 		b1->succ = mkblist(b2, b1->succ);
 }
 	
+
+/* Build graph edges and release the temporary list sentinel after assembly. */
 static Block*
 mkblocks(Inst *in, int *nb)
 {
@@ -1102,6 +1180,7 @@ mkblocks(Inst *in, int *nb)
 	free(ab);
 	b = firstb->next;
 	b->prev = nil;
+	free(firstb);
 	return b;
 }
 
@@ -1174,19 +1253,68 @@ ckblocks(Inst *in, Block *b, int nb)
 		fatal("N - %d %d\n", n, nb);
 }
 
+typedef struct OptWalk OptWalk;
+
+struct OptWalk
+{
+	Block *block; // Current node awaiting postorder completion.
+	Blist *next; // Next successor or predecessor edge to inspect.
+};
+
+
+/* Preserve recursive discovery/postorder without consuming one C frame per block.
+ * Small graphs use local storage; growth stays inside compiler allocation limits. */
+static void
+optwalk(Block *root, int *number, int backwards)
+{
+	OptWalk local[64], *stack, *larger;
+	Block *child;
+	Blist *edge;
+	int depth, capacity;
+
+	stack = local;
+	capacity = nelem(local);
+	depth = 1;
+	root->flags = 1;
+	stack[0].block = root;
+	stack[0].next = backwards ? root->pred : root->succ;
+	while(depth != 0){
+		edge = stack[depth-1].next;
+		if(edge == nil){
+			if(number != nil)
+				stack[depth-1].block->dfn = --(*number);
+			depth--;
+			continue;
+		}
+		stack[depth-1].next = edge->next;
+		child = edge->block;
+		if(child->flags != 0)
+			continue;
+		if(depth == capacity){
+			if((ulong)capacity > 0x7fffffff/(2*sizeof(*stack)))
+				fatal("optimizer graph too deep");
+			larger = allocmem((ulong)capacity*2*sizeof(*stack));
+			memmove(larger, stack, (ulong)depth*sizeof(*stack));
+			if(stack != local)
+				free(stack);
+			stack = larger;
+			capacity *= 2;
+		}
+		child->flags = 1;
+		stack[depth].block = child;
+		stack[depth].next = backwards ? child->pred : child->succ;
+		depth++;
+	}
+	if(stack != local)
+		free(stack);
+}
+
+
+/* Number successors in the same postorder as the historical recursive walk. */
 static void
 dfs0(Block *b, int *n)
 {
-	Block *s;
-	Blist *bl;
-
-	b->flags = 1;
-	for(bl = b->succ; bl != nil; bl = bl->next){
-		s = bl->block;
-		if(s->flags == 0)
-			dfs0(s, n);
-	}
-	b->dfn = --(*n);
+	optwalk(b, n, 0);
 }
 
 static int
@@ -1220,18 +1348,12 @@ dfs(Block *b, int nb)
 	return nb-u;
 }
 
+
+/* Mark loop predecessors without recursion, retaining previously marked barriers. */
 static void
 loop0(Block *b)
 {
-	Block *p;
-	Blist *bl;
-
-	b->flags = 1;
-	for(bl = b->pred; bl != nil; bl = bl->next){
-		p = bl->block;
-		if(p->flags == 0)
-			loop0(p);
-	}
+	optwalk(b, nil, 1);
 }
 
 /* b1->b2 a back edge */
@@ -1269,39 +1391,57 @@ loops(Block *b)
 	}
 }
 
+
+/* Keep optimizer byte sizes inside the same signed range as frame layout. */
+static int
+optsize(long bytes)
+{
+	if(bytes < 0 || bytes > 0x7fffffff)
+		fatal("invalid optimizer byte size");
+	return bytes;
+}
+
+
+/* Capture a bounded raw-copy immediate without narrowing a host-long value. */
 static int
 imm(int m, Addr *a)
 {
 	if(m == Aimm)
-		return a->offset;
+		return optsize(a->offset);
 	fatal("bad immediate value");
 	return -1;
 }
 
+
+/* Validate mapped-copy descriptor ownership before reading its byte size. */
 static int
 desc(int m, Addr *a)
 {
-	if(m == Adesc)
-		return a->decl->desc->size;
+	if(m == Adesc && a->decl != nil && a->decl->desc != nil)
+		return optsize(a->decl->desc->size);
 	fatal("bad descriptor value");
 	return -1;
 }
 
+
+/* Form a frame offset only after checking both host-long terms and their sum. */
 static int
 fpoff(int m, Addr *a)
 {
-	int off;
-	Decl *d;
+	long base, displacement;
 
-	if(m == Afp || m == Afpind){
-		off = a->reg;
-		if((d = a->decl) != nil)
-			off += d->offset;
-		return off;
-	}
-	return -1;
+	if(m != Afp && m != Afpind)
+		return -1;
+	base = a->decl == nil ? 0 : a->decl->offset;
+	displacement = a->reg;
+	if(base < 0 || base > 0x7fffffff || displacement < -base ||
+	   displacement > 0x7fffffff-base)
+		fatal("invalid optimizer frame offset");
+	return base+displacement;
 }
 
+
+/* Decode aggregate widths before marking declaration uses and definitions. */
 static int
 size(Inst *i)
 {
@@ -1311,7 +1451,7 @@ size(Inst *i)
 	case IALT:
 	case INBALT:
 	case ILEA:
-		return i->m.offset;
+		return optsize(i->m.offset);
 	case IMOVM:
 	case IHEADM:
 	case ICONSM:
@@ -1358,31 +1498,57 @@ sharedecls(Decl *d)
 	return d;
 }
 
+
+/* Validate a declaration before forming its exclusive frame endpoint. */
+static int
+optdeclend(Decl *d)
+{
+	if(d == nil || d->ty == nil || d->offset < 0 || d->offset > 0x7fffffff ||
+	   d->ty->size < 0 || d->ty->size > 0x7fffffff-d->offset)
+		fatal("invalid optimizer declaration extent");
+	return d->offset+d->ty->size;
+}
+
+
+/* Resolve a complete byte range before publishing its declaration count.
+ * Aggregate moves can cover several declarations and alignment gaps. Missing
+ * tails and unrepresentable endpoints must diagnose instead of walking nil or
+ * wrapping an int into a smaller, silently incomplete use/def range.
+ */
 static int
 finddec(int o, int s, Decl *vars, int *nv, Inst *i)
 {
-	int m, n;
+	int m, n, end, limit;
 	Decl *d;
 
+	if(o < 0 || s < 0 || s > 0x7fffffff-o)
+		fatal("invalid optimizer byte range");
+	end = o+s;
 	n = 0;
 	for(d = vars; d != nil; d = d->next){
-		if(o >= d->offset && o < d->offset+d->ty->size){
+		limit = optdeclend(d);
+		if(o >= d->offset && o < limit){
 			m = 1;
-			while(o+s > d->offset+d->ty->size){
-				m++;
+			while(end > limit){
 				d = d->next;
+				if(d == nil)
+					goto missing;
+				limit = optdeclend(d);
+				m++;
 			}
 			*nv = m;
 			return n;
 		}
 		n++;
 	}
-	// print("%d %d missing\n", o, s);
+missing:
 	pins(i);
 	fatal("missing decl");
 	return -1;
 }
 
+
+/* Publish already validated use/def rows into the instruction bit sets. */
 static void
 setud(Bits *b, int id, int n, int pc)
 {
@@ -1750,10 +1916,23 @@ ckflags(void)
 	}
 }
 
+
+/* Combine instruction and dummy-definition positions before signed arithmetic. */
+static int
+optpositions(int npc, int nv)
+{
+	if(npc < 0 || nv <= 0 || npc > 0x7fffffff-nv)
+		fatal("too many optimizer positions");
+	return npc+nv;
+}
+
+
+/* Optimize the control-flow graph while retaining wide diagnostic counters. */
 void
 optim(Inst *in, Decl *d)
 {
-	int nb, npc, nv, nd, nu;
+	int nb, npc, nv, positions;
+	uvlong nd, nu;
 	Block *b;
 	Bits *uses, *defs;
 	Decl *sd;
@@ -1779,8 +1958,9 @@ optim(Inst *in, Decl *d)
 		pblocks(b, nb);
 	loops(b);
 	nv = len(d);
-	uses = allocbits(nv, npc+nv);
-	defs = allocbits(nv, npc+nv);
+	positions = optpositions(npc, nv);
+	uses = allocbits(nv, positions);
+	defs = allocbits(nv, positions);
 	dummydefs(defs, nv, npc);
 	usedef(in, d, uses, defs);
 	if(debug['o']){
@@ -1798,6 +1978,6 @@ optim(Inst *in, Decl *d)
 	freebits(uses, nv);
 	freebits(defs, nv);
 	if(debug['o'])
-		print("nb=%d npc=%d nv=%d nd=%d nu=%d\n", nb, npc, nv, nd, nu);
+		print("nb=%d npc=%d nv=%d nd=%llud nu=%llud\n", nb, npc, nv, nd, nu);
 }
 

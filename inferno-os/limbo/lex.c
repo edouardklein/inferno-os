@@ -293,17 +293,50 @@ mkfile(char *name, int abs, int off, int in, char *act, int actoff, int sbl)
 	return f;
 }
 
+
+/* Grow source history geometrically without overflowing int indices or byte sizes. */
 int
 addfile(File *f)
 {
+	int capacity;
+	ulong limit;
+
+	limit = (~(ulong)0)/sizeof(File*);
+	if(limit > 0x7fffffffUL)
+		limit = 0x7fffffffUL;
+	if(nfiles < 0 || lenfiles < 0 || (ulong)nfiles >= limit)
+		fatal("too many source files");
 	if(nfiles >= lenfiles){
-		lenfiles = nfiles+32;
-		files = reallocmem(files, lenfiles*sizeof(File*));
+		if(nfiles < 32 && limit >= 32)
+			capacity = 32;
+		else if((ulong)nfiles <= limit/2)
+			capacity = nfiles*2;
+		else
+			capacity = limit;
+		files = reallocmem(files, (ulong)capacity*sizeof(File*));
+		lenfiles = capacity;
 	}
 	files[nfiles] = f;
 	return nfiles++;
 }
 
+/* Refuse truncated include paths before asking the filesystem to open them. */
+static Biobuf*
+openinclude(char *buf, char *dir, char *name, int slash)
+{
+	ulong ndir, nname;
+
+	ndir = strlen(dir);
+	nname = strlen(name);
+	if(ndir >= MaxPath || nname >= MaxPath-ndir-slash){
+		werrstr("include path too long");
+		return nil;
+	}
+	seprint(buf, buf+MaxPath, "%s%s%s", dir, slash ? "/" : "", name);
+	return Bopen(buf, OREAD);
+}
+
+/* Include exactly the requested name, rejecting embedded NULs and empty paths. */
 void
 includef(Sym *file)
 {
@@ -311,6 +344,11 @@ includef(Sym *file)
 	char *p, buf[MaxPath];
 	int i;
 
+	if(file->len <= 0 || file->len >= MaxPath ||
+	   memchr(file->name, 0, file->len) != nil){
+		yyerror("invalid include file name");
+		return;
+	}
 	linestack[bstack].line = lineno;
 	linestack[bstack].pos = linepos;
 	bstack++;
@@ -319,11 +357,9 @@ includef(Sym *file)
 	p = "";
 	if(file->name[0] != '/')
 		p = srcdir;
-	seprint(buf, buf+sizeof(buf), "%s%s", p, file->name);
-	b = Bopen(buf, OREAD);
+	b = openinclude(buf, p, file->name, 0);
 	for(i = 0; b == nil && i < MaxIncPath && incpath[i] != nil && file->name[0] != '/'; i++){
-		seprint(buf, buf+sizeof(buf), "%s/%s", incpath[i], file->name);
-		b = Bopen(buf, OREAD);
+		b = openinclude(buf, incpath[i], file->name, 1);
 	}
 	bins[bstack] = b;
 	if(bins[bstack] == nil){
@@ -361,9 +397,19 @@ popinclude(void)
 	addfile(mkfile(f->name, lineno, ln-lineno, f->in, f->act, f->actoff, -1));
 }
 
-/*
- * convert an absolute Line into a file and line within the file
- */
+/* Clamp diagnostic locations after wide arithmetic rather than overflowing int. */
+static int
+sourceline(Long line)
+{
+	if(line > 0x7fffffff)
+		return 0x7fffffff;
+	if(line < (-0x7fffffff-1))
+		return -0x7fffffff-1;
+	return line;
+}
+
+
+/* Find source coordinates without overflowing the binary-search midpoint. */
 Fline
 fline(int absline)
 {
@@ -376,7 +422,7 @@ fline(int absline)
 		l = 0;
 		r = nfiles - 1;
 		while(l <= r){
-			m = (r + l) / 2;
+			m = l + (r - l) / 2;
 			s = files[m]->abs;
 			if(s <= absline){
 				l = m + 1;
@@ -387,26 +433,27 @@ fline(int absline)
 	}
 
 	fl.file = files[lastfile];
-	fl.line = absline + files[lastfile]->off;
+	fl.line = sourceline((Long)absline + files[lastfile]->off);
 	return fl;
 }
 
-/*
- * read a comment
- */
+/* Consume comments completely and reject truncated or overflowing line directives. */
 static int
 lexcom(void)
 {
 	File *f;
 	char buf[StrSize], *s, *t, *act;
-	int i, n, c, actline;
+	int i, n, c, actline, overflow;
 
 	i = 0;
+	overflow = 0;
 	while((c = Getc()) != '\n'){
 		if(c == Beof)
 			return -1;
 		if(i < sizeof(buf)-1)
 			buf[i++] = c;
+		else
+			overflow = 1;
 	}
 	buf[i] = 0;
 
@@ -415,13 +462,22 @@ lexcom(void)
 
 	if(strncmp(buf, "line ", 5) != 0 && strncmp(buf, "line\t", 5) != 0)
 		return 0;
+	if(overflow){
+		yyerror("line directive too long");
+		return 0;
+	}
 	for(s = buf+5; *s == ' ' || *s == '\t'; s++)
 		;
 	if(!(cmap(*s) & Mdigit))
 		return 0;
 	n = 0;
-	for(; cmap(c = *s) & Mdigit; s++)
-		n = n * 10 + c - '0';
+	for(; cmap(c = *s) & Mdigit; s++){
+		if(n > (0x7fffffff-(c-'0'))/10){
+			yyerror("line number out of range");
+			return 0;
+		}
+		n = n * 10 + (c - '0');
+	}
 	for(; *s == ' ' || *s == '\t'; s++)
 		;
 	if(*s != '"')
@@ -433,15 +489,15 @@ lexcom(void)
 	*t = '\0';
 
 	f = files[nfiles - 1];
-	if(n == f->off+lineno && strcmp(s, f->name) == 0)
+	if((Long)n == (Long)f->off+lineno && strcmp(s, f->name) == 0)
 		return 1;
 	act = f->name;
-	actline = lineno + f->off;
+	actline = sourceline((Long)lineno + f->off);
 	if(f->act != nil){
-		actline += f->actoff;
+		actline = sourceline((Long)lineno + f->off + f->actoff);
 		act = f->act;
 	}
-	addfile(mkfile(strdup(s), lineno, n-lineno, f->in, act, actline - n, -1));
+	addfile(mkfile(strdup(s), lineno, n-lineno, f->in, act, sourceline((Long)actline - n), -1));
 
 	return 1;
 }
@@ -473,7 +529,8 @@ lineconv(Fmt *f)
 
 	s = seprint(buf, buf+sizeof(buf), "%s:%d", file->name, fl.line);
 	if(file->act != nil)
-		s = seprint(s, buf+sizeof(buf), " [ %s:%d ]", file->act, file->actoff+fl.line);
+		s = seprint(s, buf+sizeof(buf), " [ %s:%d ]", file->act,
+			sourceline((Long)file->actoff+line.line+file->off));
 	if(file->in >= 0){
 		inl.line = file->in;
 		inl.pos = 0;
@@ -508,16 +565,18 @@ srcconv(Fmt *f)
 	return fmtstrcpy(f, buf);
 }
 
+/* Consume complete identifiers and diagnose truncation before symbols can alias. */
 int
 lexid(int c)
 {
 	Sym *sym;
 	char id[StrSize*UTFmax+1], *p;
 	Rune r;
-	int i, t;
+	int i, t, overflow;
 
 	p = id;
 	i = 0;
+	overflow = 0;
 	for(;;){
 		if(i < StrSize){
 			if(c < Runeself)
@@ -527,7 +586,8 @@ lexid(int c)
 				p += runetochar(p, &r);
 			}
 			i++;
-		}
+		}else
+			overflow = 1;
 		c = getrune();
 		if(c == Beof
 		|| !(cmap(c) & (Malpha|Mdigit))){
@@ -536,6 +596,8 @@ lexid(int c)
 		}
 	}
 	*p = '\0';
+	if(overflow)
+		yyerror("identifier too long");
 	sym = enter(id, Lid);
 	t = sym->token;
 	if(t == Lid || t == Ltid)
@@ -543,11 +605,12 @@ lexid(int c)
 	return t;
 }
 
+/* Parse integer bit patterns with defined 64-bit modular accumulation. */
 Long
 strtoi(char *t, int base)
 {
 	char *s;
-	Long v;
+	uvlong v;
 	int c, neg, ck;
 
 	neg = 0;
@@ -557,7 +620,9 @@ strtoi(char *t, int base)
 	}else if(t[0] == '+')
 		t++;
 	v = 0;
-	for(s = t; c = *s; s++){
+	for(s = t; *s; s++){
+		/* Numeric tokens are bytes; do not sign-extend UTF-8 bytes on signed-char hosts. */
+		c = (uchar)*s;
 		ck = cmap(c);
 		if(ck & Mdigit)
 			c -= '0';
@@ -572,7 +637,7 @@ strtoi(char *t, int base)
 		v = v * base + c;
 	}
 	if(neg)
-		return -v;
+		return (uvlong)0-v;
 	return v;
 }
 
@@ -581,7 +646,9 @@ digit(int c, int base)
 {
 	int cc, ck;
 
-	cc = c;
+	/* Treat source bytes as unsigned so malformed UTF-8 cannot become a digit. */
+	cc = (uchar)c;
+	c = cc;
 	ck = cmap(c);
 	if(ck & Mdigit)
 		c -= '0';
@@ -593,71 +660,54 @@ digit(int c, int base)
 		{}
 	else
 		return -1;
-	if(c >= base)
+	if(c >= base){
 		yyerror("digit '%c' not radix %d", cc, base);
+		return -1;
+	}
 	return c;
 }
 
+/*
+ * Parse a radix fraction without building an overflowing integer numerator
+ * and denominator. Backward Horner evaluation retains small fractional values.
+ * Letters, including e/E, are digits in this radix syntax, not exponents.
+ */
 double
-strtodb(char *t, int base)
+strtodb(char *text, int base)
 {
-	double num, dem;
-	int neg, eneg, dig, exp, c, d;
+	double number, fraction;
+	char *start, *end;
+	int negative, c, d;
 
-	num = 0;
-	neg = 0;
-	dig = 0;
-	exp = 0;
-	eneg = 0;
-
-	c = *t++;
+	negative = 0;
+	c = *text++;
 	if(c == '-' || c == '+'){
-		if(c == '-')
-			neg = 1;
-		c = *t++;
+		negative = c == '-';
+		c = *text++;
 	}
+	number = 0;
 	while((d = digit(c, base)) >= 0){
-		num = num*base + d;
-		c = *t++;
+		number = number*base+d;
+		c = *text++;
 	}
-	if(c == '.')
-		c = *t++;
-	while((d = digit(c, base)) >= 0){
-		num = num*base + d;
-		dig++;
-		c = *t++;
+	if(c == '.'){
+		start = text;
+		while(digit(*text, base) >= 0)
+			text++;
+		end = text;
+		fraction = 0;
+		while(end > start)
+			fraction = (fraction+digit(*--end, base))/base;
+		number += fraction;
 	}
-	if(c == 'e' || c == 'E'){
-		c = *t++;
-		if(c == '-' || c == '+'){
-			if(c == '-'){
-				dig = -dig;
-				eneg = 1;
-			}
-			c = *t++;
-		}
-		while((d = digit(c, base)) >= 0){
-			exp = exp*base + d;
-			c = *t++;
-		}
-	}
-	exp -= dig;
-	if(exp < 0){
-		exp = -exp;
-		eneg = !eneg;
-	}
-	dem = rpow(base, exp);
-	if(eneg)
-		num /= dem;
-	else
-		num *= dem;
-	if(neg)
-		return -num;
-	return num;
+	if(negative)
+		return -number;
+	return number;
 }
 
 /*
- * parse a numeric identifier
+ * Parse a numeric identifier, retaining the final token at EOF.
+ * Consume overlong tokens completely and reject them before decoding buf.
  * format [0-9]+(r[0-9A-Za-z]+)?
  * or ([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?
  */
@@ -668,9 +718,10 @@ lexnum(int c)
 	enum { Int, Radix, RadixSeen, Frac, ExpSeen, ExpSignSeen, Exp, FracB } state;
 	double d;
 	Long v;
-	int i, ck;
+	int i, ck, overflow;
 
 	i = 0;
+	overflow = 0;
 	buf[i++]  = c;
 	state = Int;
 	if(c == '.')
@@ -678,10 +729,8 @@ lexnum(int c)
 	base = nil;
 	for(;;){
 		c = Getc();
-		if(c == Beof){
-			yyerror("end of file in numeric constant");
-			return Leof;
-		}
+		if(c == Beof)
+			goto done;
 
 		ck = cmap(c);
 		switch(state){
@@ -704,7 +753,7 @@ lexnum(int c)
 			goto done;
 		case RadixSeen:
 		case Radix:
-			if(ck & (Mdigit|Malpha)){
+			if(ck & (Mdigit|Mlower|Mupper)){
 				state = Radix;
 				break;
 			}
@@ -722,7 +771,7 @@ lexnum(int c)
 				goto done;
 			break;
 		case FracB:
-			if(ck & (Mdigit|Malpha))
+			if(ck & (Mdigit|Mlower|Mupper))
 				break;
 			goto done;
 		case ExpSeen:
@@ -741,10 +790,17 @@ lexnum(int c)
 		}
 		if(i < StrSize-1)
 			buf[i++] = c;
+		else
+			overflow = 1;
 	}
 done:
 	buf[i] = 0;
 	unGetc();
+	if(overflow){
+		yyerror("numeric constant too long");
+		yylval.tok.v.ival = 0;
+		return Lconst;
+	}
 	switch(state){
 	default:
 		yyerror("malformed numerical constant '%s'", buf);
@@ -814,6 +870,7 @@ escchar(void)
 	return c;
 }
 
+/* Build a terminated UTF-8 byte buffer with checked, geometric growth. */
 void
 lexstring(int israw)
 {
@@ -824,7 +881,8 @@ lexstring(int israw)
 
 	alloc = 32;
 	len = 0;
-	str = allocmem(alloc * sizeof(str));
+	str = allocmem(alloc);
+	str[0] = '\0';
 	startlno = lineno;
 	for(;;){
 		c = getrune();
@@ -867,9 +925,14 @@ lexstring(int israw)
 				return;
 			}
 		}
-		while(len+UTFmax+1 >= alloc){
-			alloc += 32;
-			str = reallocmem(str, alloc * sizeof(str));
+		if(len > 0x7fffffff-UTFmax-1)
+			fatal("string constant too long");
+		if(len+UTFmax+1 >= alloc){
+			if(alloc > 0x7fffffff/2)
+				alloc = 0x7fffffff;
+			else
+				alloc *= 2;
+			str = reallocmem(str, alloc);
 		}
 		r = c;
 		len += runetochar(&str[len], &r);
@@ -1133,6 +1196,7 @@ toksp(int t)
 	return buf;
 }
 
+/* Intern owned bytes, releasing empty and duplicate buffers without reading them. */
 Sym*
 enterstring(char *str, int n)
 {
@@ -1141,13 +1205,17 @@ enterstring(char *str, int n)
 	ulong h;
 	int c, c0;
 
+	if(n == 0){
+		free(str);
+		return enter("", 0);
+	}
 	e = str + n;
 	h = 0;
 	for(p = str; p < e; p++){
-		c = *p;
+		c = *(uchar*)p;
 		c ^= c << 6;
 		h += (c << 11) ^ (c >> 1);
-		c = *p;
+		c = *(uchar*)p;
 		h ^= (c << 14) + (c << 7) + (c << 4) + c;
 	}
 
@@ -1159,9 +1227,6 @@ enterstring(char *str, int n)
 			return s;
 		}
 	}
-
-	if(n == 0)
-		return enter("", 0);
 
 	s = allocmem(sizeof(Sym));
 	memset(s, 0, sizeof(Sym));
@@ -1186,12 +1251,15 @@ symcmp(Sym *s, Sym *t)
 	return c;
 }
 
+/* Bound concatenated byte lengths before adding or allocating the terminator. */
 Sym*
 stringcat(Sym *s, Sym *t)
 {
 	char *str;
 	int n;
 
+	if(s->len < 0 || t->len < 0 || s->len > 0x7ffffffe - t->len)
+		fatal("string constant too long");
 	n = s->len + t->len;
 	str = allocmem(n+1);
 	memmove(str, s->name, s->len);
@@ -1200,6 +1268,7 @@ stringcat(Sym *s, Sym *t)
 	return enterstring(str, n);
 }
 
+/* Hash identifier bytes as unsigned values on every host architecture. */
 Sym*
 enter(char *name, int token)
 {
@@ -1210,10 +1279,10 @@ enter(char *name, int token)
 
 	c0 = name[0];
 	h = 0;
-	for(p = name; c = *p; p++){
+	for(p = name; c = *(uchar*)p; p++){
 		c ^= c << 6;
 		h += (c << 11) ^ (c >> 1);
-		c = *p;
+		c = *(uchar*)p;
 		h ^= (c << 14) + (c << 7) + (c << 4) + c;
 	}
 	n = p - name;
@@ -1364,12 +1433,14 @@ yyerror(char *fmt, ...)
 		fprint(2, "%L: %s\n", curline(), buf);
 }
 
+/* Keep the failure status initialized when earlier diagnostics suppress output. */
 void
 fatal(char *fmt, ...)
 {
 	char buf[4096];
 	va_list arg;
 
+	strcpy(buf, "errors");
 	if(errors == 0 || isfatal){
 		va_start(arg, fmt);
 		vseprint(buf, buf+sizeof(buf), fmt, arg);
@@ -1396,15 +1467,14 @@ gfltconv(Fmt *f)
 	return fmtstrcpy(f, buf);
 }
 
+/* Do not touch storage when a diagnostic has no remaining output space. */
 char*
 secpy(char *p, char *e, char *s)
 {
 	int c;
 
-	if(p == e){
-		p[-1] = '\0';
+	if(p >= e)
 		return p;
-	}
 	for(; c = *s; s++){
 		*p++ = c;
 		if(p == e){

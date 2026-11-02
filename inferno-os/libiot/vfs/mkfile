@@ -1,0 +1,8 @@
+OFILES=\
+	$OFILES\
+	vfs/vfs.$O\
+	vfs/spiffs.$O\
+
+CFLAGS=\
+	$CFLAGS\
+	-Ivfs/include\

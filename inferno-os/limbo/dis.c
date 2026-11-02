@@ -1,4 +1,5 @@
 #include "limbo.h"
+#include "dis-operand.h"
 
 static	void	disbig(long, Long);
 static	void	disbyte(long, int);
@@ -17,39 +18,43 @@ static	int	lastoff;
 static	int	lastkind;
 static	int	lencache;
 
+
+/* Encode once before publishing any byte to the streaming output. */
 void
 discon(long val)
 {
-	if(val >= -64 && val <= 63) {
-		Bputc(bout, val & ~0x80);
-		return;
-	}
-	if(val >= -8192 && val <= 8191) {
-		Bputc(bout, ((val>>8) & ~0xC0) | 0x80);
-		Bputc(bout, val);
-		return;
-	}
-	if(val < 0 && ((val >> 29) & 0x7) != 7
-	|| val > 0 && (val >> 29) != 0)
+	uchar encoded[4];
+	unsigned int count, i;
+
+	count = disoperand(encoded, sizeof(encoded), val);
+	if(count == 0){
 		fatal("overflow in constant 0x%lux\n", val);
-	Bputc(bout, (val>>24) | 0xC0);
-	Bputc(bout, val>>16);
-	Bputc(bout, val>>8);
-	Bputc(bout, val);
+		return;
+	}
+	for(i=0; i<count; i++)
+		Bputc(bout, encoded[i]);
 }
 
+
+/* Serialize exactly four canonical bytes without right-shifting signed long. */
 void
 disword(long w)
 {
-	Bputc(bout, w >> 24);
-	Bputc(bout, w >> 16);
-	Bputc(bout, w >> 8);
-	Bputc(bout, w);
+	unsigned long bits;
+
+	bits = (unsigned long)w;
+	Bputc(bout, (bits>>24)&0xff);
+	Bputc(bout, (bits>>16)&0xff);
+	Bputc(bout, (bits>>8)&0xff);
+	Bputc(bout, bits&0xff);
 }
 
+/* Validate the complete record count before writing even its header byte. */
 void
 disdata(int kind, long n)
 {
+	if(kind < 0 || kind > 15 || n < 0 || n > 536870911L)
+		fatal("data record out of range");
 	if(n < DMAX && n != 0)
 		Bputc(bout, DBYTE(kind, n));
 	else{
@@ -200,6 +205,7 @@ disldt(long size, Decl *ds)
 	discon(0);
 }
 
+/* Serialize typed initializers with representable, guarded numeric case bounds. */
 static void
 disdatum(long offset, Node *n)
 {
@@ -247,7 +253,7 @@ disdatum(long offset, Node *n)
 			lab = &c->labs[i];
 			disint(offset, lab->start->val);
 			offset += IBY2WD;
-			disint(offset, lab->stop->val+1);
+			disint(offset, caseend(lab->stop->val, 0));
 			offset += IBY2WD;
 			disint(offset, lab->inst->pc);
 			offset += IBY2WD;
@@ -262,7 +268,7 @@ disdatum(long offset, Node *n)
 			lab = &c->labs[i];
 			disbig(offset, lab->start->val);
 			offset += IBY2LG;
-			disbig(offset, lab->stop->val+1);
+			disbig(offset, caseend(lab->stop->val, 1));
 			offset += IBY2LG;
 			disint(offset, lab->inst->pc);
 			offset += 2*IBY2WD;
@@ -365,6 +371,7 @@ disdatum(long offset, Node *n)
 	}
 }
 
+/* Bound packed exception counts before shifting or emitting handler records. */
 void
 disexc(Except *es)
 {
@@ -375,9 +382,17 @@ disexc(Except *es)
 	Label *lab;
 
 	n = 0;
-	for(e = es; e != nil; e = e->next)
-		if(e->p1->reach || e->p2->reach)
-			n++;
+	for(e = es; e != nil; e = e->next){
+		if(!e->p1->reach && !e->p2->reach)
+			continue;
+		c = e->c;
+		/* The low 16 bits count labels; the remaining 13 positive Dis
+		 * operand bits count typed exception labels. */
+		if(c == nil || c->nlab < 0 || c->nlab > 0xffff ||
+		   e->ne < 0 || e->ne > c->nlab || e->ne > 0x1fff)
+			fatal("exception table count out of range");
+		n++;
+	}
 	discon(n);
 	for(e = es; e != nil; e = e->next){
 		if(!e->p1->reach && !e->p2->reach)
@@ -408,6 +423,7 @@ disexc(Except *es)
 	discon(0);
 }
 
+/* Append one byte to a contiguous data record. */
 static void
 disbyte(long off, int v)
 {
@@ -416,15 +432,19 @@ disbyte(long off, int v)
 	ndatum++;
 }
 
+/* Empty spans need neither cache storage nor a readable source pointer. */
 static void
 disbytes(long off, void *v, int n)
 {
+	if(n == 0)
+		return;
 	disflush(DEFB, off, n);
 	memmove(&cache[ncached], v, n);
 	ncached += n;
 	ndatum += n;
 }
 
+/* Append one canonical 32-bit integer to the data cache. */
 static void
 disint(long off, long v)
 {
@@ -436,6 +456,7 @@ disint(long off, long v)
 	ndatum++;
 }
 
+/* Append one canonical 64-bit integer to the data cache. */
 static void
 disbig(long off, Long v)
 {
@@ -455,6 +476,7 @@ disbig(long off, Long v)
 	ndatum++;
 }
 
+/* Append one canonical IEEE real to the data cache. */
 static void
 disreal(long off, Real v)
 {
@@ -476,6 +498,7 @@ disreal(long off, Real v)
 	ndatum++;
 }
 
+/* Flush scalar data before emitting a standalone string record. */
 static void
 disstring(long offset, Sym *sym)
 {
@@ -485,9 +508,16 @@ disstring(long offset, Sym *sym)
 	Bwrite(bout, sym->name, sym->len);
 }
 
+/* Grow to the complete pending span, validating counts before publishing state. */
 static void
 disflush(int kind, long off, long size)
 {
+	int needed, capacity;
+	uchar *grown;
+
+	if(kind >= 0 && (off < 0 || off > 536870911L ||
+	   size < 0 || size > 536870911L))
+		fatal("data cache span out of range");
 	if(kind != lastkind || off != lastoff){
 		if(lastkind != -1 && ncached){
 			disdata(lastkind, ndatum);
@@ -499,11 +529,27 @@ disflush(int kind, long off, long size)
 		ncached = 0;
 		ndatum = 0;
 	}
-	lastoff = off + size;
-	while(kind >= 0 && ncached + size >= lencache){
-		lencache = ncached+1024;
-		cache = reallocmem(cache, lencache);
+	if(kind >= 0){
+		if(ncached < 0 || size > 536870911L-ncached)
+			fatal("data cache size out of range");
+		needed = ncached+size;
+		if(needed > lencache){
+			capacity = lencache;
+			if(capacity < 1024)
+				capacity = 1024;
+			while(capacity < needed){
+				if(capacity > 536870911/2){
+					capacity = needed;
+					break;
+				}
+				capacity *= 2;
+			}
+			grown = reallocmem(cache, capacity);
+			cache = grown;
+			lencache = capacity;
+		}
 	}
+	lastoff = off+size;
 }
 
 static int dismode[Aend] = {
@@ -616,23 +662,19 @@ disaddr(int m, Addr *a)
 	disbcon(val);
 }
 
+
+/* Use the same complete encoding for buffered instruction operands. */
 void
 disbcon(long val)
 {
-	if(val >= -64 && val <= 63){
-		ibuf[nibuf++] = val & ~0x80;
-		return;
-	}
-	if(val >= -8192 && val <= 8191){
-		ibuf[nibuf++] = val>>8 & ~0xC0 | 0x80;
-		ibuf[nibuf++] = val;
-		return;
-	}
-	if(val < 0 && ((val >> 29) & 7) != 7
-	|| val > 0 && (val >> 29) != 0)
+	uchar encoded[4];
+	unsigned int count, i;
+
+	count = disoperand(encoded, sizeof(encoded), val);
+	if(count == 0){
 		fatal("overflow in constant 16r%lux", val);
-	ibuf[nibuf++] = val>>24 | 0xC0;
-	ibuf[nibuf++] = val>>16;
-	ibuf[nibuf++] = val>>8;
-	ibuf[nibuf++] = val;
+		return;
+	}
+	for(i=0; i<count; i++)
+		ibuf[nibuf++] = encoded[i];
 }

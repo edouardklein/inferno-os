@@ -90,57 +90,110 @@ struct XBFstate
 	BFstate	state;
 };
 
-/* convert a Big to base64 ascii */
+/* Encode a complete legacy magnitude or a terminated failure marker, never a valid prefix. */
 int
-bigtobase64(mpint* b, char *buf, int len)
+bigtobase64(mpint *b, char *buf, int len)
 {
 	uchar *p;
-	int n, rv, o;
+	int n, rv, offset;
+	uvlong needed;
 
+	if(buf == nil || len <= 0)
+		return 0;
+	if(len == 1){
+		buf[0] = 0;
+		return 0;
+	}
+	p = nil;
+	if(b == nil || b->top < 0 || b->top > b->size ||
+	   (b->top != 0 && b->p == nil) ||
+	   b->top > (0x7fffffff-1)/Dbytes-1)
+		goto bad;
 	n = (b->top+1)*Dbytes;
 	p = malloc(n+1);
 	if(p == nil)
-		goto Err;
+		goto bad;
 	n = mptobe(b, p+1, n, nil);
 	if(n < 0)
-		goto Err;
+		goto bad;
 	p[0] = 0;
+	/* Preserve the historical leading zero for magnitudes with the high bit set. */
 	if(n != 0 && (p[1]&0x80)){
-		/* force leading 0 byte for compatibility with older representation */
-		/* TO DO: if b->sign < 0, complement bits and add one */
-		o = 0;
+		offset = 0;
 		n++;
 	}else
-		o = 1;
-	rv = enc64(buf, len, p+o, n);
+		offset = 1;
+	needed = 4*(((uvlong)n+2)/3);
+	if(needed >= (uvlong)len)
+		goto bad;
+	rv = enc64(buf, len, p+offset, n);
 	free(p);
 	return rv;
 
-Err:
+bad:
 	free(p);
-	if(len > 0){
-		*buf = '*';
-		return 1;
-	}
-	return 0;
+	buf[0] = '*';
+	buf[1] = 0;
+	return 1;
 }
 
-/* convert a Big to base64 ascii for %U */
+/* Serialize complete integer fields with newline delimiters, clearing failed records. */
+int
+keyringfields(char *buf, int len, mpint **fields, int count)
+{
+	int i, used, n;
+
+	if(buf == nil || len <= 0)
+		return -1;
+	buf[0] = 0;
+	if(count < 0 || (count != 0 && fields == nil))
+		return -1;
+	used = 0;
+	for(i = 0; i < count; i++){
+		if(len-used < 2)
+			goto bad;
+		n = bigtobase64(fields[i], buf+used, len-used-1);
+		if(n <= 0 || buf[used] == '*')
+			goto bad;
+		used += n;
+		buf[used++] = '\n';
+		buf[used] = 0;
+	}
+	return used;
+
+bad:
+	buf[0] = 0;
+	return -1;
+}
+
+/* Bound formatter allocation and report failures before exposing uninitialized text. */
 int
 big64conv(Fmt *f)
 {
 	mpint *b;
 	char *buf;
-	int n;
+	uvlong bytes, capacity;
+	int n, result;
 
 	b = va_arg(f->args, mpint*);
-	n = (b->top+1)*Dbytes + 1;
-	n = ((n+3)/3)*4 + 1;
-	buf = malloc(n);
-	bigtobase64(b, buf, n);
-	n = fmtstrcpy(f, buf);
+	if(b == nil)
+		return fmtstrcpy(f, "*");
+	if(b->top < 0 || b->top > b->size || (b->top != 0 && b->p == nil))
+		return -1;
+	bytes = ((uvlong)b->top+1)*Dbytes+1;
+	capacity = 4*((bytes+2)/3)+1;
+	if(capacity > 0x7fffffff)
+		return -1;
+	buf = malloc((int)capacity);
+	if(buf == nil)
+		return -1;
+	n = bigtobase64(b, buf, (int)capacity);
+	if(n <= 0 || buf[0] == '*')
+		result = -1;
+	else
+		result = fmtstrcpy(f, buf);
 	free(buf);
-	return  n;
+	return result;
 }
 
 static void*
@@ -162,26 +215,49 @@ ipcopymp(mpint* b)
 	return newIPint(mpcopy(b));
 }
 
-/* convert a base64 string to a big */
+/* Parse one complete base64 integer; never accept a silently truncated prefix. */
 mpint*
 base64tobig(char *str, char **strp)
 {
-	int n;
+	int n, digits, padding, decoded, c;
 	char *p;
 	mpint *b;
 	uchar hex[(MaxBigBytes*6 + 7)/8];
 
-	for(p = str; *p && *p != '\n'; p++)
-		;
-	if(p == str)
+	if(strp)
+		*strp = str;
+	if(str == nil)
 		return nil;
-	n = dec64(hex, sizeof(hex), str, p - str);
-	b = betomp(hex, n, nil);
-	if(strp){
-		if(*p)
-			p++;
-		*strp = p;
+	digits = padding = 0;
+	for(p = str; *p && *p != '\n'; p++){
+		c = (uchar)*p;
+		if(c == '='){
+			if(++padding > 2)
+				return nil;
+		}else{
+			if(padding || !((c >= 'A' && c <= 'Z') ||
+			   (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+			   c == '+' || c == '/'))
+				return nil;
+			/* This also bounds the native decoder's int input length. */
+			if(++digits > (int)((sizeof(hex)+2)/3)*4)
+				return nil;
+		}
 	}
+	if(digits == 0 || digits%4 == 1 ||
+	   (padding && ((digits+padding)%4 != 0 || padding != 4-digits%4)))
+		return nil;
+	decoded = digits/4*3;
+	if(digits%4)
+		decoded += digits%4-1;
+	if(decoded > (int)sizeof(hex))
+		return nil;
+	n = dec64(hex, sizeof(hex), str, p-str);
+	if(n != decoded)
+		return nil;
+	b = betomp(hex, n, nil);
+	if(b != nil && strp)
+		*strp = *p ? p+1 : p;
 	return b;
 }
 
@@ -255,6 +331,7 @@ strtoalg(char *str, char **strp)
 	return nil;
 }
 
+/* Validate the heap type before reading fields beyond the public object layout. */
 static SigAlg*
 checkSigAlg(Keyring_SigAlg *ksa)
 {
@@ -262,10 +339,12 @@ checkSigAlg(Keyring_SigAlg *ksa)
 	SigAlg *sa;
 
 	sa = (SigAlg*)ksa;
-
-	for(sap = algs; sap < &algs[Maxalg]; sap++)
+	if(sa == H || sa == nil || D2H(sa)->t != TSigAlg)
+		goto bad;
+	for(sap = algs; sap < &algs[nalg]; sap++)
 		if(sa->vec == *sap)
 			return sa;
+bad:
 	errorf("%s: %s", exType, exBadSA);
 	return nil;
 }
@@ -329,13 +408,14 @@ freeSK(Heap *h, int swept)
 	freeheap(h, swept);
 }
 
+/* Validate the heap type before reading fields beyond the public object layout. */
 static SK*
 checkSK(Keyring_SK *k)
 {
 	SK *sk;
 
 	sk = (SK*)k;
-	if(sk == H || sk == nil || sk->key == 0 || D2H(sk)->t != TSK){
+	if(sk == H || sk == nil || D2H(sk)->t != TSK || sk->key == 0){
 		errorf("%s: %s", exType, exBadSK);
 		return nil;
 	}
@@ -414,6 +494,7 @@ bigs2attr(Fmt *f, char *bigs, char **names)
 	return fmtstrflush(f);
 }
 
+/* Return serialization failures without exposing an incomplete record. */
 void
 Keyring_sktoattr(void *fp)
 {
@@ -431,7 +512,11 @@ Keyring_sktoattr(void *fp)
 		retstr(nil, f->ret);
 		return;
 	}
-	(*sa->vec->sk2str)(sk->key, buf, Maxbuf);
+	if((*sa->vec->sk2str)(sk->key, buf, Maxbuf) < 0){
+		free(buf);
+		retstr(nil, f->ret);
+		return;
+	}
 	fmtstrinit(&o);
 	fmtprint(&o, "alg=%q", string2c(sa->x.name));
 	owner = string2c(sk->x.owner);
@@ -443,18 +528,61 @@ Keyring_sktoattr(void *fp)
 	free(val);
 }
 
+/* Validate line boundaries and capacity before exposing a key or certificate record. */
+static int
+keyringrecord(char *buf, int len, char **headers, int count,
+	void *value, int (*serialize)(void*, char*, int))
+{
+	int i, used, n;
+	ulong size;
+
+	if(buf == nil || len <= 0)
+		return -1;
+	buf[0] = 0;
+	if(headers == nil || count <= 0 || serialize == nil)
+		return -1;
+	used = 0;
+	for(i = 0; i < count; i++){
+		if(headers[i] == nil || strchr(headers[i], '\n') != nil)
+			return -1;
+		size = strlen(headers[i]);
+		/* Reserve a newline and the terminator without overflowing a signed sum. */
+		if(len-used < 2 || size > (ulong)(len-used-2))
+			return -1;
+		used += (int)size+1;
+	}
+	used = 0;
+	for(i = 0; i < count; i++){
+		n = strlen(headers[i]);
+		memmove(buf+used, headers[i], n);
+		used += n;
+		buf[used++] = '\n';
+	}
+	buf[used] = 0;
+	n = (*serialize)(value, buf+used, len-used);
+	if(n < 0 || n >= len-used){
+		buf[0] = 0;
+		return -1;
+	}
+	return used+n;
+}
+
+/* Return serialization failures without exposing an incomplete record. */
 static int
 sktostr(SK *sk, char *buf, int len)
 {
-	int n;
 	SigAlg *sa;
+	char *headers[2];
 
+	if(buf == nil || len <= 0)
+		return -1;
 	sa = checkSigAlg(sk->x.sa);
-	n = snprint(buf, len, "%s\n%s\n", string2c(sa->x.name),
-			string2c(sk->x.owner));
-	return n + (*sa->vec->sk2str)(sk->key, buf+n, len - n);
+	headers[0] = string2c(sa->x.name);
+	headers[1] = string2c(sk->x.owner);
+	return keyringrecord(buf, len, headers, nelem(headers), sk->key, sa->vec->sk2str);
 }
 
+/* Return serialization failures without exposing an incomplete record. */
 void
 Keyring_sktostr(void *fp)
 {
@@ -464,8 +592,10 @@ Keyring_sktostr(void *fp)
 	f = fp;
 	buf = malloc(Maxbuf);
 
-	if(buf)
-		sktostr(checkSK(f->sk), buf, Maxbuf);
+	if(buf && sktostr(checkSK(f->sk), buf, Maxbuf) < 0){
+		free(buf);
+		buf = nil;
+	}
 	retstr(buf, f->ret);
 
 	free(buf);
@@ -567,13 +697,14 @@ freePK(Heap *h, int swept)
 	freeheap(h, swept);
 }
 
+/* Validate the heap type before reading fields beyond the public object layout. */
 static PK*
 checkPK(Keyring_PK *k)
 {
 	PK *pk;
 
 	pk = (PK*)k;
-	if(pk == H || pk == nil || pk->key == 0 || D2H(pk)->t != TPK){
+	if(pk == H || pk == nil || D2H(pk)->t != TPK || pk->key == 0){
 		errorf("%s: %s", exType, exBadPK);
 		return nil;
 	}
@@ -601,17 +732,22 @@ Keyring_sktopk(void *fp)
 	*f->ret = (Keyring_PK*)pk;
 }
 
+/* Return serialization failures without exposing an incomplete record. */
 static int
 pktostr(PK *pk, char *buf, int len)
 {
-	int n;
 	SigAlg *sa;
+	char *headers[2];
 
+	if(buf == nil || len <= 0)
+		return -1;
 	sa = checkSigAlg(pk->x.sa);
-	n = snprint(buf, len, "%s\n%s\n", string2c(sa->x.name), string2c(pk->x.owner));
-	return n + (*sa->vec->pk2str)(pk->key, buf+n, len - n);
+	headers[0] = string2c(sa->x.name);
+	headers[1] = string2c(pk->x.owner);
+	return keyringrecord(buf, len, headers, nelem(headers), pk->key, sa->vec->pk2str);
 }
 
+/* Return serialization failures without exposing an incomplete record. */
 void
 Keyring_pktostr(void *fp)
 {
@@ -621,13 +757,16 @@ Keyring_pktostr(void *fp)
 	f = fp;
 	buf = malloc(Maxbuf);
 
-	if(buf)
-		pktostr(checkPK(f->pk), buf, Maxbuf);
+	if(buf && pktostr(checkPK(f->pk), buf, Maxbuf) < 0){
+		free(buf);
+		buf = nil;
+	}
 	retstr(buf, f->ret);
 
 	free(buf);
 }
 
+/* Return serialization failures without exposing an incomplete record. */
 void
 Keyring_pktoattr(void *fp)
 {
@@ -645,7 +784,11 @@ Keyring_pktoattr(void *fp)
 		retstr(nil, f->ret);
 		return;
 	}
-	(*sa->vec->pk2str)(pk->key, buf, Maxbuf);
+	if((*sa->vec->pk2str)(pk->key, buf, Maxbuf) < 0){
+		free(buf);
+		retstr(nil, f->ret);
+		return;
+	}
 	fmtstrinit(&o);
 	fmtprint(&o, "alg=%q", string2c(sa->x.name));
 	owner = string2c(pk->x.owner);
@@ -761,31 +904,39 @@ freeCertificate(Heap *h, int swept)
 	freeheap(h, swept);
 }
 
+/* Validate the heap type before reading fields beyond the public object layout. */
 Certificate*
 checkCertificate(Keyring_Certificate *c)
 {
 	Certificate *cert;
 
 	cert = (Certificate*)c;
-	if(cert == H || cert == nil || cert->signa == 0 || D2H(cert)->t != TCertificate){
+	if(cert == H || cert == nil || D2H(cert)->t != TCertificate || cert->signa == 0){
 		errorf("%s: %s", exType, exBadCert);
 		return nil;
 	}
 	return cert;
 }
 
+/* Return serialization failures without exposing an incomplete record. */
 static int
 certtostr(Certificate *c, char *buf, int len)
 {
 	SigAlg *sa;
-	int n;
+	char expiration[32], *headers[4];
 
+	if(buf == nil || len <= 0)
+		return -1;
 	sa = checkSigAlg(c->x.sa);
-	n = snprint(buf, len, "%s\n%s\n%s\n%d\n", string2c(sa->x.name),
-		string2c(c->x.ha), string2c(c->x.signer), c->x.exp);
-	return n + (*sa->vec->sig2str)(c->signa, buf+n, len - n);
+	snprint(expiration, sizeof expiration, "%ld", (long)c->x.exp);
+	headers[0] = string2c(sa->x.name);
+	headers[1] = string2c(c->x.ha);
+	headers[2] = string2c(c->x.signer);
+	headers[3] = expiration;
+	return keyringrecord(buf, len, headers, nelem(headers), c->signa, sa->vec->sig2str);
 }
 
+/* Return serialization failures without exposing an incomplete record. */
 void
 Keyring_certtostr(void *fp)
 {
@@ -795,13 +946,16 @@ Keyring_certtostr(void *fp)
 	f = fp;
 	buf = malloc(Maxbuf);
 
-	if(buf)
-		certtostr(checkCertificate(f->c), buf, Maxbuf);
+	if(buf && certtostr(checkCertificate(f->c), buf, Maxbuf) < 0){
+		free(buf);
+		buf = nil;
+	}
 	retstr(buf, f->ret);
 
 	free(buf);
 }
 
+/* Return serialization failures without exposing an incomplete record. */
 void
 Keyring_certtoattr(void *fp)
 {
@@ -819,7 +973,11 @@ Keyring_certtoattr(void *fp)
 		retstr(nil, f->ret);
 		return;
 	}
-	(*sa->vec->sig2str)(c->signa, buf, Maxbuf);
+	if((*sa->vec->sig2str)(c->signa, buf, Maxbuf) < 0){
+		free(buf);
+		retstr(nil, f->ret);
+		return;
+	}
 	ha = string2c(c->x.ha);
 	if(strcmp(ha, "sha") == 0)
 		ha = "sha1";	/* normalise */
@@ -832,6 +990,38 @@ Keyring_certtoattr(void *fp)
 	free(val);
 }
 
+/* Parse one complete decimal expiration line without overflow or cursor drift on failure. */
+static int
+keyringexpiration(char **strp, long *expiration)
+{
+	char *p;
+	ulong value, limit;
+	int negative, digit;
+
+	if(strp == nil || *strp == nil || expiration == nil)
+		return 0;
+	p = *strp;
+	negative = *p == '-';
+	if(*p == '-' || *p == '+')
+		p++;
+	if(*p < '0' || *p > '9')
+		return 0;
+	value = 0;
+	limit = ~(ulong)0;
+	while(*p >= '0' && *p <= '9'){
+		digit = *p++ - '0';
+		if(value > (limit-digit)/10)
+			return 0;
+		value = value*10+digit;
+	}
+	if(*p != '\n')
+		return 0;
+	*expiration = (long)(negative ? (ulong)0-value : value);
+	*strp = p+1;
+	return 1;
+}
+
+/* Parse a certificate record, releasing acquired headers when any later field fails. */
 static Certificate*
 strtocert(char *buf)
 {
@@ -859,9 +1049,12 @@ strtocert(char *buf)
 		return H;
 	}
 
-	exp = strtoul(p, &p, 10);
-	if(*p)
-		p++;
+	if(!keyringexpiration(&p, &exp)){
+		destroy(sa);
+		destroy(ha);
+		destroy(signer);
+		return H;
+	}
 	signa = (*sa->vec->str2sig)(p, &p);
 	if(signa == nil){
 		destroy(sa);
@@ -1173,36 +1366,55 @@ Keyring_verifym(void *fp)
 /*
  *  digests
  */
+/* Copy the native digest before releasing a possibly aliased previous result. */
 void
 Keyring_DigestState_copy(void *fp)
 {
 	F_DigestState_copy *f;
 	Heap *h;
 	XDigestState *ds, *ods;
-	void *r;
+	Keyring_DigestState *result, *old;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
-	destroy(r);
-
+	result = H;
 	if(f->d != H){
 		ods = checktype(f->d, TDigestState, "DigestState", 0);
 		h = heap(TDigestState);
-		ds = H2D(XDigestState*, h); 	
-		memmove(&ds->state, &ods->state, sizeof(ds->state)); 
-		*f->ret = (Keyring_DigestState*)ds;
+		ds = H2D(XDigestState*, h);
+		memmove(&ds->state, &ods->state, sizeof(ds->state));
+		result = (Keyring_DigestState*)ds;
 	}
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
+/* Validate byte spans at their full VM width before any native length conversion. */
+static WORD
+keyring_bytearray(Array *array)
+{
+	if(array == H || array == nil)
+		error(exNilref);
+	if(D2H(array)->t != &Tarray || array->t != &Tbyte)
+		error(exType);
+	if(array->len < 0 || (uvlong)array->len > 0x7fffffff ||
+	   (array->len != 0 && array->data == nil))
+		error(exInval);
+	return array->len;
+}
+
+/* Validate all spans before acquiring the returned state reference. */
 static Keyring_DigestState*
-keyring_digest_x(Array *buf, int n, Array *digest, int dlen, Keyring_DigestState *state, DigestState* (*fn)(uchar*, ulong, uchar*, DigestState*))
+keyring_digest_x(Array *buf, WORD n, Array *digest, int dlen, Keyring_DigestState *state, DigestState* (*fn)(uchar*, ulong, uchar*, DigestState*))
 {
 	Heap *h;
 	XDigestState *ds;
 	uchar *cbuf, *cdigest;
 
+	if(n < 0)
+		error(exInval);
 	if(buf != H){
+		keyring_bytearray(buf);
 		if(n > buf->len)
 			n = buf->len;
 		cbuf = buf->data;
@@ -1213,6 +1425,7 @@ keyring_digest_x(Array *buf, int n, Array *digest, int dlen, Keyring_DigestState
 	}
 
 	if(digest != H){
+		keyring_bytearray(digest);
 		if(digest->len < dlen)
 			error(exBadDigest);
 		cdigest = digest->data;
@@ -1231,112 +1444,123 @@ keyring_digest_x(Array *buf, int n, Array *digest, int dlen, Keyring_DigestState
 	return (Keyring_DigestState*)ds;
 }
 
+/* Validate and finish the digest before replacing its previous VM owner. */
 void
 Keyring_sha1(void *fp)
 {
 	F_Keyring_sha1 *f;
-	void *r;
+	Keyring_DigestState *result, *old;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
-	destroy(r);
 
-	*f->ret = keyring_digest_x(f->buf, f->n, f->digest, SHA1dlen, f->state, sha1);
+	result = keyring_digest_x(f->buf, f->n, f->digest, SHA1dlen, f->state, sha1);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
+/* Validate and finish the digest before replacing its previous VM owner. */
 void
 Keyring_sha224(void *fp)
 {
 	F_Keyring_sha224 *f;
-	void *r;
+	Keyring_DigestState *result, *old;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
-	destroy(r);
 
-	*f->ret = keyring_digest_x(f->buf, f->n, f->digest, SHA224dlen, f->state, sha224);
+	result = keyring_digest_x(f->buf, f->n, f->digest, SHA224dlen, f->state, sha224);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
+/* Validate and finish the digest before replacing its previous VM owner. */
 void
 Keyring_sha256(void *fp)
 {
 	F_Keyring_sha256 *f;
-	void *r;
+	Keyring_DigestState *result, *old;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
-	destroy(r);
 
-	*f->ret = keyring_digest_x(f->buf, f->n, f->digest, SHA256dlen, f->state, sha256);
+	result = keyring_digest_x(f->buf, f->n, f->digest, SHA256dlen, f->state, sha256);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
+/* Validate and finish the digest before replacing its previous VM owner. */
 void
 Keyring_sha384(void *fp)
 {
 	F_Keyring_sha384 *f;
-	void *r;
+	Keyring_DigestState *result, *old;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
-	destroy(r);
 
-	*f->ret = keyring_digest_x(f->buf, f->n, f->digest, SHA384dlen, f->state, sha384);
+	result = keyring_digest_x(f->buf, f->n, f->digest, SHA384dlen, f->state, sha384);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
+/* Validate and finish the digest before replacing its previous VM owner. */
 void
 Keyring_sha512(void *fp)
 {
 	F_Keyring_sha512 *f;
-	void *r;
+	Keyring_DigestState *result, *old;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
-	destroy(r);
 
-	*f->ret = keyring_digest_x(f->buf, f->n, f->digest, SHA512dlen, f->state, sha512);
+	result = keyring_digest_x(f->buf, f->n, f->digest, SHA512dlen, f->state, sha512);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
+/* Validate and finish the digest before replacing its previous VM owner. */
 void
 Keyring_md5(void *fp)
 {
 	F_Keyring_md5 *f;
-	void *r;
+	Keyring_DigestState *result, *old;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
-	destroy(r);
 
-	*f->ret = keyring_digest_x(f->buf, f->n, f->digest, MD5dlen, f->state, md5);
+	result = keyring_digest_x(f->buf, f->n, f->digest, MD5dlen, f->state, md5);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
+/* Validate and finish the digest before replacing its previous VM owner. */
 void
 Keyring_md4(void *fp)
 {
 	F_Keyring_md4 *f;
-	void *r;
+	Keyring_DigestState *result, *old;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
-	destroy(r);
 
-	*f->ret = keyring_digest_x(f->buf, f->n, f->digest, MD4dlen, f->state, md4);
+	result = keyring_digest_x(f->buf, f->n, f->digest, MD4dlen, f->state, md4);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
+/* Validate all spans before acquiring the returned state reference. */
 static Keyring_DigestState*
-keyring_hmac_x(Array *data, int n, Array *key, Array *digest, int dlen, Keyring_DigestState *state, DigestState* (*fn)(uchar*, ulong, uchar*, ulong, uchar*, DigestState*))
+keyring_hmac_x(Array *data, WORD n, Array *key, Array *digest, int dlen, Keyring_DigestState *state, DigestState* (*fn)(uchar*, ulong, uchar*, ulong, uchar*, DigestState*))
 {
 	Heap *h;
 	XDigestState *ds;
 	uchar *cdata, *cdigest;
 
+	if(n < 0)
+		error(exInval);
 	if(data != H){
+		keyring_bytearray(data);
 		if(n > data->len)
 			n = data->len;
 		cdata = data->data;
@@ -1346,10 +1570,13 @@ keyring_hmac_x(Array *data, int n, Array *key, Array *digest, int dlen, Keyring_
 		cdata = nil;
 	}
 
-	if(key == H || key->len > 64)
+	if(key == H || key == nil)
+		error(exBadKey);
+	if(keyring_bytearray(key) > 64)
 		error(exBadKey);
 
 	if(digest != H){
+		keyring_bytearray(digest);
 		if(digest->len < dlen)
 			error(exBadDigest);
 		cdigest = digest->data;
@@ -1368,30 +1595,32 @@ keyring_hmac_x(Array *data, int n, Array *key, Array *digest, int dlen, Keyring_
 	return (Keyring_DigestState*)ds;
 }
 
+/* Validate and finish the digest before replacing its previous VM owner. */
 void
 Keyring_hmac_sha1(void *fp)
 {
 	F_Keyring_hmac_sha1 *f;
-	void *r;
+	Keyring_DigestState *result, *old;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
-	destroy(r);
-	*f->ret = keyring_hmac_x(f->data, f->n, f->key, f->digest, SHA1dlen, f->state, hmac_sha1);
+	result = keyring_hmac_x(f->data, f->n, f->key, f->digest, SHA1dlen, f->state, hmac_sha1);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
+/* Validate and finish the digest before replacing its previous VM owner. */
 void
 Keyring_hmac_md5(void *fp)
 {
 	F_Keyring_hmac_md5 *f;
-	void *r;
+	Keyring_DigestState *result, *old;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
-	destroy(r);
-	*f->ret = keyring_hmac_x(f->data, f->n, f->key, f->digest, MD5dlen, f->state, hmac_md5);
+	result = keyring_hmac_x(f->data, f->n, f->key, f->digest, MD5dlen, f->state, hmac_md5);
+	old = *f->ret;
+	*f->ret = result;
+	destroy(old);
 }
 
 void
@@ -1421,61 +1650,93 @@ Keyring_dhparams(void *fp)
 	f->ret->t1 = newIPint(p);
 }
 
+/* Complete one stream span; a partial write is not a completed protocol message. */
 static int
-sendmsg(int fd, void *buf, int n)
+keyring_writeall(int fd, void *data, int n)
 {
-	char num[10];
+	uchar *p;
+	long written;
+	int total;
 
-	release();
-	snprint(num, sizeof(num), "%4.4d\n", n);
-	if(kwrite(fd, num, 5) != 5){
-		acquire();
-		return -1;
+	p = data;
+	for(total = 0; total < n; total += written){
+		written = kwrite(fd, p+total, n-total);
+		if(written <= 0 || written > n-total){
+			if(written >= 0)
+				kwerrstr("short message write");
+			return -1;
+		}
 	}
-	n = kwrite(fd, buf, n);
-	acquire();
 	return n;
 }
 
+/* Four decimal digits must describe exactly the payload written on the stream. */
+static int
+sendmsg(int fd, void *buf, int n)
+{
+	char num[6];
+	int result;
+
+	if(n < 0 || n > 9999){
+		kwerrstr("message too long");
+		return -1;
+	}
+	snprint(num, sizeof(num), "%4.4d\n", n);
+	release();
+	result = -1;
+	if(keyring_writeall(fd, num, 5) == 5)
+		result = keyring_writeall(fd, buf, n);
+	acquire();
+	return result;
+}
+
+/* Validate byte-array counts before converting them to the wire count. */
 void
 Keyring_sendmsg(void *fp)
 {
 	F_Keyring_sendmsg *f;
-	int n;
+	WORD n;
 
 	f = fp;
 	*f->ret = -1;
 	if(f->fd == H || f->buf == H || f->n < 0)
 		return;
 	n = f->n;
-	if(n < 0 || n > f->buf->len)
+	if(n > keyring_bytearray(f->buf))
 		error(exBounds);
+	if(n > 9999){
+		kwerrstr("message too long");
+		return;
+	}
 	*f->ret = sendmsg(f->fd->fd, f->buf->data, n);
 }
 
+/* Error frames have three count digits, including any remote diagnostic prefix. */
 static int
 senderr(int fd, char *err, int addrmt)
 {
-	char num[10];
-	int n, m;
+	char num[6];
+	int n, m, result;
+	ulong length;
 
-	release();
-	n = strlen(err);
-	m = 0;
-	if(addrmt)
-		m = strlen("remote: ");
-	snprint(num, sizeof(num), "!%3.3d\n", n+m);
-	if(kwrite(fd, num, 5) != 5){
-		acquire();
+	m = addrmt ? sizeof("remote: ")-1 : 0;
+	length = strlen(err);
+	if(length > (ulong)(999-m)){
+		kwerrstr("error message too long");
 		return -1;
 	}
-	if(addrmt)
-		kwrite(fd, "remote: ", m);
-	n = kwrite(fd, err, n);
+	n = length;
+	snprint(num, sizeof(num), "!%3.3d\n", n+m);
+	release();
+	result = -1;
+	if(keyring_writeall(fd, num, 5) == 5 &&
+	   (!addrmt || keyring_writeall(fd, "remote: ", m) == m))
+		result = keyring_writeall(fd, err, n);
 	acquire();
-	return n;
+	return result;
 }
 
+/* An empty diagnostic is still a successfully transmitted error frame. */
 void
 Keyring_senderrmsg(void *fp)
 {
@@ -1487,10 +1748,11 @@ Keyring_senderrmsg(void *fp)
 	if(f->fd == H)
 		return;
 	s = string2c(f->s);
-	if(senderr(f->fd->fd, s, 0) > 0)
+	if(senderr(f->fd->fd, s, 0) >= 0)
 		*f->ret = 0;
 }
 
+/* Accumulate stream reads without losing the count of an incomplete span. */
 static int
 nreadn(int fd, void *av, int n)
 {
@@ -1514,12 +1776,15 @@ nreadn(int fd, void *av, int n)
 
 #define MSG "input or format error"
 
+/* A diagnostic must fit even when the caller supplies an empty output span. */
 static void
 getmsgerr(char *buf, int n, int r)
 {
 	char *e;
 	int l;
 
+	if(n <= 0)
+		return;
 	e = r>0? MSG: "hungup";
 	l = strlen(e)+1;
 	if(n > l)
@@ -1528,40 +1793,92 @@ getmsgerr(char *buf, int n, int r)
 	buf[n-1] = 0;
 }
 
+/* Accept only the documented decimal header, including its terminating newline. */
 static int
 getmsg(int fd, char *buf, int n)
 {
-	char num[6];
-	int len, r;
+	char num[5];
+	int len, r, i, first;
 
+	if(n <= 0)
+		return -1;
 	release();
 	if((r = nreadn(fd, num, 5)) != 5){
 		getmsgerr(buf, n, r);
 		acquire();
 		return -1;
 	}
-	num[5] = 0;
-
-	if(num[0] == '!')
-		len = strtoul(num+1, 0, 10);
-	else
-		len = strtoul(num, 0, 10);
-
-	r = -1;
-	if(len < 0 || len >= n || (r = nreadn(fd, buf, len)) != len){
+	first = num[0] == '!' ? 1 : 0;
+	len = 0;
+	for(i = first; i < 4; i++){
+		if(num[i] < '0' || num[i] > '9')
+			break;
+		len = len*10 + num[i]-'0';
+	}
+	if(i != 4 || num[4] != '\n' || len >= n){
+		getmsgerr(buf, n, 1);
+		acquire();
+		return -1;
+	}
+	if((r = nreadn(fd, buf, len)) != len){
 		getmsgerr(buf, n, r);
 		acquire();
 		return -1;
 	}
-
 	buf[len] = 0;
 	acquire();
-	if(num[0] == '!')
-		return -len;
-
+	/* An empty error frame must not masquerade as a successful empty message. */
+	if(first)
+		return len == 0 ? -1 : -len;
 	return len;
 }
 
+typedef struct KeyringMessage KeyringMessage;
+struct KeyringMessage
+{
+	uchar *data;
+	int length;
+	int array;
+	void *result;
+};
+
+/* A protected allocation keeps the native receive buffer owned across VM errors. */
+static int
+keyring_makemessage(void *arg)
+{
+	KeyringMessage *message;
+	String *text;
+
+	message = arg;
+	if(message->array)
+		message->result = mem2array(message->data, message->length);
+	else{
+		text = H;
+		retnstr((char*)message->data, message->length, &text);
+		message->result = text;
+	}
+	return 1;
+}
+
+/* Consume the native allocation on both successful conversion and VM unwind. */
+static void*
+keyring_message(uchar *data, int length, int array)
+{
+	KeyringMessage message;
+	int ok;
+
+	message.data = data;
+	message.length = length;
+	message.array = array;
+	message.result = H;
+	ok = kprotect(keyring_makemessage, &message);
+	free(data);
+	if(!ok)
+		krethrow();
+	return message.result;
+}
+
+/* Keep the old result live until the checked receive and conversion finish. */
 void
 Keyring_getmsg(void *fp)
 {
@@ -1571,17 +1888,20 @@ Keyring_getmsg(void *fp)
 	void *r;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
-	destroy(r);
 	if(f->fd == H){
 		kwerrstr("nil fd");
+		r = *f->ret;
+		*f->ret = H;
+		destroy(r);
 		return;
 	}
 
 	buf = malloc(Maxmsg);
 	if(buf == nil){
 		kwerrstr(exNomem);
+		r = *f->ret;
+		*f->ret = H;
+		destroy(r);
 		return;
 	}
 
@@ -1589,11 +1909,15 @@ Keyring_getmsg(void *fp)
 	if(n < 0){
 		kwerrstr("%s", buf);
 		free(buf);
+		r = *f->ret;
+		*f->ret = H;
+		destroy(r);
 		return;
 	}
 
-	*f->ret = mem2array(buf, n);
-	free(buf);
+	r = *f->ret;
+	*f->ret = keyring_message((uchar*)buf, n, 1);
+	destroy(r);
 }
 
 void
@@ -2141,12 +2465,16 @@ getbuf(int fd, uchar *buf, int n, char *err, int nerr)
 {
 	int len;
 
+	if(n <= 0 || nerr <= 0)
+		return -1;
 	release();
 	len = kread(fd, buf, n);
 	acquire();
 	if(len <= 0){
-		strncpy(err, "hungup", nerr);
-		buf[nerr-1] = 0;
+		if(nerr > 0){
+			strncpy(err, "hungup", nerr);
+			err[nerr-1] = 0;
+		}
 		return -1;
 	}
 	if(buf[0] == 0)
@@ -2176,6 +2504,7 @@ getbuf(int fd, uchar *buf, int n, char *err, int nerr)
 	return -1;
 }
 
+/* Receive a record string and free native storage even if VM allocation fails. */
 void
 Keyring_getstring(void *fp)
 {
@@ -2199,13 +2528,16 @@ Keyring_getstring(void *fp)
 
 	n = getbuf(f->fd->fd, buf, Maxmsg, err, sizeof(err));
 	if(n < 0)
-		retnstr(err, strlen(err), &f->ret->t1);
+		memmove(buf, err, strlen(err)+1);
 	else
-		retnstr(((char*)buf)+1, n, &f->ret->t0);
-
-	free(buf);
+		memmove(buf, buf+1, n);
+	if(n < 0)
+		f->ret->t1 = keyring_message(buf, strlen((char*)buf), 0);
+	else
+		f->ret->t0 = keyring_message(buf, n, 0);
 }
 
+/* Receive byte records with the same bounded error and unwind contract. */
 void
 Keyring_getbytearray(void *fp)
 {
@@ -2229,76 +2561,85 @@ Keyring_getbytearray(void *fp)
 
 	n = getbuf(f->fd->fd, buf, Maxmsg, err, sizeof(err));
 	if(n < 0)
-		retnstr(err, strlen(err), &f->ret->t1);
+		memmove(buf, err, strlen(err)+1);
 	else
-		f->ret->t0 = mem2array(buf+1, n);
-
-	free(buf);
+		memmove(buf, buf+1, n);
+	if(n < 0)
+		f->ret->t1 = keyring_message(buf, strlen((char*)buf), 0);
+	else
+		f->ret->t0 = keyring_message(buf, n, 1);
 }
 
+/* Record transports require one write, including an explicit empty-error tag. */
 static int
-putbuf(int fd, void *p, int n)
+putbuf(int fd, void *p, ulong length, int iserror)
 {
-	char *buf;
+	uchar *buf;
+	int n, result;
 
-	buf = malloc(Maxmsg);
+	n = length >= Maxmsg ? Maxmsg-1 : length;
+	buf = malloc(n+1);
 	if(buf == nil)
 		return -1;
-
+	buf[0] = iserror ? 0xff : 0;
+	if(n != 0)
+		memmove(buf+1, p, n);
 	release();
-	buf[0] = 0;
-	if(n < 0){
-		buf[0] = 0xff;
-		n = -n;
-	}
-	if(n >= Maxmsg)
-		n = Maxmsg - 1;
-	memmove(buf+1, p, n);
-	n = kwrite(fd, buf, n+1);
+	result = kwrite(fd, buf, n+1);
 	acquire();
-
 	free(buf);
-	return n;
+	if(result >= 0 && result != n+1){
+		kwerrstr("short message write");
+		return -1;
+	}
+	return result;
 }
 
+/* Convert the source once and copy it before releasing the interpreter lock. */
 void
 Keyring_putstring(void *fp)
 {
 	F_Keyring_putstring *f;
+	char *text;
 
 	f = fp;
 	*f->ret = -1;
 	if(f->fd == H || f->s == H)
 		return;
-	*f->ret = putbuf(f->fd->fd, string2c(f->s), strlen(string2c(f->s)));
+	text = string2c(f->s);
+	*f->ret = putbuf(f->fd->fd, text, strlen(text), 0);
 }
 
+/* The marker does not depend on the error text having a nonzero length. */
 void
 Keyring_puterror(void *fp)
 {
 	F_Keyring_puterror *f;
+	char *text;
 
 	f = fp;
 	*f->ret = -1;
 	if(f->fd == H || f->s == H)
 		return;
-	*f->ret = putbuf(f->fd->fd, string2c(f->s), -strlen(string2c(f->s)));
+	text = string2c(f->s);
+	*f->ret = putbuf(f->fd->fd, text, strlen(text), 1);
 }
 
+/* Validate the VM-width count and byte-array representation before narrowing. */
 void
 Keyring_putbytearray(void *fp)
 {
 	F_Keyring_putbytearray *f;
-	int n;
+	WORD n;
 
 	f = fp;
 	*f->ret = -1;
 	if(f->fd == H || f->a == H)
 		return;
 	n = f->n;
-	if(n < 0 || n > f->a->len)
+	if(n < 0 || n > keyring_bytearray(f->a))
 		error(exBounds);
-	*f->ret = putbuf(f->fd->fd, f->a->data, n);
+	*f->ret = putbuf(f->fd->fd, f->a->data, n, 0);
 }
 
 void
@@ -2496,59 +2837,56 @@ Keyring_ideacbc(void *fp)
 	}
 }
 
+/* Validate key and IV spans before allocating or replacing an AES state. */
 void
 Keyring_aessetup(void *fp)
 {
 	F_Keyring_aessetup *f;
 	Heap *h;
 	XAESstate *is;
+	Keyring_AESstate *old;
 	uchar *ivec;
-	void *r;
+	WORD length;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
-	destroy(r);
-
-	if(f->key == H ||
-	   f->key->len != 16 && f->key->len != 24 && f->key->len != 32)
+	if(f->key == H)
 		error(exBadKey);
+	length = keyring_bytearray(f->key);
+	if(length != 16 && length != 24 && length != 32)
+		error(exBadKey);
+	ivec = nil;
 	if(f->ivec != H){
-		if(f->ivec->len < AESbsize)
+		if(keyring_bytearray(f->ivec) < AESbsize)
 			error(exBadIvec);
 		ivec = f->ivec->data;
-	}else
-		ivec = nil;
-
+	}
 	h = heap(TAESstate);
 	is = H2D(XAESstate*, h);
-
-	setupAESstate(&is->state, f->key->data, f->key->len, ivec);
-
+	setupAESstate(&is->state, f->key->data, (int)length, ivec);
+	old = *f->ret;
 	*f->ret = (Keyring_AESstate*)is;
+	destroy(old);
 }
 
+/* Bound the full VM count before native CBC, retaining partial-tail semantics. */
 void
 Keyring_aescbc(void *fp)
 {
 	F_Keyring_aescbc *f;
 	XAESstate *is;
-	uchar *p;
+	WORD length;
 
 	f = fp;
-
 	if(f->buf == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	length = keyring_bytearray(f->buf);
+	if(f->n < 0 || f->n > length)
 		error(exBounds);
-
 	is = checktype(f->state, TAESstate, exBadState, 0);
-	p = f->buf->data;
-
 	if(f->direction == 0)
-		aesCBCencrypt(p, f->n, &is->state);
+		aesCBCencrypt(f->buf->data, (int)f->n, &is->state);
 	else
-		aesCBCdecrypt(p, f->n, &is->state);
+		aesCBCdecrypt(f->buf->data, (int)f->n, &is->state);
 }
 
 void
@@ -2607,47 +2945,54 @@ Keyring_blowfishcbc(void *fp)
 		bfCBCdecrypt(p, f->n, &is->state);
 }
 
+/* Validate the complete seed before allocating or replacing a prior state. */
 void
 Keyring_rc4setup(void *fp)
 {
 	F_Keyring_rc4setup *f;
 	Heap *h;
 	XRC4state *is;
-	void *r;
+	Keyring_RC4state *old;
+	WORD length;
 
 	f = fp;
-	r = *f->ret;
-	*f->ret = H;
-	destroy(r);
-
-	if(f->seed == H)
+	if(f->seed == H){
+		old = *f->ret;
+		*f->ret = H;
+		destroy(old);
 		return;
+	}
 
+	length = keyring_bytearray(f->seed);
+	if(length == 0)
+		error(exBadKey);
 	h = heap(TRC4state);
 	is = H2D(XRC4state*, h);
-
-	setupRC4state(&is->state, f->seed->data, f->seed->len);
-
+	setupRC4state(&is->state, f->seed->data, (int)length);
+	old = *f->ret;
 	*f->ret = (Keyring_RC4state*)is;
+	destroy(old);
 }
 
+/* Check the full VM count and backing bytes before mutating stream or output. */
 void
 Keyring_rc4(void *fp)
 {
 	F_Keyring_rc4 *f;
 	XRC4state *is;
-	uchar *p;
+	WORD length;
 
 	f = fp;
 	if(f->buf == H)
 		return;
-	if(f->n < 0 || f->n > f->buf->len)
+	length = keyring_bytearray(f->buf);
+	if(f->n < 0 || f->n > length)
 		error(exBounds);
 	is = checktype(f->state, TRC4state, exBadState, 0);
-	p = f->buf->data;
-	rc4(&is->state, p, f->n);
+	rc4(&is->state, f->buf->data, (int)f->n);
 }
 
+/* Bound skip counts before native narrowing, keeping rejected states untouched. */
 void
 Keyring_rc4skip(void *fp)
 {
@@ -2655,10 +3000,13 @@ Keyring_rc4skip(void *fp)
 	XRC4state *is;
 
 	f = fp;
+	if(f->n < 0 || (uvlong)f->n > 0x7fffffff)
+		error(exBounds);
 	is = checktype(f->state, TRC4state, exBadState, 0);
-	rc4skip(&is->state, f->n);
+	rc4skip(&is->state, (int)f->n);
 }
 
+/* Bound reverse counts before native narrowing and preserve the original stream. */
 void
 Keyring_rc4back(void *fp)
 {
@@ -2666,8 +3014,10 @@ Keyring_rc4back(void *fp)
 	XRC4state *is;
 
 	f = fp;
+	if(f->n < 0 || (uvlong)f->n > 0x7fffffff)
+		error(exBounds);
 	is = checktype(f->state, TRC4state, exBadState, 0);
-	rc4back(&is->state, f->n);
+	rc4back(&is->state, (int)f->n);
 }
 
 /*

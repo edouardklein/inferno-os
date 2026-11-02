@@ -836,7 +836,15 @@ static void nsvg__flattenShapeStroke(NSVGrasterizer* r, NSVGshape* shape, float 
 	}
 }
 
-static int nsvg__cmpEdge(const void *p, const void *q)
+/* Inferno adaptation: keep the comparator type compatible with the selected sorting API. */
+#ifndef NSVG_QSORT_ARGUMENT
+#define NSVG_QSORT_ARGUMENT const void* // Standard libc qsort uses const-qualified arguments.
+#endif
+
+
+/* Order scan edges without changing the rasterizer's geometry or element storage. */
+static int
+nsvg__cmpEdge(NSVG_QSORT_ARGUMENT p, NSVG_QSORT_ARGUMENT q)
 {
 	const NSVGedge* a = (const NSVGedge*)p;
 	const NSVGedge* b = (const NSVGedge*)q;
@@ -952,7 +960,9 @@ static float nsvg__clampf(float a, float mn, float mx) { return a < mn ? mn : (a
 
 static unsigned int nsvg__RGBA(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
 {
-	return (b) | (g << 8) | (r << 16) | (a << 24);
+	/* Inferno: keep the documented RGBA order and shift unsigned values. */
+	return (unsigned int)r | ((unsigned int)g << 8) |
+	       ((unsigned int)b << 16) | ((unsigned int)a << 24);
  }
 
 static unsigned int nsvg__lerpRGBA(unsigned int c0, unsigned int c1, float u)

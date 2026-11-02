@@ -1,0 +1,24 @@
+# Native Linux amd64 core/library profile; see doc/build-native64.md for port limits.
+TARGMODEL= Posix
+TARGSHTYPE= sh
+CPUS= amd64
+O= o
+OS= o
+AR= ${CROSS}ar
+ARFLAGS= ruvs
+AS= ${CROSS}gcc -c
+ASFLAGS= -m64
+CC= ${CROSS}gcc -c
+CFLAGS= -O2 -g -fno-strict-aliasing -m64\
+ -Wuninitialized -Wunused-variable -Wreturn-type -Wimplicit\
+ -I$ROOT/Linux/amd64/include -I$ROOT/Linux/386/include -I$ROOT/include\
+ -include $ROOT/include/native64-target.h -DLINUX_AMD64 $DISMODELFLAGS
+ANSICPP=
+LD= ${CROSS}gcc
+LDFLAGS= -m64
+SYSLIBS= -lm
+YACC= iyacc
+YFLAGS= -d
+
+# Track shared native context and declaration inputs when rebuilding this profile.
+NATIVE64HFILES= $ROOT/include/native64-target.h $ROOT/include/host64-fp.h $ROOT/include/host64-fpu.h $ROOT/include/host64-emu.h $ROOT/Linux/386/include/lib9.h

@@ -23,8 +23,9 @@ loadermodinit(void)
 	Tlink = dtype(freeheap, sizeof(Loader_Link), Tlinkmap, sizeof(Tlinkmap));
 }
 
+/* Recover a Dis PC from the native pointer before narrowing to a Limbo int. */
 static void
-brunpatch(Loader_Inst *ip, Module *m)
+brunpatch(Loader_Inst *ip, Inst *inst, Module *m)
 {
 	switch(ip->op) {
 	case ICALL:
@@ -60,242 +61,327 @@ brunpatch(Loader_Inst *ip, Module *m)
 	case IBGTL:
 	case IBGEL:
 	case ISPAWN:
-		ip->dst = (Inst*)ip->dst - m->prog;
+		ip->dst = inst->d.ins - m->prog;
 		break;
 	}
 }
 
+/* Clear a borrowed pointer result slot before destroying its former owner.
+ * The slot may be unaligned; nil and H are rejected before any allocation.
+ * No ownership escapes: callers publish a completed snapshot with a byte copy. */
+static void
+loaderclear(void *slot)
+{
+    void *old; /* Former owned snapshot pointer, copied before publication. */
+    void *empty = H; /* Empty owner published before invoking destruction. */
+
+    if(slot == nil || slot == H) {
+        error(exNilref);
+    }
+    memmove(&old, slot, sizeof(old));
+    memmove(slot, &empty, sizeof(empty));
+    destroy(old);
+}
+
+/* Publish one full Limbo WORD without requiring alignment of a borrowed result slot.
+ * slot is validated before any output store; value is copied, never retained.
+ * Invalid slots raise a VM nil-reference error before callers mutate module state. */
+static void
+loaderword(void *slot, WORD value)
+{
+    if(slot == nil || slot == H) {
+        error(exNilref);
+    }
+    memmove(slot, &value, sizeof(value));
+}
+
+enum {
+	SnapshotInst,
+	SnapshotLink,
+	SnapshotType,
+};
+
+typedef struct LoaderSnapshot LoaderSnapshot;
+struct LoaderSnapshot {
+	Module *m;
+	Array *array;
+	Type *type;
+	int count;
+	int kind;
+};
+
+/* Keep partial pointer-bearing arrays valid for destruction after any error. */
+static int
+loadersnapshot(void *arg)
+{
+	LoaderSnapshot *c;
+	Module *m;
+	Array *ar;
+	Loader_Inst *li;
+	Loader_Link *ll;
+	Loader_Typedesc *lt;
+	Inst *ip;
+	Link *link;
+	Type *t;
+	int i, j;
+
+	c = arg;
+	m = c->m;
+	ar = H2D(Array*, heaparray(c->type, c->count));
+	c->array = ar;
+	switch(c->kind){
+	case SnapshotInst:
+		li = (Loader_Inst*)ar->data;
+		for(i = 0; i < c->count; i++, li++){
+			ip = &m->prog[i];
+			li->op = ip->op;
+			li->addr = ip->add;
+			li->src = ip->s.imm;
+			li->dst = ip->d.imm;
+			li->mid = ip->reg;
+			if(UDST(ip->add) == AIMM)
+				brunpatch(li, ip, m);
+		}
+		break;
+	case SnapshotLink:
+		ll = (Loader_Link*)ar->data + c->count;
+		for(i = 0; i < c->count; i++){
+			link = &m->ext[i];
+			ll--;
+			ll->name = c2string(link->name, strlen(link->name));
+			ll->sig = link->sig;
+			if(m->prog == nil || link->u.pc == nil){
+				ll->pc = -1;
+				ll->tdesc = -1;
+			}else{
+				ll->pc = link->u.pc - m->prog;
+				if(link->frame == nil){
+					ll->tdesc = -1;
+					continue;
+				}
+				for(j = 0; j < m->ntype; j++)
+					if(m->type[j] == link->frame)
+						break;
+				if(j == m->ntype){
+					kwerrstr("bad export frame");
+					return 0;
+				}
+				ll->tdesc = j;
+			}
+		}
+		break;
+	case SnapshotType:
+		lt = (Loader_Typedesc*)ar->data;
+		for(i = 0; i < c->count; i++, lt++){
+			t = m->type[i];
+			lt->size = t->size;
+			if(t->np != 0)
+				lt->map = mem2array(t->map, t->np);
+		}
+		break;
+	}
+	return 1;
+}
+
+/* Own the result outside the VM error frame until every element is complete. */
+static Array*
+loadergetsnapshot(Module *m, Type *type, int count, int kind)
+{
+	LoaderSnapshot c;
+
+	c.m = m;
+	c.array = H;
+	c.type = type;
+	c.count = count;
+	c.kind = kind;
+	if(kprotect(loadersnapshot, &c))
+		return c.array;
+	destroy(c.array);
+	return H;
+}
+
+/* Return checked instruction storage, preserving Dis branch indices. */
 void
 Loader_ifetch(void *a)
 {
-	Heap *h;
-	Array *ar;
 	Module *m;
-	Inst *i, *ie;
-	Loader_Inst *li;
+	Array *snapshot;
 	F_Loader_ifetch *f;
 
 	f = a;
-	destroy(*f->ret);
-	*f->ret = H;
-
-	if(f->mp == H)
+	loaderclear(f->ret);
+	if(f->mp == H || f->mp == nil || f->mp->m == H || f->mp->m == nil)
 		return;
 	m = f->mp->m;
-	if(m == H)
-		return;
-	if(m->compiled) {
+	if(m->compiled){
 		kwerrstr("compiled module");
 		return;
 	}
-
-	h = nheap(sizeof(Array)+m->nprog*sizeof(Loader_Inst));
-	h->t = &Tarray;
-	h->t->ref++;
-	ar = H2D(Array*, h);
-	ar->t = Tinst;
-	Tinst->ref++;
-	ar->len = m->nprog;
-	ar->root = H;
-	ar->data = (uchar*)ar+sizeof(Array);
-
-	li = (Loader_Inst*)ar->data;
-	i = m->prog;
-	ie = i + m->nprog;
-	while(i < ie) {
-		li->op = i->op;
-		li->addr = i->add;
-		li->src = i->s.imm;
-		li->dst = i->d.imm;
-		li->mid = i->reg;
-		if(UDST(i->add) == AIMM)
-			brunpatch(li, m);
-		li++;
-		i++;
-	}
-
-	*f->ret = ar;
+	snapshot = loadergetsnapshot(m, Tinst, m->nprog, SnapshotInst);
+	memmove(f->ret, &snapshot, sizeof(snapshot));
 }
 
+/* Native-PC modules cannot expose their export addresses as Dis indices. */
 void
 Loader_link(void *a)
 {
-	Link *p;
-	Heap *h;
-	Type **t;
-	int nlink;
 	Module *m;
-	Array *ar;
-	Loader_Link *ll;
+	Array *snapshot;
+	int nlink;
 	F_Loader_link *f;
-	
-	f = a;
-	destroy(*f->ret);
-	*f->ret = H;
 
-	if(f->mp == H)
+	f = a;
+	loaderclear(f->ret);
+	if(f->mp == H || f->mp == nil || f->mp->m == H || f->mp->m == nil)
 		return;
 	m = f->mp->m;
-	if(m == H)
+	if(m->compiled){
+		kwerrstr("compiled module");
 		return;
-
+	}
 	nlink = 0;
-	for(p = m->ext; p->name; p++)
-		nlink++;
+	if(m->ext != nil) {
+		int maxlink;
 
-	h = nheap(sizeof(Array)+nlink*sizeof(Loader_Link));
-	h->t = &Tarray;
-	h->t->ref++;
-	ar = H2D(Array*, h);
-	ar->t = Tlink;
-	Tlink->ref++;
-	ar->len = nlink;
-	ar->root = H;
-	ar->data = (uchar*)ar+sizeof(Array);
-
-	ll = (Loader_Link*)ar->data + nlink;
-	for(p = m->ext; p->name; p++) {
-		ll--;
-		ll->name = c2string(p->name, strlen(p->name));
-		ll->sig = p->sig;
-		if(m->prog == nil) {
-			ll->pc = -1;
-			ll->tdesc = -1;
-		} else {
-			ll->pc = p->u.pc - m->prog;
-			ll->tdesc = 0;
-			for(t = m->type; *t != p->frame; t++)
-				ll->tdesc++;
+		maxlink = (0x7fffffff-sizeof(Heap)-sizeof(Array))/sizeof(Loader_Link);
+		/* Check the limit before reading the next sentinel entry. */
+		while(nlink < maxlink && m->ext[nlink].name != nil)
+			nlink++;
+		if(nlink == maxlink) {
+			kwerrstr("too many exports");
+			return;
 		}
 	}
-
-	*f->ret = ar;
+	snapshot = loadergetsnapshot(m, Tlink, nlink, SnapshotLink);
+	memmove(f->ret, &snapshot, sizeof(snapshot));
 }
 
+/* Build descriptor maps in an initialized, checked and error-owned array. */
 void
 Loader_tdesc(void *a)
 {
-	int i;
-	Heap *h;
-	Type *t;
-	Array *ar;
 	Module *m;
+	Array *snapshot;
 	F_Loader_tdesc *f;
-	Loader_Typedesc *lt;
 
 	f = a;
-	destroy(*f->ret);
-	*f->ret = H;
-
-	if(f->mp == H)
+	loaderclear(f->ret);
+	if(f->mp == H || f->mp == nil || f->mp->m == H || f->mp->m == nil)
 		return;
 	m = f->mp->m;
-	if(m == H)
-		return;
+	snapshot = loadergetsnapshot(m, Tdesc, m->ntype, SnapshotType);
+	memmove(f->ret, &snapshot, sizeof(snapshot));
+}
 
-	h = nheap(sizeof(Array)+m->ntype*sizeof(Loader_Typedesc));
-	h->t = &Tarray;
-	h->t->ref++;
-	ar = H2D(Array*, h);
-	ar->t = Tdesc;
-	Tdesc->ref++;
-	ar->len = m->ntype;
-	ar->root = H;
-	ar->data = (uchar*)ar+sizeof(Array);
+typedef struct LoaderModule LoaderModule;
+struct LoaderModule {
+	F_Loader_newmod *f;
+	Module *m;
+	Modlink *ml;
+};
 
-	lt = (Loader_Typedesc*)ar->data;
-	for(i = 0; i < m->ntype; i++) {
-		t = m->type[i];
-		lt->size = t->size;
-		lt->map = H;
-		if(t->np != 0)
-			lt->map = mem2array(t->map, t->np);
-		lt++;
+static int
+loadernewmod(void *arg)
+{
+	LoaderModule *c;
+	F_Loader_newmod *f;
+	Module *m;
+	Heap *h;
+	Inst *i;
+	Loader_Inst *li;
+	int n;
+
+	c=arg; f=c->f;
+	c->m=m=mallocz(sizeof(Module),1);
+	if(m == nil) {
+		kwerrstr(exNomem);
+		return 0;
 	}
-
-	*f->ret = ar;
+	m->origmp=H;
+	m->ref=1;
+	m->ss=f->ss;
+	m->name=strdup(string2c(f->name));
+	if(m->name == nil) {
+		kwerrstr(exNomem);
+		return 0;
+	}
+	m->path=strdup(m->name);
+	m->type=mallocz(sizeof(Type*),1);
+	m->ext=mallocz(sizeof(Link),1);
+	if(m->path == nil || m->type == nil || m->ext == nil) {
+		kwerrstr(exNomem);
+		return 0;
+	}
+	m->ntype=1;
+	m->origmp=(uchar*)f->data;
+	h=D2H(f->data);
+	h->ref++;
+	Setmark(h);
+	m->type[0]=h->t;
+	h->t->ref++;
+	m->nprog=f->inst->len;
+	m->prog=mallocz(m->nprog*sizeof(Inst),1);
+	if(m->prog == nil) {
+		kwerrstr(exNomem);
+		return 0;
+	}
+	li=(Loader_Inst*)f->inst->data;
+	for(n=0; n<m->nprog; n++,li++) {
+		if(li->op >= MAXDIS || USRC(li->addr) > (AFP|AIND) ||
+	     UDST(li->addr) > (AFP|AIND) ||
+	     ((li->addr&ARM) != AXNON && (li->mid < -32768 || li->mid > 65535)) ||
+	     (((li->addr&ARM) == AXINF || (li->addr&ARM) == AXINM) && li->mid < 0)) {
+			kwerrstr("bad instruction");
+			return 0;
+		}
+		i=&m->prog[n];
+		i->op=li->op; i->add=li->addr; i->reg=li->mid;
+		i->s.imm=li->src; i->d.imm=li->dst;
+		if(UDST(i->add) == AIMM && !brpatch(i,m)) {
+			kwerrstr("bad branch addr");
+			return 0;
+		}
+	}
+	m->entry=m->prog;
+	c->ml=mklinkmod(m,f->nlink);
+	c->ml->MP=m->origmp;
+	m->origmp=H;
+	return 1;
 }
 
 void
 Loader_newmod(void *a)
 {
-	Heap *h;
-	Module *m;
-	Array *ia;
-	Modlink *ml;
-	Inst *i, *ie;
-	Loader_Inst *li;
 	F_Loader_newmod *f;
+	LoaderModule c;
 
-	f = a;
-	destroy(*f->ret);
-	*f->ret = H;
-
-	if(f->inst == H || f->data == H) {
+	f=a;
+	loaderclear(f->ret);
+	if(f->inst == H || f->inst == nil || f->data == H || f->data == nil ||
+	   f->name == H || f->name == nil) {
 		kwerrstr("nil parameters");
 		return;
 	}
-	if(f->nlink < 0) {
-		kwerrstr("bad nlink");
+	if(f->nlink < 0 || (uvlong)f->nlink >
+	   (0x7fffffff-sizeof(Heap)-(sizeof(Modlink)-sizeof(Modl)))/sizeof(Modl) ||
+	   f->inst->len <= 0 || (uvlong)f->inst->len > 0x7fffffff/sizeof(Inst) ||
+	   f->inst->data == nil || f->inst->t == nil ||
+	   f->inst->t == H || f->inst->t->size != sizeof(Loader_Inst) ||
+	   D2H(f->data)->t == nil) {
+		kwerrstr("bad module parameters");
 		return;
 	}
-
-	m = malloc(sizeof(Module));
-	if(m == nil) {
-		kwerrstr(exNomem);
+	c.f=f; c.m=nil; c.ml=H;
+	if(kprotect(loadernewmod,&c)) {
+		memmove(f->ret, &c.ml, sizeof(c.ml));
 		return;
 	}
-	m->origmp = H;
-	m->ref = 1;
-	m->ss = f->ss;
-	m->name = strdup(string2c(f->name));
-	m->path = strdup(m->name);
-	m->ntype = 1;
-	m->type = malloc(sizeof(Type*));
-	if(m->name == nil || m->path == nil || m->type == nil) {
-		kwerrstr(exNomem);
-		goto bad;
+	if(c.m != nil) {
+		if(c.m->ext != nil)
+			destroylinks(c.m);
+		destroy(c.m->origmp);
+		freemod(c.m);
 	}
-	m->origmp = (uchar*)f->data;
-	h = D2H(f->data);
-	h->ref++;
-	Setmark(h);
-	m->type[0] = h->t;
-	h->t->ref++;
-
-	ia = f->inst;
-	m->nprog = ia->len;
-	m->prog = malloc(m->nprog*sizeof(Inst));
-	if(m->prog == nil)
-		goto bad;
-	i = m->prog;
-	ie = i + m->nprog;
-	li = (Loader_Inst*)ia->data;
-	while(i < ie) {
-		i->op = li->op;
-		i->add = li->addr;
-		i->reg = li->mid;
-		i->s.imm = li->src;
-		i->d.imm = li->dst;
-		if(brpatch(i, m) == 0) {
-			kwerrstr("bad branch addr");
-			goto bad;
-		}
-		i++;
-		li++;
-	}
-	m->entryt = nil;
-	m->entry = m->prog;
-
-	ml = mklinkmod(m, f->nlink);
-	ml->MP = m->origmp;
-	m->origmp = H;
-	m->pctab = nil;
-	*f->ret = ml;
-	return;
-bad:
-	destroy(m->origmp);
-	freemod(m);
 }
 
 void
@@ -308,11 +394,11 @@ Loader_tnew(void *a)
 	F_Loader_tnew *f;
 
 	f = a;
-	*f->ret = -1;
-	if(f->mp == H)
+	loaderword(f->ret, -1);
+	if(f->mp == H || f->mp == nil)
 		return;
 	m = f->mp->m;
-	if(m == H)
+	if(m == H || m == nil)
 		return;
 	if(m->origmp != H){
 		kwerrstr("need newmod");
@@ -320,30 +406,45 @@ Loader_tnew(void *a)
 	}
 
 	ar = f->map;
+	if(ar == nil) {
+		kwerrstr("nil type map");
+		return;
+	}
 	if(ar == H) {
 		ar = &az;
 		ar->len = 0;
 		ar->data = nil;
 	}
 
+	if(f->size < 0 || (uvlong)f->size > 0x7fffffff ||
+	   ar->len < 0 || (uvlong)ar->len > 0x7fffffff) {
+		kwerrstr("bad type");
+		return;
+	}
 	t = dtype(freeheap, f->size, ar->data, ar->len);
 	if(t == nil)
 		return;
 
+	if(m->ntype < 0 || m->ntype >= 0x7fffffff/sizeof(Type*)-1) {
+		freetype(t);
+		kwerrstr("too many types");
+		return;
+	}
 	mem = (m->ntype+1)*sizeof(Type*);
 	if(msize(m->type) > mem) {
-		*f->ret = m->ntype;
+		loaderword(f->ret, m->ntype);
 		m->type[m->ntype++] = t;
 		return;
 	}
 	nt = realloc(m->type, mem);
 	if(nt == nil) {
+		freetype(t);
 		kwerrstr(exNomem);
 		return;
 	}
 	m->type = nt;
 	f->mp->type = nt;
-	*f->ret = m->ntype;
+	loaderword(f->ret, m->ntype);
 	m->type[m->ntype++] = t;
 }
 
@@ -356,63 +457,103 @@ Loader_ext(void *a)
 	F_Loader_ext *f;
 
 	f = a;
-	*f->ret = -1;
-	if(f->mp == H) {
+	loaderword(f->ret, -1);
+	if(f->mp == H || f->mp == nil) {
 		kwerrstr("nil mp");
 		return;
 	}
 	ml = f->mp;
 	m = ml->m;
-	if(f->tdesc < 0 || f->tdesc >= m->ntype) {
+	if(m == H || m == nil) {
+		kwerrstr("nil module");
+		return;
+	}
+	if(m->compiled) {
+		kwerrstr("compiled module");
+		return;
+	}
+	if(f->tdesc < 0 || f->tdesc >= m->ntype ||
+	   m->type == nil || m->type[f->tdesc] == nil || m->type[f->tdesc] == H) {
 		kwerrstr("bad tdesc");
 		return;
 	}
-	if(f->pc < 0 || f->pc >= m->nprog) {
+	if(f->pc < 0 || f->pc >= m->nprog ||
+	   m->prog == nil) {
 		kwerrstr("bad pc");
 		return;
 	}
-	if(f->idx < 0 || f->idx >= ml->nlinks) {
+	if(f->idx < 0 || f->idx >= ml->nlinks ||
+	   ml->links == nil) {
 		kwerrstr("bad idx");
 		return;
 	}
 	l = &ml->links[f->idx];
 	l->u.pc = m->prog + f->pc;
 	l->frame = m->type[f->tdesc];
-	*f->ret = 0;
+	loaderword(f->ret, 0);
+}
+
+typedef struct LoaderHeap LoaderHeap;
+struct LoaderHeap {
+	Type *t;
+	Heap *h;
+};
+
+static int
+loaderheap(void *arg)
+{
+	LoaderHeap *c;
+	c=arg;
+	c->h=heapz(c->t);
+	return c->h != nil;
 }
 
 void
 Loader_dnew(void *a)
 {
 	F_Loader_dnew *f;
-	Heap *h;
 	Array *ar, az;
-	Type *t;
- 
-        f = a;
-        *f->ret = H;
-        if(f->map == H)
-                return;
-        ar = f->map;
-        if(ar == H) {
-                ar = &az;
-                ar->len = 0;
-                ar->data = nil;
-        }
-        t = dtype(freeheap, f->size, ar->data, ar->len);
-        if(t == nil) {
-                kwerrstr(exNomem);
-                return;
-        }
+	LoaderHeap c;
+	int ok;
 
-	h=heapz(t);
-	if(h == nil) {
-		freetype(t);
-		kwerrstr(exNomem);
+	f=a;
+	loaderclear(f->ret);
+	ar=f->map;
+	if(ar == nil) {
+		kwerrstr("nil type map");
 		return;
-        }
-		
-	*f->ret=H2D(Loader_Niladt*, h);
+	}
+	if(ar == H) {
+		ar=&az;
+		ar->len=0;
+		ar->data=nil;
+	}
+	if(f->size < 0 || (uvlong)f->size > 0x7fffffff ||
+	   ar->len < 0 || (uvlong)ar->len > 0x7fffffff) {
+		kwerrstr("bad type");
+		return;
+	}
+	c.t=dtype(freeheap, f->size, ar->data, ar->len);
+	if(c.t == nil) {
+		kwerrstr("bad type or no memory");
+		return;
+	}
+	c.h=nil;
+	ok=kprotect(loaderheap, &c);
+	/* heapz takes its own reference; release the creator's on both paths. */
+	freetype(c.t);
+	if(ok) {
+        Loader_Niladt *value = H2D(Loader_Niladt*, c.h); /* Transfer the sole newly constructed heap owner. */
+        memmove(f->ret, &value, sizeof(value));
+    }
+}
+
+static int
+loadercompile(void *a)
+{
+	F_Loader_compile *f;
+	f=a;
+	return compile(f->mp->m, f->mp->m->nprog, f->mp);
 }
 
 void
@@ -420,25 +561,34 @@ Loader_compile(void *a)
 {
 	Module *m;
 	F_Loader_compile *f;
+	uchar *savedmp;
+	int ok;
 
 	f = a;
-	*f->ret = -1;
-	if(f->mp == H) {
+	loaderword(f->ret, -1);
+	if(f->mp == H || f->mp == nil) {
 		kwerrstr("nil mp");
 		return;
 	}
 	m = f->mp->m;
+	if(m == H || m == nil) {
+		kwerrstr("nil module");
+		return;
+	}
 	if(m->compiled) {
 		kwerrstr("compiled module");
 		return;
 	}
-	*f->ret = 0;
-	m->origmp = f->mp->MP;
-	if(cflag || f->flag)
-	if(compile(m, m->nprog, f->mp)) {
-		f->mp->prog = m->prog;
-		f->mp->compiled = 1;
-	} else
-		*f->ret = -1;
-	m->origmp = H;
+	loaderword(f->ret, 0);
+	if(cflag || f->flag) {
+		savedmp=m->origmp;
+		m->origmp=f->mp->MP;
+		ok=kprotect(loadercompile, f);
+		m->origmp=savedmp;
+		if(ok) {
+			f->mp->prog=m->prog;
+			f->mp->compiled=m->compiled;
+		} else
+			loaderword(f->ret, -1);
+	}
 }

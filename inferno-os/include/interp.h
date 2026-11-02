@@ -1,6 +1,21 @@
 typedef uchar		BYTE;		/* 8  bits */
-typedef int		WORD;		/* 32 bits */
-typedef unsigned int	UWORD;		/* 32 bits */
+/* Select the scalar model explicitly for experimental WORD32 target builds.
+ * Every object in one runtime must use the same setting; this does not select
+ * a loader, pointer map, frame ABI or on-disk format. */
+#if defined(DIS_WORD32)
+#include <limits.h>
+#if CHAR_BIT != 8 || INT_MAX != 2147483647 || UINT_MAX != 0xffffffffU
+#error DIS_WORD32 requires 8-bit bytes and 32-bit int and unsigned int
+#endif
+#if DIS_WORD32 != 1
+#error DIS_WORD32 must be 1 when the experimental scalar model is selected
+#endif
+typedef int		WORD;		// Experimental 32-bit signed Dis scalar.
+typedef unsigned int	UWORD;		// Experimental 32-bit unsigned Dis scalar.
+#else
+typedef long		WORD;		/* 32 bits */
+typedef unsigned long	UWORD;		/* 32 bits */
+#endif
 typedef vlong		LONG;		/* 64 bits */
 typedef uvlong		ULONG;		/* 64 bits */
 typedef double		REAL;		/* 64 double IEEE754 */
@@ -29,7 +44,7 @@ enum
 
 	/* STRUCTALIGN is the unit to which the compiler aligns structs. */
 	/* It really should be defined somewhere else */
-	STRUCTALIGN = sizeof(int)	/* must be >=2 because of Strings */
+	STRUCTALIGN = sizeof(long)	/* must be >=2 because of Strings */
 };
 
 enum
@@ -49,6 +64,8 @@ typedef struct Progq	Progq;
 typedef struct Import	Import;
 typedef struct ILock	ILock;
 typedef struct Inst	Inst;
+typedef struct Jit	Jit;
+typedef struct DisC	DisC;
 typedef struct Module	Module;
 typedef struct Modlink	Modlink;
 typedef struct Modl	Modl;
@@ -265,6 +282,31 @@ struct Prog
 	void*		osenv;
 
 	void*	tktop; //TkTop*
+	uvlong native64epoch; // Private scalar-call invalidation generation; never serialized.
+	unsigned int native64holds; // One explicit native caller lease blocks destructive scheduler paths.
+	REG *native64live; // Live global register owner during guarded interpreter execution; never serialized.
+};
+
+/* Static Dis-to-C images keep original module data, frames and Dis PCs. */
+struct DisC
+{
+	const uchar *image;
+	ulong length;
+	int nprog;
+	int (*step)(void);
+	DisC *next;
+};
+
+/* Guarded fast entries and complete decoded dispatch retain original Dis PCs. */
+struct Jit
+{
+	uchar *code; // Generated instructions, owned by the immutable executable mapping.
+	int size; // Byte length of the complete generated mapping.
+	int nprog; // Instruction count of the original Dis program.
+	void (*freecode)(uchar*, int); // Mapping release callback; nil selects ordinary free.
+	void (*enter)(void); // Optional current-hart instruction synchronization.
+	int (*entry[256])(REG*); // Guarded fast paths; nil/zero retains the C implementation.
+	int (*dispatch[256])(REG*); // Complete tail entries: fast path followed by C when needed.
 };
 
 struct Module
@@ -292,6 +334,8 @@ struct Module
 	Handler*	htab;	/* Exception handler table */
 	ulong*	pctab;	/* dis pc to code pc when compiled */
 	void*	dlm;		/* dynamic C module */
+	Jit*	jit;		/* optional leaf JIT, separate from native-PC compiled */
+	int	(*cstep)(void);	/* static Dis-to-C step; retains original Inst PCs */
 };
 
 struct Modl
@@ -306,7 +350,7 @@ struct Modlink
 	Module*	m;		/* The real module */
 	int	compiled;	/* Compiled into native assembler */
 	Inst*	prog;		/* text segment */
-	Type**	type;		/* Type descriptors */
+	Type**	type;		/* Legacy snapshot; use m->type after Loader.tnew */
 	uchar*	data;		/* for dynamic C modules */
 	int	nlinks;		/* ?apparently required by Java */
 	Modl	links[1];
@@ -378,11 +422,14 @@ extern	String	snil;
 extern	void	(*optab[256])(void);
 extern	void	(*comvec)(void);
 extern	void	(*dec[])(void);
+extern	int	disc_register(DisC*);
+extern	void	disc_attach(Module*, const uchar*, ulong);
 extern	Module*	modules;
 extern	int	mutator;
 extern	int	nprop;
 extern	int	gchalt;
-extern	int	gccolor;
+extern	int	gccolor; // Three-color selector; not an elapsed-epoch counter.
+extern	ulong	gcepochs; // Completed epochs; unsigned differences remain valid across wrap.
 extern	int	minvalid;
 
 extern	int		Dconv(Fmt*);
@@ -392,10 +439,35 @@ extern	void		altdone(Alt*, Prog*, Channel*, int);
 extern	void		altgone(Prog*);
 extern	Array*		allocimgarray(Heap*, Heap*);
 extern	Module*	builtinmod(char*, void*, int);
+
+struct LimboNative64Entry;
+/* Explicit trusted native64 registration; installed legacy tables remain separate. */
+extern Module* builtinmod64(char*, const struct LimboNative64Entry*, unsigned int,
+	const struct LimboNative64Entry *const*, unsigned int);
+struct Native64ModuleSpec;
+/* Publish a complete trusted native64 module set or leave the existing registry unchanged. */
+extern int builtinmods64(const struct Native64ModuleSpec*, unsigned int, Module**);
 extern	void		cblock(Prog*);
 extern	void*		checktype(void*, Type*, char*, int);
 extern	void		cmovw(void*, void*);
 extern	Channel*	cnewc(Type*, void (*)(void), int);
+extern	Channel*	cnewcscalar(int, int);
+
+
+/* Stage a private 64-byte pointer-free buffered transfer; return zero without VM stores. */
+extern	int		cchanleaf(REG*, int, void*);
+
+
+/* Return an unpublished raw channel; the caller sets its width and transfers the new owner. */
+extern	Channel*	cnewcraw(int, int);
+
+
+/* Resolve a live module Type and return one mapped channel owner, unwinding VM allocation errors. */
+extern	Channel*	cnewcmapped(Modlink*, WORD, int);
+/* Complete one decoded operation; never retain a Module/Jit pointer across its C handler. */
+extern	int		cjitexec(REG*, int, int (*)(REG*));
+
+
 extern	int		compile(Module*, int, Modlink*);
 extern	void		cqadd(Progq**, Prog*);
 extern	void		cqdel(Progq**);
@@ -470,6 +542,7 @@ extern	void		movp(void);
 extern	void		movtmp(void);
 extern	void		movtmpsafe(void);
 extern	int			mustbesigned(char*, uchar*, ulong, Dir*);
+/* newmod returns unpublished storage; its owner publishes only after construction. */
 extern	Module*		newmod(char*);
 extern	Module*		newdyncode(int, char*, Dir*);
 extern	void		newdyndata(Modlink*);
@@ -477,11 +550,14 @@ extern	void	newgrp(Prog*);
 extern	void		newmp(void*, void*, Type*);
 extern	Prog*		newprog(Prog*, Modlink*);
 extern	void		newstack(Prog*);
+extern	void		acheck(int, WORD);
 extern	Heap*		nheap(int);
 extern	void		noptrs(Type*, void*);
 extern	int		nprog(void);
 extern	void		opinit(void);
 extern	Module*		parsemod(char*, uchar*, ulong, Dir*);
+/* Experimental scalar construction returns an unpublished owner; no readmod routing. */
+extern	Module*		prepare64pilot(char*, uchar*, ulong, int);
 extern	Module*		parsedmod(char*, int, ulong, Qid);
 extern	void		prefabmodinit(void);
 extern	Prog*		progn(int);
@@ -493,8 +569,8 @@ extern	Module*		readmod(char*, Module*, int);
 extern	void		irecv(void);
 extern	void		release(void);
 extern	void		releasex(void);
-extern	void		retnstr(char*, int, String**);
-extern	void		retstr(char*, String**);
+extern	void		retnstr(char*, int, void*);
+extern	void		retstr(char*, void*);
 extern	void		rungc(Prog*);
 extern	void		runtime(Module*, Link*, char*, int, void(*)(void*), Type*);
 extern	void		safemem(void*, Type*, void (*)(void*));
@@ -529,7 +605,11 @@ extern	String*		newstring(int);
 extern	int		runeslen(Rune*, int);
 extern	String*		c2string(char*, int);
 extern	char*		string2c(String*);
-extern	List*		cons(ulong, List**);
+extern	List*		cons(ulong, void*);
+
+
+/* Validate a live mapped-list descriptor without allocation or source/output mutation. */
+extern	Type*		cconsmappedtype(Modlink*, WORD);
 extern	String*		slicer(ulong, ulong, String*);
 extern	String*		addstring(String*, String*, int);
 extern	int		brpatch(Inst*, Module*);

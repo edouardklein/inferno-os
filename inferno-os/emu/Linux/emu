@@ -14,15 +14,17 @@ dev
 	cmd	cmd
 	indir
 
-	draw	win-x11a
+	draw	win-$WINDOW_BACKEND
 	pointer
 	snarf
+
+	mt
 
 	gui
 
 	ip	ipif6-posix ipaux
 	eia
-#	audio	audio-oss
+	audio	audio-oss
 	mem
 
 lib

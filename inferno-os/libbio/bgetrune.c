@@ -1,6 +1,11 @@
 #include	"lib9.h"
 #include	<bio.h>
 
+
+/*
+ * Decode one rune while retaining bytes beyond the decoder's consumed prefix.
+ * Invalid or truncated UTF advances by one byte and can be ungot like a rune.
+ */
 long
 Bgetrune(Biobuf *bp)
 {
@@ -8,45 +13,48 @@ Bgetrune(Biobuf *bp)
 	Rune rune;
 	char str[UTFmax];
 
+	bp->runesize = 0;
 	c = Bgetc(bp);
-	if(c < Runeself) {		/* one char */
+	if(c < 0)
+		return c;
+	if(c < Runeself) {
 		bp->runesize = 1;
 		return c;
 	}
 	str[0] = c;
-	bp->runesize = 0;
-
-	for(i=1;;) {
+	i = 1;
+	while(!fullrune(str, i)) {
 		c = Bgetc(bp);
-		if(c < 0)
-			return c;
-		if (i >= sizeof str)
+		if(c < 0) {
+			bp->runesize = 1;
+			for(; i > 1; i--)
+				Bungetc(bp);
 			return Runeerror;
-		str[i++] = c;
-
-		if(fullrune(str, i)) {
-			/* utf is long enough to be a rune, but could be bad. */
-			bp->runesize = chartorune(&rune, str);
-			if (rune == Runeerror)
-				bp->runesize = 0;	/* push back nothing */
-			else
-				/* push back bytes unconsumed by chartorune */
-				for(; i > bp->runesize; i--)
-					Bungetc(bp);
-			return rune;
 		}
+		str[i++] = c;
 	}
+	bp->runesize = chartorune(&rune, str);
+	for(; i > bp->runesize; i--)
+		Bungetc(bp);
+	return rune;
 }
 
+
+/* Rewind the last rune only when its complete byte span fits the pushback area.
+ * A zero rune size retains the historical successful no-op for an active reader. */
 int
 Bungetrune(Biobuf *bp)
 {
+	vlong next;
 
-	if(bp->state == Bracteof)
-		bp->state = Bractive;
-	if(bp->state != Bractive)
+	if((bp->state != Bractive && bp->state != Bracteof) ||
+	   bp->bsize < 0 || bp->icount > 0 || bp->runesize < 0 || bp->runesize > UTFmax)
 		return Beof;
-	bp->icount -= bp->runesize;
+	next = (vlong)bp->icount-bp->runesize;
+	if(next < (-2147483647-1) || next < -(vlong)bp->bsize-Bungetsize)
+		return Beof;
+	bp->icount = next;
 	bp->runesize = 0;
+	bp->state = Bractive;
 	return 1;
 }

@@ -113,36 +113,73 @@ static	char*	infile;
 
 #define SLASHMOD	"/module"
 
+/* Copy the root argument without editing environment storage or swallowing flags. */
 static char*
 getroot(void)
 {
-	int n;
-	char *e, *l, *s;
+	ulong n;
+	char *e, *p, *start, *root;
 
-	if((e = getenv("EMU")) != nil){
-		for(s = e; *e != '\0'; e++){
-			if(*e == '-' && *(e+1) == 'r' && (e == s || *(e-1) == ' ' || *(e-1) == '\t')){
-				e += 2;
-				l = strchr(e, ' ');
-				if(l != nil)
-					*l = '\0';
-				if((n = strlen(e)) > 0){
-					s = malloc(n+1);
-					strcpy(s, e);
-					return s;
+	e = getenv("EMU");
+	if(e != nil){
+		for(p = e; *p != '\0'; ){
+			while(*p == ' ' || *p == '\t')
+				p++;
+			if(*p == '-' && p[1] == 'r'){
+				p += 2;
+				while(*p == ' ' || *p == '\t')
+					p++;
+				start = p;
+				while(*p != '\0' && *p != ' ' && *p != '\t')
+					p++;
+				n = p-start;
+				if(n != 0){
+					root = allocmem(n+1);
+					memmove(root, start, n);
+					root[n] = '\0';
+					return root;
 				}
-			}
+			}else
+				while(*p != '\0' && *p != ' ' && *p != '\t')
+					p++;
 		}
 	}
-	if((e = getenv("ROOT")) != nil)
-		return strdup(e);
-	return nil;
+	e = getenv("ROOT");
+	if(e == nil)
+		return nil;
+	n = strlen(e);
+	root = allocmem(n+1);
+	memmove(root, e, n+1);
+	return root;
 }
 
+/* Install an owned module include path with checked allocation and bounded length. */
+static void
+rootincludes(void)
+{
+	char *root, *path;
+	ulong n;
+
+	root = getroot();
+	if(root == nil){
+		addinclude(INCPATH);
+		return;
+	}
+	n = strlen(root);
+	if(n > 0x7fffffff-sizeof(SLASHMOD))
+		fatal("root path too long");
+	path = allocmem(n+sizeof(SLASHMOD));
+	memmove(path, root, n);
+	memmove(path+n, SLASHMOD, sizeof(SLASHMOD));
+	free(root);
+	addinclude(path);
+}
+
+/* Initialize compiler services and translate each requested source file. */
 void
 main(int argc, char *argv[])
 {
-	char *s, *ofile, *ext, *root;
+	char *s, *ofile, *ext;
 	int i;
 
 	FPinit();
@@ -217,6 +254,12 @@ main(int argc, char *argv[])
 		break;
 	case 'S':
 		gendis = 0;
+		break;
+	case '6':
+		emitscalar64 = 1;
+		break;
+	case 'H':
+		emitstub = emitnative64 = 1;
 		break;
 	case 'a':
 		emitstub = 1;
@@ -293,17 +336,13 @@ main(int argc, char *argv[])
 		break;
 	}ARGEND
 
-	if((root = getroot()) != nil){
-		char *r;
-
-		r = malloc(strlen(root)+strlen(SLASHMOD)+1);
-		strcpy(r, root);
-		strcat(r, SLASHMOD);
-		addinclude(r);
-		free(root);
-	}
-	else
-		addinclude(INCPATH);
+	if(emitscalar64 && (argc != 1 || emitstub || emittab != nil || emitcode != nil ||
+	   emitdyn || dosym || signdump != nil || !gendis || mustcompile || dontcompile))
+		usage();
+	if(emitnative64 && (argc != 1 || ofile != nil || emitdyn ||
+	   emittab != nil || emitcode != nil || signdump != nil || !gendis))
+		usage();
+	rootincludes();
 
 	if(argc == 0){
 		usage();
@@ -315,7 +354,7 @@ main(int argc, char *argv[])
 		if(ext == nil){
 			ext = ".s";
 			if(gendis)
-				ext = ".dis";
+				ext = emitscalar64 ? ".dis64" : ".dis";
 		}
 		for(i = 0; i < argc; i++){
 			s = strrchr(argv[i], '/');
@@ -337,32 +376,41 @@ main(int argc, char *argv[])
 static void
 usage(void)
 {
-	fprint(2, "usage: limbo [-CGSacgwe] [-I incdir] [-o outfile] [-{T|t|d} module] [-D debug] file ...\n");
+	fprint(2, "usage: limbo [-6CGSHacgwe] [-I incdir] [-o outfile] [-{T|t|d} module] [-D debug] file ...\n");
 	exits("usage");
 }
 
+/* Replace only a matching suffix and diagnose size or allocation failure. */
 static char*
 mkfileext(char *file, char *oldext, char *ext)
 {
 	char *ofile;
-	int n, n2;
+	ulong n, n2, ne;
 
 	n = strlen(file);
+	if(n > 0x7fffffff-1)
+		fatal("output file name too long");
 	n2 = strlen(oldext);
-	if(n >= n2 && strcmp(&file[n-n2], oldext) == 0)
+	if(n >= n2 && strcmp(file+n-n2, oldext) == 0)
 		n -= n2;
-	ofile = malloc(n + strlen(ext) + 1);
+	ne = strlen(ext);
+	if(ne > 0x7fffffff-1-n)
+		fatal("output file name too long");
+	ofile = allocmem(n+ne+1);
 	memmove(ofile, file, n);
-	strcpy(ofile+n, ext);
+	memmove(ofile+n, ext, ne+1);
 	return ofile;
 }
 
+/* Report output failures and clear owned streams between translation units. */
 void
 translate(char *in, char *out, char *dbg)
 {
 	Decl *entry;
-	int doemit;
+	int doemit, haveout, havesym;
 
+	bout = nil;
+	bsym = nil;
 	infile = in;
 	outfile = out;
 	symfile = dbg;
@@ -384,8 +432,10 @@ translate(char *in, char *out, char *dbg)
 		}
 		if(dosym){
 			bsym = Bopen(dbg, OWRITE);
-			if(bsym == nil)
+			if(bsym == nil){
 				fprint(2, "can't open %s: %r\n", dbg);
+				errors++;
+			}
 		}
 	}
 
@@ -405,14 +455,22 @@ translate(char *in, char *out, char *dbg)
 	nfns = 0;
 	descriptors = nil;
 
-	if(bout != nil)
-		Bterm(bout);
-	if(bsym != nil)
-		Bterm(bsym);
+	haveout = bout != nil;
+	havesym = bsym != nil;
+	if(haveout && Bterm(bout) == Beof){
+		fprint(2, "can't write %s: %r\n", out);
+		errors++;
+	}
+	bout = nil;
+	if(havesym && Bterm(bsym) == Beof){
+		fprint(2, "can't write %s: %r\n", dbg);
+		errors++;
+	}
+	bsym = nil;
 	toterrors += errors;
-	if(errors && bout != nil)
+	if(errors && haveout)
 		remove(out);
-	if(errors && bsym != nil)
+	if(errors && havesym)
 		remove(dbg);
 }
 
@@ -424,6 +482,7 @@ trapFPE(unsigned exception[5], int value[2])
 	USED(value);
 }
 
+/* Fold drive paths in ASCII without passing signed UTF-8 bytes to ctype. */
 static char *
 win2inf(char *s)
 {
@@ -438,48 +497,56 @@ win2inf(char *s)
 	for(t = s; *t != '\0'; t++){
 		if(*t == '\\')
 			*t = '/';
-		if(nt)
-			*t = tolower(*t);
+		if(nt && *t >= 'A' && *t <= 'Z')
+			*t += 'a' - 'A';
 	}
 	return s;
 }
 
+/* Normalize owned path storage and diagnose failed cwd lookup before using it. */
 static char *
 cleann(char *s)
 {
 	char *p, *r, *t;
-	char buf[256];
+	char buf[4096];
 
-	r = t = malloc(strlen(s)+1);
+	r = t = allocmem(strlen(s)+1);
 	strcpy(t, s);
 	t = win2inf(t);
 	if(*t != '/'){
-		p = win2inf(getwd(buf, sizeof(buf)));
-		s = malloc(strlen(p)+strlen(t)+2);
+		p = getwd(buf, sizeof(buf));
+		if(p == nil){
+			free(r);
+			fatal("can't determine current directory: %r");
+		}
+		p = win2inf(p);
+		s = allocmem(strlen(p)+strlen(t)+2);
 		strcpy(s, p);
 		strcat(s, "/");
 		strcat(s, t);
 	}
 	else{
-		s = malloc(strlen(t)+1);
+		s = allocmem(strlen(t)+1);
 		strcpy(s, t);
 	}
 	free(r);
-	/* print("cleann: %s\n", p); */
 	return cleanname(s);
 }
 
+/* Strip only a complete root path component and honor empty output spans. */
 char *
 srcpath(char *name, int nlen)
 {
 	int l1, l2;
 	char *r, *srcp, *t;
 
+	if(nlen <= 0)
+		return name;
 	srcp = cleann(infile);
 	r = getroot();
 	if(r == nil){
 		l1 = strlen(INCPATH);
-		r = malloc(l1+1);
+		r = allocmem(l1+1);
 		strcpy(r, INCPATH);
 		if(l1 >= strlen(SLASHMOD) && strcmp(r+l1-strlen(SLASHMOD), SLASHMOD) == 0)
 			r[l1-strlen(SLASHMOD)] = '\0';
@@ -490,7 +557,8 @@ srcpath(char *name, int nlen)
 	/* srcp relative to r */
 	l1 = strlen(srcp);
 	l2 = strlen(r);
-	if(l1 >= l2 && strncmp(srcp, r, l2) == 0){
+	if(l1 >= l2 && strncmp(srcp, r, l2) == 0 &&
+	   (l2 == 0 || r[l2-1] == '/' || srcp[l2] == '/' || srcp[l2] == '\0')){
 		/* nothing to do */
 	}else
 		l2 = 0;
@@ -1299,6 +1367,8 @@ int	yyerrflag = 0;		/* error recovery flag */
 extern	int	fprint(int, char*, ...);
 extern	int	sprint(char*, char*, ...);
 
+
+/* Name a token without reading outside the optional debug table. */
 char*
 yytokname(int yyc)
 {
@@ -1311,6 +1381,8 @@ yytokname(int yyc)
 	return x;
 }
 
+
+/* Name a state without requiring debug tables in ordinary parsers. */
 char*
 yystatname(int yys)
 {
@@ -1323,6 +1395,8 @@ yystatname(int yys)
 	return x;
 }
 
+
+/* Translate lexer tokens through the generated terminal maps. */
 long
 yylex1(void)
 {
@@ -1363,18 +1437,20 @@ out:
 	return c;
 }
 
+
+/* Keep a real in-array sentinel and bound every stack push and recovery pop. */
 int
 yyparse(void)
 {
 	struct
 	{
-		YYSTYPE	yyv;
-		int	yys;
-	} yys[YYMAXDEPTH], *yyp, *yypt;
+		YYSTYPE	yyv; // Semantic value belonging to this live parser state.
+		int	yys; // Generated state number for shifts and reductions.
+	} yys[YYMAXDEPTH+1], *yyp, *yypt;
 	short *yyxi;
 	int yyj, yym, yystate, yyn, yyg;
 	long yychar;
-	YYSTYPE save1, save2;
+	YYSTYPE save1, save2, empty = {0};
 	int save3, save4;
 
 	save1 = yylval;
@@ -1386,7 +1462,7 @@ yyparse(void)
 	yychar = -1;
 	yynerrs = 0;
 	yyerrflag = 0;
-	yyp = &yys[-1];
+	yyp = yys; // Slot zero is reserved; live states begin at slot one.
 	goto yystack;
 
 ret0:
@@ -1409,11 +1485,11 @@ yystack:
 	if(yydebug >= 4)
 		fprint(2, "char %s in %s", yytokname(yychar), yystatname(yystate));
 
-	yyp++;
 	if(yyp >= &yys[YYMAXDEPTH]) {
 		yyerror("yacc stack overflow");
 		goto ret1;
 	}
+	yyp++;
 	yyp->yys = yystate;
 	yyp->yyv = yyval;
 
@@ -1472,7 +1548,7 @@ yydefault:
 			yyerrflag = 3;
 
 			/* find a state where "error" is a legal shift action */
-			while(yyp >= yys) {
+			while(yyp > yys) {
 				yyn = yypact[yyp->yys] + YYERRCODE;
 				if(yyn >= 0 && yyn < YYLAST) {
 					yystate = yyact[yyn];  /* simulate a shift of "error" */
@@ -1481,9 +1557,13 @@ yydefault:
 				}
 
 				/* the current yyp has no shift onn "error", pop stack */
-				if(yydebug >= 2)
-					fprint(2, "error recovery pops state %d, uncovers %d\n",
-						yyp->yys, (yyp-1)->yys );
+				if(yydebug >= 2){
+					if(yyp > yys+1)
+						fprint(2, "error recovery pops state %d, uncovers %d\n",
+							yyp->yys, (yyp-1)->yys);
+					else
+						fprint(2, "error recovery pops state %d, empties stack\n", yyp->yys);
+				}
 				yyp--;
 			}
 			/* there is no state on the stack with an error shift ... abort */
@@ -1505,7 +1585,11 @@ yydefault:
 
 	yypt = yyp;
 	yyp -= yyr2[yyn];
-	yyval = (yyp+1)->yyv;
+	/* Empty productions have no first RHS value, including at stack capacity. */
+	if(yyr2[yyn] != 0)
+		yyval = (yyp+1)->yyv;
+	else
+		yyval = empty;
 	yym = yyn;
 
 	/* consult goto table to find next state */

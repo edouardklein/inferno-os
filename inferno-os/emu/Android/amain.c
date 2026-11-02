@@ -2,6 +2,7 @@
 #include	"fns.h"
 #include	"error.h"
 #include	"interp.h"
+#include "legacy-native-abi.h"
 #include	"kernel.h"
 #include	"draw.h"
 #include	"version.h"
@@ -9,6 +10,8 @@
 #include <stdio.h>
 	
 #include <android/log.h>
+#include "storage.h"
+#include "amain.h"
 	
 #define  LOG_TAG    "Inferno MAIN"
 #define  LOGI(...)  __android_log_print(ANDROID_LOG_INFO,LOG_TAG,__VA_ARGS__)
@@ -18,7 +21,7 @@
 
 
 	int		rebootargc = 0;
-	char**		rebootargv = &"";
+	char**		rebootargv;
 	static	char	*imod = "/dis/emuinit.dis";
 extern	char*	hosttype;
 	char*	tkfont = nil;	/* for libtk/utils.c */
@@ -35,11 +38,19 @@ extern	int	Ysize; // = 480; //	= 480;
 	int	qflag = 0;
 	int	xtblbit = 0;
 	ulong	displaychan = 32;
-	char *cputype = "arm";
+#if defined(__aarch64__)
+    char *cputype = "arm64";
+#elif defined(__x86_64__)
+    char *cputype = "amd64";
+#elif defined(__i386__)
+    char *cputype = "386";
+#else
+    char *cputype = "arm";
+#endif
 
 	int is_run = 0;
 
-	char calltracelog_path[128];
+	char calltracelog_path[MAXROOT+32];
 
 
 static void
@@ -69,6 +80,7 @@ envusage(void)
 	usage();
 }
 
+/* Recognize a nonempty decimal digit sequence used by command-line options. */
 static int
 isnum(char *p)
 {
@@ -80,22 +92,25 @@ isnum(char *p)
 	return 1;
 }
 
+/* Validate both dimensions before narrowing or changing the current window size. */
 static int
 geom(char *val)
 {
 	char *p;
-	int x, y;
-	if (val == '\0' || (*val < '0' || *val > '9')) 
+	ulong x, y;
+
+	if(val == nil || *val < '0' || *val > '9')
 		return 0;
 	x = strtoul(val, &p, 0);
-	if(x >= 64) 
-		Xsize = x;
-	if (*p++ != 'x' || !isnum(p))
+	if(x > 0x7fffffff || *p != 'x' || !isnum(p+1))
 		return 0;
-	y = strtoul(p, &p, 0);
+	y = strtoul(p+1, &p, 0);
+	if(y > 0x7fffffff || *p != '\0')
+		return 0;
+	if(x >= 64)
+		Xsize = x;
 	if(y >= 48)
 		Ysize = y;
-	if (*p != '\0') return 0;
 	return 1;
 }
 
@@ -247,37 +262,39 @@ nofence(void)
 {
 }
 
-char* loadcmdstr(char *sdcard)
-{
-	char path[128];
-	char *cmdln = malloc(256);
-	char *tmp;
-	FILE *f;
 
-	memset(cmdln, 0, 256);
-	snprint(path, 127, "%s/lib/startup/cmd_line.txt", sdcard);
-	
-	f = fopen(path, "r");
-LOGI("amain f=%x, cmdstr-path=%s", f, path);
-	if(f){
-		fread(cmdln, 255, 1, f);
-		fclose(f);
-		tmp = strdup(cmdln);
-		snprint(cmdln, 255, "-r%s %s", sdcard, tmp);
-		free(tmp);
+/* Read bounded startup text and quote the root as one complete Plan 9 argument. */
+static char*
+loadcmdstr(char *root)
+{
+	char path[MAXROOT+64], command[4096];
+	size_t bytes;
+	FILE *file;
+
+	if(snprintf(path, sizeof(path), "%s/lib/startup/cmd_line.txt", root) >= sizeof(path))
+		return nil;
+	file = fopen(path, "r");
+	if(file == nil)
+		return nil;
+	bytes = fread(command, 1, sizeof(command)-1, file);
+	if(ferror(file) || (bytes == sizeof(command)-1 && fgetc(file) != EOF)){
+		fclose(file);
+		return nil;
 	}
-LOGI("amain cmdstr=%s", cmdln);
-	return cmdln;
+	command[bytes] = '\0';
+	fclose(file);
+	return smprint("-r%q %s", root, command);
 }
 
+
+/* Parse startup options within the argument vector before initializing the emulator. */
 void
-amain()
+amain(void)
 {
 	char *opt, *p;
 	char *enva[20];
 	int envc;
 
-	char sdcard_path[128];
 
 	FILE *f;
 
@@ -291,35 +308,51 @@ amain()
 	quotefmtinstall();
 //	savestartup(argc, argv);
 
-	/* set default root now, so either $EMU or -r can override it later */
-	snprint(sdcard_path, 127, "%s/Inferno", getenv("EXTERNAL_STORAGE"));
-	strecpy(rootdir, rootdir+sizeof(rootdir), sdcard_path);
-	
-//LOGI("%s: %d sdcard_path=%s", __func__, __LINE__, sdcard_path);
-	snprint(calltracelog_path, 127, "%s/backtrace.log", rootdir);
+	/* The runtime tree belongs in shared storage and is never installed by the launcher. */
+	if(inferno_android_root(rootdir, sizeof(rootdir)) != 0){
+		LOGE("Cannot access /sdcard/Inferno; check shared-storage permissions");
+		is_run = 0;
+		return;
+	}
+
+	snprint(calltracelog_path, sizeof(calltracelog_path), "%s/backtrace.log", rootdir);
 	f = fopen(calltracelog_path, "a");
 	if(f){
 		fprintf(f, "\n\n----! New Session !----\n");
 		fflush(f);
-		close(f);
+		fclose(f);
 	}
 
 	opt = loadcmdstr(rootdir);
 	if(opt == nil || opt[0] == '\0'){
-		if(opt == nil)
-			opt = (char*)malloc(128);
-		snprint(opt, 127, "-r%s -g%dx%d wm/awm", rootdir, Xsize, Ysize);
+		free(opt);
+		opt = smprint("-r%q -g%dx%d wm/awm", rootdir, Xsize, Ysize);
 	}
+	if(opt == nil){
+		LOGE("Cannot allocate Inferno startup command");
+		is_run = 0;
+		return;
+	}
+
 	//opt = getenv("EMU");
 	if(opt != nil && *opt != '\0') {
 		enva[0] = "emu";
-		envc = tokenize(opt, &enva[1], sizeof(enva)-1) + 1;
+		/* Leave space for argv[0] and reject a full vector before its terminator. */
+		envc = tokenize(opt, &enva[1], nelem(enva)-1) + 1;
+		if(envc >= nelem(enva))
+			envusage();
 		enva[envc] = 0;
 		option(envc, enva, envusage);
 		savestartup(envc, enva);
 	}
 	if(opt)
 		free(opt);
+
+	if(!legacynativeabi()){
+		LOGE("Installed legacy builtin tables require int32/ref32; native64 registration is not enabled");
+		is_run = 0;
+		return;
+	}
 
 //	option(argc, argv, usage);
 	displaychan = strtochan("x8r8g8b8");

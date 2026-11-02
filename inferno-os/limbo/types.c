@@ -733,6 +733,7 @@ moddecl(Decl *ids, Node *fields)
 	return n;
 }
 
+/* Register implementation declarations using the compiler's checked allocator. */
 void
 moddecled(Node *n)
 {
@@ -751,7 +752,7 @@ moddecled(Node *n)
 			if(ids->sym == im->sym){
 				isimp = 1;
 				d = ids;
-				dm = malloc(sizeof(Dlist));
+				dm = allocmem(sizeof(Dlist));
 				dm->d = ids;
 				dm->next = nil;
 				if(impdecls == nil)
@@ -1710,6 +1711,7 @@ teqclass(Type *t)
 	eqclass[t->kind] = t->eq;
 }
 
+
 /*
  * record that we've used the type
  * using a type uses all types reachable from that type
@@ -1723,7 +1725,7 @@ reftype(Type *t)
 		return;
 	t->ok |= OKref;
 	if(t->decl != nil && t->decl->refs == 0)
-		t->decl->refs++;
+		t->decl->refs = declrefsum(t->decl->refs, 1);
 	switch(t->kind){
 	case Terror:
 	case Tint:
@@ -2114,6 +2116,25 @@ cycarc(Type *base, Type *t)
 	return me;
 }
 
+/* Keep compiler storage extents representable in Szal and the VM's signed sizes. */
+long
+addsize(long offset, long size)
+{
+	if(offset < 0 || size < 0 || offset > 0x7fffffff || size > 0x7fffffff-offset)
+		fatal("type or frame too large");
+	return offset+size;
+}
+
+/* Bound table counts before native int multiplication can overflow. */
+static long
+sizetable(int count, int stride, int overhead)
+{
+	if(count < 0 || count > (0x7fffffff-overhead)/stride)
+		fatal("case table too large");
+	return (long)count*stride+overhead;
+}
+
+
 /*
  * set the sizes and field offsets for t
  * look only as deeply as needed to size this type.
@@ -2131,8 +2152,8 @@ sizetype(Type *t)
 	if((t->ok & OKsized) == OKsized)
 		return;
 	t->ok |= OKsized;
-if((t->ok & (OKverify|OKsized)) != (OKverify|OKsized))
-fatal("sizetype bogus ok for %t", t);
+	if((t->ok & (OKverify|OKsized)) != (OKverify|OKsized))
+		fatal("sizetype bogus ok for %t", t);
 	switch(t->kind){
 	default:
 		fatal("sizetype: unknown type kind %d", t->kind);
@@ -2209,31 +2230,31 @@ fatal("sizetype bogus ok for %t", t);
 		t->align = 1;
 		break;
 	case Talt:
-		t->size = t->cse->nlab * 2*IBY2WD + 2*IBY2WD;
+		t->size = sizetable(t->cse->nlab, 2*IBY2WD, 2*IBY2WD);
 		t->align = IBY2WD;
 		break;
 	case Tcase:
 	case Tcasec:
-		t->size = t->cse->nlab * 3*IBY2WD + 2*IBY2WD;
+		t->size = sizetable(t->cse->nlab, 3*IBY2WD, 2*IBY2WD);
 		t->align = IBY2WD;
 		break;
 	case Tcasel:
-		t->size = t->cse->nlab * 6*IBY2WD + 3*IBY2WD;
+		/* Keep the two big bounds independent of target/padding cell width. */
+		t->size = sizetable(t->cse->nlab, 2*IBY2LG+2*IBY2WD, 3*IBY2WD);
 		t->align = IBY2LG;
 		break;
 	case Tgoto:
-		t->size = t->cse->nlab * IBY2WD + IBY2WD;
-		if(t->cse->iwild != nil)
-			t->size += IBY2WD;
+		t->size = sizetable(t->cse->nlab, IBY2WD,
+			t->cse->iwild != nil ? 2*IBY2WD : IBY2WD);
 		t->align = IBY2WD;
 		break;
 	case Tiface:
 		sz = IBY2WD;
 		for(id = t->ids; id != nil; id = id->next){
-			sz = align(sz, IBY2WD) + IBY2WD;
-			sz += id->sym->len + 1;
+			sz = addsize(align(sz, IBY2WD), IBY2WD);
+			sz = addsize(addsize(sz, id->sym->len), 1);
 			if(id->dot->ty->kind == Tadt)
-				sz += id->dot->sym->len + 1;
+				sz = addsize(addsize(sz, id->dot->sym->len), 1);
 		}
 		t->size = sz;
 		t->align = IBY2WD;
@@ -2245,12 +2266,14 @@ fatal("sizetype bogus ok for %t", t);
 	}
 }
 
+/* Assign field offsets without narrowing or overflowing accumulated storage. */
 Szal
 sizeids(Decl *id, long off)
 {
 	Szal szal;
 	int a, al;
 
+	off = addsize(off, 0);
 	al = 1;
 	for(; id != nil; id = id->next){
 		if(storespace[id->store]){
@@ -2269,7 +2292,7 @@ sizeids(Decl *id, long off)
 
 			off = align(off, a);
 			id->offset = off;
-			off += id->ty->size;
+			off = addsize(off, id->ty->size);
 		}
 	}
 	szal.size = off;
@@ -2277,14 +2300,19 @@ sizeids(Decl *id, long off)
 	return szal;
 }
 
+/* Round storage offsets in constant time, checking the padding before addition. */
 long
-align(long off, int align)
+align(long off, int alignment)
 {
-	if(align == 0)
-		fatal("align 0");
-	while(off % align)
-		off++;
-	return off;
+	long remainder;
+
+	if(alignment <= 0)
+		fatal("invalid alignment");
+	off = addsize(off, 0);
+	remainder = off%alignment;
+	if(remainder == 0)
+		return off;
+	return addsize(off, alignment-remainder);
 }
 
 /*
@@ -2298,6 +2326,7 @@ resizetype(Type *t)
 		cycsizetype(t);
 	}
 }
+
 
 /*
  * check if a module is accessable from t
@@ -2333,7 +2362,7 @@ modrefable(Type *t)
 		break;
 	case Tmodule:
 		t->tof->linkall = 1;
-		t->decl->refs++;
+		t->decl->refs = declrefsum(t->decl->refs, 1);
 		for(id = t->ids; id != nil; id = id->next){
 			switch(id->store){
 			case Dglobal:
@@ -2392,16 +2421,29 @@ gendesc(Decl *d, long size, Decl *decls)
 	return desc;
 }
 
+/* Round descriptor capacity without signed addition overflow or zero-sized allocation dependence. */
+static long
+descbytes(long size)
+{
+	long quantum;
+
+	if(size < 0 || size > 0x7fffffff)
+		fatal("invalid descriptor size");
+	quantum = 8*IBY2WD;
+	return size/quantum+(size%quantum != 0);
+}
+
+/* Construct a bounded declaration map, including an owned empty-map representation. */
 Desc*
 mkdesc(long size, Decl *d)
 {
 	uchar *pmap;
 	long len, n;
 
-	len = (size+8*IBY2WD-1) / (8*IBY2WD);
-	pmap = allocmem(len);
+	len = descbytes(size);
+	pmap = allocmem(len != 0 ? len : 1);
 	memset(pmap, 0, len);
-	n = descmap(d, pmap, 0);
+	n = descmap(d, pmap, 0, size);
 	if(n >= 0)
 		n = n / (8*IBY2WD) + 1;
 	else
@@ -2411,6 +2453,7 @@ mkdesc(long size, Decl *d)
 	return enterdesc(pmap, size, n);
 }
 
+/* Validate a type extent before declaration side effects or cached descriptor publication. */
 Desc*
 mktdesc(Type *t)
 {
@@ -2418,7 +2461,10 @@ mktdesc(Type *t)
 	uchar *pmap;
 	long len, n;
 
-usedty(t);
+	if(t == nil)
+		fatal("missing descriptor type");
+	len = descbytes(t->size);
+	usedty(t);
 	if(debug['D'])
 		print("generate desc for %T\n", t);
 	if(t->decl == nil){
@@ -2427,10 +2473,9 @@ usedty(t);
 	}
 	if(t->decl->desc != nil)
 		return t->decl->desc;
-	len = (t->size+8*IBY2WD-1) / (8*IBY2WD);
-	pmap = allocmem(len);
+	pmap = allocmem(len != 0 ? len : 1);
 	memset(pmap, 0, len);
-	n = tdescmap(t, pmap, 0);
+	n = tdescmap(t, pmap, 0, t->size);
 	if(n >= 0)
 		n = n / (8*IBY2WD) + 1;
 	else
@@ -2496,101 +2541,202 @@ usedesc(Desc *d)
 	return d;
 }
 
-/*
- * create the pointer description byte map for every type in decls
- * each bit corresponds to a word, and is 1 if occupied by a pointer
- * the high bit in the byte maps the first word
- */
-long
-descmap(Decl *decls, uchar *map, long start)
+/* Mark a complete aligned pointer slot only after checking the descriptor extent. */
+static long
+mapmark(uchar *map, long offset, long size)
 {
+	long slot;
+
+	if(map == nil || offset < 0 || size < IBY2WD ||
+	   offset > size-IBY2WD || offset%IBY2WD != 0)
+		fatal("pointer outside descriptor");
+	slot = offset/IBY2WD;
+	map[slot/8] |= 0x80>>(slot%8);
+	return offset;
+}
+
+/* A descriptor continuation retains one declaration list or active aggregate. */
+typedef struct MapWalk MapWalk;
+
+struct MapWalk {
+	Type *type; // Borrowed Type, or active aggregate whose recursion mark must be cleared.
+	Decl *decl; // Current declaration in a borrowed field list.
+	long offset; // Absolute byte offset within the complete descriptor extent.
+	long last; // Highest pointer offset returned by completed declarations.
+	int phase; // Entry or return continuation for a Type or declaration list.
+};
+
+enum {
+	MapType, // Inspect a Type and mark its pointer slots.
+	MapDecls, // Enter a declaration list and report its base offset.
+	MapNext, // Select the next declaration with actual storage.
+	MapReturned, // Consume a declaration Type's result before advancing its list.
+	MapAggregate, // Clear an aggregate's active recursion mark after its fields return.
+};
+
+
+/* Grow private continuations before publishing a new frame or retaining its address. */
+static void
+mapwalkpush(MapWalk **work, MapWalk *inlinework, int *used, int *capacity,
+	int phase, Type *type, Decl *decl, long offset)
+{
+	MapWalk *grown, *frame;
+
+	if(*used == *capacity){
+		if(*capacity > 0x7fffffff/2/sizeof(**work))
+			fatal("descriptor type too complex");
+		*capacity *= 2;
+		grown = allocmem(*capacity*sizeof(*grown));
+		memmove(grown, *work, *used*sizeof(*grown));
+		if(*work != inlinework)
+			free(*work);
+		*work = grown;
+	}
+	frame = &(*work)[(*used)++];
+	frame->type = type;
+	frame->decl = decl;
+	frame->offset = offset;
+	frame->last = -1;
+	frame->phase = phase;
+}
+
+
+/* Preserve depth-first map checks and active-type marks without native recursion. */
+static long
+mapwalk(Type *type, Decl *decl, uchar *map, long offset, long size, int phase)
+{
+	MapWalk inlinework[64], *work, *frame;
+	Type *t;
 	Decl *d;
-	long last, m;
-
-	if(debug['D'])
-		print("descmap offset %ld\n", start);
-	last = -1;
-	for(d = decls; d != nil; d = d->next){
-		if(d->store == Dtype && d->ty->kind == Tmodule
-		|| d->store == Dfn
-		|| d->store == Dconst)
-			continue;
-		if(d->store == Dlocal && d->link != nil)
-			continue;
-		m = tdescmap(d->ty, map, d->offset + start);
-		if(debug['D']){
-			if(d->sym != nil)
-				print("descmap %s type %T offset %ld returns %ld\n",
-					d->sym->name, d->ty, d->offset+start, m);
-			else
-				print("descmap type %T offset %ld returns %ld\n", d->ty, d->offset+start, m);
-		}
-		if(m >= 0)
-			last = m;
-	}
-	return last;
-}
-
-long
-tdescmap(Type *t, uchar *map, long offset)
-{
 	Label *lab;
-	long i, e, m;
-	int bit;
+	long result, at, i, end;
+	int used, capacity;
 
-	if(t == nil)
-		return -1;
-
-	m = -1;
-	if(t->kind == Talt){
-		lab = t->cse->labs;
-		e = t->cse->nlab;
-		offset += IBY2WD * 2;
-		for(i = 0; i < e; i++){
-			if(lab[i].isptr){
-				bit = offset / IBY2WD % 8;
-				map[offset / (8*IBY2WD)] |= 1 << (7 - bit);
-				m = offset;
+	work = inlinework;
+	capacity = nelem(inlinework);
+	used = 0;
+	result = -1;
+	mapwalkpush(&work, inlinework, &used, &capacity, phase, type, decl, offset);
+	while(used != 0){
+		frame = &work[used-1];
+		if(frame->phase == MapReturned){
+			d = frame->decl;
+			if(debug['D']){
+				at = addsize(frame->offset, d->offset);
+				if(d->sym != nil)
+					print("descmap %s type %T offset %ld returns %ld\n",
+						d->sym->name, d->ty, at, result);
+				else
+					print("descmap type %T offset %ld returns %ld\n", d->ty, at, result);
 			}
-			offset += 2*IBY2WD;
+			if(result > frame->last)
+				frame->last = result;
+			frame->decl = d->next;
+			frame->phase = MapNext;
+			continue;
 		}
-		return m;
-	}
-	if(t->kind == Tcasec){
-		e = t->cse->nlab;
-		offset += IBY2WD;
-		for(i = 0; i < e; i++){
-			bit = offset / IBY2WD % 8;
-			map[offset / (8*IBY2WD)] |= 1 << (7 - bit);
-			offset += IBY2WD;
-			bit = offset / IBY2WD % 8;
-			map[offset / (8*IBY2WD)] |= 1 << (7 - bit);
-			m = offset;
-			offset += 2*IBY2WD;
+		if(frame->phase == MapAggregate){
+			frame->type->rec = 0;
+			used--;
+			continue;
 		}
-		return m;
+		if(frame->phase == MapDecls){
+			if(debug['D'])
+				print("descmap offset %ld\n", frame->offset);
+			frame->phase = MapNext;
+		}
+		if(frame->offset < 0 || size < 0 || frame->offset > size || size > 0x7fffffff)
+			fatal("invalid descriptor extent");
+		if(frame->phase == MapNext){
+			d = frame->decl;
+			while(d != nil && ((d->store == Dtype && d->ty->kind == Tmodule) ||
+			      d->store == Dfn || d->store == Dconst ||
+			      (d->store == Dlocal && d->link != nil)))
+				d = d->next;
+			frame->decl = d;
+			if(d == nil){
+				result = frame->last;
+				used--;
+				continue;
+			}
+			at = addsize(frame->offset, d->offset);
+			frame->phase = MapReturned;
+			mapwalkpush(&work, inlinework, &used, &capacity, MapType, d->ty, nil, at);
+			continue;
+		}
+		t = frame->type;
+		at = frame->offset;
+		result = -1;
+		if(t == nil){
+			used--;
+			continue;
+		}
+		if(t->kind == Talt || t->kind == Tcasec){
+			end = t->cse->nlab;
+			if(end < 0)
+				fatal("invalid descriptor table");
+			if(t->kind == Talt){
+				lab = t->cse->labs;
+				at = addsize(at, 2*IBY2WD);
+				for(i = 0; i < end; i++){
+					if(lab[i].isptr)
+						result = mapmark(map, at, size);
+					at = addsize(at, 2*IBY2WD);
+				}
+			}else{
+				at = addsize(at, IBY2WD);
+				for(i = 0; i < end; i++){
+					mapmark(map, at, size);
+					at = addsize(at, IBY2WD);
+					result = mapmark(map, at, size);
+					at = addsize(at, 2*IBY2WD);
+				}
+			}
+			used--;
+			continue;
+		}
+		if(t->kind >= Tend)
+			fatal("invalid descriptor type kind");
+		if(tattr[t->kind].isptr){
+			result = mapmark(map, at, size);
+			used--;
+			continue;
+		}
+		if(t->kind == Tadtpick)
+			t = t->tof;
+		if(t->kind == Ttuple || t->kind == Tadt || t->kind == Texception){
+			if(debug['D'])
+				print("descmap adt offset %ld\n", at);
+			if(t->rec != 0)
+				fatal("illegal cyclic type %t in tdescmap", t);
+			t->rec = 1;
+			frame->type = t;
+			frame->phase = MapAggregate;
+			mapwalkpush(&work, inlinework, &used, &capacity, MapDecls, nil, t->ids, at);
+		}else
+			used--;
 	}
-
-	if(tattr[t->kind].isptr){
-		bit = offset / IBY2WD % 8;
-		map[offset / (8*IBY2WD)] |= 1 << (7 - bit);
-		return offset;
-	}
-	if(t->kind == Tadtpick)
-		t = t->tof;
-	if(t->kind == Ttuple || t->kind == Tadt || t->kind == Texception){
-		if(debug['D'])
-			print("descmap adt offset %ld\n", offset);
-		if(t->rec != 0)
-			fatal("illegal cyclic type %t in tdescmap", t);
-		t->rec = 1;
-		offset = descmap(t->ids, map, offset);
-		t->rec = 0;
-		return offset;
-	}
-
-	return -1;
+	if(work != inlinework)
+		free(work);
+	return result;
 }
+
+
+/* Return the highest marked offset independently of declaration storage order. */
+long
+descmap(Decl *decls, uchar *map, long start, long size)
+{
+	return mapwalk(nil, decls, map, start, size, MapDecls);
+}
+
+
+/* Propagate the complete descriptor extent through an iterative Type traversal. */
+long
+tdescmap(Type *t, uchar *map, long offset, long size)
+{
+	return mapwalk(t, nil, map, offset, size, MapType);
+}
+
 
 /*
  * can a t2 be assigned to a t1?
@@ -3532,6 +3678,24 @@ if(debug['w']) print("\texpanding\n");
 	}
 }
 
+/* Reserve one byte for the final signature terminator without adding indices. */
+static int
+sigspace(int spos, int size, int lensig)
+{
+	return spos >= 0 && size >= 0 && spos < lensig && size < lensig-spos;
+}
+
+/* Append counted symbol text without writing an intermediate NUL past the span. */
+static int
+sigtext(uchar *sig, int lensig, int spos, char *text, int length)
+{
+	if(!sigspace(spos, length, lensig))
+		return -1;
+	if(length > 0)
+		memmove(sig+spos, text, length);
+	return spos+length;
+}
+
 /*
  * create type signatures
  * sign the same information used
@@ -3542,12 +3706,14 @@ sign(Decl *d)
 {
 	Type *t;
 	uchar *sig, md5sig[MD5dlen];
+	MD5state state;
+	u32int folded;
 	char buf[StrSize];
 	int i, sigend, sigalloc, v;
 
 	t = d->ty;
 	if(t->sig != 0)
-		return t->sig;
+		return (u32int)t->sig;
 
 	if(ispoly(d))
 		rmfnptrs(d);
@@ -3556,7 +3722,12 @@ sign(Decl *d)
 	sigend = -1;
 	sigalloc = 1024;
 	while(sigend < 0 || sigend >= sigalloc){
-		sigalloc *= 2;
+		if(sigalloc == 0x7fffffff)
+			fatal("type signature too large");
+		if(sigalloc > 0x7fffffff/2)
+			sigalloc = 0x7fffffff;
+		else
+			sigalloc *= 2;
 		sig = reallocmem(sig, sigalloc);
 		eqrec = 0;
 		sigend = rtsign(t, sig, sigalloc, 0);
@@ -3575,9 +3746,13 @@ sign(Decl *d)
 		}
 	}
 
-	md5(sig, sigend, md5sig, nil);
+	memset(&state, 0, sizeof(state));
+	md5(sig, sigend, md5sig, &state);
+	folded = 0;
 	for(i = 0; i < MD5dlen; i += 4)
-		t->sig ^= md5sig[i+0] | (md5sig[i+1]<<8) | (md5sig[i+2]<<16) | (md5sig[i+3]<<24);
+		folded ^= (u32int)md5sig[i] | ((u32int)md5sig[i+1]<<8) |
+			((u32int)md5sig[i+2]<<16) | ((u32int)md5sig[i+3]<<24);
+	t->sig = folded;
 	if(debug['S'])
 		print("signed %D type %T len %d sig %#lux\n", d, t, sigend, t->sig);
 	free(sig);
@@ -3614,6 +3789,7 @@ static int sigkind[Tend] =
 	/* Tpoly */	'P',
 };
 
+/* Serialize one type, preserving failed-position sentinels across recursion. */
 static int
 rtsign(Type *t, uchar *sig, int lensig, int spos)
 {
@@ -3624,7 +3800,7 @@ rtsign(Type *t, uchar *sig, int lensig, int spos)
 	if(t == nil)
 		return spos;
 
-	if(spos < 0 || spos + 8 >= lensig)
+	if(!sigspace(spos, 8, lensig))
 		return -1;
 
 	if(t->eq != nil && t->eq->id){
@@ -3634,13 +3810,11 @@ rtsign(Type *t, uchar *sig, int lensig, int spos)
 		sig[spos++] = SIGREC;
 		seprint(name, name+sizeof(name), "%d", t->eq->id);
 		lenname = strlen(name);
-		if(spos + lenname > lensig)
-			return -1;
-		strcpy((char*)&sig[spos], name);
-		spos += lenname;
-		return spos;
+		return sigtext(sig, lensig, spos, name, lenname);
 	}
 	if(t->eq != nil){
+		if(eqrec == 0x7fffffff)
+			fatal("too many recursive signature types");
 		eqrec++;
 		t->eq->id = eqrec;
 	}
@@ -3666,11 +3840,7 @@ rtsign(Type *t, uchar *sig, int lensig, int spos)
 	case Tfix:
 		seprint(name, name+sizeof(name), "%g", t->val->rval);
 		lenname = strlen(name);
-		if(spos+lenname-1 >= lensig)
-			return -1;
-		strcpy((char*)&sig[spos], name);
-		spos += lenname;
-		return spos;
+		return sigtext(sig, lensig, spos, name, lenname);
 	case Tref:
 	case Tlist:
 	case Tarray:
@@ -3698,7 +3868,7 @@ rtsign(Type *t, uchar *sig, int lensig, int spos)
 			spos--;
 			for(id = t->ids; id != nil; id = id->next){
 				spos = idsign1(id, 1, sig, lensig, spos);
-				if(spos < 0 || spos >= lensig)
+				if(!sigspace(spos, 1, lensig))
 					return -1;
 				sig[spos++] = ';';
 			}
@@ -3716,21 +3886,20 @@ rtsign(Type *t, uchar *sig, int lensig, int spos)
 		sig[spos-1] = ',';
 		for(tg = t->tags; tg != nil; tg = tg->next){
 			lenname = tg->sym->len;
-			if(spos + lenname + 2 >= lensig)
+			spos = sigtext(sig, lensig, spos, tg->sym->name, lenname);
+			if(!sigspace(spos, 2, lensig))
 				return -1;
-			strcpy((char*)&sig[spos], tg->sym->name);
-			spos += lenname;
 			sig[spos++] = '=';
 			sig[spos++] = '>';
 
 			spos = rtsign(tg->ty, sig, lensig, spos);
-			if(spos < 0 || spos >= lensig)
+			if(!sigspace(spos, 1, lensig))
 				return -1;
 
 			if(tg->next != nil)
 				sig[spos++] = ',';
 		}
-		if(spos >= lensig)
+		if(!sigspace(spos, 1, lensig))
 			return -1;
 		sig[spos++] = ')';
 		return spos;
@@ -3743,7 +3912,7 @@ rtsign(Type *t, uchar *sig, int lensig, int spos)
 		if(t->tof->linkall == 0)
 			fatal("signing a narrowed module");
 
-		if(spos >= lensig)
+		if(!sigspace(spos, 1, lensig))
 			return -1;
 		sig[spos++] = '{';
 		for(id = t->tof->ids; id != nil; id = id->next){
@@ -3756,23 +3925,24 @@ rtsign(Type *t, uchar *sig, int lensig, int spos)
 				continue;
 			}
 			spos = idsign1(id, 1, sig, lensig, spos);
-			if(spos < 0 || spos >= lensig)
+			if(!sigspace(spos, 1, lensig))
 				return -1;
 			sig[spos++] = ';';
 		}
-		if(spos >= lensig)
+		if(!sigspace(spos, 1, lensig))
 			return -1;
 		sig[spos++] = '}';
 		return spos;
 	}
 }
 
+/* Stop failed list positions before writing delimiters or nested declarations. */
 static int
 idsign(Decl *id, int usenames, uchar *sig, int lensig, int spos)
 {
 	int first;
 
-	if(spos >= lensig)
+	if(!sigspace(spos, 1, lensig))
 		return -1;
 	sig[spos++] = '(';
 	first = 1;
@@ -3784,7 +3954,7 @@ idsign(Decl *id, int usenames, uchar *sig, int lensig, int spos)
 			continue;
 
 		if(!first){
-			if(spos >= lensig)
+			if(!sigspace(spos, 1, lensig))
 				return -1;
 			sig[spos++] = ',';
 		}
@@ -3794,12 +3964,13 @@ idsign(Decl *id, int usenames, uchar *sig, int lensig, int spos)
 			return -1;
 		first = 0;
 	}
-	if(spos >= lensig)
+	if(!sigspace(spos, 1, lensig))
 		return -1;
 	sig[spos++] = ')';
 	return spos;
 }
 
+/* Append an optional counted name and declaration flags within the same span. */
 static int
 idsign1(Decl *id, int usenames, uchar *sig, int lensig, int spos)
 {
@@ -3809,14 +3980,13 @@ idsign1(Decl *id, int usenames, uchar *sig, int lensig, int spos)
 	if(usenames){
 		name = id->sym->name;
 		lenname = id->sym->len;
-		if(spos + lenname + 1 >= lensig)
+		spos = sigtext(sig, lensig, spos, name, lenname);
+		if(!sigspace(spos, 1, lensig))
 			return -1;
-		strcpy((char*)&sig[spos], name);
-		spos += lenname;
 		sig[spos++] = ':';
 	}
 
-	if(spos + 2 >= lensig)
+	if(!sigspace(spos, 2, lensig))
 		return -1;
 
 	if(id->implicit != 0)
@@ -3828,6 +3998,7 @@ idsign1(Decl *id, int usenames, uchar *sig, int lensig, int spos)
 	return rtsign(id->ty, sig, lensig, spos);
 }
 
+/* Bound counted exception names without temporary terminators at the buffer end. */
 static int
 raisessign(Node *n, uchar *sig, int lensig, int spos)
 {
@@ -3835,28 +4006,28 @@ raisessign(Node *n, uchar *sig, int lensig, int spos)
 	char *s;
 	Node *nn;
 
-	if(spos >= lensig)
+	if(!sigspace(spos, 1, lensig))
 		return -1;
 	sig[spos++] = '(';
 	for(nn = n->left; nn != nil; nn = nn->right){
 		s = nn->left->decl->sym->name;
 		m = nn->left->decl->sym->len;
-		if(spos+m-1 >= lensig)
+		spos = sigtext(sig, lensig, spos, s, m);
+		if(spos < 0)
 			return -1;
-		strcpy((char*)&sig[spos], s);
-		spos += m;
 		if(nn->right != nil){
-			if(spos >= lensig)
+			if(!sigspace(spos, 1, lensig))
 				return -1;
 			sig[spos++] = ',';
 		}
 	}
-	if(spos >= lensig)
+	if(!sigspace(spos, 1, lensig))
 		return -1;
 	sig[spos++] = ')';
 	return spos;
 }
 
+/* Clear only the graph nodes and recursion IDs visited by the current attempt. */
 static int
 clearrec(Type *t)
 {
@@ -3887,31 +4058,75 @@ clearrec(Type *t)
 	return n;
 }
 
-/* must a variable of the given type be zeroed ? (for uninitialized declarations inside loops) */
+
+/* Query nested value fields without consuming native stack or mutating Type marks. */
+static int
+zerowalk(Type *type, Decl *decl)
+{
+	Decl *inlinework[64], **work, **grown;
+	Type *t;
+	int used, capacity, result;
+
+	work = inlinework;
+	capacity = nelem(inlinework);
+	used = 0;
+	result = 0;
+	t = type;
+	for(;;){
+		if(t != nil){
+			if(t->kind >= Tend)
+				fatal("invalid zero-initialization type kind");
+			if(tattr[t->kind].isptr){
+				result = 1;
+				break;
+			}
+			if(t->kind == Tadtpick)
+				t = t->tof;
+			if(t->kind == Ttuple || t->kind == Tadt){
+				if(decl != nil){
+					if(used == capacity){
+						if(capacity > 0x7fffffff/2/sizeof(*work))
+							fatal("zero-initialization type too complex");
+						capacity *= 2;
+						grown = allocmem(capacity*sizeof(*grown));
+						memmove(grown, work, used*sizeof(*grown));
+						if(work != inlinework)
+							free(work);
+						work = grown;
+					}
+					work[used++] = decl;
+				}
+				decl = t->ids;
+			}
+		}
+		if(decl == nil && used != 0)
+			decl = work[--used];
+		if(decl == nil)
+			break;
+		t = decl->ty;
+		decl = decl->next;
+	}
+	if(work != inlinework)
+		free(work);
+	return result;
+}
+
+
+/* Decide whether a local value contains a reference that must start as nil. */
 int
 tmustzero(Type *t)
 {
-	if(t==nil)
-		return 0;
-	if(tattr[t->kind].isptr)
-		return 1;
-	if(t->kind == Tadtpick)
-		t = t->tof;
-	if(t->kind == Ttuple || t->kind == Tadt)
-		return mustzero(t->ids);
-	return 0;
+	return zerowalk(t, nil);
 }
 
+
+/* Retain declaration-order short-circuiting while inspecting nested value fields. */
 int
 mustzero(Decl *decls)
 {
-	Decl *d;
-
-	for (d = decls; d != nil; d = d->next)
-		if (tmustzero(d->ty))
-			return 1;
-	return 0;
+	return zerowalk(nil, decls);
 }
+
 
 int
 typeconv(Fmt *f)
@@ -3959,32 +4174,113 @@ ctypeconv(Fmt *f)
 	return fmtstrcpy(f, buf);
 }
 
+/* Continuation kinds keep Type diagnostics independent of C recursion depth. */
+enum {
+	PrintArrow, // Resume after printing the arrow base.
+	PrintDot, // Resume after printing the qualified base.
+	PrintInstanceBase, // Resume after printing the instance base.
+	PrintInstanceArgument, // Resume after printing the instance argument.
+	PrintReference, // Resume after printing the referenced type.
+	PrintElement, // Resume after printing the container element.
+	PrintMappedParameter, // Resume after printing the mapped parameter.
+	PrintTupleField, // Resume after printing the tuple field.
+	PrintFunctionArgument, // Resume after printing the function argument.
+	PrintFunctionResult, // Resume after printing the function result.
+};
+
+/* A diagnostic continuation borrows Types and preserves list traversal order. */
+typedef struct TypePrint TypePrint;
+
+struct TypePrint {
+	Type *type; // Parent Type whose child is being printed.
+	Decl *decl; // Current tuple, argument or generic parameter declaration.
+	Typelist *list; // Current instantiated Type argument.
+	int resume; // Continuation following the completed child.
+};
+
+
+/* Grow the private continuation stack without modifying compiler-owned Types. */
+static void
+typeprintpush(TypePrint **work, TypePrint *local, int *used, int *capacity,
+	Type *type, Decl *decl, Typelist *list, int resume)
+{
+	TypePrint *grown, *frame;
+
+	if(*used == *capacity){
+		if(*capacity > 0x7fffffff/2/sizeof(**work))
+			fatal("type diagnostic too complex");
+		*capacity *= 2;
+		grown = allocmem(*capacity*sizeof(*grown));
+		memmove(grown, *work, *used*sizeof(*grown));
+		if(*work != local)
+			free(*work);
+		*work = grown;
+	}
+	frame = &(*work)[(*used)++];
+	frame->type = type;
+	frame->decl = decl;
+	frame->list = list;
+	frame->resume = resume;
+}
+
+
+/* Print Types with explicit continuations, stopping once the output span is full. */
 char*
 tprint(char *buf, char *end, Type *t)
 {
 	Decl *id;
+	TypePrint *work, local[32], frame;
+	int used, capacity;
 	Typelist *tl;
 
+	work = local;
+	used = 0;
+	capacity = nelem(local);
+enter:
+	id = nil;
+	tl = nil;
+	if(buf >= end)
+		goto done;
+	if(end-buf == 1){
+		*buf = 0;
+		goto done;
+	}
 	if(t == nil)
-		return buf;
-	if(t->kind >= Tend)
-		return seprint(buf, end, "kind %d", t->kind);
+		goto returned;
+	if(t->kind >= Tend){
+		buf = seprint(buf, end, "kind %d", t->kind);
+		goto returned;
+	}
 	switch(t->kind){
 	case Tarrow:
-		buf = seprint(buf, end, "%T->%s", t->tof, t->decl->sym->name);
+		typeprintpush(&work, local, &used, &capacity, t, id, tl, PrintArrow);
+		t = t->tof;
+		goto enter;
+typePrintArrow:;
+		buf = seprint(buf, end, "->%s", t->decl->sym->name);
 		break;
 	case Tdot:
-		buf = seprint(buf, end, "%T.%s", t->tof, t->decl->sym->name);
+		typeprintpush(&work, local, &used, &capacity, t, id, tl, PrintDot);
+		t = t->tof;
+		goto enter;
+typePrintDot:;
+		buf = seprint(buf, end, ".%s", t->decl->sym->name);
 		break;
 	case Tid:
 	case Tpoly:
 		buf = seprint(buf, end, "%s", t->decl->sym->name);
 		break;
 	case Tinst:
-		buf = tprint(buf, end, t->tof);
+		typeprintpush(&work, local, &used, &capacity, t, id, tl, PrintInstanceBase);
+		t = t->tof;
+		goto enter;
+typePrintInstanceBase:;
 		buf = secpy(buf ,end, "[");
 		for(tl = t->u.tlist; tl != nil; tl = tl->nxt){
-			buf = tprint(buf, end, tl->t);
+			typeprintpush(&work, local, &used, &capacity, t, id, tl, PrintInstanceArgument);
+			t = tl->t;
+			goto enter;
+typePrintInstanceArgument:;
 			if(tl->nxt != nil)
 				buf = secpy(buf, end, ", ");
 		}
@@ -4014,13 +4310,19 @@ tprint(char *buf, char *end, Type *t)
 		break;
 	case Tref:
 		buf = secpy(buf, end, "ref ");
-		buf = tprint(buf, end, t->tof);
+		typeprintpush(&work, local, &used, &capacity, t, id, tl, PrintReference);
+		t = t->tof;
+		goto enter;
+typePrintReference:;
 		break;
 	case Tchan:
 	case Tarray:
 	case Tlist:
 		buf = seprint(buf, end, "%s of ", kindname[t->kind]);
-		buf = tprint(buf, end, t->tof);
+		typeprintpush(&work, local, &used, &capacity, t, id, tl, PrintElement);
+		t = t->tof;
+		goto enter;
+typePrintElement:;
 		break;
 	case Tadtpick:
 		buf = seprint(buf, end, "%s.%s", t->decl->dot->sym->name, t->decl->sym->name);
@@ -4033,9 +4335,12 @@ tprint(char *buf, char *end, Type *t)
 		if(t->polys != nil){
 			buf = secpy(buf ,end, "[");
 			for(id = t->polys; id != nil; id = id->next){
-				if(t->u.tmap != nil)
-					buf = tprint(buf, end, valtmap(id->ty, t->u.tmap));
-				else
+				if(t->u.tmap != nil){
+					typeprintpush(&work, local, &used, &capacity, t, id, tl, PrintMappedParameter);
+					t = valtmap(id->ty, t->u.tmap);
+					goto enter;
+typePrintMappedParameter:;
+				}else
 					buf = seprint(buf, end, "%s", id->sym->name);
 				if(id->next != nil)
 					buf = secpy(buf, end, ", ");
@@ -4049,7 +4354,10 @@ tprint(char *buf, char *end, Type *t)
 	case Ttuple:
 		buf = secpy(buf, end, "(");
 		for(id = t->ids; id != nil; id = id->next){
-			buf = tprint(buf, end, id->ty);
+			typeprintpush(&work, local, &used, &capacity, t, id, tl, PrintTupleField);
+			t = id->ty;
+			goto enter;
+typePrintTupleField:;
 			if(id->next != nil)
 				buf = secpy(buf, end, ", ");
 		}
@@ -4074,7 +4382,10 @@ tprint(char *buf, char *end, Type *t)
 				buf = seprint(buf, end, "%s: ", id->sym->name);
 			if(id->implicit)
 				buf = secpy(buf, end, "self ");
-			buf = tprint(buf, end, id->ty);
+			typeprintpush(&work, local, &used, &capacity, t, id, tl, PrintFunctionArgument);
+			t = id->ty;
+			goto enter;
+typePrintFunctionArgument:;
 			if(id->next != nil)
 				buf = secpy(buf, end, ", ");
 		}
@@ -4084,7 +4395,10 @@ tprint(char *buf, char *end, Type *t)
 			buf = secpy(buf, end, "*");
 		if(t->tof != nil && t->tof->kind != Tnone){
 			buf = secpy(buf, end, "): ");
-			buf = tprint(buf, end, t->tof);
+			typeprintpush(&work, local, &used, &capacity, t, id, tl, PrintFunctionResult);
+			t = t->tof;
+			goto enter;
+typePrintFunctionResult:;
 			break;
 		}
 		buf = secpy(buf, end, ")");
@@ -4093,9 +4407,33 @@ tprint(char *buf, char *end, Type *t)
 		yyerror("tprint: unknown type kind %d", t->kind);
 		break;
 	}
+returned:
+	if(used == 0)
+		goto done;
+	frame = work[--used];
+	t = frame.type;
+	id = frame.decl;
+	tl = frame.list;
+	switch(frame.resume){
+	case PrintArrow: goto typePrintArrow;
+	case PrintDot: goto typePrintDot;
+	case PrintInstanceBase: goto typePrintInstanceBase;
+	case PrintInstanceArgument: goto typePrintInstanceArgument;
+	case PrintReference: goto typePrintReference;
+	case PrintElement: goto typePrintElement;
+	case PrintMappedParameter: goto typePrintMappedParameter;
+	case PrintTupleField: goto typePrintTupleField;
+	case PrintFunctionArgument: goto typePrintFunctionArgument;
+	case PrintFunctionResult: goto typePrintFunctionResult;
+	}
+done:
+	if(work != local)
+		free(work);
 	return buf;
 }
 
+
+/* Add the short diagnostic category before the same bounded Type traversal. */
 char*
 stprint(char *buf, char *end, Type *t)
 {
@@ -4134,111 +4472,265 @@ tparentx(Type *t1, Type* t2)
 }
 */
 
+/* Deferred tuple fields retain the predicate's left-to-right short-circuit order. */
+typedef struct ParentFields ParentFields;
+
+struct ParentFields {
+	Decl *left; // Next declaration in the first tuple.
+	Decl *right; // Corresponding declaration in the second tuple.
+};
+
+/* Build continuations retain a source pair and copy-on-change tuple cursors. */
+typedef struct ParentBuild ParentBuild;
+
+struct ParentBuild {
+	Type *left; // Borrowed first Type, normalized when paired with an ADT pick.
+	Type *right; // Borrowed second Type after the same normalization.
+	Type *copy; // Private tuple Type created only after its first changed field.
+	Decl *first; // Current field in the original first tuple.
+	Decl *second; // Current field in the second tuple.
+	Decl *output; // Corresponding field within the private copied tuple.
+	int phase; // Entry, wrapper-return or tuple-field continuation.
+};
+
+enum {
+	ParentEnter, // Normalize and expand one compatible Type pair.
+	ParentWrapper, // Reuse or rebuild a wrapper after its element returns.
+	ParentNext, // Select the next tuple field pair.
+	ParentReturned, // Publish a changed field into a lazily copied tuple.
+};
+
+
+/* Grow the private result-building stack before exposing a new continuation. */
+static void
+parentbuildpush(ParentBuild **work, ParentBuild *inlinework, int *used, int *capacity,
+	Type *left, Type *right)
+{
+	ParentBuild *grown, *frame;
+
+	if(*used == *capacity){
+		if(*capacity > 0x7fffffff/2/sizeof(**work))
+			fatal("parent type too complex");
+		*capacity *= 2;
+		grown = allocmem(*capacity*sizeof(*grown));
+		memmove(grown, *work, *used*sizeof(*grown));
+		if(*work != inlinework)
+			free(*work);
+		*work = grown;
+	}
+	frame = &(*work)[(*used)++];
+	memset(frame, 0, sizeof(*frame));
+	frame->left = left;
+	frame->right = right;
+	frame->phase = ParentEnter;
+}
+
+
+/* Check structural parent compatibility without recursion through wrappers or tuples. */
 static int
 tparent0(Type *t1, Type *t2)
 {
+	ParentFields inlinework[64], *work, *grown;
 	Decl *id1, *id2;
+	int used, capacity, result;
 
-	if(t1 == t2)
-		return 1;
-	if(t1 == nil || t2 == nil)
-		return 0;
-	if(t1->kind == Tadt && t2->kind == Tadtpick)
-		t2 = t2->decl->dot->ty;
-	if(t1->kind == Tadtpick && t2->kind == Tadt)
-		t1 = t1->decl->dot->ty;
-	if(t1->kind != t2->kind)
-		return 0;
-	switch(t1->kind){
-	default:
-		fatal("unknown type %t v %t in tparent", t1, t2);
-		break;
-	case Terror:
-	case Tstring:
-	case Tnone:
-	case Tint:
-	case Tbig:
-	case Tbyte:
-	case Treal:
-	case Tany:
-		return 1;
-	case Texception:
-	case Tfix:
-	case Tfn:
-	case Tadt:
-	case Tmodule:
-	case Tpoly:
-		return tcompat(t1, t2, 0);
-	case Tref:
-	case Tlist:
-	case Tarray:
-	case Tchan:
-		return tparent0(t1->tof, t2->tof);
-	case Ttuple:
-		for(id1 = t1->ids, id2 = t2->ids; id1 != nil && id2 != nil; id1 = id1->next, id2 = id2->next)
-			if(!tparent0(id1->ty, id2->ty))
-				return 0;
-		return id1 == nil && id2 == nil;
-	case Tadtpick:
-		return tequal(t1->decl->dot->ty, t2->decl->dot->ty);
+	work = inlinework;
+	capacity = nelem(inlinework);
+	used = 0;
+	result = 0;
+	for(;;){
+		if(t1 == t2)
+			goto matched;
+		if(t1 == nil || t2 == nil)
+			break;
+		if(t1->kind == Tadt && t2->kind == Tadtpick)
+			t2 = t2->decl->dot->ty;
+		if(t1->kind == Tadtpick && t2->kind == Tadt)
+			t1 = t1->decl->dot->ty;
+		if(t1->kind != t2->kind)
+			break;
+		switch(t1->kind){
+		default:
+			fatal("unknown type %t v %t in tparent", t1, t2);
+			goto done;
+		case Terror:
+		case Tstring:
+		case Tnone:
+		case Tint:
+		case Tbig:
+		case Tbyte:
+		case Treal:
+		case Tany:
+			goto matched;
+		case Texception:
+		case Tfix:
+		case Tfn:
+		case Tadt:
+		case Tmodule:
+		case Tpoly:
+			if(!tcompat(t1, t2, 0))
+				goto done;
+			goto matched;
+		case Tref:
+		case Tlist:
+		case Tarray:
+		case Tchan:
+			t1 = t1->tof;
+			t2 = t2->tof;
+			continue;
+		case Ttuple:
+			id1 = t1->ids;
+			id2 = t2->ids;
+			goto fields;
+		case Tadtpick:
+			if(!tequal(t1->decl->dot->ty, t2->decl->dot->ty))
+				goto done;
+			goto matched;
+		}
+matched:
+		if(used == 0){
+			result = 1;
+			break;
+		}
+		used--;
+		id1 = work[used].left;
+		id2 = work[used].right;
+fields:
+		if(id1 == nil || id2 == nil){
+			if(id1 != id2)
+				break;
+			goto matched;
+		}
+		if(id1->next != nil || id2->next != nil){
+			if(used == capacity){
+				if(capacity > 0x7fffffff/2/sizeof(*work))
+					fatal("parent type comparison too complex");
+				capacity *= 2;
+				grown = allocmem(capacity*sizeof(*grown));
+				memmove(grown, work, used*sizeof(*grown));
+				if(work != inlinework)
+					free(work);
+				work = grown;
+			}
+			work[used].left = id1->next;
+			work[used].right = id2->next;
+			used++;
+		}
+		t1 = id1->ty;
+		t2 = id2->ty;
 	}
-	return 0;
+done:
+	if(work != inlinework)
+		free(work);
+	return result;
 }
 
+
+/* Generalize a compatible pair while reusing every unchanged Type and declaration list. */
 static Type*
 tparent1(Type *t1, Type *t2)
 {
-	Type *t, *nt;
-	Decl *id, *id1, *id2, *idt;
+	ParentBuild inlinework[64], *work, *frame;
+	Type *result, *left, *right;
+	Decl *id;
+	int used, capacity;
 
-	if(t1->kind == Tadt && t2->kind == Tadtpick)
-		t2 = t2->decl->dot->ty;
-	if(t1->kind == Tadtpick && t2->kind == Tadt)
-		t1 = t1->decl->dot->ty;
-	switch(t1->kind){
-	default:
-		return t1;
-	case Tref:
-	case Tlist:
-	case Tarray:
-	case Tchan:
-		t = tparent1(t1->tof, t2->tof);
-		if(t == t1->tof)
-			return t1;
-		return mktype(&t1->src.start, &t1->src.stop, t1->kind, t, nil);
-	case Ttuple:
-		nt = nil;
-		id = nil;
-		for(id1 = t1->ids, id2 = t2->ids; id1 != nil && id2 != nil; id1 = id1->next, id2 = id2->next){
-			t = tparent1(id1->ty, id2->ty);
-			if(t != id1->ty){
-				if(nt == nil){
-					nt = mktype(&t1->src.start, &t1->src.stop, Ttuple, nil, dupdecls(t1->ids));
-					for(id = nt->ids, idt = t1->ids; idt != id1; id = id->next, idt = idt->next)
-						;
-				}
-				id->ty = t;
-			}
-			if(id != nil)
-				id = id->next;
+	work = inlinework;
+	capacity = nelem(inlinework);
+	used = 0;
+	result = nil;
+	parentbuildpush(&work, inlinework, &used, &capacity, t1, t2);
+	while(used != 0){
+		frame = &work[used-1];
+		left = frame->left;
+		right = frame->right;
+		if(frame->phase == ParentWrapper){
+			if(result == left->tof)
+				result = left;
+			else
+				result = mktype(&left->src.start, &left->src.stop, left->kind, result, nil);
+			used--;
+			continue;
 		}
-		if(nt == nil)
-			return t1;
-		return nt;
-	case Tadtpick:
-		if(tequal(t1, t2))
-			return t1;
-		return t1->decl->dot->ty;
+		if(frame->phase == ParentReturned){
+			if(result != frame->first->ty){
+				if(frame->copy == nil){
+					frame->copy = mktype(&left->src.start, &left->src.stop,
+						Ttuple, nil, dupdecls(left->ids));
+					frame->output = frame->copy->ids;
+					for(id = left->ids; id != frame->first; id = id->next)
+						frame->output = frame->output->next;
+				}
+				frame->output->ty = result;
+			}
+			if(frame->output != nil)
+				frame->output = frame->output->next;
+			frame->first = frame->first->next;
+			frame->second = frame->second->next;
+			frame->phase = ParentNext;
+		}
+		if(frame->phase == ParentNext){
+			if(frame->first == nil || frame->second == nil){
+				result = frame->copy != nil ? frame->copy : left;
+				used--;
+				continue;
+			}
+			frame->phase = ParentReturned;
+			parentbuildpush(&work, inlinework, &used, &capacity,
+				frame->first->ty, frame->second->ty);
+			continue;
+		}
+		if(left == right){
+			result = left;
+			used--;
+			continue;
+		}
+		if(left->kind == Tadt && right->kind == Tadtpick)
+			right = right->decl->dot->ty;
+		if(left->kind == Tadtpick && right->kind == Tadt)
+			left = left->decl->dot->ty;
+		frame->left = left;
+		frame->right = right;
+		switch(left->kind){
+		case Tref:
+		case Tlist:
+		case Tarray:
+		case Tchan:
+			frame->phase = ParentWrapper;
+			parentbuildpush(&work, inlinework, &used, &capacity, left->tof, right->tof);
+			break;
+		case Ttuple:
+			frame->first = left->ids;
+			frame->second = right->ids;
+			frame->phase = ParentNext;
+			break;
+		case Tadtpick:
+			result = tequal(left, right) ? left : left->decl->dot->ty;
+			used--;
+			break;
+		default:
+			result = left;
+			used--;
+			break;
+		}
 	}
+	if(work != inlinework)
+		free(work);
+	return result;
 }
 
+
+/* Identical identities, including nil, need neither compatibility work nor reconstruction. */
 Type*
 tparent(Type *t1, Type *t2)
 {
+	if(t1 == t2)
+		return t1;
 	if(tparent0(t1, t2))
 		return tparent1(t1, t2);
 	return t1;
 }
+
 
 /*
  * make the tuple type used to initialize an exception type
@@ -4315,18 +4807,30 @@ mkextuptype(Type *t)
 	return t->tof;
 }
 
+/* Bound scale ratios before integer conversion and preserve the scale on error. */
 static void
 ckfix(Type *t, double max)
 {
 	int p;
 	vlong k, x;
-	double s;
+	double s, rounded;
 
 	s = t->val->rval;
+	if(!(s > 0.0) || !finite(s) || max < 0.0 || !finite(max)){
+		error(t->src.start, "invalid fixed point scale/maximum");
+		return;
+	}
 	if(max == 0.0)
 		k = ((vlong)1<<32)-1;
-	else
-		k = 2*(vlong)(max/s+0.5)+1;
+	else{
+		rounded = max/s+0.5;
+		/* The signed 32-bit representation needs at most 2**32 states. */
+		if(!(rounded < 2147483648.0)){
+			error(t->src.start, "cannot fit fixed type into an int");
+			return;
+		}
+		k = 2*(vlong)rounded+1;
+	}
 	x = 1;
 	for(p = 0; k > x; p++)
 		x *= 2;
@@ -4335,7 +4839,12 @@ ckfix(Type *t, double max)
 		return;
 	}
 	if(p < 32)
-		t->val->rval /= (double)(1<<(32-p));
+		s /= (double)((uvlong)1<<(32-p));
+	if(!(s > 0.0)){
+		error(t->src.start, "fixed point scale underflow");
+		return;
+	}
+	t->val->rval = s;
 }
 
 double
@@ -4365,24 +4874,29 @@ scale2(Type *f, Type *t)
 #define V(x)	((Long)(x))
 #define D(x)	((double)(x))
 
-/* put x in normal form */
+/* Combine finite scales without overflowing or underflowing intermediate products. */
+static double
+fixratio(double sx, double sy, double sr, int divide)
+{
+	int x, y, r;
+	double mx, my, mr;
+
+	mx = frexp(sx, &x);
+	my = frexp(sy, &y);
+	mr = frexp(sr, &r);
+	if(divide)
+		return ldexp(mx/(my*mr), x-y-r);
+	return ldexp((mx*my)/mr, x+y-r);
+}
+
+/* Normalize a positive finite ratio without magnitude-dependent loops. */
 static int
 nf(double x, int *mant)
 {
 	int p;
 	double m;
 
-	p = 0;
-	m = x;
-	while(m >= 1){
-		p++;
-		m /= 2;
-	}
-	while(m < 0.5){
-		p--;
-		m *= 2;
-	}
-	m *= D(1<<16)*D(1<<15);
+	m = frexp(x, &p)*2147483648.0;
 	if(m >= D(0x7fffffff) - 0.5){
 		*mant = 0x7fffffff;
 		return p;
@@ -4391,17 +4905,16 @@ nf(double x, int *mant)
 	return p;
 }
 
+/* Rounded normal-form mantissas must not turn near powers into exact powers. */
 static int
 ispow2(double x)
 {
-	int m;
+	int p;
 
-	nf(x, &m);
-	if(m != 1<<30)
-		return 0;
-	return 1;
+	return x > 0.0 && finite(x) && frexp(x, &p) == 0.5;
 }
 
+/* Round a normalized ratio to the fixed instruction coefficient width. */
 static int
 fround(double x, int n, int *m)
 {
@@ -4410,13 +4923,14 @@ fround(double x, int n, int *m)
 	return nf(x, m);
 }
 
+/* Select the exact-power multiplication shift. */
 static int
 fixmul2(double sx, double sy, double sr, int *rp, int *ra)
 {
 	int k, n, a;
 	double alpha;
 
-	alpha = (sx*sy)/sr;
+	alpha = fixratio(sx, sy, sr, 0);
 	n = 31;
 	k = fround(1/alpha, n, &a);
 	*rp = 1-k;
@@ -4424,13 +4938,14 @@ fixmul2(double sx, double sy, double sr, int *rp, int *ra)
 	return IMULX;
 }
 
+/* Select the exact-power division shift. */
 static int
 fixdiv2(double sx, double sy, double sr, int *rp, int *ra)
 {
 	int k, n, b;
 	double beta;
 
-	beta = sx/(sy*sr);
+	beta = fixratio(sx, sy, sr, 1);
 	n = 31;
 	k = fround(beta, n, &b);
 	*rp = k-1;
@@ -4438,6 +4953,7 @@ fixdiv2(double sx, double sy, double sr, int *rp, int *ra)
 	return IDIVX;
 }
 
+/* Choose multiplication coefficients with real powers of two and signed exponents. */
 static int
 fixmul(double sx, double sy, double sr, int *rp, int *ra)
 {
@@ -4445,7 +4961,7 @@ fixmul(double sx, double sy, double sr, int *rp, int *ra)
 	vlong W;
 	double alpha, eps;
 
-	alpha = (sx*sy)/sr;
+	alpha = fixratio(sx, sy, sr, 0);
 	if(ispow2(alpha))
 		return fixmul2(sx, sy, sr, rp, ra);
 	n = 31;
@@ -4455,20 +4971,21 @@ fixmul(double sx, double sy, double sr, int *rp, int *ra)
 		return IMOVW;	/* result is zero whatever the values */
 	v = 0;
 	W = 0;
-	eps = D(1<<m)/(alpha*D(a)) - 1;
+	eps = ldexp(1.0, m)/(alpha*D(a)) - 1;
 	if(eps < 0){
 		v = a-1;
 		eps = -eps;
 	}
-	if(m < 0 && D(1<<n)*eps*D(a) >= D(a)-1+D(1<<m))
+	if(m < 0 && ldexp(1.0, n)*eps*D(a) >= D(a)-1+ldexp(1.0, m))
 		W = (V(1)<<(-m)) - 1;
 	if(v != 0 || W != 0)
-		m = m<<2|(v != 0)<<1|(W != 0);
+		m = (m*4)|((v != 0)<<1)|(W != 0);
 	*rp = m;
 	*ra = a;
 	return v == 0 && W == 0 ? IMULX0: IMULX1;
 }
 
+/* Choose division coefficients without signed or negative-count shifts. */
 static int
 fixdiv(double sx, double sy, double sr, int *rp, int *ra)
 {
@@ -4476,7 +4993,7 @@ fixdiv(double sx, double sy, double sr, int *rp, int *ra)
 	vlong W;
 	double beta, eps;
 
-	beta = sx/(sy*sr);
+	beta = fixratio(sx, sy, sr, 1);
 	if(ispow2(beta))
 		return fixdiv2(sx, sy, sr, rp, ra);
 	n = 31;
@@ -4486,41 +5003,74 @@ fixdiv(double sx, double sy, double sr, int *rp, int *ra)
 		return IMOVW;	/* result is zero whatever the values */
 	v = 0;
 	W = 0;
-	eps = (D(1<<m)*D(b))/beta - 1;
+	eps = (ldexp(1.0, m)*D(b))/beta - 1;
 	if(eps < 0)
 		v = 1;
 	if(m < 0)
 		W = (V(1)<<(-m)) - 1;
 	if(v != 0 || W != 0)
-		m = m<<2|(v != 0)<<1|(W != 0);
+		m = (m*4)|((v != 0)<<1)|(W != 0);
 	*rp = m;
 	*ra = b;
 	return v == 0 && W == 0 ? IDIVX0: IDIVX1;
 }
 
+/* Preserve the zero-result opcode while mapping multiplication to conversion. */
 static int
 fixcast(double sx, double sr, int *rp, int *ra)
 {
 	int op;
 
 	op = fixmul(sx, 1.0, sr, rp, ra);
+	if(op == IMOVW)
+		return IMOVW;
 	return op-IMULX+ICVTXX;
 }
 
+/* Reject unsupported ratios and shifts before emitting a fixed instruction. */
 int
 fixop(int op, Type *tx, Type *ty, Type *tr, int *rp, int *ra)
 {
-	double sx, sy, sr;
+	int shift;
+	double sx, sy, sr, ratio;
 
+	*rp = 0;
+	*ra = 0;
 	sx = scale(tx);
 	sy = scale(ty);
 	sr = scale(tr);
+	if(!(sx > 0.0) || !finite(sx) || !(sy > 0.0) || !finite(sy) ||
+	   !(sr > 0.0) || !finite(sr)){
+		error(tr->src.start, "invalid fixed point scale");
+		return IMOVW;
+	}
+	if(op == IMULX)
+		ratio = fixratio(sx, sy, sr, 0);
+	else if(op == IDIVX)
+		ratio = fixratio(sx, sy, sr, 1);
+	else
+		ratio = sx/sr;
+	if(!(ratio > 0.0) || !finite(ratio) || !finite(1.0/ratio)){
+		error(tr->src.start, "fixed point scale ratio out of range");
+		return IMOVW;
+	}
 	if(op == IMULX)
 		op = fixmul(sx, sy, sr, rp, ra);
 	else if(op == IDIVX)
 		op = fixdiv(sx, sy, sr, rp, ra);
 	else
 		op = fixcast(sx, sr, rp, ra);
+	if(op == IMOVW)
+		return op;
+	shift = *rp;
+	if(op == IMULX1 || op == IDIVX1 || op == ICVTXX1)
+		shift >>= 2;
+	if(shift < -63 || shift > 63){
+		error(tr->src.start, "fixed point shift out of range");
+		*rp = 0;
+		*ra = 0;
+		return IMOVW;
+	}
 	return op;
 }
 
@@ -4627,23 +5177,30 @@ exptotype(Node *n)
 	return t;
 }
 
+/* Join implementation module names without zero-sized storage or quadratic copies. */
 static char*
 uname(Decl *im)
 {
 	Decl *p;
-	int n;
-	char *s;
+	ulong n, len;
+	char *s, *end;
 
-	n = 0;
-	for(p = im; p != nil; p = p->next)
-		n += strlen(p->sym->name)+1;
-	s = allocmem(n);
-	strcpy(s, "");
+	n = 1;
 	for(p = im; p != nil; p = p->next){
-		strcat(s, p->sym->name);
-		if(p->next != nil)
-			strcat(s, "+");
+		len = strlen(p->sym->name);
+		if(n > 0x7fffffff-(p != im) || len > 0x7fffffff-n-(p != im))
+			fatal("implementation name too long");
+		n += len+(p != im);
 	}
+	s = end = allocmem(n);
+	for(p = im; p != nil; p = p->next){
+		if(p != im)
+			*end++ = '+';
+		len = strlen(p->sym->name);
+		memmove(end, p->sym->name, len);
+		end += len;
+	}
+	*end = '\0';
 	return s;
 }
 

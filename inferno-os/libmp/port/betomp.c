@@ -3,17 +3,20 @@
 #include "dat.h"
 
 // convert a big-endian byte array (most significant byte first) to an mpint
+/* Validate byte counts before allocation; rejected imports retain the destination. */
 mpint*
 betomp(uchar *p, uint n, mpint *b)
 {
 	int m, s;
 	mpdigit x;
 
+	if(n > (0x7fffffff-(Dbits-1))/8 || (n != 0 && p == nil))
+		return nil;
 	if(b == nil)
 		b = mpnew(0);
 
 	// dump leading zeros
-	while(*p == 0 && n > 1){
+	while(n > 1 && *p == 0){
 		p++;
 		n--;
 	}
@@ -36,5 +39,7 @@ betomp(uchar *p, uint n, mpint *b)
 		}
 	}
 
+	b->sign = 1;
+	mpnorm(b);
 	return b;
 }

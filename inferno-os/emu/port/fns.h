@@ -1,5 +1,5 @@
 
-#ifdef ANDROID
+#if defined(ANDROID) || defined(FREERTOS)
 #define malloc malloc_
 #define free   free_
 #define realloc realloc_
@@ -30,7 +30,7 @@ Dir*		chandirstat(Chan*);
 void		cinit(void);
 char*	clipread(void);
 int		clipwrite(char*);
-void	(*coherence)(void);
+extern void	(*coherence)(void);
 void		copen(Chan*);
 void		cmderror(Cmdbuf*, char*);
 Block*	concatblock(Block*);
@@ -67,6 +67,9 @@ Devgen	devgen;
 Chan*	devopen(Chan*, int, Dirtab*, int, Devgen*);
 Walkqid*	devwalk(Chan*, Chan*, char**, int, Dirtab*, int, Devgen*);
 void		disfault(void*, char*);
+#ifdef ANDROID
+void		do_backtrace(char*);	/* Native Android diagnostic entry. */
+#endif
 void		disinit(void*);
 int		domount(Chan**, Mhead**);
 void	drawqlock(void);
@@ -128,6 +131,7 @@ Fgrp*	newfgrp(Fgrp*);
 Mount*	newmount(Mhead*, Chan*, int, char*);
 Pgrp*	newpgrp(void);
 Proc*	newproc(void);
+int		nrand(int);	/* Console-owned bounded random helper. */
 void		nexterror(void);
 void		nofence(void);
 void		notkilled(void);

@@ -4,13 +4,17 @@
  * implementation of the current-process variable `up'.
  */
 
+#ifndef _EMU_H_
+#define _EMU_H_
+
 /*
  * This structure must agree with FPsave and FPrestore asm routines
  */
 typedef struct FPU FPU;
 struct FPU
 {
-	uchar	env[28];
+	uint	fpscr;		/* first word used by ARM FPsave/FPrestore */
+	uchar	reserved[24];	/* retain the previous 28-byte context footprint */
 };
 
 
@@ -32,3 +36,6 @@ extern	Proc*	getup(void);
 
 typedef sigjmp_buf osjmpbuf;
 #define	ossetjmp(buf)	sigsetjmp(buf, 1)
+
+
+#endif //_EMU_H_

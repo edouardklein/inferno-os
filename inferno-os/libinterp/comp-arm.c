@@ -2,16 +2,26 @@
 #include "isa.h"
 #include "interp.h"
 #include "raise.h"
+#include "kernel.h"
 
 /*
  * to do:
  *	eliminate litpool?
  *	eliminate long constants in comi/comd
- *	enable and check inline FP code (not much point with fpemu)
  */
 
 #define	RESCHED 1	/* check for interpreter reschedule */
-#define	SOFTFP	1
+/* Select double-precision VFP only when the C target guarantees it.
+ * Older ARM/Plan 9 targets retain interpreter helpers. Override with
+ * -DARM_VFP=0 to disable inline VFP even on a VFP build.
+ */
+#ifndef ARM_VFP
+#if defined(__ARM_FP) && (__ARM_FP & 8)
+#define ARM_VFP 1
+#else
+#define ARM_VFP 0
+#endif
+#endif
 
 enum
 {
@@ -45,10 +55,8 @@ enum
 	RA0	= R1,		/* gpr 0 0+1 = L */
 
 
-	FA2	= 2,		/* Floating */
-	FA3	= 3,
+	FA2	= 2,		/* VFP d2/d4: caller-saved; no value lives across a C call */
 	FA4	= 4,
-	FA5	= 5,
 
 	EQ	= 0,
 	NE	= 1,
@@ -87,24 +95,10 @@ enum
 	Bic	= 14,
 	Mvn	= 15,
 
-	Adf	= 0,
-	Muf	= 1,
-	Suf	= 2,
-	Rsf	= 3,
-	Dvf	= 4,
-	Rdf	= 5,
-	Rmf	= 8,
-
-	Mvf	= 0,
-	Mnf	= 1,
-	Abs	= 2,
-	Rnd	= 3,
-
-	Flt	= 0,
-	Fix	= 1,
-
-	Cmf	= 4,
-	Cnf	= 5,
+	Vadd = 0x00300b00,
+	Vsub = 0x00300b40,
+	Vmul = 0x00200b00,
+	Vdiv = 0x00800b00,
 
 	Lea	= 100,		/* macro memory ops */
 	Ldw,
@@ -151,61 +145,59 @@ enum
 #define PBIT	(1<<24)
 #define UPBIT	(1<<23)
 
-#define LDW(C, Rn, Rd, O)		*code++ = (C<<28)|(1<<26)|(1<<24)|(1<<23)|(1<<20)|\
+#define LDW(C, Rn, Rd, O)		*code++ = ((ulong)(C)<<28)|(1<<26)|(1<<24)|(1<<23)|(1<<20)|\
 					  (Rn<<16)|(Rd<<12)|IMM(O)
-#define STW(C, Rn, Rd, O)		*code++ = (C<<28)|(1<<26)|(1<<24)|(1<<23)|\
+#define STW(C, Rn, Rd, O)		*code++ = ((ulong)(C)<<28)|(1<<26)|(1<<24)|(1<<23)|\
 					  (Rn<<16)|(Rd<<12)|IMM(O)
-#define LDB(C, Rn, Rd, O)		*code++ = (C<<28)|(1<<26)|(1<<24)|(1<<23)|(1<<20)|(1<<22)|\
+#define LDB(C, Rn, Rd, O)		*code++ = ((ulong)(C)<<28)|(1<<26)|(1<<24)|(1<<23)|(1<<20)|(1<<22)|\
 					  (Rn<<16)|(Rd<<12)|IMM(O)
-#define STB(C, Rn, Rd, O)		*code++ = (C<<28)|(1<<26)|(1<<24)|(1<<23)|(1<<22)|\
+#define STB(C, Rn, Rd, O)		*code++ = ((ulong)(C)<<28)|(1<<26)|(1<<24)|(1<<23)|(1<<22)|\
 					  (Rn<<16)|(Rd<<12)|IMM(O)
 
-#define LDxP(C, Rn, Rd, O, B)		*code++ = (C<<28)|(1<<26)|(B<<22)|(1<<23)|(1<<20)|\
+#define LDxP(C, Rn, Rd, O, B)		*code++ = ((ulong)(C)<<28)|(1<<26)|(B<<22)|(1<<23)|(1<<20)|\
 					  (Rn<<16)|(Rd<<12)|IMM(O)
-#define STxP(C, Rn, Rd, O, B)		*code++ = (C<<28)|(1<<26)|(B<<22)|(1<<23)|\
+#define STxP(C, Rn, Rd, O, B)		*code++ = ((ulong)(C)<<28)|(1<<26)|(B<<22)|(1<<23)|\
 					  (Rn<<16)|(Rd<<12)|IMM(O)
-#define LDRW(C, Rn, Rd, SH, R)		*code++ = (C<<28)|(3<<25)|(1<<24)|(1<<23)|(1<<20)|\
+#define LDRW(C, Rn, Rd, SH, R)		*code++ = ((ulong)(C)<<28)|(3<<25)|(1<<24)|(1<<23)|(1<<20)|\
 					  (Rn<<16)|(Rd<<12)|(SH<<4)|R
-#define STRW(C, Rn, Rd, SH, R)		*code++ = (C<<28)|(3<<25)|(1<<24)|(1<<23)|\
+#define STRW(C, Rn, Rd, SH, R)		*code++ = ((ulong)(C)<<28)|(3<<25)|(1<<24)|(1<<23)|\
 					  (Rn<<16)|(Rd<<12)|(SH<<4)|R
-#define LDRB(C, Rn, Rd, SH, R)		*code++ = (C<<28)|(3<<25)|(1<<24)|(1<<23)|(1<<20)|(1<<22)|\
+#define LDRB(C, Rn, Rd, SH, R)		*code++ = ((ulong)(C)<<28)|(3<<25)|(1<<24)|(1<<23)|(1<<20)|(1<<22)|\
 					  (Rn<<16)|(Rd<<12)|(SH<<4)|R
-#define STRB(C, Rn, Rd, SH, R)		*code++ = (C<<28)|(3<<25)|(1<<24)|(1<<23)|(1<<22)|\
+#define STRB(C, Rn, Rd, SH, R)		*code++ = ((ulong)(C)<<28)|(3<<25)|(1<<24)|(1<<23)|(1<<22)|\
 					  (Rn<<16)|(Rd<<12)|(SH<<4)|R
 
-#define DPI(C, Op, Rn, Rd, RO, O)	*code++ = (C<<28)|(1<<25)|(Op<<21)|\
+#define DPI(C, Op, Rn, Rd, RO, O)	*code++ = ((ulong)(C)<<28)|(1<<25)|(Op<<21)|\
 					  (Rn<<16)|(Rd<<12)|(RO<<8)|((O)&0xff)
-#define DP(C, Op, Rn, Rd, Sh, Ro)	*code++ = (C<<28)|(Op<<21)|(Rn<<16)|\
+#define DP(C, Op, Rn, Rd, Sh, Ro)	*code++ = ((ulong)(C)<<28)|(Op<<21)|(Rn<<16)|\
 					  (Rd<<12)|((Sh)<<4)|Ro
-#define CMPI(C, Rn, Rd, RO, O)	*code++ = (C<<28)|(1<<25)|(Cmp<<21)|(1<<20)|\
+#define CMPI(C, Rn, Rd, RO, O)	*code++ = ((ulong)(C)<<28)|(1<<25)|(Cmp<<21)|(1<<20)|\
 					  (Rn<<16)|(Rd<<12)|(RO<<8)|((O)&0xff)
-#define CMNI(C, Rn, Rd, RO, O)	*code++ = (C<<28)|(1<<25)|(Cmn<<21)|(1<<20)|\
+#define CMNI(C, Rn, Rd, RO, O)	*code++ = ((ulong)(C)<<28)|(1<<25)|(Cmn<<21)|(1<<20)|\
 					  (Rn<<16)|(Rd<<12)|(RO<<8)|((O)&0xff)
-#define CMP(C, Rn, Rd, Sh, Ro)	*code++ = (C<<28)|(Cmp<<21)|(Rn<<16)|(1<<20)|\
+#define CMP(C, Rn, Rd, Sh, Ro)	*code++ = ((ulong)(C)<<28)|(Cmp<<21)|(Rn<<16)|(1<<20)|\
 					  (Rd<<12)|((Sh)<<4)|Ro
-#define CMN(C, Rn, Rd, Sh, Ro)	*code++ = (C<<28)|(Cmn<<21)|(Rn<<16)|(1<<20)|\
+#define CMN(C, Rn, Rd, Sh, Ro)	*code++ = ((ulong)(C)<<28)|(Cmn<<21)|(Rn<<16)|(1<<20)|\
 					  (Rd<<12)|((Sh)<<4)|Ro
-#define MUL(C, Rm, Rs, Rd)		*code++ = (C<<28)|(Rd<<16)|(Rm<<0)|(Rs<<8)|\
+#define MUL(C, Rm, Rs, Rd)		*code++ = ((ulong)(C)<<28)|(Rd<<16)|(Rm<<0)|(Rs<<8)|\
 					  (9<<4)
 
-#define LDF(C, Rn, Fd, O)		*code++ = (C<<28)|(6<<25)|(1<<24)|(1<<23)|(1<<20)|\
-					  (Rn<<16)|(1<<15)|(Fd<<12)|(1<<8)|((O)&0xff)
-#define STF(C, Rn, Fd, O)		*code++ = (C<<28)|(6<<25)|(1<<24)|(1<<23)|\
-					  (Rn<<16)|(1<<15)|(Fd<<12)|(1<<8)|((O)&0xff)
-#define CMF(C, Fn, Fm)	*code++ = (C<<28)|(7<<25)|(4<<21)|(1<<20)|(Fn<<16)|\
-						(0xF<<12)|(1<<8)|(1<<4)|(Fm)
+/* A32 VFP, restricted to caller-saved d0-d7 (and s0-s15). */
+#define LDF(C, Rn, Dd, O) *code++ = ((ulong)(C)<<28)|0x0d900b00|((Rn)<<16)|((Dd)<<12)|((O)&0xff)
+#define STF(C, Rn, Dd, O) *code++ = ((ulong)(C)<<28)|0x0d800b00|((Rn)<<16)|((Dd)<<12)|((O)&0xff)
+#define VFPBIN(Op, Dd, Dn, Dm) *code++ = 0xee000000|(Op)|((Dn)<<16)|((Dd)<<12)|(Dm)
+#define VFPNEG(Dd, Dm) *code++ = 0xeeb10b40|((Dd)<<12)|(Dm)
+#define VFPCMP(Dd, Dm) *code++ = 0xeeb40b40|((Dd)<<12)|(Dm)
+#define VFPFLAGS() *code++ = 0xeef1fa10 /* vmrs APSR_nzcv, FPSCR */
+#define VFPS32(Rd) *code++ = 0xee020a10|((Rd)<<12) /* vmov s4, Rd */
+#define VFPF64() *code++ = 0xeeb82bc2 /* vcvt.f64.s32 d2, s4 */
 
-#define LDH(C, Rn, Rd, O)		*code++ = (C<<28)|(0<<25)|(1<<24)|(1<<23)|(1<<22)|(1<<20)|\
+#define LDH(C, Rn, Rd, O)		*code++ = ((ulong)(C)<<28)|(0<<25)|(1<<24)|(1<<23)|(1<<22)|(1<<20)|\
 					  (Rn<<16)|(Rd<<12)|(((O)&0xf0)<<4)|(0xb<<4)|((O)&0xf)
-#define LDRH(C, Rn, Rd, Rm)		*code++ = (C<<28)|(0<<25)|(1<<24)|(1<<23)|(1<<20)|\
+#define LDRH(C, Rn, Rd, Rm)		*code++ = ((ulong)(C)<<28)|(0<<25)|(1<<24)|(1<<23)|(1<<20)|\
 					  (Rn<<16)|(Rd<<12)|(0xb<<4)|Rm
 
-#define CPDO2(C, Op, Fn, Fd, Fm)	*code++ = (C<<28)|(0xE<<24)|(Op<<20)|(Fn<<16)|(Fd<<12)|(1<<8)|(1<<7)|(Fm)
-#define CPDO1(C, Op, Fd, Fm)	CPDO2((C),(Op),0,(Fd),(Fm))|(1<<15)
-#define CPFLT(C, Fn, Rd)	*code++ = (C<<28)|(0xE<<24)|(0<<20)|(Fn<<16)|(Rd<<12)|(1<<8)|(9<<4)
-#define CPFIX(C, Rd, Fm)	*code++ = (C<<28)|(0xE<<24)|(1<<20)|(0<<16)|(Rd<<12)|(1<<8)|(9<<4)|(Fm)
-
-#define BRAW(C, o)			((C<<28)|(5<<25)|((o) & 0x00ffffff))
+#define BRAW(C, o)			(((ulong)(C)<<28)|(5<<25)|((o) & 0x00ffffff))
 #define BRA(C, o)			gen(BRAW((C),(o)))
 #define IA(s, o)			(ulong)(base+s[o])
 #define BRADIS(C, o)			BRA(C, (IA(patch, o)-(ulong)code-8)>>2)
@@ -325,27 +317,29 @@ rmcall(void)
 		error(p->kill);
 }
 
+/* Validate the descriptor and remaining stack span before forming a frame. */
 static void
 rmfram(void)
 {
 	Type *t;
 	Frame *f;
-	uchar *nsp;
 
-	if(R.d == H)
+	if(R.d == H || R.d == nil)
 		error(exModule);
 	t = (Type*)R.s;
-	if(t == H)
+	if(t == H || t == nil)
 		error(exModule);
-	nsp = R.SP + t->size;
-	if(nsp >= R.TS) {
+	if(t->size < (int)sizeof(Frame))
+		error(exHeap);
+	if(R.SP == nil || R.TS == nil || R.SP > R.TS ||
+	   (ulong)t->size >= (ulong)(R.TS-R.SP)) {
 		R.s = t;
 		extend();
 		T(d) = R.s;
 		return;
 	}
 	f = (Frame*)R.SP;
-	R.SP = nsp;
+	R.SP += t->size;
 	f->t = t;
 	f->mr = nil;
 	initmem(t, f);
@@ -411,7 +405,7 @@ flushcon(int genbr)
 		if(pass){
 			disp = (code - c->code) * sizeof(*code) - 8;
 			if(disp >= BITS(12))
-				print("INVALID constant range %lud", disp);
+				urk("constant pool reference out of range");
 			if(0)print("data %8.8p %8.8lux (%8.8p, ins=%8.8lux cpc=%8.8p)\n", code, c->o, c->code, *c->code, c->pc);
 			*c->code |= (disp&0xfff);
 		}
@@ -777,7 +771,7 @@ midfl(Inst *i, int mi, int r)
 		opflst(i, mi, r);
 		return;
 	case AXIMM:
-		con((short)i->reg, r, 1);	// BUG
+		urk("midfl/imm"); /* FP immediate operands must use punt. */
 		return;
 	case AXINF:
 		ir = RFP;
@@ -917,17 +911,22 @@ cbraf(Inst *i, int r)
 {
 	if(RESCHED)
 		schedcheck(i);
-	if(!SOFTFP){
-		ulong *s=code;
+	if(ARM_VFP && (i->add&ARM) != AXIMM){
 		opflld(i, Ldf, FA4);
 		midfl(i, Ldf, FA2);
-		CMF(AL, FA4, FA2);
+		VFPCMP(FA4, FA2);
+		VFPFLAGS();
+		/* VFP unordered is NZCV=0011. LT/LE would accept NaN. */
+		if(r == LT)
+			r = MI;
+		else if(r == LE)
+			r = LS;
 		BRADIS(r, i->d.ins-mod->prog);
-		if(pass){print("%D\n", i); das(s, code-s);}
 	}else
 		punt(i, SRCOP|THREOP|DBRAN|NEWPC|WRTPC, optab[i->op]);
 }	
 
+/* Relocate checked word/string tables, retaining the absent-default sentinel. */
 static void
 comcase(Inst *i, int w)
 {
@@ -961,9 +960,12 @@ comcase(Inst *i, int w)
 		t[2] = RELPC(patch[t[2]]);
 		t += 3;
 	}
-	t[0] = RELPC(patch[t[0]]);
+	/* Exhaustive cases may have no default target. */
+	if(t[0] != -1)
+		t[0] = RELPC(patch[t[0]]);
 }
 
+/* Relocate checked long tables, retaining the absent-default sentinel. */
 static void
 comcasel(Inst *i)
 {
@@ -985,41 +987,54 @@ comcasel(Inst *i)
 		t[4] = RELPC(patch[t[4]]);
 		t += 6;
 	}
-	t[0] = RELPC(patch[t[0]]);
+	/* Exhaustive cases may have no default target. */
+	if(t[0] != -1)
+		t[0] = RELPC(patch[t[0]]);
 }
 
+/* Check imported frame metadata before using the native allocation helper. */
 static void
 commframe(Inst *i)
 {
-	ulong *punt, *mlnil;
+	int j;
+	ulong *slow[6], *native;
 
 	opwld(i, Ldw, RA0);
 	CMPH(AL, RA0);
-	mlnil = code;
+	slow[0] = code;
 	BRA(EQ, 0);
-
-	if((i->add&ARM) == AXIMM) {
-		mem(Ldw, OA(Modlink, links)+i->reg*sizeof(Modl)+O(Modl, frame), RA0, RA3);
-	} else {
-		mid(i, Ldw, RA1);
-		DP(AL, Add, RA0, RA1, (3<<3), RA1);	// assumes sizeof(Modl) == 8
-		mem(Ldw, OA(Modlink, links)+O(Modl, frame), RA1, RA3);
-	}
-
+	CMPI(AL, RA0, 0, 0, 0);
+	slow[1] = code;
+	BRA(EQ, 0);
+	mem(Ldw, O(Modlink, nlinks), RA0, RA1);
+	con(i->reg, RA2, 1);
+	CMP(AL, RA1, 0, 0, RA2);
+	slow[2] = code;
+	BRA(LE, 0);
+	mem(Ldw, OA(Modlink, links)+i->reg*sizeof(Modl)+O(Modl, frame), RA0, RA3);
+	CMPH(AL, RA3);
+	slow[3] = code;
+	BRA(EQ, 0);
+	CMPI(AL, RA3, 0, 0, 0);
+	slow[4] = code;
+	BRA(EQ, 0);
+	mem(Ldw, O(Type, size), RA3, RA1);
+	CMPI(AL, RA1, 0, 0, sizeof(Frame));
+	slow[5] = code;
+	BRA(LT, 0);
 	mem(Ldw, O(Type, initialize), RA3, RA1);
 	CMPI(AL, RA1, 0, 0, 0);
-	punt = code;
+	native = code;
 	BRA(NE, 0);
 
-	opwst(i, Lea, RA0);
+	/* Preserve full VM lookup semantics for missing or uncompiled descriptors. */
+	for(j = 0; j < nelem(slow); j++){
+		PATCH(slow[j]);
+	}
+	punt(i, SRCOP|DSTOP|THREOP, optab[i->op]);
+	BRADIS(AL, i-mod->prog+1);
 
-	/* Type in RA3, destination in RA0 */
-	PATCH(mlnil);
-	con(RELPC(patch[i-mod->prog+1]), RLINK, 0);
-	BRAMAC(AL, MacMFRA);
-
-	/* Type in RA3 */
-	PATCH(punt);
+	PATCH(native);
 	CALLMAC(AL, MacFRAM);
 	opwst(i, Stw, RA2);
 }
@@ -1151,6 +1166,7 @@ comgoto(Inst *i)
 	}
 }
 
+/* Emit one instruction, retaining checked VM fallbacks for invalid frame metadata. */
 static void
 comp(Inst *i)
 {
@@ -1259,7 +1275,8 @@ comp(Inst *i)
 		punt(i, SRCOP|DSTOP|THREOP, optab[i->op]);
 		break;
 	case IMFRAME:
-		if((i->add&ARM) == AXIMM)
+		/* Negative immediates name exports, not entries in the import table. */
+		if((i->add&ARM) == AXIMM && (short)i->reg >= 0)
 			commframe(i);
 		else
 			punt(i, SRCOP|DSTOP|THREOP, optab[i->op]);
@@ -1271,7 +1288,7 @@ comp(Inst *i)
 		comgoto(i);
 		break;
 	case IMOVF:
-		if(!SOFTFP){
+		if(ARM_VFP){
 			opflld(i, Ldf, FA2);
 			opflst(i, Stf, FA2);
 			break;
@@ -1306,7 +1323,11 @@ comp(Inst *i)
 		movmem(i);
 		break;
 	case IFRAME:
-		if(UXSRC(i->add) != SRC(AIMM)) {
+		/* Invalid constant descriptors must reach the checked VM frame path. */
+		if(UXSRC(i->add) != SRC(AIMM) ||
+		   i->s.imm < 0 || i->s.imm >= mod->ntype || mod->type == nil ||
+		   mod->type[i->s.imm] == nil || mod->type[i->s.imm] == H ||
+		   mod->type[i->s.imm]->size < (int)sizeof(Frame)) {
 			punt(i, SRCOP|DSTOP, optab[i->op]);
 			break;
 		}
@@ -1689,57 +1710,51 @@ comp(Inst *i)
 		punt(i, SRCOP|DSTOP, optab[i->op]);
 		break;
 	case IDIVF:
-		r = Dvf;
+		r = Vdiv;
 		goto arithf;
 	case IMULF:
-		r = Muf;
+		r = Vmul;
 		goto arithf;
 	case ISUBF:
-		r = Suf;
+		r = Vsub;
 		goto arithf;
 	case IADDF:
-		r = Adf;
+		r = Vadd;
 	arithf:
-		if(SOFTFP){
-			/* software fp */
+		if(!ARM_VFP || (i->add&ARM) == AXIMM){
+			/* Preserve the interpreter path on non-VFP targets/immediates. */
 			USED(r);
 			punt(i, SRCOP|DSTOP|THREOP, optab[i->op]);
 			break;
 		}
 		opflld(i, Ldf, FA2);
 		midfl(i, Ldf, FA4);
-		CPDO2(AL, r, FA4, FA4, FA2);
+		VFPBIN(r, FA4, FA4, FA2);
 		opflst(i, Stf, FA4);
 		break;
 	case INEGF:
-		if(SOFTFP){
+		if(!ARM_VFP){
 			punt(i, SRCOP|DSTOP, optab[i->op]);
 			break;
 		}
 		opflld(i, Ldf, FA2);
-		CPDO1(AL, Mnf, FA2, FA2);
+		VFPNEG(FA2, FA2);
 		opflst(i, Stf, FA2);
-//if(pass){print("%D\n", i); das(s, code-s);}
 		break;
 	case ICVTWF:
-		if(SOFTFP){
+		if(!ARM_VFP){
 			punt(i, SRCOP|DSTOP, optab[i->op]);
 			break;
 		}
 		opwld(i, Ldw, RA2);
-		CPFLT(AL, FA2, RA2);
+		VFPS32(RA2);
+		VFPF64();
 		opflst(i, Stf, FA2);
-//if(pass){print("%D\n", i); das(s, code-s);}
 		break;
 	case ICVTFW:
-		if(SOFTFP){
-			punt(i, SRCOP|DSTOP, optab[i->op]);
-			break;
-		}
-		opflld(i, Ldf, FA2);
-		CPFIX(AL, RA2, FA2);
-		opwst(i, Stw, RA2);
-//if(pass){print("%D\n", i); das(s, code-s);}
+		/* Dis rounds half away from zero (xec.c); VCVT truncates or
+		 * follows FPSCR, neither of which implements that rule. */
+		punt(i, SRCOP|DSTOP, optab[i->op]);
 		break;
 	case ISHLL:
 		/* should do better */
@@ -1774,16 +1789,21 @@ comp(Inst *i)
 	}
 }
 
-static void
+/* Unpublished helper buffers, reclaimed after a VM error unwind. */
+static ulong *armhelpertemp, *armhelpercode;
+
+static int
 preamble(void)
 {
+	ulong *start;
 	if(comvec)
-		return;
+		return 1;
 
-	comvec = malloc(10 * sizeof(*code));
-	if(comvec == nil)
-		error(exNomem);
-	code = (ulong*)comvec;
+	start = malloc(10 * sizeof(*code));
+	armhelpercode = start;
+	if(start == nil)
+		return 0;
+	code = start;
 
 	con((ulong)&R, RREG, 0);
 	mem(Stw, O(REG, xpc), RREG, RLINK);
@@ -1794,7 +1814,14 @@ preamble(void)
 	flushcon(0);
 	pass--;
 
-	segflush(comvec, 10 * sizeof(*code));
+	if(segflush(start, 10 * sizeof(*code)) != 0) {
+		free(start);
+		armhelpercode = nil;
+		return 0;
+	}
+	comvec = (void(*)(void))start;
+	armhelpercode = nil;
+	return 1;
 }
 
 static void
@@ -1998,14 +2025,17 @@ macmcal(void)
 	flushcon(0);
 }
 
+/* Reject wrapped stack addresses before testing the unsigned extent limit. */
 static void
 macfram(void)
 {
-	ulong *lab1;
+	ulong *lab1, *overflow;
 
 	mem(Ldw, O(REG, SP), RREG, RA0);	// MOVL	R.SP, RA0
 	mem(Ldw, O(Type, size), RA3, RA1);
-	DP(AL, Add, RA0, RA0, 0, RA1);		// nsp = R.SP + t->size
+	DP(AL, Add, RA0, RA0, 0, RA1) | SBIT;	// nsp = R.SP + t->size
+	overflow = code;
+	BRA(CS, 0);	// carry means the address wrapped
 	mem(Ldw, O(REG, TS), RREG, RA1);
 	CMP(AL, RA0, 0, 0, RA1);	// nsp :: R.TS
 	lab1 = code;
@@ -2020,6 +2050,7 @@ macfram(void)
 	mem(Ldw, O(Type, initialize), RA3, R15);	// become t->init(RA2), returning RA2
 
 	PATCH(lab1);
+	PATCH(overflow);
 	mem(Stw, O(REG, s), RREG, RA3);
 	mem(Stw, O(REG, st), RREG, RLINK);
 	mem(Stw, O(REG, FP), RREG, RFP);	// MOVL	RFP, R.FP
@@ -2101,39 +2132,62 @@ comi(Type *t)
 	flushcon(0);
 }
 
+/* Publish synchronized type helpers only after both emitters succeed. */
 void
 typecom(Type *t)
 {
-	int n;
-	ulong *tmp, *start;
+	int n, destructorwords;
+	ulong capacity;
+	ulong *tmp, *start, *destructor;
 
-	if(t == nil || t->initialize != 0)
+	if(t == nil || t == H || t->initialize != 0)
 		return;
 
-	tmp = mallocz(4096*sizeof(ulong), 0);
+	/* Each map byte describes at most eight pointers. Even large-offset
+	 * mem plus CALL, literal entries and pool branches fit in 128 words
+	 * per byte; the extra block covers the prologue and return. Bound the
+	 * byte allocation before multiplication and i<<5 in comi/comd. */
+	if(t->np < 0 || (ulong)t->np > 0x7fffffff/sizeof(ulong)/128-1)
+		return;
+	capacity=((ulong)t->np+1)*128;
+	tmp = mallocz(capacity*sizeof(ulong), 0);
+	armhelpertemp = tmp;
 	if(tmp == nil)
-		error(exNomem);
+		return;
 
+	codeoff=0; rcon.ptr=0;
 	code = tmp;
 	comi(t);
 	n = code - tmp;
 	code = tmp;
 	comd(t);
-	n += code - tmp;
+	destructorwords=code-tmp;
 	free(tmp);
+	armhelpertemp = nil;
+	if(n < 0 || destructorwords < 0 ||
+	   n > 0x7fffffff/sizeof(*code)-destructorwords)
+		return;
+	n+=destructorwords;
 
 	n *= sizeof(*code);
 	code = mallocz(n, 0);
+	armhelpercode = code;
 	if(code == nil)
 		return;
 
 	start = code;
-	t->initialize = code;
 	comi(t);
-	t->destroy = code;
+	destructor = code;
 	comd(t);
 
-	segflush(start, n);
+	if(code-start != n/sizeof(*code) || segflush(start, n) != 0) {
+		free(start);
+		armhelpercode = nil;
+		return;
+	}
+	t->initialize = start;
+	t->destroy = destructor;
+	armhelpercode = nil;
 
 	if(cflag > 3)
 		print("typ= %.8p %4d i %.8p d %.8p asm=%d\n",
@@ -2158,123 +2212,297 @@ patchex(Module *m, ulong *p)
 	}
 }
 
+#include "jit-tables.h"
+
+/* Roll back only helpers created by this compilation; existing Type code
+ * may be shared with modules that are already running. */
+static int
+armvalidpc(Module *m, Inst *pc, int size)
+{
+	uintptr start, address, offset;
+	start=(uintptr)m->prog; address=(uintptr)pc;
+	if(address < start)
+		return 0;
+	offset=address-start;
+	return offset%sizeof(Inst) == 0 && offset/sizeof(Inst) < size;
+}
+
+/* Reject invalid descriptors and PCs before snapshots or relocation lookups. */
+static int
+armvalidmeta(Module *m, int size, Modlink *ml)
+{
+	Link *l;
+	Handler *h;
+	Except *e;
+	int i;
+	/* Type snapshots and helper generation dereference these descriptors. */
+	for(i = 0; i < m->ntype; i++)
+		if(m->type[i] == H || (m->type[i] != nil &&
+		   (m->type[i]->size < 0 || m->type[i]->np < 0)))
+			return 0;
+	if(!armvalidpc(m,m->entry,size))
+		return 0;
+	for(l=m->ext; l->name; l++)
+		if(l->frame == H || (l->frame != nil &&
+		   (l->frame->size < 0 || l->frame->np < 0)) ||
+		   !armvalidpc(m,l->u.pc,size))
+			return 0;
+	if(ml != nil) {
+		if(ml->nlinks < 0)
+			return 0;
+		for(i=0; i<ml->nlinks; i++)
+			if(ml->links[i].frame == H || (ml->links[i].frame != nil &&
+			   (ml->links[i].frame->size < 0 || ml->links[i].frame->np < 0)) ||
+			   !armvalidpc(m,ml->links[i].u.pc,size))
+				return 0;
+	}
+	if(m->htab != nil)
+		for(h=m->htab; h->etab != nil; h++) {
+			if(h->pc1 < 0 || h->pc2 < h->pc1 || h->pc2 > size)
+				return 0;
+			for(e=h->etab; e->s != nil; e++)
+				if(e->pc < 0 || e->pc >= size)
+					return 0;
+			if(e->pc != -1 && (e->pc < 0 || e->pc >= size))
+				return 0;
+		}
+	return jitvalidtables(m, size);
+}
+
+typedef struct ArmTypeState ArmTypeState;
+struct ArmTypeState {
+	Type *type;
+	void *initialize, *destroy;
+};
+
+static int
+armremember(ArmTypeState *saved, int count, Type *t)
+{
+	int i;
+	if(t == nil)
+		return count;
+	for(i=0; i<count; i++)
+		if(saved[i].type == t)
+			return count;
+	saved[count].type=t;
+	saved[count].initialize=t->initialize;
+	saved[count].destroy=t->destroy;
+	return count+1;
+}
+
+typedef struct ArmCompile ArmCompile;
+struct ArmCompile {
+	Module *m, *shadow;
+	Modlink *ml;
+	int size, ntypes;
+	ulong *tmp;
+	uchar *stagedmp;
+	ArmTypeState *savedtypes;
+};
+
+/* Keep compilation private until all helpers and cache flushes succeed. */
+static int
+armcompile(void *arg)
+{
+	ArmCompile *c;
+	Module *m;
+	Modlink *ml;
+	int size;
+	Link *l;
+	Modl *e;
+	int i, n, capacity, datasize, words;
+	ulong *s;
+	Type *t;
+
+	c=arg; m=c->m; ml=c->ml; size=c->size;
+	if(m == nil || m == H || ml == H || m->compiled || size <= 0 || size != m->nprog ||
+	   m->ntype < 0 || m->prog == nil || m->prog == H ||
+	   m->ext == nil || m->ext == H || m->type == H || m->htab == H ||
+	   (m->ntype != 0 && m->type == nil) ||
+	   size >= 0x7fffffff/sizeof(*patch) ||
+	   size > 0x7fffffff/sizeof(Inst) || !armvalidmeta(m,size,ml))
+		return 0;
+	base=nil; patch=nil; tinit=nil; c->tmp=nil;
+	c->stagedmp=nil; c->shadow=nil; c->savedtypes=nil; c->ntypes=0; datasize=0;
+	/* Reserve all rollback records before any table or Type can change. */
+	capacity=m->ntype;
+	for(l=m->ext; l->name; l++) {
+		if(capacity == 0x7fffffff)
+			goto bad;
+		capacity++;
+	}
+	if(ml != nil) {
+		if(ml->nlinks < 0 || ml->nlinks > 0x7fffffff-capacity)
+			goto bad;
+		capacity+=ml->nlinks;
+	}
+	if(capacity > 0x7fffffff/sizeof(*c->savedtypes))
+		goto bad;
+	if(capacity != 0) {
+		c->savedtypes=malloc(capacity*sizeof(*c->savedtypes));
+		if(c->savedtypes == nil)
+			goto bad;
+	}
+	for(i=0; i<m->ntype; i++)
+		c->ntypes=armremember(c->savedtypes,c->ntypes,m->type[i]);
+	for(l=m->ext; l->name; l++)
+		c->ntypes=armremember(c->savedtypes,c->ntypes,l->frame);
+	if(ml != nil)
+		for(i=0; i<ml->nlinks; i++)
+			c->ntypes=armremember(c->savedtypes,c->ntypes,ml->links[i].frame);
+	if(m->origmp != H) {
+		if(m->ntype == 0 || m->type[0] == nil ||
+		   m->type[0]->size < 0 || m->origmp == nil)
+			goto bad;
+		datasize=m->type[0]->size;
+		if(datasize != 0) {
+			c->stagedmp=malloc(datasize);
+			if(c->stagedmp == nil)
+				goto bad;
+			memmove(c->stagedmp,m->origmp,datasize);
+		}
+	}
+	c->shadow=malloc(sizeof(*c->shadow));
+	if(c->shadow == nil)
+		goto bad;
+	memmove(c->shadow,m,sizeof(*c->shadow));
+	if(c->stagedmp != nil)
+		c->shadow->origmp=c->stagedmp;
+	patch=mallocz((size+1)*sizeof(*patch),0);
+	if(m->ntype != 0)
+		tinit=mallocz(m->ntype*sizeof(*tinit),1);
+	c->tmp=malloc(4096*sizeof(ulong));
+	if(patch == nil || c->tmp == nil || (m->ntype != 0 && tinit == nil))
+		goto bad;
+
+	pass=0; codeoff=0; rcon.ptr=0;
+	if(!preamble())
+		goto bad;
+	mod=c->shadow; n=0; nlit=0;
+	for(i=0; i<size; i++) {
+		codeoff=n; code=c->tmp;
+		comp(&m->prog[i]);
+		patch[i]=n;
+		words=code-c->tmp;
+		if(words < 0 || words > 0x7fffffff/sizeof(*code)-n)
+			goto bad;
+		n+=words;
+	}
+	patch[size]=n; /* handler ranges may end just past the last Dis PC */
+	for(i=0; i<nelem(mactab); i++) {
+		codeoff=n; code=c->tmp;
+		mactab[i].gen();
+		macro[mactab[i].idx]=n;
+		words=code-c->tmp;
+		if(words < 0 || words > 0x7fffffff/sizeof(*code)-n)
+			goto bad;
+		n+=words;
+	}
+	code=c->tmp; flushcon(0);
+	words=code-c->tmp;
+	if(words < 0 || words > 0x7fffffff/sizeof(*code)-n)
+		goto bad;
+	n+=words;
+	if(nlit < 0 || nlit > 0x7fffffff/sizeof(*code)-n)
+		goto bad;
+	base=mallocz((n+nlit)*sizeof(*code),0);
+	if(base == nil)
+		goto bad;
+	if(cflag > 3)
+		print("dis=%5d %5d arm=%5d asm=%.8p: %s\n",size,size*sizeof(Inst),n,base,m->name);
+	pass=1; nlit=0; litpool=base+n; code=base; n=0; codeoff=0;
+	for(i=0; i<size; i++) {
+		s=code;
+		comp(&m->prog[i]);
+		if(patch[i] != n)
+			goto bad;
+		n+=code-s;
+		if(cflag > 4) {
+			print("%3d %D\n",i,&m->prog[i]);
+			das(s,code-s);
+		}
+	}
+	for(i=0; i<nelem(mactab); i++) {
+		s=code;
+		mactab[i].gen();
+		if(macro[mactab[i].idx] != n)
+			goto bad;
+		n+=code-s;
+		if(cflag > 4) {
+			print("%s:\n",mactab[i].name);
+			das(s,code-s);
+		}
+	}
+	s=code; flushcon(0); n+=code-s;
+
+	if(segflush(base,n*sizeof(*base)) != 0)
+		goto bad;
+	/* Type helper generation is fallible; retain all old PCs until it and
+	 * the module's own cache synchronization have succeeded. */
+	for(l=m->ext; l->name; l++) {
+		typecom(l->frame);
+		if(l->frame != nil && l->frame->initialize == nil)
+			goto bad;
+	}
+	if(ml != nil)
+		for(i=0; i<ml->nlinks; i++) {
+			t=ml->links[i].frame;
+			typecom(t);
+			if(t != nil && t->initialize == nil)
+				goto bad;
+		}
+	for(i=0; i<m->ntype; i++)
+		if(tinit[i] != 0) {
+			typecom(m->type[i]);
+			if(m->type[i] != nil && m->type[i]->initialize == nil)
+				goto bad;
+		}
+	if(c->stagedmp != nil)
+		memmove(m->origmp,c->stagedmp,datasize);
+	for(l=m->ext; l->name; l++)
+		l->u.pc=(Inst*)RELPC(patch[l->u.pc-m->prog]);
+	if(ml != nil) {
+		e=&ml->links[0];
+		for(i=0; i<ml->nlinks; i++,e++)
+			e->u.pc=(Inst*)RELPC(patch[e->u.pc-m->prog]);
+	}
+	patchex(m,patch);
+	m->entry=(Inst*)RELPC(patch[m->entry-m->prog]);
+	free(m->prog);
+	m->prog=(Inst*)base;
+	m->compiled=1;
+	return 1;
+bad:
+	return 0;
+}
+
 int
 compile(Module *m, int size, Modlink *ml)
 {
-	Link *l;
-	Modl *e;
-	int i, n;
-	ulong *s, *tmp;
+	ArmCompile c;
+	Type *t;
+	int i, ok;
 
-	base = nil;
-	patch = mallocz(size*sizeof(*patch), 0);
-	tinit = malloc(m->ntype*sizeof(*tinit));
-	tmp = malloc(4096*sizeof(ulong));
-	if(tinit == nil || patch == nil || tmp == nil)
-		goto bad;
-
-	preamble();
-
-	mod = m;
-	n = 0;
-	pass = 0;
-	nlit = 0;
-
-	for(i = 0; i < size; i++) {
-		codeoff = n;
-		code = tmp;
-		comp(&m->prog[i]);
-		patch[i] = n;
-		n += code - tmp;
-	}
-
-	for(i = 0; i < nelem(mactab); i++) {
-		codeoff = n;
-		code = tmp;
-		mactab[i].gen();
-		macro[mactab[i].idx] = n;
-		n += code - tmp;
-	}
-	code = tmp;
-	flushcon(0);
-	n += code - tmp;
-
-	base = mallocz((n+nlit)*sizeof(*code), 0);
-	if(base == nil)
-		goto bad;
-
-	if(cflag > 3)
-		print("dis=%5d %5d 386=%5d asm=%.8p: %s\n",
-			size, size*sizeof(Inst), n, base, m->name);
-
-	pass++;
-	nlit = 0;
-	litpool = base+n;
-	code = base;
-	n = 0;
-	codeoff = 0;
-	for(i = 0; i < size; i++) {
-		s = code;
-		comp(&m->prog[i]);
-		if(patch[i] != n) {
-			print("%3d %D\n", i, &m->prog[i]);
-			print("%lud != %d\n", patch[i], n);
-			urk("phase error");
+	memset(&c, 0, sizeof(c));
+	c.m=m; c.size=size; c.ml=ml;
+	base=nil; patch=nil; tinit=nil;
+	armhelpertemp=nil; armhelpercode=nil;
+	ok=kprotect(armcompile, &c);
+	if(!ok) {
+		for(i=0; i<c.ntypes; i++) {
+			t=c.savedtypes[i].type;
+			if(t->initialize != c.savedtypes[i].initialize)
+				free(t->initialize);
+			t->initialize=c.savedtypes[i].initialize;
+			t->destroy=c.savedtypes[i].destroy;
 		}
-		n += code - s;
-		if(cflag > 4) {
-			print("%3d %D\n", i, &m->prog[i]);
-			das(s, code-s);
-		}
+		free(base);
+		base=nil;
 	}
-
-	for(i = 0; i < nelem(mactab); i++) {
-		s = code;
-		mactab[i].gen();
-		if(macro[mactab[i].idx] != n){
-			print("mac phase err: %lud != %d\n", macro[mactab[i].idx], n);
-			urk("phase error");
-		}
-		n += code - s;
-		if(cflag > 4) {
-			print("%s:\n", mactab[i].name);
-			das(s, code-s);
-		}
-	}
-	s = code;
-	flushcon(0);
-	n += code - s;
-
-	for(l = m->ext; l->name; l++) {
-		l->u.pc = (Inst*)RELPC(patch[l->u.pc-m->prog]);
-		typecom(l->frame);
-	}
-	if(ml != nil) {
-		e = &ml->links[0];
-		for(i = 0; i < ml->nlinks; i++) {
-			e->u.pc = (Inst*)RELPC(patch[e->u.pc-m->prog]);
-			typecom(e->frame);
-			e++;
-		}
-	}
-	for(i = 0; i < m->ntype; i++) {
-		if(tinit[i] != 0)
-			typecom(m->type[i]);
-	}
-	patchex(m, patch);
-	m->entry = (Inst*)RELPC(patch[mod->entry-mod->prog]);
-	free(patch);
-	free(tinit);
-	free(tmp);
-	free(m->prog);
-	m->prog = (Inst*)base;
-	m->compiled = 1;
-	segflush(base, n*sizeof(*base));
-	return 1;
-bad:
-	free(patch);
-	free(tinit);
-	free(base);
-	free(tmp);
-	return 0;
+	free(armhelpertemp); free(armhelpercode);
+	armhelpertemp=nil; armhelpercode=nil;
+	free(patch); free(tinit); free(c.tmp); free(c.stagedmp);
+	free(c.shadow); free(c.savedtypes);
+	patch=nil; tinit=nil; rcon.ptr=0; mod=m;
+	return ok;
 }

@@ -4,21 +4,26 @@
 
 static int depth;
 
+
+/* Read packed descriptor fields and mapped native slots without C alignment assumptions. */
 void
 memchk(void *p, Type *t)
 {
 	Heap *h;
-	int i, j;
-	ulong *v, **base;
+	int i, j, pointers;
+	void *v;
+	uchar *base, *map;
 
 	if(depth > 100)
 		return;
 	depth++;
 	base = p;
-	for(i = 0; i < t->np; i++) {
+	memmove(&pointers, (uchar*)t+O(Type, np), sizeof(pointers));
+	map = (uchar*)t+O(Type, map);
+	for(i = 0; i < pointers; i++) {
 		for(j = 0; j < 8; j++) {
-			if(t->map[i] & (1<<(7-j))) {
-				v = base[(i*8)+j];
+			if(map[i] & (1<<(7-j))) {
+				memmove(&v, base+((ulong)i*8+j)*sizeof(v), sizeof(v));
 				if(v != H) {
 					h = D2H(v);
 					hmsize(h);
@@ -33,6 +38,8 @@ memchk(void *p, Type *t)
 	depth--;
 }
 
+
+/* Follow frame metadata through byte copies, including extension root frames. */
 void
 validstk(void)
 {
@@ -43,11 +50,11 @@ validstk(void)
 	fp = R.FP;
 	while(fp != nil) {
 		f = (Frame*)fp;
-		t = f->t;
+		memmove(&t, fp+O(Frame, t), sizeof(t));
 		if(t == nil)
 			t = SEXTYPE(f)->reg.TR;
 
 		memchk(f, t);
-		fp = f->fp;
+		memmove(&fp, fp+O(Frame, fp), sizeof(fp));
 	}
 }

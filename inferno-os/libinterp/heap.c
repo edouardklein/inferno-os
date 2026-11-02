@@ -3,6 +3,7 @@
 #include "interp.h"
 #include "pool.h"
 #include "raise.h"
+#include <kernel.h>
 
 void	freearray(Heap*, int);
 void	freelist(Heap*, int);
@@ -26,33 +27,29 @@ void	(*heapmonitor)(int, void*, ulong);
 
 #define	BIT(bt, nb)	(bt & (1<<nb))
 
+
+/* Release mapped pointers using byte-safe descriptor and record reads. */
 void
 freeptrs(void *v, Type *t)
 {
-	int c;
-	WORD **w, *x;
-	uchar *p, *ep;
+	void *x;
+	int i, bit, c, n;
+	uchar *map;
 
-	if(t->np == 0)
-		return;
-
-	w = (WORD**)v;
-	p = t->map;
-	ep = p + t->np;
-	while(p < ep) {
-		c = *p;
-		if(c != 0) {
- 			if(BIT(c, 0) && (x = w[7]) != H) destroy(x);
-			if(BIT(c, 1) && (x = w[6]) != H) destroy(x);
- 			if(BIT(c, 2) && (x = w[5]) != H) destroy(x);
-			if(BIT(c, 3) && (x = w[4]) != H) destroy(x);
-			if(BIT(c, 4) && (x = w[3]) != H) destroy(x);
-			if(BIT(c, 5) && (x = w[2]) != H) destroy(x);
-			if(BIT(c, 6) && (x = w[1]) != H) destroy(x);
-			if(BIT(c, 7) && (x = w[0]) != H) destroy(x);
+	memmove(&n, (uchar*)t+O(Type, np), sizeof(n));
+	map = (uchar*)t+O(Type, map);
+	for(i = 0; i < n; i++){
+		c = map[i];
+		if(c == 0)
+			continue;
+		/* Preserve the historical reverse order within each map byte. */
+		for(bit = 0; bit < 8; bit++){
+			if(!(c & (1<<bit)))
+				continue;
+			memmove(&x, (uchar*)v+((ulong)i*8+7-bit)*sizeof(x), sizeof(x));
+			if(x != H)
+				destroy(x);
 		}
-		p++;
-		w += 8;
 	}
 }
 
@@ -241,15 +238,31 @@ Type*
 dtype(void (*destroy)(Heap*, int), int size, uchar *map, int mapsize)
 {
 	Type *t;
+	int i, bit, slots;
 
-	t = malloc(sizeof(Type)-sizeof(t->map)+mapsize);
+	/* The active VM map advances by native pointer slots. Shared Dis64 maps
+	 * use eight-byte reference slots and are validated by their own codec;
+	 * a matching native pointer width alone does not enable its GC ABI. */
+	if(size < 0 || mapsize < 0 || (mapsize != 0 && map == nil) ||
+	   mapsize > 0x7fffffff-(sizeof(Type)-sizeof(t->map)))
+		return nil;
+	slots=size/sizeof(void*);
+	if(mapsize > size/(8*sizeof(void*))+(size%(8*sizeof(void*)) != 0))
+		return nil;
+	for(i=0; i<mapsize; i++)
+		for(bit=0; bit<8; bit++)
+			if((map[i] & (0x80>>bit)) &&
+			   (i*8+bit >= slots || size%sizeof(void*) != 0))
+				return nil;
+	t = mallocz(sizeof(Type)-sizeof(t->map)+mapsize, 1);
 	if(t != nil) {
 		t->ref = 1;
 		t->free = destroy;
 		t->mark = markheap;
 		t->size = size;
 		t->np = mapsize;
-		memmove(t->map, map, mapsize);
+		if(mapsize != 0)
+			memmove(t->map, map, mapsize);
 	}
 	return t;
 }
@@ -281,81 +294,93 @@ freetype(Type *t)
 	free(t);
 }
 
+
+/* Retain mapped fields using byte-safe loads and the existing mark barrier. */
 void
-incmem(void *vw, Type *t)
+incmem(void *v, Type *t)
 {
 	Heap *h;
-	uchar *p;
-	int i, c, m;
-	WORD **w, **q, *wp;
+	void *x;
+	int i, bit, c, n;
+	uchar *map;
 
-	w = (WORD**)vw;
-	p = t->map;
-	for(i = 0; i < t->np; i++) {
-		c = *p++;
-		if(c != 0) {
-			q = w;
-			for(m = 0x80; m != 0; m >>= 1) {
-				if((c & m) && (wp = *q) != H) {
-					h = D2H(wp);
-					h->ref++;
-					Setmark(h);
-				}
-				q++;
+	memmove(&n, (uchar*)t+O(Type, np), sizeof(n));
+	map = (uchar*)t+O(Type, map);
+	for(i = 0; i < n; i++){
+		c = map[i];
+		if(c == 0)
+			continue;
+		for(bit = 0; bit < 8; bit++){
+			if(!(c & (0x80>>bit)))
+				continue;
+			memmove(&x, (uchar*)v+((ulong)i*8+bit)*sizeof(x), sizeof(x));
+			if(x != H){
+				h = D2H(x);
+				h->ref++;
+				Setmark(h);
 			}
 		}
-		w += 8;
 	}
 }
 
-void
-scanptrs(void *vw, Type *t, void (*f)(void*))
-{
-	uchar *p;
-	int i, c, m;
-	WORD **w, **q, *wp;
 
-	w = (WORD**)vw;
-	p = t->map;
-	for(i = 0; i < t->np; i++) {
-		c = *p++;
-		if(c != 0) {
-			q = w;
-			for(m = 0x80; m != 0; m >>= 1) {
-				if((c & m) && (wp = *q) != H)
-					f(D2H(wp));
-				q++;
-			}
+/* Visit mapped pointers in their original order without aligned-pointer casts. */
+void
+scanptrs(void *v, Type *t, void (*f)(void*))
+{
+	void *x;
+	int i, bit, c, n;
+	uchar *map;
+
+	memmove(&n, (uchar*)t+O(Type, np), sizeof(n));
+	map = (uchar*)t+O(Type, map);
+	for(i = 0; i < n; i++){
+		c = map[i];
+		if(c == 0)
+			continue;
+		for(bit = 0; bit < 8; bit++){
+			if(!(c & (0x80>>bit)))
+				continue;
+			memmove(&x, (uchar*)v+((ulong)i*8+bit)*sizeof(x), sizeof(x));
+			if(x != H)
+				f(D2H(x));
 		}
-		w += 8;
 	}
 }
 
-void
-initmem(Type *t, void *vw)
-{
-	int c;
-	WORD **w;
-	uchar *p, *ep;
 
-	w = (WORD**)vw;
-	p = t->map;
-	ep = p + t->np;
-	while(p < ep) {
-		c = *p;
-		if(c != 0) {
- 			if(BIT(c, 0)) w[7] = H;
-			if(BIT(c, 1)) w[6] = H;
-			if(BIT(c, 2)) w[5] = H;
-			if(BIT(c, 3)) w[4] = H;
-			if(BIT(c, 4)) w[3] = H;
-			if(BIT(c, 5)) w[2] = H;
-			if(BIT(c, 6)) w[1] = H;
-			if(BIT(c, 7)) w[0] = H;
+/* Read packed descriptors and initialize only mapped fields, preserving scalar bytes. */
+void
+initmem(Type *t, void *v)
+{
+	void *x;
+	int i, bit, c, n;
+	uchar *map;
+
+	x = H;
+	memmove(&n, (uchar*)t+O(Type, np), sizeof(n));
+	map = (uchar*)t+O(Type, map);
+	for(i = 0; i < n; i++){
+		c = map[i];
+		if(c == 0)
+			continue;
+		for(bit = 0; bit < 8; bit++){
+			if(c & (1<<bit))
+				memmove((uchar*)v+((ulong)i*8+7-bit)*sizeof(x), &x, sizeof(x));
 		}
-		p++;
-		w += 8;
 	}
+}
+
+/* Bound the full allocation before multiplication or narrowing to int. */
+void
+acheck(int tsz, WORD sz)
+{
+	if(sz < 0)
+		error(exNegsize);
+	if(tsz < 0 || (uvlong)sz > 0x7fffffff ||
+	   (tsz != 0 && (uvlong)sz >
+	    (0x7fffffff-sizeof(Heap)-sizeof(Array))/(ulong)tsz))
+		error(exHeap);
 }
 
 Heap*
@@ -363,6 +388,8 @@ nheap(int n)
 {
 	Heap *h;
 
+	if(n < 0 || (ulong)n > 0x7fffffff-sizeof(Heap))
+		error(exHeap);
 	h = poolalloc(heapmem, sizeof(Heap)+n);
 	if(h == nil)
 		error(exHeap);
@@ -376,11 +403,30 @@ nheap(int n)
 	return h;
 }
 
+
+/* Reject dead or saturated descriptors before allocating and zeroing an object. */
 Heap*
 heapz(Type *t)
 {
 	Heap *h;
+	int i, bit;
 
+	if(t == nil || t == H || (uintptr)t%sizeof(void*) != 0 ||
+	   (uintptr)t > (uintptr)-1-O(Type, map))
+		error(exHeap);
+	if(t->ref <= 0 || t->ref == 0x7fffffff ||
+	   t->size < 0 || (ulong)t->size > 0x7fffffff-sizeof(Heap))
+		error(exHeap);
+	/* Reject maps which initmem would write beyond the requested object. */
+	if(t->np < 0 || t->np > t->size/(8*sizeof(void*))+(t->size%(8*sizeof(void*)) != 0))
+		error(exHeap);
+	if(t->np != 0 && ((uintptr)t > (uintptr)-1 - offsetof(Type, map) ||
+	   (uintptr)t+offsetof(Type, map) > (uintptr)-1-(uintptr)t->np))
+		error(exHeap);
+	for(i = 0; i < t->np; i++)
+		for(bit = 0; bit < 8; bit++)
+			if((t->map[i] & (0x80>>bit)) && (ulong)i*8+bit >= (ulong)t->size/sizeof(void*))
+				error(exHeap);
 	h = poolalloc(heapmem, sizeof(Heap)+t->size);
 	if(h == nil)
 		error(exHeap);
@@ -397,11 +443,30 @@ heapz(Type *t)
 	return h;
 }
 
+
+/* Check descriptor lifetime and size before acquiring object storage. */
 Heap*
 heap(Type *t)
 {
 	Heap *h;
+	int i, bit;
 
+	if(t == nil || t == H || (uintptr)t%sizeof(void*) != 0 ||
+	   (uintptr)t > (uintptr)-1-O(Type, map))
+		error(exHeap);
+	if(t->ref <= 0 || t->ref == 0x7fffffff ||
+	   t->size < 0 || (ulong)t->size > 0x7fffffff-sizeof(Heap))
+		error(exHeap);
+	/* Reject maps which initmem would write beyond the requested object. */
+	if(t->np < 0 || t->np > t->size/(8*sizeof(void*))+(t->size%(8*sizeof(void*)) != 0))
+		error(exHeap);
+	if(t->np != 0 && ((uintptr)t > (uintptr)-1 - offsetof(Type, map) ||
+	   (uintptr)t+offsetof(Type, map) > (uintptr)-1-(uintptr)t->np))
+		error(exHeap);
+	for(i = 0; i < t->np; i++)
+		for(bit = 0; bit < 8; bit++)
+			if((t->map[i] & (0x80>>bit)) && (ulong)i*8+bit >= (ulong)t->size/sizeof(void*))
+				error(exHeap);
 	h = poolalloc(heapmem, sizeof(Heap)+t->size);
 	if(h == nil)
 		error(exHeap);
@@ -417,12 +482,35 @@ heap(Type *t)
 	return h;
 }
 
+
+/* Reserve both descriptor retains before allocating an array header or payload. */
 Heap*
 heaparray(Type *t, int sz)
 {
 	Heap *h;
 	Array *a;
+	int i, bit;
 
+	/* Header and element descriptors can be the same Type, requiring two retains. */
+	if(t == nil || t == H || (uintptr)t%sizeof(void*) != 0 ||
+	   (uintptr)t > (uintptr)-1-O(Type, map))
+		error(exHeap);
+	if(t->ref <= 0 ||
+	   t->ref > 0x7ffffffe - (t == &Tarray) || Tarray.ref <= 0 || Tarray.ref == 0x7fffffff)
+		error(exHeap);
+	acheck(t->size,sz);
+	/* Validate before initarray publishes a header requiring mapped cleanup. */
+	if(t->np < 0 ||
+	   t->np > t->size/(8*sizeof(void*))+(t->size%(8*sizeof(void*)) != 0))
+		error(exHeap);
+	if(t->np != 0 && ((uintptr)t > (uintptr)-1 - offsetof(Type, map) ||
+	   (uintptr)t+offsetof(Type, map) > (uintptr)-1-(uintptr)t->np))
+		error(exHeap);
+	for(i = 0; i < t->np; i++)
+		for(bit = 0; bit < 8; bit++)
+			if((t->map[i] & (0x80>>bit)) &&
+			   ((ulong)i*8+bit >= (ulong)t->size/sizeof(void*)))
+				error(exHeap);
 	h = nheap(sizeof(Array) + (t->size*sz));
 	h->t = &Tarray;
 	Tarray.ref++;
@@ -441,6 +529,8 @@ hmsize(void *v)
 	return poolmsize(heapmem, v);
 }
 
+
+/* Allocation callers reserve the element Type retain before acquiring storage. */
 void
 initarray(Type *t, Array *a)
 {
@@ -458,76 +548,149 @@ initarray(Type *t, Array *a)
 	}
 }
 
+typedef struct ArrayCopy ArrayCopy;
+
+struct ArrayCopy {
+	Array *source; // Source array stays owned by the caller throughout cloning.
+	Array *result; // Partial destination released by the error protector.
+	int rooted; // One successful external pin while descendant allocations can collect.
+};
+
+
+/* Validate source spans before allocating, then clone mapped fields in every element. */
+static int
+copyarray(void *arg)
+{
+	ArrayCopy *c;
+	Array *sa, *da;
+	Type *t;
+	ulong bytes;
+	int i;
+
+	c = arg;
+	sa = c->source;
+	t = sa->t;
+	if(t == nil || t == H || (uintptr)t%sizeof(void*) != 0 ||
+	   (uintptr)t > (uintptr)-1-O(Type, map) || sa->root == nil)
+		error(exHeap);
+	if(sa->root != H && ((uintptr)sa->root <= sizeof(Heap) ||
+	   (uintptr)sa->root%sizeof(void*) != 0 || D2H(sa->root)->ref == 0))
+		error(exHeap);
+	acheck(t->size, sa->len);
+	if(sa->len != 0 && t->size != 0){
+		/* acheck has already bounded the complete multiplication and allocation. */
+		bytes = (ulong)sa->len*t->size;
+		if(sa->data == nil || sa->data == H ||
+		   (uintptr)sa->data > (uintptr)-1-bytes)
+			error(exHeap);
+	}
+	da = H2D(Array*, heaparray(t, sa->len));
+	c->result = da;
+	if(sa->t->np == 0){
+		if(da->len != 0 && da->t->size != 0)
+			memmove(da->data, sa->data, da->len*da->t->size);
+		return 1;
+	}
+	/* The collector does not scan this C stack while nested arrays allocate. */
+	ptradd(D2H(da));
+	c->rooted = 1;
+	/* Dis data declarations limit nesting to DADEPTH. */
+	for(i = 0; i < sa->len; i++)
+		newmp(da->data+i*da->t->size, sa->data+i*sa->t->size, sa->t);
+	return 1;
+}
+
+
+/* Release the complete partial tree before propagating the original VM error. */
 void*
 arraycpy(Array *sa)
 {
-	int i;
-	Heap *dh;
-	Array *da;
-	uchar *elemp;
-	void **sp, **dp;
+	ArrayCopy c;
 
 	if(sa == H)
 		return H;
-
-	dh = nheap(sizeof(Array) + sa->t->size*sa->len);
-	dh->t = &Tarray;
-	Tarray.ref++;
-	da = H2D(Array*, dh);
-	da->t = sa->t;
-	da->t->ref++;
-	da->len = sa->len;
-	da->root = H;
-	da->data = (uchar*)da + sizeof(Array);
-	if(da->t == &Tarray) {
-		dp = (void**)da->data;
-		sp = (void**)sa->data;
-		/*
-		 * Maximum depth of this recursion is set by DADEPTH
-		 * in include/isa.h
-		 */
-		for(i = 0; i < sa->len; i++)
-			dp[i] = arraycpy(sp[i]);			
+	if(sa == nil || (uintptr)sa <= sizeof(Heap) ||
+	   (uintptr)sa%sizeof(void*) != 0 || (uintptr)sa > (uintptr)-1-sizeof(*sa) ||
+	   D2H(sa)->ref == 0)
+		error(exHeap);
+	c.source = sa;
+	c.result = H;
+	c.rooted = 0;
+	if(kprotect(copyarray, &c)){
+		if(c.rooted)
+			ptrdel(D2H(c.result));
+		return c.result;
 	}
-	else {
-		memmove(da->data, sa->data, da->len*sa->t->size);
-		elemp = da->data;
-		for(i = 0; i < sa->len; i++) {
-			incmem(elemp, da->t);
-			elemp += da->t->size;
-		}
-	}
-	return da;
+	if(c.rooted)
+		ptrdel(D2H(c.result));
+	destroy(c.result);
+	krethrow();
+	return H;
 }
 
+
+/* Read packed maps and validate complete spans before publishing acquired owners. */
 void
 newmp(void *dst, void *src, Type *t)
 {
 	Heap *h;
-	int c, i, m;
-	void **uld, *wp, **q;
+	int c, i, bit, size, pointers;
+	ulong offset;
+	void *wp, *owned;
+	uchar *q, *map;
 
-	memmove(dst, src, t->size);
-	uld = dst;
-	for(i = 0; i < t->np; i++) {
-		c = t->map[i];
-		if(c != 0) {
-			m = 0x80;
-			q = uld;
-			while(m != 0) {
-				if((m & c) && (wp = *q) != H) {
-					h = D2H(wp);
-					if(h->t == &Tarray)
-						*q = arraycpy(wp);
-					else {
-						h->ref++;
-						Setmark(h);
-					}
-				}
-				m >>= 1;
-				q++;
+	if(t == nil || t == H || (uintptr)t > (uintptr)-1-(O(Type, np)+sizeof(pointers)))
+		error(exHeap);
+	memmove(&size, (uchar*)t+O(Type, size), sizeof(size));
+	memmove(&pointers, (uchar*)t+O(Type, np), sizeof(pointers));
+	if(size < 0 || pointers < 0 ||
+	   pointers > size/(8*sizeof(void*))+(size%(8*sizeof(void*)) != 0))
+		error(exHeap);
+	if(size != 0 && (src == nil || src == H || dst == nil || dst == H ||
+	   (uintptr)src > (uintptr)-1-(uintptr)size ||
+	   (uintptr)dst > (uintptr)-1-(uintptr)size))
+		error(exHeap);
+	/* Reject partial pointer slots before initmem can write outside the payload. */
+	if(pointers != 0 && ((uintptr)t > (uintptr)-1 - offsetof(Type, map) ||
+	   (uintptr)t+offsetof(Type, map) > (uintptr)-1-(uintptr)pointers))
+		error(exHeap);
+	map = (uchar*)t+O(Type, map);
+	for(i = 0; i < pointers; i++)
+		for(bit = 0; bit < 8; bit++)
+			if((map[i] & (0x80>>bit)) &&
+			   ((ulong)i*8+bit >= (ulong)size/sizeof(void*)))
+				error(exHeap);
+	if(size != 0)
+		memmove(dst, src, size);
+	initmem(t, dst);
+	for(i = 0; i < pointers; i++){
+		c = map[i];
+		if(c == 0)
+			continue;
+		for(bit = 0; c != 0 && bit < 8; bit++){
+			if((c & (0x80>>bit)) == 0)
+				continue;
+			offset = ((ulong)i*8+bit)*sizeof(void*);
+			q = (uchar*)dst+offset;
+			memmove(&wp, (uchar*)src+offset, sizeof(wp));
+			if(wp == H)
+				continue;
+			if(wp == nil || (uintptr)wp <= sizeof(Heap) ||
+			   (uintptr)wp%sizeof(void*) != 0)
+				error(exHeap);
+			h = D2H(wp);
+			if(h->ref == 0 || h->t == nil || h->t == H)
+				error(exHeap);
+			if(h->t == &Tarray)
+				owned = arraycpy(wp);
+			else{
+				if(h->ref == (ulong)~0)
+					error(exHeap);
+				h->ref++;
+				Setmark(h);
+				owned = wp;
 			}
+			memmove(q, &owned, sizeof(owned));
 		}
-		uld += 8;
 	}
 }

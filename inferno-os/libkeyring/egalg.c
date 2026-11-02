@@ -11,115 +11,139 @@ static char*	pkattr[] = { "p", "alpha", "key", nil };
 static char*	skattr[] = { "p", "alpha", "key", "!secret", nil };
 static char*	sigattr[] = { "r", "s", nil };
 
+/* Parse fields in order and release the partial key at the first invalid integer. */
 static void*
 eg_str2sk(char *str, char **strp)
 {
 	EGpriv *eg;
 	char *p;
 
+	if(strp)
+		*strp = str;
+	if(str == nil)
+		return nil;
+	p = str;
 	eg = egprivalloc();
-	eg->pub.p = base64tobig(str, &p);
-	eg->pub.alpha = base64tobig(p, &p);
-	eg->pub.key = base64tobig(p, &p);
-	eg->secret = base64tobig(p, &p);
+	if(eg == nil)
+		return nil;
+	if((eg->pub.p = base64tobig(p, &p)) == nil)
+		goto bad;
+	if((eg->pub.alpha = base64tobig(p, &p)) == nil)
+		goto bad;
+	if((eg->pub.key = base64tobig(p, &p)) == nil)
+		goto bad;
+	if((eg->secret = base64tobig(p, &p)) == nil)
+		goto bad;
 	if(strp)
 		*strp = p;
-	if(eg->pub.p == nil || eg->pub.alpha == nil || eg->pub.key == nil || eg->secret == nil){
-		egprivfree(eg);
-		return nil;
-	}
 	return eg;
+bad:
+	egprivfree(eg);
+	return nil;
 }
 
+/* Parse fields in order and release the partial key at the first invalid integer. */
 static void*
 eg_str2pk(char *str, char **strp)
 {
 	EGpub *eg;
 	char *p;
 
+	if(strp)
+		*strp = str;
+	if(str == nil)
+		return nil;
+	p = str;
 	eg = egpuballoc();
-	eg->p = base64tobig(str, &p);
-	eg->alpha = base64tobig(p, &p);
-	eg->key = base64tobig(p, &p);
+	if(eg == nil)
+		return nil;
+	if((eg->p = base64tobig(p, &p)) == nil)
+		goto bad;
+	if((eg->alpha = base64tobig(p, &p)) == nil)
+		goto bad;
+	if((eg->key = base64tobig(p, &p)) == nil)
+		goto bad;
 	if(strp)
 		*strp = p;
-	if(eg->p == nil || eg->alpha == nil || eg->key == nil){
-		egpubfree(eg);
-		return nil;
-	}
 	return eg;
+bad:
+	egpubfree(eg);
+	return nil;
 }
 
+/* Parse fields in order and release the partial key at the first invalid integer. */
 static void*
 eg_str2sig(char *str, char **strp)
 {
 	EGsig *eg;
 	char *p;
 
+	if(strp)
+		*strp = str;
+	if(str == nil)
+		return nil;
+	p = str;
 	eg = egsigalloc();
-	eg->r = base64tobig(str, &p);
-	eg->s = base64tobig(p, &p);
+	if(eg == nil)
+		return nil;
+	if((eg->r = base64tobig(p, &p)) == nil)
+		goto bad;
+	if((eg->s = base64tobig(p, &p)) == nil)
+		goto bad;
 	if(strp)
 		*strp = p;
-	if(eg->r == nil || eg->s == nil){
-		egsigfree(eg);
-		return nil;
-	}
 	return eg;
+bad:
+	egsigfree(eg);
+	return nil;
 }
 
+/* Emit every integer field completely; short buffers and failed exports are errors. */
 static int
-eg_sk2str(void *veg, char *buf, int len)
+eg_sk2str(void *value, char *buf, int len)
 {
-	EGpriv *eg;
-	char *cp, *ep;
+	EGpriv *key;
+	mpint *fields[4];
 
-	eg = (EGpriv*)veg;
-	ep = buf + len - 1;
-	cp = buf;
-
-	cp += snprint(cp, ep - cp, "%U\n", eg->pub.p);
-	cp += snprint(cp, ep - cp, "%U\n", eg->pub.alpha);
-	cp += snprint(cp, ep - cp, "%U\n", eg->pub.key);
-	cp += snprint(cp, ep - cp, "%U\n", eg->secret);
-	*cp = 0;
-
-	return cp - buf;
+	if(value == nil)
+		return keyringfields(buf, len, nil, 1);
+	key = value;
+	fields[0] = key->pub.p;
+	fields[1] = key->pub.alpha;
+	fields[2] = key->pub.key;
+	fields[3] = key->secret;
+	return keyringfields(buf, len, fields, nelem(fields));
 }
 
+/* Emit every integer field completely; short buffers and failed exports are errors. */
 static int
-eg_pk2str(void *veg, char *buf, int len)
+eg_pk2str(void *value, char *buf, int len)
 {
-	EGpub *eg;
-	char *cp, *ep;
+	EGpub *key;
+	mpint *fields[3];
 
-	eg = (EGpub*)veg;
-	ep = buf + len - 1;
-	cp = buf;
-
-	cp += snprint(cp, ep - cp, "%U\n", eg->p);
-	cp += snprint(cp, ep - cp, "%U\n", eg->alpha);
-	cp += snprint(cp, ep - cp, "%U\n", eg->key);
-	*cp = 0;
-
-	return cp - buf;
+	if(value == nil)
+		return keyringfields(buf, len, nil, 1);
+	key = value;
+	fields[0] = key->p;
+	fields[1] = key->alpha;
+	fields[2] = key->key;
+	return keyringfields(buf, len, fields, nelem(fields));
 }
 
+/* Emit every integer field completely; short buffers and failed exports are errors. */
 static int
-eg_sig2str(void *veg, char *buf, int len)
+eg_sig2str(void *value, char *buf, int len)
 {
-	EGsig *eg;
-	char *cp, *ep;
+	EGsig *key;
+	mpint *fields[2];
 
-	eg = veg;
-	ep = buf + len - 1;
-	cp = buf;
-
-	cp += snprint(cp, ep - cp, "%U\n", eg->r);
-	cp += snprint(cp, ep - cp, "%U\n", eg->s);
-	*cp = 0;
-
-	return cp - buf;
+	if(value == nil)
+		return keyringfields(buf, len, nil, 1);
+	key = value;
+	fields[0] = key->r;
+	fields[1] = key->s;
+	return keyringfields(buf, len, fields, nelem(fields));
 }
 
 static void*

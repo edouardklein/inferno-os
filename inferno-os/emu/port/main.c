@@ -2,6 +2,8 @@
 #include	"fns.h"
 #include	"error.h"
 #include	"interp.h"
+#include "legacy-native-abi.h"
+#include "native64-scalar-boot.h"
 #include	"kernel.h"
 #include	"draw.h"
 #include	"version.h"
@@ -54,6 +56,7 @@ envusage(void)
 	usage();
 }
 
+/* Recognize a nonempty decimal digit sequence used by command-line options. */
 static int
 isnum(char *p)
 {
@@ -65,22 +68,25 @@ isnum(char *p)
 	return 1;
 }
 
+/* Validate both dimensions before narrowing or changing the current window size. */
 static int
 geom(char *val)
 {
 	char *p;
-	int x, y;
-	if (val == '\0' || (*val < '0' || *val > '9')) 
+	ulong x, y;
+
+	if(val == nil || *val < '0' || *val > '9')
 		return 0;
 	x = strtoul(val, &p, 0);
-	if(x >= 64) 
-		Xsize = x;
-	if (*p++ != 'x' || !isnum(p))
+	if(x > 0x7fffffff || *p != 'x' || !isnum(p+1))
 		return 0;
-	y = strtoul(p, &p, 0);
+	y = strtoul(p+1, &p, 0);
+	if(y > 0x7fffffff || *p != '\0')
+		return 0;
+	if(x >= 64)
+		Xsize = x;
 	if(y >= 48)
 		Ysize = y;
-	if (*p != '\0') return 0;
 	return 1;
 }
 
@@ -232,6 +238,9 @@ nofence(void)
 {
 }
 
+/* Parse startup options within the argument vector before initializing the emulator. */
+
+/* Select either the legacy builtin ABI or the explicit builtin-free scalar runtime. */
 void
 main(int argc, char *argv[])
 {
@@ -249,11 +258,34 @@ main(int argc, char *argv[])
 	opt = getenv("EMU");
 	if(opt != nil && *opt != '\0') {
 		enva[0] = "emu";
-		envc = tokenize(opt, &enva[1], sizeof(enva)-1) + 1;
+		/* Leave space for argv[0] and reject a full vector before its terminator. */
+		envc = tokenize(opt, &enva[1], nelem(enva)-1) + 1;
+		if(envc >= nelem(enva))
+			envusage();
 		enva[envc] = 0;
 		option(envc, enva, envusage);
 	}
 	option(argc, argv, usage);
+#ifdef DIS_NATIVE64_SCALAR_BOOT
+	if(!native64model()){
+		fprint(2, "emu: incompatible native64 scalar layout\n");
+		exits("native64 scalar ABI");
+	}
+	if(vflag){
+#ifdef DIS_NATIVE64_BOOT_MATH
+		fprint(2, "emu: experimental native64 scalar startup with trusted Math; builtin imports are disabled\n");
+#elif defined(DIS_NATIVE64_BOOT_SYS_IO)
+		fprint(2, "emu: experimental native64 scalar startup with trusted Sys I/O; builtin imports are disabled\n");
+#else
+		fprint(2, "emu: experimental native64 scalar startup; builtin modules are disabled\n");
+#endif
+	}
+#else
+	if(!legacynativeabi()){
+		fprint(2, "emu: installed legacy builtin tables require int32/ref32; native64 registration is not enabled\n");
+		exits("native64 builtin ABI");
+	}
+#endif
 	eve = strdup("inferno");
 
 	opt = "interp";

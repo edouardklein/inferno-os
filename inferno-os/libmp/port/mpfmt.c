@@ -3,21 +3,29 @@
 #include <libsec.h>
 #include "dat.h"
 
+/* Treat a truncated base64 encoding as failure, matching the other bases. */
 static int
 to64(mpint *b, char *buf, int len)
 {
 	uchar *p;
 	int n, rv;
+	uvlong needed;
 
 	p = nil;
 	n = mptobe(b, nil, 0, &p);
 	if(n < 0)
 		return -1;
+	needed = 4*(((uvlong)n+2)/3);
+	if(len <= 0 || needed >= (uvlong)len){
+		free(p);
+		return -1;
+	}
 	rv = enc64(buf, len, p, n);
 	free(p);
 	return rv;
 }
 
+/* Encode the exact magnitude length; trailing zero padding changes its value. */
 static int
 to32(mpint *b, char *buf, int len)
 {
@@ -30,12 +38,10 @@ to32(mpint *b, char *buf, int len)
 	if(p == nil)
 		return -1;
 	n = mptobe(b, p, n, nil);
-	if(n < 0)
+	if(n < 0){
+		free(p);
 		return -1;
-
-	// round up buffer size, enc32 only accepts a multiple of 5
-	if(n%5)
-		n += 5 - (n%5);
+	}
 	rv = enc32(buf, len, p, n);
 	free(p);
 	return rv;
@@ -43,6 +49,7 @@ to32(mpint *b, char *buf, int len)
 
 static char set16[] = "0123456789ABCDEF";
 
+/* Walk from one-past-end so zero never forms a pointer before its digits. */
 static int
 to16(mpint *b, char *buf, int len)
 {
@@ -55,8 +62,8 @@ to16(mpint *b, char *buf, int len)
 
 	out = buf;
 	eout = buf+len;
-	for(p = &b->p[b->top-1]; p >= b->p; p--){
-		x = *p;
+	for(p = b->p+b->top; p > b->p;){
+		x = *--p;
 		for(i = Dbits-4; i >= 0; i -= 4){
 			j = 0xf & (x>>i);
 			if(j != 0 || out != buf){

@@ -9,6 +9,7 @@ void	adtdecled(Node *n);
 void	adtdefd(Type*);
 Decl	*adtmeths(Type*);
 void	adtstub(Decl*);
+long	addsize(long, long);
 long	align(long, int);
 void	*allocmem(ulong);
 void	altcheck(Node *an, Type *ret);
@@ -41,6 +42,7 @@ double	canontod(ulong v[2]);
 void	casecheck(Node *cn, Type *ret);
 int	casecmp(Type*, Node*, Node*);
 void	casecom(Node*);
+Long	caseend(Long, int);
 Node	*caselist(Node*, Node*);
 void	casesort(Type*, Label*, Label*, int, int);
 Case	*checklabels(Node *inits, Type *ctype, int nlab, char *title);
@@ -68,8 +70,9 @@ Decl	*declsort(Decl*);
 void	declstart(void);
 void	decltozero(Node *n);
 void	deldecl(Decl*);
+int	declrefsum(int, int); // Checked compiler declaration and temporary reference arithmetic.
 int	dequal(Decl*, Decl*, int);
-long	descmap(Decl*, uchar*, long);
+long	descmap(Decl*, uchar*, long, long);
 void	disaddr(int, Addr*);
 void	disbcon(long);
 void	discon(long);
@@ -241,6 +244,7 @@ int	mpatof(char*, double*);
 Decl	*namedot(Decl*, Sym*);
 Decl	*namesort(Decl*);
 void	narrowmods(void);
+void	native64stubs(Decl*);
 void	nerror(Node*, char*, ...);
 #pragma	varargck	argpos	nerror	2
 int	nested(void);
@@ -335,7 +339,7 @@ Node	*talloc(Node*, Type*, Node*);
 int	tcompat(Type*, Type*, int);
 void tcycle(Type*);
 Decl	*tdecls(void);
-long	tdescmap(Type*, uchar*, long);
+long	tdescmap(Type*, uchar*, long, long);
 void	teqclass(Type*);
 int	tequal(Type*, Type*);
 void	tfree(Node*);
@@ -389,3 +393,7 @@ int	yyparse(void);
 void	zcom(Node *, Node**);
 void zcom0(Decl *, Node**);
 void zcom1(Node *, Node**);
+
+
+/* Emit the opt-in scalar Dis64 image after ordinary IR resolution. */
+void dis64scalar(Decl*, Decl*, Inst*, long, long);

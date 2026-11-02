@@ -176,24 +176,107 @@ reve(Except *e)
 	return l;
 }
 
+typedef struct InlineWalk InlineWalk;
+
+/* Pending AST branches and restoration barriers for inline dependency traversal. */
+struct InlineWalk {
+	Node *node; // Next borrowed AST subtree, nil for a restoration barrier.
+	Decl *restore; // Declaration whose temporary visiting state expires here.
+};
+
+
+/* Check inline dependencies without recursion or looping through unrelated cycles.
+ * Oname is terminal except for candidate function bodies. Temporarily mark active
+ * declarations, cache completed bodies for this query, and restore every mark
+ * on both success and early rejection. Shared candidate DAGs are not expanded
+ * once per incoming path. Ordinary AST child edges must still be acyclic. */
 static int
 ckinline0(Node *n, Decl *d)
 {
-	Decl *dd;
+	enum {
+		InlineNodes = 64, // Pending tasks kept on a fixed host stack.
+		InlineVisiting = -2, // Private active-path marker, never retained on return.
+		InlineChecked = -3, // Successful dependency body, cached only during this query.
+	};
+	InlineWalk inlinework[InlineNodes], *work, *next;
+	Decl *dd, *inlinechanged[InlineNodes], **changed, **grown;
+	ulong used, capacity, changes, change_capacity, i;
+	int result;
 
-	if(n == nil)
-		return 1;
-	if(n->op == Oname){
-		dd = n->decl;
-		if(d == dd)
-			return 0;
-		if(dd->caninline == 1)
-			return ckinline0(dd->init->right, d);
-		return 1;
+	work = inlinework;
+	used = 0;
+	capacity = InlineNodes;
+	changed = inlinechanged;
+	changes = 0;
+	change_capacity = InlineNodes;
+	result = 1;
+	for(;;){
+		while(n != nil){
+			dd = nil;
+			if(n->op == Oname){
+				dd = n->decl;
+				if(dd == d || dd->caninline == InlineVisiting){
+					result = 0;
+					goto done;
+				}
+				if(dd->caninline != 1)
+					break;
+			}else if(n->right == nil){
+				n = n->left;
+				continue;
+			}
+			if(used == capacity){
+				if(capacity > (ulong)-1/2/sizeof(*work))
+					fatal("inline traversal storage overflow");
+				next = malloc(2*capacity*sizeof(*work));
+				if(next == nil)
+					fatal("out of memory checking inline dependencies");
+				memmove(next, work, used*sizeof(*work));
+				if(work != inlinework)
+					free(work);
+				work = next;
+				capacity *= 2;
+			}
+			work[used].restore = dd;
+			work[used++].node = dd == nil ? n->right : nil;
+			if(dd != nil){
+				if(changes == change_capacity){
+					if(change_capacity > (ulong)-1/2/sizeof(*changed))
+						fatal("inline cleanup storage overflow");
+					grown = malloc(2*change_capacity*sizeof(*changed));
+					if(grown == nil)
+						fatal("out of memory retaining inline cleanup");
+					memmove(grown, changed, changes*sizeof(*changed));
+					if(changed != inlinechanged)
+						free(changed);
+					changed = grown;
+					change_capacity *= 2;
+				}
+				changed[changes++] = dd;
+				dd->caninline = InlineVisiting;
+				n = dd->init->right;
+			}else
+				n = n->left;
+		}
+		if(used == 0)
+			break;
+		used--;
+		if(work[used].restore != nil)
+			work[used].restore->caninline = InlineChecked;
+		n = work[used].node;
 	}
-	return ckinline0(n->left, d) && ckinline0(n->right, d);
+done:
+	/* Completed bodies and active-path marks are private to this one query. */
+	for(i = 0; i < changes; i++)
+		changed[i]->caninline = 1;
+	if(changed != inlinechanged)
+		free(changed);
+	if(work != inlinework)
+		free(work);
+	return result;
 }
 
+/* Publish the dependency check only after its temporary candidate marks are restored. */
 static void
 ckinline(Decl *d)
 {
@@ -306,7 +389,12 @@ if(debug['v']) print("fncom: %s %d %p\n", d->sym->name, d->refs, d);
 
 	excs = reve(excs);
 
-	if(gendis){
+	if(emitscalar64){
+		if(excs != nil || ldts != nil || impdecls->next != nil)
+			error(entry == nil ? impdecl->src.start : entry->src.start, "Dis64 scalar: imports, linkage and exception tables are not admitted");
+		else
+			dis64scalar(entry, globals, firstinst, ninst, offset);
+	}else if(gendis){
 		discon(XMAGIC);
 		hints = 0;
 		if(mustcompile)
@@ -708,10 +796,12 @@ bccom(Node *n, Inst **bs)
 	bs[ok] = p;
 }
 
+/* Expand only bounded dense int labels, using wide endpoint arithmetic. */
 static int
 dogoto(Case *c)
 {
-	int i, j, k, n, r, q, v;
+	int i, k, n;
+	Long j, r, q, v;
 	Label *l, *nl;
 	Src *src;
 
@@ -720,7 +810,7 @@ dogoto(Case *c)
 	if(n == 0)
 		return 0;
 	r = l[n-1].stop->val - l[0].start->val+1;
-	if(r >= 3 && r <= 3*n){
+	if(r >= 3 && r <= 3*(Long)n && r <= 0x7fffffff/sizeof(*nl)){
 		if(r != n){
 			/* remove ranges, fill in gaps */
 			c->nlab = r;
@@ -749,10 +839,12 @@ dogoto(Case *c)
 	return 0;
 }
 
+/* Walk inclusive int endpoints without overflowing at the largest label. */
 static void
 fillrange(Case *c, Node *nn, Inst *in)
 {
-	int i, j, n, p, q;
+	int i, n;
+	Long j, p, q;
 	Label *l;
 
 	l = c->labs;
@@ -783,6 +875,19 @@ nconstqual(Node *s1)
 	return n;
 }
 
+/* Keep a maximum endpoint representable; casecom handles equality separately. */
+Long
+caseend(Long high, int big)
+{
+	Long maximum;
+
+	maximum = big ? (Long)0x7fffffffffffffffLL : 0x7fffffffL;
+	if(high == maximum)
+		return high;
+	return high+1;
+}
+
+/* Emit compatible case tables, guarding maximum labels before exclusive bounds. */
 void
 casecom(Node *cn)
 {
@@ -790,17 +895,18 @@ casecom(Node *cn)
 	Case *c;
 	Decl *d;
 	Type *ctype;
-	Inst *j, *jmps, *wild, *k, *j1, *j2;
+	Inst *j, *jmps, *wild, *k, *j1, *j2, *maxcase;
 	Node *n, *p, *left, tmp, nto, tmpc;
 	Label *labs;
 	char buf[32];
 	int i, nlab, op, needwild, igoto;
+	Long maximum;
 
 	c = cn->ty->cse;
 
 	needwild = cn->op != Opick || nconstqual(cn->right) != cn->left->right->ty->tof->decl->tag;
 	igoto = cn->left->ty == tint && dogoto(c);
-	j1 = j2 = nil;
+	j1 = j2 = maxcase = nil;
 
 	/*
 	 * generate global which has case labels
@@ -845,6 +951,18 @@ casecom(Node *cn)
 
 	labs = c->labs;
 	nlab = c->nlab;
+
+	maximum = ctype == tbig ? (Long)0x7fffffffffffffffLL : 0x7fffffffL;
+	if(!igoto && (ctype == tint || ctype == tbig) && nlab > 0 &&
+	   labs[nlab-1].stop->val == maximum){
+		/* Snapshot once: the guard and table must read the same case value. */
+		talloc(&tmpc, ctype, nil);
+		tmpc.src = left->src;
+		genrawop(&left->src, ctype == tbig ? IMOVL : IMOVW, left, nil, &tmpc);
+		left = &tmpc;
+		maxcase = genrawop(&left->src, ctype == tbig ? IBEQL : IBEQW,
+			sumark(labs[nlab-1].stop), left, nil);
+	}
 
 	if(igoto){
 		if(labs[0].start->val != 0){
@@ -917,6 +1035,8 @@ casecom(Node *cn)
 		jmps = j;
 	}
 	patch(jmps, nextinst());
+	if(maxcase != nil)
+		patch(maxcase, labs[nlab-1].inst);
 	if(wild == nil && needwild)
 		wild = nextinst();
 
@@ -1200,71 +1320,128 @@ excom(Node *en)
 	c->iwild = wild;
 }
 
-/*
- * rewrite the communication operand
- * allocate any temps needed for holding value to send or receive
- */
-Node*
-rewritecomm(Node *n, Node *comm, Node *tmp, Node *slot)
-{
-	Node *adr;
-	Inst *p;
 
-	if(n == nil)
-		return nil;
-	adr = nil;
-	if(n == comm){
-		if(comm->op == Osnd && sumark(n->right)->addable < Rcant)
-			adr = n->right;
-		else{
-			adr = talloc(tmp, n->ty, nil);
-			tmp->src = n->src;
-			if(comm->op == Osnd){
-				ecom(&n->right->src, tmp, n->right);
-				tfreenow();
-			}
-			else
-				trelease(tmp);
+/* Deferred operand cells are read only after all earlier left-subtree callbacks finish. */
+typedef struct CommRewrite CommRewrite;
+
+struct CommRewrite {
+	Node **slot; // Root or child cell receiving the completed result.
+	Node *node; // Captured subtree returned after both children finish.
+	int finish; // Publish a completed subtree instead of entering a new child.
+};
+
+
+/* Rewrite communication operands in preorder while preserving callback and mutation order. */
+Node*
+rewritecomm(Node *root, Node *comm, Node *tmp, Node *slot)
+{
+	CommRewrite local[32], *work, *grown, frame;
+	Node *n, *adr, **slotp;
+	Inst *p;
+	int used, capacity;
+
+	work = local;
+	used = 1;
+	capacity = nelem(local);
+	work[0].slot = &root;
+	work[0].node = nil;
+	work[0].finish = 0;
+	while(used != 0){
+		frame = work[--used];
+		slotp = frame.slot;
+		if(frame.finish){
+			*slotp = frame.node;
+			continue;
 		}
+		n = *slotp;
+		if(n == nil)
+			continue;
+		adr = nil;
+		if(n == comm){
+			if(comm->op == Osnd && sumark(n->right)->addable < Rcant)
+				adr = n->right;
+			else{
+				adr = talloc(tmp, n->ty, nil);
+				tmp->src = n->src;
+				if(comm->op == Osnd){
+					ecom(&n->right->src, tmp, n->right);
+					tfreenow();
+				}
+				else
+					trelease(tmp);
+			}
+		}
+		if(n->right == comm && n->op == Oas && comm->op == Orcv
+		&& sumark(n->left)->addable < Rcant && (n->left->op != Oname || n->left->decl != nildecl))
+			adr = n->left;
+		if(adr != nil){
+			p = genrawop(&comm->left->src, ILEA, adr, nil, slot);
+			p->m.offset = adr->ty->size;	/* for optimizer */
+			if(comm->op == Osnd)
+				p->m.reg = 1;	/* for optimizer */
+			*slotp = adr;
+			continue;
+		}
+		/* Publish the captured subtree only after its deferred children return. */
+		if(capacity-used < 3){
+			if(capacity > 0x7fffffff/2/sizeof(*work))
+				fatal("communication expression too complex");
+			capacity *= 2;
+			grown = allocmem(capacity*sizeof(*grown));
+			memmove(grown, work, used*sizeof(*grown));
+			if(work != local)
+				free(work);
+			work = grown;
+		}
+		work[used].slot = slotp;
+		work[used].node = n;
+		work[used++].finish = 1;
+		/* Read even initially nil cells after earlier callbacks have finished. */
+		work[used].slot = &n->right;
+		work[used].node = nil;
+		work[used++].finish = 0;
+		work[used].slot = &n->left;
+		work[used].node = nil;
+		work[used++].finish = 0;
 	}
-	if(n->right == comm && n->op == Oas && comm->op == Orcv
-	&& sumark(n->left)->addable < Rcant && (n->left->op != Oname || n->left->decl != nildecl))
-		adr = n->left;
-	if(adr != nil){
-		p = genrawop(&comm->left->src, ILEA, adr, nil, slot);
-		p->m.offset = adr->ty->size;	/* for optimizer */
-		if(comm->op == Osnd)
-			p->m.reg = 1;	/* for optimizer */
-		return adr;
-	}
-	n->left = rewritecomm(n->left, comm, tmp, slot);
-	n->right = rewritecomm(n->right, comm, tmp, slot);
-	return n;
+	if(work != local)
+		free(work);
+	return root;
 }
 
-/*
- * merge together two sorted lists, yielding a sorted list
- */
+
+/* Compare local groups by reuse, size, references and name without signed subtraction. */
+static int
+declcompare(Decl *e, Decl *f)
+{
+	long es, fs;
+	int order;
+
+	es = e->ty->size;
+	fs = f->ty->size;
+	order = (e->link == nil)-(f->link == nil);
+	if(order == 0 && (es <= IBY2WD || fs <= IBY2WD))
+		order = (fs > es)-(fs < es);
+	if(order == 0)
+		order = (e->refs > f->refs)-(e->refs < f->refs);
+	if(order == 0)
+		order = (fs > es)-(fs < es);
+	if(order == 0)
+		order = strcmp(f->sym->name, e->sym->name);
+	return order;
+}
+
+
+/* Merge sorted local lists stably, retaining every continuation in its original group. */
 static Decl*
 declmerge(Decl *e, Decl *f)
 {
 	Decl rock, *d;
-	int es, fs, v;
+	int v;
 
 	d = &rock;
 	while(e != nil && f != nil){
-		fs = f->ty->size;
-		es = e->ty->size;
-		/* v = 0; */
-		v = (e->link == nil) - (f->link == nil);
-		if(v == 0 && (es <= IBY2WD || fs <= IBY2WD))
-			v = fs - es;
-		if(v == 0)
-			v = e->refs - f->refs;
-		if(v == 0)
-			v = fs - es;
-		if(v == 0)
-			v = -strcmp(e->sym->name, f->sym->name);
+		v = declcompare(e, f);
 		if(v >= 0){
 			d->next = e;
 			d = e;
@@ -1282,7 +1459,6 @@ declmerge(Decl *e, Decl *f)
 				f = f->next;
 			}
 		}
-		/* d = d->next; */
 	}
 	if(e != nil)
 		d->next = e;

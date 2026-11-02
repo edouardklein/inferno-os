@@ -4,6 +4,7 @@
 #include	<interp.h>
 #include	<isa.h>
 #include	"runt.h"
+#include "vmfetch.h"
 
 /*
  * Enable the heap device for environments that allow debugging =>
@@ -419,11 +420,12 @@ progclose(Chan *c)
 	}
 }
 
+/* Sum native allocation sizes without aligned frame reads or signed overflow. */
 static int
 progsize(Prog *p)
 {
-	int size;
-	Frame *f;
+	uvlong size;
+	Frame *f, frame;
 	uchar *fp;
 	Modlink *m;
 
@@ -437,17 +439,18 @@ progsize(Prog *p)
 	fp = p->R.FP;
 	while(fp != nil) {
 		f = (Frame*)fp;
-		fp = f->fp;
-		if(f->mr != nil) {
-			if(f->mr->MP != H)
-				size += hmsize(D2H(f->mr->MP));
-			if(f->mr->prog != nil)
-				size += msize(f->mr->prog);
+		memmove(&frame, fp, sizeof(frame));
+		fp = frame.fp;
+		if(frame.mr != nil) {
+			if(frame.mr->MP != H)
+				size += hmsize(D2H(frame.mr->MP));
+			if(frame.mr->prog != nil)
+				size += msize(frame.mr->prog);
 		}
-		if(f->t == nil)
+		if(frame.t == nil)
 			size += msize(SEXTYPE(f));
 	}
-	return size/1024;
+	return size/1024 > 0x7fffffff ? 0x7fffffff : (int)(size/1024);
 }
 
 static long
@@ -543,15 +546,18 @@ pc2dispc(Inst *pc, Module *mod)
 	return 0;
 }
 
+/* Format captured frame links and stop before reconstructing a root caller PC. */
 static int
 progstack(REG *reg, int state, char *va, int count, long offset)
 {
 	int n;
-	Frame *f;
+	Frame *f, frame;
 	Inst *pc;
 	uchar *fp;
 	Modlink *m;
 
+	if(count <= 0)
+		return 0;
 	n = 0;
 	m = reg->M;
 	fp = reg->FP;
@@ -586,10 +592,13 @@ progstack(REG *reg, int state, char *va, int count, long offset)
 				n = 0;
 		}
 
-		pc = f->lr;
-		fp = f->fp;
-		if(f->mr != nil)
-			m = f->mr;
+		memmove(&frame, fp, sizeof(frame));
+		fp = frame.fp;
+		if(fp == nil)
+			break;
+		pc = frame.lr;
+		if(frame.mr != nil)
+			m = frame.mr;
 		if(!m->compiled)
 			pc--;
 		else if(m->m->pctab != nil)
@@ -598,6 +607,7 @@ progstack(REG *reg, int state, char *va, int count, long offset)
 	return n;
 }
 
+/* Count frames through native pointer copies, including four-byte aligned slots. */
 static int
 calldepth(REG *reg)
 {
@@ -605,15 +615,18 @@ calldepth(REG *reg)
 	uchar *fp;
 
 	n = 0;
-	for(fp = reg->FP; fp != nil; fp = ((Frame*)fp)->fp)
+	for(fp = reg->FP; fp != nil; ){
 		n++;
+		memmove(&fp, fp+O(Frame, fp), sizeof(fp));
+	}
 	return n;
 }
 
+/* Read exact native widths from Dis-aligned slots and bound output pagination. */
 static int
 progheap(Heapqry *hq, char *va, int count, ulong offset)
 {
-	WORD *w;
+	WORD word;
 	void *p;
 	List *hd;
 	Array *a;
@@ -623,21 +636,25 @@ progheap(Heapqry *hq, char *va, int count, ulong offset)
 	Channel *c;
 	ulong addr;
 	String *ss;
-	union { REAL r; LONG l; WORD w[2]; } rock;
-	int i, s, n, len, signed_off;
+	union { REAL r; LONG l; } rock;
+	int i, s, n, len;
+	uvlong skip;
 	Type *t;
 
+	if(count <= 0)
+		return 0;
 	n = 0;
 	s = 0;
-	signed_off = offset;
+	skip = offset;
 	addr = hq->addr;
-	for(i = 0; i < hq->count; i++) {
+	for(i = 0; i < hq->count && n < count; i++) {
 		switch(hq->fmt) {
 		case 'W':
 			if(addr & 3)
 				return -1;
-			n += snprint(va+n, count-n, "%d\n", *(WORD*)addr);
-			s = sizeof(WORD);
+			memmove(&word, (void*)addr, sizeof(word));
+			n += snprint(va+n, count-n, "%lld\n", (vlong)word);
+			s = sizeof(word);
 			break;
 		case 'B':
 			n += snprint(va+n, count-n, "%d\n", *(BYTE*)addr);
@@ -646,75 +663,73 @@ progheap(Heapqry *hq, char *va, int count, ulong offset)
 		case 'V':
 			if(addr & 3)
 				return -1;
-			w = (WORD*)addr;
-			rock.w[0] = w[0];
-			rock.w[1] = w[1];
+			memmove(&rock.l, (void*)addr, sizeof(rock.l));
 			n += snprint(va+n, count-n, "%lld\n", rock.l);
 			s = sizeof(LONG);
 			break;
 		case 'R':
 			if(addr & 3)
 				return -1;
-			w = (WORD*)addr;
-			rock.w[0] = w[0];
-			rock.w[1] = w[1];
+			memmove(&rock.r, (void*)addr, sizeof(rock.r));
 			n += snprint(va+n, count-n, "%g\n", rock.r);
 			s = sizeof(REAL);
 			break;
 		case 'I':
-			if(addr & 3)
-				return -1;
 			for(m = modules; m != nil; m = m->link)
 				if(m == (Module*)hq->module)
 					break;
 			if(m == nil)
 				error(Ebadctl);
-			addr = (ulong)(m->prog+addr);
-			n += snprint(va+n, count-n, "%D\n", (Inst*)addr);
-			s = sizeof(Inst);
+			if(m->compiled || m->prog == nil || m->prog == H ||
+			   m->nprog <= 0 || addr >= (ulong)m->nprog)
+				return -1;
+			n += snprint(va+n, count-n, "%D\n", m->prog+addr);
+			s = 1;
 			break;
 		case 'P':
 			if(addr & 3)
 				return -1;
-			p = *(void**)addr;
+			memmove(&p, (void*)addr, sizeof(p));
 			fmt = "nil\n";
 			if(p != H)
 				fmt = "%lux\n";
-			n += snprint(va+n, count-n, fmt, p);
-			s = sizeof(WORD);
+			n += snprint(va+n, count-n, fmt, (ulong)p);
+			s = sizeof(p);
 			break;
 		case 'L':
 			if(addr & 3)
 				return -1;
-			hd = *(List**)addr;
-			if(hd == H || D2H(hd)->t != &Tlist)
+			memmove(&hd, (void*)addr, sizeof(hd));
+			if(hd == nil || hd == H || D2H(hd)->t != &Tlist)
 				return -1;
 			n += snprint(va+n, count-n, "%lux.%lux\n", (ulong)&hd->tail, (ulong)hd->data);
-			s = sizeof(WORD);
+			s = sizeof(p);
 			break;
 		case 'A':
 			if(addr & 3)
 				return -1;
-			a = *(Array**)addr;
+			memmove(&a, (void*)addr, sizeof(a));
 			if(a == H)
 				n += snprint(va+n, count-n, "nil\n");
 			else {
-				if(D2H(a)->t != &Tarray)
+				if(a == nil || D2H(a)->t != &Tarray)
 					return -1;
-				n += snprint(va+n, count-n, "%d.%lux\n", a->len, (ulong)a->data);
+				n += snprint(va+n, count-n, "%lld.%lux\n", (vlong)a->len, (ulong)a->data);
 			}
-			s = sizeof(WORD);
+			s = sizeof(p);
 			break;
 		case 'C':
 			if(addr & 3)
 				return -1;
-			ss = *(String**)addr;
+			memmove(&ss, (void*)addr, sizeof(ss));
 			if(ss == H)
 				ss = &snil;
 			else
-			if(D2H(ss)->t != &Tstring)
+			if(ss == nil || D2H(ss)->t != &Tstring)
 				return -1;
-			n += snprint(va+n, count-n, "%d.", abs(ss->len));
+			if(ss->len == (-0x7fffffff-1))
+				return -1;
+			n += snprint(va+n, count-n, "%d.", (ss->len < 0 ? -ss->len : ss->len));
 			str = string2c(ss);
 			len = strlen(str);
 			if(count-n < len)
@@ -723,63 +738,77 @@ progheap(Heapqry *hq, char *va, int count, ulong offset)
 				memmove(va+n, str, len);
 				n += len;
 			}
+			s = sizeof(ss);
 			break;
 		case 'M':
 			if(addr & 3)
 				return -1;
-			ml = *(Modlink**)addr;
-			fmt = ml == H ? "nil\n" : "%lux\n";
-			n += snprint(va+n, count-n, fmt, ml->MP);
-			s = sizeof(WORD);
+			memmove(&ml, (void*)addr, sizeof(ml));
+			if(ml == H)
+				n += snprint(va+n, count-n, "nil\n");
+			else{
+				if(ml == nil)
+					return -1;
+				n += snprint(va+n, count-n, "%lux\n", (ulong)ml->MP);
+			}
+			s = sizeof(p);
 			break;
 		case 'c':
 			if(addr & 3)
 				return -1;
-			c = *(Channel**)addr;
+			memmove(&c, (void*)addr, sizeof(c));
 			if(c == H)
 				n += snprint(va+n, count-n, "nil\n");
 			else{
+				if(c == nil || c->buf == nil)
+					return -1;
 				t = D2H(c)->t;
 				if(t != &Tchannel && t != Trdchan && t != Twrchan)
 					return -1;
 				if(c->buf == H)
 					n += snprint(va+n, count-n, "0.%lux\n", (ulong)c);
 				else
-					n += snprint(va+n, count-n, "%d.%lux.%d.%d\n", c->buf->len, (ulong)c->buf->data, c->front, c->size);
+					n += snprint(va+n, count-n, "%lld.%lux.%d.%d\n",
+						(vlong)c->buf->len, (ulong)c->buf->data, c->front, c->size);
 			}
+			s = sizeof(c);
 			break;
 			
 		}
 		addr += s;
-		if(signed_off > 0) {
-			signed_off -= n;
-			if(signed_off < 0) {
-				memmove(va, va+n+signed_off, -signed_off);
-				n = -signed_off;
-			}
-			else
+		if(skip > 0){
+			if(skip >= (uvlong)n){
+				skip -= n;
 				n = 0;
+			}else{
+				memmove(va, va+(ulong)skip, n-(int)skip);
+				n -= (int)skip;
+				skip = 0;
+			}
 		}
 	}
 	return n;
 }
 
+/* Bound name formatting and capture an unaligned builtin caller frame once. */
 WORD
 modstatus(REG *r, char *ptr, int len)
 {
 	Inst *PC;
-	Frame *f;
+	Frame frame;
 
 	if(r->M->m->name[0] == '$') {
-		f = (Frame*)r->FP;
-		snprint(ptr, len, "%s[%s]", f->mr->m->name, r->M->m->name);
-		if(f->mr->compiled)
-			return (WORD)f->lr;
-		return f->lr - f->mr->prog;
+		memmove(&frame, r->FP, sizeof(frame));
+		if(len > 0)
+			snprint(ptr, len, "%s[%s]", frame.mr->m->name, r->M->m->name);
+		if(frame.mr->compiled)
+			return (WORD)(uintptr)frame.lr;
+		return frame.lr - frame.mr->prog;
 	}
-	memmove(ptr, r->M->m->name, len);
+	if(len > 0)
+		snprint(ptr, len, "%s", r->M->m->name);
 	if(r->M->compiled)
-		return (WORD)r->PC;
+		return (WORD)(uintptr)r->PC;
 	PC = r->PC;
 	/* should really check for blocked states */
 	if(PC > r->M->prog)
@@ -1374,17 +1403,22 @@ dbgblock(Prog *p)
 		qproduce(ctl->q, "run", 3);
 }
 
+/* Execute checked C steps while retaining debugger stop, child and breakpoint notifications. */
 void
 dbgxec(Prog *p)
 {
+	VmFetch fetched;
+	Module *module;
+	String *load;
+	void *loadslot;
 	Bpt *b;
 	Prog *kid;
 	Osenv *env;
 	Progctl *ctl;
 	int op, pc, n;
-	char buf[ERRMAX+10];
-	extern void (*dec[])(void);
+	char buf[ERRMAX+10], *path;
 
+	vmprocess(p);
 	env = p->osenv;
 	ctl = env->debug;
 	ctl->ref++;
@@ -1393,11 +1427,10 @@ dbgxec(Prog *p)
 		nexterror();
 	}
 
-	R = p->R;
-	R.MP = R.M->MP;
-
-	R.IC = p->quanta;
-	if((ulong)R.IC > ctl->step)
+	vmstart(p);
+	if(ctl->step < 0)
+		error(exInval);
+	if(R.IC > ctl->step)
 		R.IC = ctl->step;
 	if(ctl->stop)
 		R.IC = 0;
@@ -1405,22 +1438,17 @@ dbgxec(Prog *p)
 
 	buf[0] = '\0';
 
-	if(R.IC != 0 && R.M->compiled) {
-		comvec();
-		if(p != currun())
-			dbgblock(p);
-		goto save;
-	}
-
-	while(R.IC != 0) {
-		if(0)
-			print("step: %lux: %s %4ld %D\n",
-				(ulong)p, R.M->m->name, R.PC-R.M->prog, R.PC);
-
-		dec[R.PC->add]();
-		op = R.PC->op;
-		R.PC++;
-		optab[op]();
+	while(R.IC > 0){
+		if(!vmfetch(&fetched)){
+			vmnative();
+			if(p != currun())
+				dbgblock(p);
+			goto save;
+		}
+		op = fetched.op;
+		vmdecode(&fetched);
+		loadslot = R.s;
+		vmrun(&fetched);
 
 		/*
 		 * check notification about new progs
@@ -1428,12 +1456,17 @@ dbgxec(Prog *p)
 		if(op == ISPAWN || op == IMSPAWN) {
 			/* pick up the kid from the end of the run queue */
 			kid = delruntail(Pdebug);
+			if(kid == nil || kid == H)
+				error(exSpawn);
 			n = snprint(buf, sizeof buf, "new %d", kid->pid);
 			qproduce(ctl->q, buf, n);
 			buf[0] = '\0';
 		}
 		if(op == ILOAD) {
-			n = snprint(buf, sizeof buf, "load %s", string2c(*(String**)R.s));
+			if(loadslot == nil || loadslot == H || (uintptr)loadslot > (uintptr)-1-sizeof(load))
+				error(exBounds);
+			memmove(&load, loadslot, sizeof(load));
+			n = snprint(buf, sizeof buf, "load %s", string2c(load));
 			qproduce(ctl->q, buf, n);
 			buf[0] = '\0';
 		}
@@ -1447,20 +1480,25 @@ dbgxec(Prog *p)
 		/*
 		 * check for blocked progs
 		 */
-		if(R.IC == 1 && p != currun())
+		if(R.IC <= 1 && p != currun())
 			dbgblock(p);
 		if(ctl->stop)
 			R.IC = 1;
-		R.IC--;
+		vmyield();
 
 		if(ctl->bpts == nil)
 			continue;
 
-		pc = R.PC - R.M->prog;
+		pc = vmlocation(&module);
+		if(pc < 0)
+			continue;
+		memmove(&path, (uchar*)module+O(Module, path), sizeof(path));
+		if(path == nil || path == H)
+			error(exModule);
 		for(b = ctl->bpts; b != nil; b = b->next) {
 			if(pc == b->pc &&
-			  (strcmp(R.M->m->path, b->path) == 0 ||
-			   strcmp(R.M->m->path, b->file) == 0)) {
+			  (strcmp(path, b->path) == 0 ||
+			   strcmp(path, b->file) == 0)) {
 				strcpy(buf, "breakpoint");
 				goto save;
 			}

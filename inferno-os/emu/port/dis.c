@@ -2,9 +2,12 @@
 #include	"fns.h"
 #include	<isa.h>
 #include	<interp.h>
+#include "native64-caller.h"
 #include	<kernel.h>
 #include	"error.h"
 #include	"raise.h"
+#include	"vmstartup.h"
+#include "native64-scalar-boot.h"
 
 struct
 {
@@ -23,13 +26,16 @@ struct
 	Atidle*	idletasks;
 } isched;
 
-int	bflag;
 int	cflag;
 uvlong	gcbusy;
 uvlong	gcidle;
 uvlong	gcidlepass;
 uvlong	gcpartial;
-int keepbroken = 1;
+#ifdef DIS_NATIVE64_SCALAR_BOOT
+int keepbroken = 0; // The scalar console has no admitted shell/debugger to resume broken programs.
+#else
+int keepbroken = 1; // Preserve ordinary Inferno debugging and broken-program retention.
+#endif
 extern int	vflag;
 static Prog*	proghash[64];
 
@@ -84,10 +90,12 @@ nprog(void)
 	return n;
 }
 
+
+/* Run up to three completed GC epochs without adding to a signed color selector. */
 static void
 execatidle(void)
 {
-	int done;
+	ulong epoch;
 
 	if(tready(nil))
 		return;
@@ -96,8 +104,8 @@ execatidle(void)
 	up->type = IdleGC;
 	up->iprog = nil;
 	addrun(up->prog);
-	done = gccolor+3;
-	while(gccolor < done && gcruns()) {
+	epoch = gcepochs;
+	while((ulong)(gcepochs-epoch) < 3 && gcruns()) {
 		if(isched.vmq != nil || isched.runhd != isched.runtl) {
 			gcpartial++;
 			break;
@@ -111,12 +119,64 @@ execatidle(void)
 	delrunq(up->prog);
 }
 
+/* Root-group allocation must finish before the Prog enters scheduler lists. */
+static int
+newrootgrp(void *arg)
+{
+	newgrp(arg);
+	return 1;
+}
+
+typedef struct NewProgEnv NewProgEnv;
+struct NewProgEnv {
+	Prog *parent;
+	Prog *child;
+};
+
+/* Copy fallible environment storage before joining any scheduler or group list. */
+static int
+newprogenv(void *arg)
+{
+	NewProgEnv *c;
+	Prog *p, *n;
+	Osenv *on, *op;
+
+	c = arg;
+	p = c->parent;
+	n = c->child;
+	op = p->osenv;
+	if(p == currun()){
+		/* FPsave may change native masks; leave the parent's environment live. */
+		FPsave(&op->fpu);
+		FPrestore(&op->fpu);
+	}
+	memmove(n->osenv, op, sizeof(Osenv));
+	on = n->osenv;
+	on->waitq = op->childq;
+	on->childq = nil;
+	on->debug = nil;
+	on->user = nil;
+	kstrdup(&on->user, op->user);
+	on->errstr = on->errbuf0;
+	on->syserrstr = on->errbuf1;
+	/* A waiting allocation can resume after the parent or its group was killed. */
+	if(p->group != nil)
+		p->flags |= p->group->flags & Pkilled;
+	if(p->kill != nil)
+		error(p->kill);
+	if(p->flags & Pkilled)
+		error("");
+	return 1;
+}
+
+/* Publish a process only after its fallible private resources are complete. */
 Prog*
 newprog(Prog *p, Modlink *m)
 {
 	Heap *h;
 	Prog *n, **ph;
-	Osenv *on, *op;
+	Osenv *on;
+	NewProgEnv env;
 	static int pidnum;
 
 	if(p != nil){
@@ -127,41 +187,46 @@ newprog(Prog *p, Modlink *m)
 		if(p->flags & Pkilled)
 			error("");
 	}
-	n = malloc(sizeof(Prog)+sizeof(Osenv));
-	if(n == 0){
-		if(p == nil)
-			panic("no memory");
-		else
-			error(exNomem);
-	}
-
-	n->pid = ++pidnum;
-	if(n->pid <= 0)
+	if(pidnum == 0x7fffffff)
 		panic("no pids");
+	n = malloc(sizeof(Prog)+sizeof(Osenv));
+	if(n == nil)
+		error(exNomem);
+	n->pid = ++pidnum;
+	n->native64epoch = 1;
+	n->native64holds = 0;
+	n->native64live = nil;
 	n->group = nil;
-
-	if(isched.tail != nil) {
-		n->prev = isched.tail;
-		isched.tail->next = n;
-	}
-	else {
-		isched.head = n;
-		n->prev = nil;
-	}
-	isched.tail = n;
-
-	ph = pidlook(n->pid);
-	if(*ph != nil)
-		panic("dup pid");
-	n->pidlink = nil;
-	*ph = n;
-
-	n->osenv = (Osenv*)((uchar*)n + sizeof(Prog));
+	n->flags = 0;
+	n->osenv = (Osenv*)((uchar*)n+sizeof(Prog));
 	n->xec = xec;
 	n->quanta = PQUANTA;
-	n->flags = 0;
 	n->exval = H;
-
+	if(p == nil){
+		if(!kprotect(newrootgrp, n)){
+			free(n);
+			krethrow();
+		}
+	}else{
+		env.parent = p;
+		env.child = n;
+		if(!kprotect(newprogenv, &env)){
+			on = n->osenv;
+			free(on->user);
+			free(n);
+			krethrow();
+		}
+		on = n->osenv;
+		incref(&on->pgrp->r);
+		incref(&on->fgrp->r);
+		incref(&on->egrp->r);
+		if(on->sigs != nil)
+			incref(&on->sigs->r);
+		n->flags = p->flags;
+		if(p->flags & Prestrict)
+			n->flags |= Prestricted;
+		addgrp(n, p);
+	}
 	h = D2H(m);
 	h->ref++;
 	Setmark(h);
@@ -169,42 +234,37 @@ newprog(Prog *p, Modlink *m)
 	n->R.MP = m->MP;
 	if(m->MP != H)
 		Setmark(D2H(m->MP));
-	addrun(n);
-
-	if(p == nil){
-		newgrp(n);
-		return n;
+	if(isched.tail != nil){
+		n->prev = isched.tail;
+		isched.tail->next = n;
+	}else{
+		isched.head = n;
+		n->prev = nil;
 	}
-
-	addgrp(n, p);
-	n->flags = p->flags;
-	if(p->flags & Prestrict)
-		n->flags |= Prestricted;
-	memmove(n->osenv, p->osenv, sizeof(Osenv));
-	op = p->osenv;
-	on = n->osenv;
-	on->waitq = op->childq;
-	on->childq = nil;
-	on->debug = nil;
-	incref(&on->pgrp->r);
-	incref(&on->fgrp->r);
-	incref(&on->egrp->r);
-	if(on->sigs != nil)
-		incref(&on->sigs->r);
-	on->user = nil;
-	kstrdup(&on->user, op->user);
-	on->errstr = on->errbuf0;
-	on->syserrstr = on->errbuf1;
-
+	isched.tail = n;
+	ph = pidlook(n->pid);
+	if(*ph != nil)
+		panic("dup pid");
+	n->pidlink = nil;
+	*ph = n;
+	addrun(n);
 	return n;
 }
 
+
+/* Keep a leased caller alive before any registry, group or allocation retirement. */
 void
 delprog(Prog *p, char *msg)
 {
 	Osenv *o;
 	Prog **ph;
 
+#ifdef DIS_NATIVE64_CALLER_GUARD
+	if(p->native64holds != 0){
+		native64calleradvance(p);
+		error("native64 caller is retained");
+	}
+#endif
 	tellsomeone(p, msg);	/* call before being removed from prog list */
 
 	o = p->osenv;
@@ -238,6 +298,9 @@ delprog(Prog *p, char *msg)
 			isched.runtl = nil;
 	}
 	p->state = 0xdeadbeef;
+	/* The worker borrows this environment only while its Dis program is alive. */
+	if(up->env == o)
+		up->env = &up->defenv;
 	free(o->user);
 	free(p->killstr);
 	free(p->exstr);
@@ -377,12 +440,22 @@ propex(Prog *p, char *estr)
 		exprog(pgl, estr);
 }
 
+
+/* A leased caller records cancellation and defers destructive process teardown. */
 int
 killprog(Prog *p, char *cause)
 {
 	Osenv *env;
 	char msg[ERRMAX+2*KNAMELEN];
 
+#ifdef DIS_NATIVE64_CALLER_GUARD
+	if(p->native64holds != 0){
+		p->kill = "";
+		p->flags |= Pkilled;
+		native64calleradvance(p);
+		return 0;
+	}
+#endif
 	if(p == isched.runhd) {
 		p->kill = "";
 		p->flags |= Pkilled;
@@ -752,37 +825,80 @@ currun(void)
 	return isched.runhd;
 }
 
+typedef struct SchedModule SchedModule;
+
+struct SchedModule {
+	Module *m; // Module reference consumed by startup or failure cleanup.
+	Modlink *ml; // Partial runtime instance, owned until Prog publication.
+	Prog initial; // Unpublished root registers and stack extent.
+	Prog *result; // Published process, assigned only after newprog succeeds.
+	Frame *frame; // Temporary full-sized source frame.
+	void *saved; // Caller scratch register restored on all protected paths.
+	int transferred; // linkmod has consumed the input Module reference.
+};
+
+
+/* Build complete module data and a full-sized root frame before scheduling. */
+static int
+schedmodule(void *arg)
+{
+	SchedModule *c;
+	Type *t;
+	Import empty;
+	Frame *fp;
+	Prog *p;
+
+	c = arg;
+	t = vmstartup(c->m);
+	empty.name = nil;
+	c->transferred = 1;
+	c->ml = linkmod(c->m, &empty, 1);
+	c->frame = mallocz(t->size, 1);
+	if(c->frame == nil)
+		error(exNomem);
+	c->frame->t = t;
+	c->initial.R.M = c->ml;
+	c->initial.R.MP = c->ml->MP;
+	c->initial.R.PC = c->m->entry;
+	fp = c->frame;
+	R.s = &fp;
+	newstack(&c->initial);
+	initmem(t, c->initial.R.FP);
+	p = newprog(nil, c->ml);
+	p->R = c->initial.R;
+	D2H(c->ml)->ref--;
+	c->result = p;
+	return 1;
+}
+
+
+/* Restore scratch registers and release every unpublished startup resource. */
 Prog*
 schedmod(Module *m)
 {
-	Heap *h;
-	Type *t;
-	Prog *p;
-	Modlink *ml;
-	Frame f, *fp;
+	SchedModule c;
+	int ok;
 
-	ml = mklinkmod(m, 0);
-
-	if(m->origmp != H && m->ntype > 0) {
-		t = m->type[0];
-		h = nheap(t->size);
-		h->t = t;
-		t->ref++;
-		ml->MP = H2D(uchar*, h);
-		newmp(ml->MP, m->origmp, t);
-	}
-
-	p = newprog(nil, ml);
-	h = D2H(ml);
-	h->ref--;
-	p->R.PC = m->entry;
-	fp = &f;
-	R.s = &fp;
-	f.t = m->entryt;
-	newstack(p);
-	initmem(m->entryt, p->R.FP);
-
-	return p;
+	if(m == nil || m == H || (uintptr)m%sizeof(void*) != 0 ||
+	   (uintptr)m > (uintptr)-1-sizeof(*m))
+		error(exModule);
+	memset(&c, 0, sizeof(c));
+	c.m = m;
+	c.ml = H;
+	c.saved = R.s;
+	ok = kprotect(schedmodule, &c);
+	R.s = c.saved;
+	free(c.frame);
+	if(ok)
+		return c.result;
+	/* The initial frame contains only zero scalars and H pointer slots. */
+	free(c.initial.R.EX);
+	if(c.ml != H)
+		destroy(c.ml);
+	else if(!c.transferred)
+		unload(m);
+	krethrow();
+	return nil;
 }
 
 /*
@@ -843,12 +959,22 @@ acquire(void)
 	strcpy(up->text, "dis");
 }
 
+
+/* A synchronous caller lease must retire before yielding VM ownership. */
 void
 release(void)
 {
 	Proc *p, **pq;
 	int f;
 
+#ifdef DIS_NATIVE64_CALLER_GUARD
+	Prog *held;
+	held = currun();
+	if(held != nil && held->native64holds != 0){
+		native64calleradvance(held);
+		error("native64 caller cannot release VM");
+	}
+#endif
 	if(up->type == Interp)
 		up->iprog = isave();
 	else
@@ -924,6 +1050,8 @@ startup(void)
 	osblock();
 }
 
+
+/* Report termination, release the running program and stop an empty scheduler. */
 void
 progexit(void)
 {
@@ -943,10 +1071,30 @@ progexit(void)
 	else
 		r = currun();
 
+#ifdef DIS_NATIVE64_CALLER_GUARD
+	if(r->native64holds != 0){
+		native64calleradvance(r);
+		error("native64 caller is retained");
+	}
+#endif
 	if(*estr == '\0' && r->flags & Pkilled)
 		estr = "killed";
 
 	m = R.M->m;
+#ifdef DIS_NATIVE64_SCALAR_BOOT
+	if(vflag){
+		uintptr base, next, extent;
+
+		print("native64 scalar module %s: jit=%d, exit=\"%s\"\n",
+			m->name, m->jit != nil, estr);
+		/* Leaf execution retains Dis PCs; xec has already advanced past the failing instruction. */
+		base = (uintptr)m->prog;
+		next = (uintptr)R.PC;
+		extent = m->nprog > 0 ? (uintptr)m->nprog*sizeof(Inst) : 0;
+		if(broken && base != 0 && next > base && next-base <= extent && (next-base)%sizeof(Inst) == 0)
+			print("native64 scalar fault: dis-pc=%lud\n", (ulong)((next-base)/sizeof(Inst)-1));
+	}
+#endif
 	if(broken){
 		if(cflag){	/* only works on Plan9 for now */
 			char *pc = strstr(estr, "pc=");
@@ -978,8 +1126,13 @@ progexit(void)
 	delprog(r, msg);
 	gcunlock();
 
-	if(isched.head == nil)
+	if(isched.head == nil){
+#ifdef DIS_NATIVE64_SCALAR_BOOT
+		if(vflag)
+			print("native64 scalar scheduler empty after program retirement\n");
+#endif
 		cleanexit(0);
+	}
 }
 
 void
@@ -1032,6 +1185,9 @@ vmachine(void *a)
 	while(waserror()) {
 		if(up->iprog != nil)
 			acquire();
+#ifdef DIS_NATIVE64_CALLER_GUARD
+		native64callerleave(currun());
+#endif
 		if(handler(up->env->errstr) == 0) {
 			propex(currun(), up->env->errstr);
 			progexit();
@@ -1084,6 +1240,8 @@ vmachine(void *a)
 	}
 }
 
+
+/* Initialize the selected runtime and schedule its checked initial module. */
 void
 disinit(void *a)
 {
@@ -1104,7 +1262,18 @@ disinit(void *a)
 	FPsave(&up->env->fpu);
 
 	opinit();
+#ifndef DIS_NATIVE64_SCALAR_BOOT
 	modinit();
+#elif defined(DIS_NATIVE64_BOOT_MATH)
+	mathmodinit();
+	if(vflag)
+		print("native64 startup: trusted Math registered; file imports remain disabled\n");
+#endif
+#ifdef DIS_NATIVE64_BOOT_SYS_IO
+	sysmodinit();
+	if(vflag)
+		print("native64 startup: trusted Sys I/O registered (8 fixed exports); file imports remain disabled\n");
+#endif
 	excinit();
 
 	root = load(initmod);
@@ -1143,3 +1312,33 @@ pushrun(Prog *p)
 	if(p->link == nil)
 		isched.runtl = p;
 }
+
+/* Keep the error frame in the runtime: libinterp is independent of Proc's
+ * platform-specific error stack. Callback-owned state must live outside
+ * this setjmp frame so it remains available to the caller on failure. */
+int
+kprotect(int (*fn)(void*), void *arg)
+{
+	int result;
+	if(waserror())
+		return 0;
+	result=fn(arg);
+	poperror();
+	return result;
+}
+
+void
+krethrow(void)
+{
+	nexterror();
+}
+
+
+#ifdef DIS_NATIVE64_CALLER_GUARD
+/* Reject partial guard builds at link time through both owning lifetime mutation units. */
+int
+native64callerruntime(void)
+{
+	return native64callervmguard() == 1 && native64callerstackguard() == 1;
+}
+#endif

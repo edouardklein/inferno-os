@@ -193,7 +193,7 @@ struct Decl
 	Src	src;			/* where declaration */
 	Sym	*sym;
 	uchar	store;			/* storage class */
-	uchar	nid;		/* block grouping for locals */
+	int	nid;		// Full local declaration group count; zero marks later members.
 	schar	caninline;	/* inline function */
 	uchar	das;		/* declared with := */
 	Decl	*dot;			/* parent adt or module */
@@ -602,6 +602,8 @@ Extern	int	dowarn;
 Extern	char	*emitcode;		/* emit stub routines for system module functions */
 Extern	int	emitdyn;		/* emit stub routines as above but for dynamic modules */
 Extern	int	emitstub;		/* emit type and call frames for system modules */
+Extern	int	emitscalar64; // Emit only the checked, existing scalar Dis64 file profile.
+Extern	int	emitnative64;	// Emit experimental native64 metadata without changing the compiler target.
 Extern	char	*emittab;		/* emit table of runtime functions for this module */
 Extern	int	errors;
 Extern	char	escmap[256];

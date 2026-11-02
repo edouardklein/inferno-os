@@ -209,23 +209,29 @@ rmcall(void)
 		error(p->kill);
 }
 
+/* Validate the descriptor and remaining stack span before forming a frame. */
 static void
 rmfram(void)
 {
 	Type *t;
 	Frame *f;
-	uchar *nsp;
 
+	if(R.d == H || R.d == nil)
+		error(exModule);
 	t = (Type*)R.s;
-	nsp = R.SP + t->size;
-	if(nsp >= R.TS) {
+	if(t == H || t == nil)
+		error(exModule);
+	if(t->size < (int)sizeof(Frame))
+		error(exHeap);
+	if(R.SP == nil || R.TS == nil || R.SP > R.TS ||
+	   (ulong)t->size >= (ulong)(R.TS-R.SP)) {
 		R.s = t;
 		extend();
 		T(d) = R.s;
 		return;
 	}
 	f = (Frame*)R.SP;
-	R.SP = nsp;
+	R.SP += t->size;
 	f->t = t;
 	f->mr = nil;
 	initmem(t, f);
@@ -781,6 +787,7 @@ compdbg(void)
 	print("%s:%d@%.8ux\n", R.M->m->name, R.t, R.st);
 }
 
+/* Emit one instruction, retaining checked VM fallbacks for invalid frame metadata. */
 static void
 comp(Inst *i)
 {
@@ -948,7 +955,10 @@ comp(Inst *i)
 		delay();
 		break;
 	case IFRAME:
-		if(UXSRC(i->add) != SRC(AIMM)) {
+		/* Invalid constant descriptors must reach the checked VM frame path. */
+		if(UXSRC(i->add) != SRC(AIMM) ||
+		   i->s.imm < 0 || i->s.imm >= mod->ntype || mod->type == nil ||
+		   mod->type[i->s.imm] == nil || mod->type[i->s.imm]->size < (int)sizeof(Frame)) {
 			punt(i, SRCOP|DSTOP, optab[i->op]);
 			break;
 		}
@@ -1646,24 +1656,30 @@ macmfra(void)
 	delay();
 }
 
+/* Reject wrapped stack addresses before testing the unsigned extent limit. */
 static void
 macfram(void)
 {
-	ulong *cp;
+	ulong *cp, *overflow;
 
 	/*
 	 * Ri has t
 	 */
-	IRR(Olw, O(Type,initialize),Ri, Rj);
 	IRR(Olw, O(Type,size),Ri, Ro3);		// MOVL $t->size, Ro3
 	IRR(Olw, O(REG,SP),Rreg, Ro2);		// MOVL	R.SP, Ro2
 	IRR(Olw, O(REG,TS),Rreg, Ro1);		// MOVL	R.TS, Ro1
+	RRR(Oor, Ro2,Rzero, Rj);		// preserve old SP
 	RRR(Oaddu,Ro3,Ro2, Ro2);		// ADDL $t->size, Ro2
+	RRR(Osltu, Rj,Ro2, Ro3);		// wrapped if nsp < old SP
+	overflow = code;
+	BRI(Obne,Ro3,0);
+	delay();
 	RRR(Osltu, Ro1,Ro2, Ro3);		// CMP Ro1,Ro2,Ro3
 	cp = code;
 	BRI(Obne,Ro3,0);			// BLT Ro3,**
 	delay();
 
+	*overflow |= (code - overflow) - 1;
 	IRR(Osw, O(REG,s),Rreg, Ri);		// MOVL	t, R.s
 	IRR(Osw, O(REG,st),Rreg, Rlink);	// MOVL	Rlink, R.st
 	ldc((ulong)extend, Rpic);
@@ -1679,6 +1695,7 @@ macfram(void)
 
 	*cp |= (code - cp) - 1;
 	IRR(Olw, O(REG,SP),Rreg, Ro1);
+	IRR(Olw, O(Type,initialize),Ri, Rj);
 	IRR(Osw, O(REG,SP),Rreg, Ro2);
 	IRR(Osw, O(Frame,mr),Ro1, Rzero);
 	JR(Ojr, Rj);				// return from tinit to main program
@@ -1840,6 +1857,7 @@ patchex(Module *m, ulong *p)
 	}
 }
 
+/* Keep allocation failures before code emission and module publication. */
 int
 compile(Module *m, int size, Modlink *ml)
 {
@@ -1848,13 +1866,29 @@ compile(Module *m, int size, Modlink *ml)
 	int i, n;
 	ulong *s, tmp[512];
 
-	patch = mallocz(size*sizeof(*patch), 0);
-	tinit = malloc(m->ntype*sizeof(*tinit));
+	/* Reject malformed input before allocating or changing compiler globals. */
+	if(m == nil || m == H || ml == H || m->compiled ||
+	   size <= 0 || size != m->nprog || m->prog == nil || m->prog == H ||
+	   m->entry == nil || m->entry == H || m->ext == nil || m->ext == H ||
+	   m->ntype < 0 || m->type == H ||
+	   (m->ntype != 0 && m->type == nil) ||
+	   size > 0x7fffffff/sizeof(Inst) || size >= 0x7fffffff/sizeof(*patch) ||
+	   m->ntype > 0x7fffffff/sizeof(*tinit) ||
+	   (ml != nil && ml->nlinks < 0))
+		return 0;
+	/* Input is valid; the legacy compiler may now acquire working storage. */
+	patch = mallocz((size+1)*sizeof(*patch), 0);
+	/* Only descriptors selected by frame instructions need generated helpers. */
+	tinit = mallocz(m->ntype*sizeof(*tinit), 1);
 	base = 0;
+	if(patch == nil || tinit == nil)
+		goto bad;
 
 	if(!comvec) {
 		i = 10;		/* length of comvec */
 		code = malloc(i*sizeof(*code));
+		if(code == nil)
+			goto bad;
 		s = code;
 		preamble();
 		if(code >= (ulong*)(s + i))
@@ -1885,6 +1919,9 @@ compile(Module *m, int size, Modlink *ml)
 		n += code - tmp;
 	}
 
+	/* Calls and helper punts may request the successor of the final Dis PC. */
+	patch[size] = n;
+
 	for(i=0; macinit[i].f; i++) {
 		code = tmp;
 		(*macinit[i].f)();
@@ -1893,6 +1930,8 @@ compile(Module *m, int size, Modlink *ml)
 	}
 
 	base = malloc((n+nlit)*sizeof(*base));
+	if(base == nil)
+		goto bad;
 	if(cflag > 1)
 		print("dis=%5d %5d mips=%5d asm=%.8p lit=%d: %s\n",
 			size, size*sizeof(Inst), n, base, nlit, m->name);
@@ -1959,4 +1998,12 @@ compile(Module *m, int size, Modlink *ml)
 	m->compiled = 1;
 	segflush(base, n*sizeof(*base));
 	return 1;
+bad:
+	free(patch);
+	free(tinit);
+	free(base);
+	patch = nil;
+	tinit = nil;
+	base = nil;
+	return 0;
 }

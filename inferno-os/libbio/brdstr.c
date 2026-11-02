@@ -1,30 +1,45 @@
 #include	"lib9.h"
 #include	<bio.h>
 
+
+/* Append within the signed line-length limit, consuming the old owner on failure. */
 static char*
 badd(char *p, int *np, char *data, int ndata, int delim, int nulldelim)
 {
 	int n;
+	char *grown;
 
 	n = *np;
-	p = realloc(p, n+ndata+1);
-	if(p){
-		memmove(p+n, data, ndata);
-		n += ndata;
-		if(n>0 && nulldelim && p[n-1]==delim)
-			p[--n] = '\0';
-		else
-			p[n] = '\0';
-		*np = n;
+	if(n < 0 || ndata < 0 || n > 0x7fffffff-ndata-1){
+		free(p);
+		*np = 0;
+		return nil;
 	}
+	grown = realloc(p, n+ndata+1);
+	if(grown == nil){
+		free(p);
+		*np = 0;
+		return nil;
+	}
+	p = grown;
+	memmove(p+n, data, ndata);
+	n += ndata;
+	if(n > 0 && nulldelim && (uchar)p[n-1] == (uchar)delim)
+		p[--n] = '\0';
+	else
+		p[n] = '\0';
+	*np = n;
 	return p;
 }
 
+
+/* Stop immediately if a line cannot be allocated; do not return a later suffix. */
 char*
 Brdstr(Biobuf *bp, int delim, int nulldelim)
 {
 	char *ip, *ep, *p;
 	int i, j;
+	long nread;
 
 	i = -bp->icount;
 	bp->rdline = 0;
@@ -54,18 +69,32 @@ Brdstr(Biobuf *bp, int delim, int nulldelim)
 	/*
 	 * copy data to beginning of buffer
 	 */
-	if(i < bp->bsize)
+	p = nil;
+	if(i >= bp->bsize){
+		/* Append from the true unread start, including the reserved prefix. */
+		p = badd(nil, &bp->rdline, ip, i, 0, 0);
+		i = 0;
+		bp->icount = 0;
+		bp->gbuf = bp->ebuf;
+		if(p == nil)
+			return nil;
+	}else{
 		memmove(bp->bbuf, ip, i);
-	bp->gbuf = bp->bbuf;
+		bp->gbuf = bp->bbuf;
+	}
 
 	/*
 	 * append to buffer looking for the delim
 	 */
-	p = nil;
 	for(;;){
 		ip = (char*)bp->bbuf + i;
 		while(i < bp->bsize) {
-			j = read(bp->fid, ip, bp->bsize-i);
+			nread = bp->state == Bractive ? read(bp->fid, ip, bp->bsize-i) : -1;
+			if(nread > bp->bsize-i){
+				bp->state = Binactive;
+				nread = -1;
+			}
+			j = nread <= 0 ? -1 : nread;
 			if(j <= 0 && i == 0)
 				return p;
 			if(j <= 0 && i > 0){
@@ -107,5 +136,7 @@ Brdstr(Biobuf *bp, int delim, int nulldelim)
 		i = 0;
 		bp->icount = 0;
 		bp->gbuf = bp->ebuf;
+		if(p == nil)
+			return nil;
 	}
 }

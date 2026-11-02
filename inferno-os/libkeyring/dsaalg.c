@@ -11,120 +11,145 @@ static char*	pkattr[] = { "p", "q", "alpha", "key", nil };
 static char*	skattr[] = { "p", "q", "alpha", "key", "!secret", nil };
 static char*	sigattr[] = { "r", "s", nil };
 
+/* Parse fields in order and release the partial key at the first invalid integer. */
 static void*
 dsa_str2sk(char *str, char **strp)
 {
 	DSApriv *dsa;
 	char *p;
 
+	if(strp)
+		*strp = str;
+	if(str == nil)
+		return nil;
+	p = str;
 	dsa = dsaprivalloc();
-	dsa->pub.p = base64tobig(str, &p);
-	dsa->pub.q = base64tobig(str, &p);
-	dsa->pub.alpha = base64tobig(p, &p);
-	dsa->pub.key = base64tobig(p, &p);
-	dsa->secret = base64tobig(p, &p);
+	if(dsa == nil)
+		return nil;
+	if((dsa->pub.p = base64tobig(p, &p)) == nil)
+		goto bad;
+	if((dsa->pub.q = base64tobig(p, &p)) == nil)
+		goto bad;
+	if((dsa->pub.alpha = base64tobig(p, &p)) == nil)
+		goto bad;
+	if((dsa->pub.key = base64tobig(p, &p)) == nil)
+		goto bad;
+	if((dsa->secret = base64tobig(p, &p)) == nil)
+		goto bad;
 	if(strp)
 		*strp = p;
-	if(dsa->pub.p == nil || dsa->pub.q == nil ||
-	   dsa->pub.alpha == nil || dsa->pub.key == nil || dsa->secret == nil){
-		dsaprivfree(dsa);
-		return nil;
-	}
 	return dsa;
+bad:
+	dsaprivfree(dsa);
+	return nil;
 }
 
+/* Parse fields in order and release the partial key at the first invalid integer. */
 static void*
 dsa_str2pk(char *str, char **strp)
 {
 	DSApub *dsa;
 	char *p;
 
+	if(strp)
+		*strp = str;
+	if(str == nil)
+		return nil;
+	p = str;
 	dsa = dsapuballoc();
-	dsa->p = base64tobig(str, &p);
-	dsa->q = base64tobig(str, &p);
-	dsa->alpha = base64tobig(p, &p);
-	dsa->key = base64tobig(p, &p);
+	if(dsa == nil)
+		return nil;
+	if((dsa->p = base64tobig(p, &p)) == nil)
+		goto bad;
+	if((dsa->q = base64tobig(p, &p)) == nil)
+		goto bad;
+	if((dsa->alpha = base64tobig(p, &p)) == nil)
+		goto bad;
+	if((dsa->key = base64tobig(p, &p)) == nil)
+		goto bad;
 	if(strp)
 		*strp = p;
-	if(dsa->p == nil || dsa->q == nil || dsa->alpha == nil || dsa->key == nil){
-		dsapubfree(dsa);
-		return nil;
-	}
 	return dsa;
+bad:
+	dsapubfree(dsa);
+	return nil;
 }
 
+/* Parse fields in order and release the partial key at the first invalid integer. */
 static void*
 dsa_str2sig(char *str, char **strp)
 {
 	DSAsig *dsa;
 	char *p;
 
+	if(strp)
+		*strp = str;
+	if(str == nil)
+		return nil;
+	p = str;
 	dsa = dsasigalloc();
-	dsa->r = base64tobig(str, &p);
-	dsa->s = base64tobig(p, &p);
+	if(dsa == nil)
+		return nil;
+	if((dsa->r = base64tobig(p, &p)) == nil)
+		goto bad;
+	if((dsa->s = base64tobig(p, &p)) == nil)
+		goto bad;
 	if(strp)
 		*strp = p;
-	if(dsa->r == nil || dsa->s == nil){
-		dsasigfree(dsa);
-		return nil;
-	}
 	return dsa;
+bad:
+	dsasigfree(dsa);
+	return nil;
 }
 
+/* Emit every integer field completely; short buffers and failed exports are errors. */
 static int
-dsa_sk2str(void *veg, char *buf, int len)
+dsa_sk2str(void *value, char *buf, int len)
 {
-	DSApriv *dsa;
-	char *cp, *ep;
+	DSApriv *key;
+	mpint *fields[5];
 
-	dsa = veg;
-	ep = buf + len - 1;
-	cp = buf;
-
-	cp += snprint(cp, ep - cp, "%U\n", dsa->pub.p);
-	cp += snprint(cp, ep - cp, "%U\n", dsa->pub.q);
-	cp += snprint(cp, ep - cp, "%U\n", dsa->pub.alpha);
-	cp += snprint(cp, ep - cp, "%U\n", dsa->pub.key);
-	cp += snprint(cp, ep - cp, "%U\n", dsa->secret);
-	*cp = 0;
-
-	return cp - buf;
+	if(value == nil)
+		return keyringfields(buf, len, nil, 1);
+	key = value;
+	fields[0] = key->pub.p;
+	fields[1] = key->pub.q;
+	fields[2] = key->pub.alpha;
+	fields[3] = key->pub.key;
+	fields[4] = key->secret;
+	return keyringfields(buf, len, fields, nelem(fields));
 }
 
+/* Emit every integer field completely; short buffers and failed exports are errors. */
 static int
-dsa_pk2str(void *veg, char *buf, int len)
+dsa_pk2str(void *value, char *buf, int len)
 {
-	DSApub *dsa;
-	char *cp, *ep;
+	DSApub *key;
+	mpint *fields[4];
 
-	dsa = veg;
-	ep = buf + len - 1;
-	cp = buf;
-
-	cp += snprint(cp, ep - cp, "%U\n", dsa->p);
-	cp += snprint(cp, ep - cp, "%U\n", dsa->q);
-	cp += snprint(cp, ep - cp, "%U\n", dsa->alpha);
-	cp += snprint(cp, ep - cp, "%U\n", dsa->key);
-	*cp = 0;
-
-	return cp - buf;
+	if(value == nil)
+		return keyringfields(buf, len, nil, 1);
+	key = value;
+	fields[0] = key->p;
+	fields[1] = key->q;
+	fields[2] = key->alpha;
+	fields[3] = key->key;
+	return keyringfields(buf, len, fields, nelem(fields));
 }
 
+/* Emit every integer field completely; short buffers and failed exports are errors. */
 static int
-dsa_sig2str(void *veg, char *buf, int len)
+dsa_sig2str(void *value, char *buf, int len)
 {
-	DSAsig *dsa;
-	char *cp, *ep;
+	DSAsig *key;
+	mpint *fields[2];
 
-	dsa = veg;
-	ep = buf + len - 1;
-	cp = buf;
-
-	cp += snprint(cp, ep - cp, "%U\n", dsa->r);
-	cp += snprint(cp, ep - cp, "%U\n", dsa->s);
-	*cp = 0;
-
-	return cp - buf;
+	if(value == nil)
+		return keyringfields(buf, len, nil, 1);
+	key = value;
+	fields[0] = key->r;
+	fields[1] = key->s;
+	return keyringfields(buf, len, fields, nelem(fields));
 }
 
 static void*
