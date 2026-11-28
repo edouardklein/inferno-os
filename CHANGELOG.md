@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Compose Bounce's toolbar, canvas, drawn lines and moving balls, and Mine
+  Sweeper's board, status and restart menu in TSX while preserving native game
+  rules and pointer input.
+
 - Add retained OpenGL frame presentation and XRGB32 screen fills/window
   composition to the Linux/i386 X11 emulator, with synchronized CPU image readback,
   automatic hardware selection, explicit software-OpenGL testing, required-GPU

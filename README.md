@@ -222,7 +222,8 @@ GPU drivers for bare-metal Inferno, a compute API, or a browser renderer.
 Stopwatch is a Kryon app. Its screen is composed in `appl/wm/stopwatch.tsx`;
 elapsed time and the three lap values live in `stopwatch_state.zi`. Clock,
 Counter, Colors, Date, Image Viewer, File Chooser, Dis Module Manager, Audio
-Player, AVI Player, Fractal Browser, Connect and Snake also compose their widgets in TSX and
+Player, AVI Player, Fractal Browser, Connect, Snake, Bounce and Mine Sweeper
+also compose their widgets in TSX and
 import Ziran state modules. VT and Collide compose their toolbars in TSX and
 keep terminal cell and simulation rendering in native code. The remaining
 bundled games and tools render through `widget_views.tsx`, a public TSX widget

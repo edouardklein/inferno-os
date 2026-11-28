@@ -132,8 +132,8 @@ install-kryon-zx:V: $DISBIN/clock.zx $DISBIN/stopwatch.zx $DISBIN/counter.zx $DI
 snake.zx: snake.tsx snake_state.zi snake_model.zi ../lib/scoretable.zi inferno_rand.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi widget_views.tsx ziran.toml ziran.lock mkfile
 	ziran bundle --project --module-path ../cmd --module-path ../lib --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_clock --entry snake:main -o $target snake.tsx
 
-sweeper.zx: sweeper.zi sweeper_model.zi inferno_rand.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi widget_views.tsx ziran.toml ziran.lock mkfile
-	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_args --bind-host taijios_clock --entry sweeper:main -o $target sweeper.zi
+sweeper.zx: sweeper.tsx sweeper_state.zi sweeper_model.zi inferno_rand.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi widget_views.tsx ziran.toml ziran.lock mkfile
+	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_args --bind-host taijios_clock --entry sweeper:main -o $target sweeper.tsx
 
 tetris.zx: tetris.zi tetris_model.zi ../lib/scoretable.zi inferno_rand.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi widget_views.tsx ziran.toml ziran.lock mkfile
 	ziran bundle --project --module-path ../cmd --module-path ../lib --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_clock --entry tetris:main -o $target tetris.zi
@@ -144,8 +144,8 @@ polyhedra.zx: polyhedra_app.zi polyhedra_render.zi ../math/polyhedra.zi ../math/
 calendar.zx: calendar_app.zi calendar_model.zi ../cmd/taijios_time.zi ../cmd/taijios_io.zi ../cmd/taijios_stat.zi ../cmd/taijios_args.zi widget_views.tsx ziran.toml ziran.lock mkfile
 	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_time --bind-host taijios_io --bind-host taijios_stat --bind-host taijios_args --entry calendar_app:main -o $target calendar_app.zi
 
-bounce.zx: bounce.zi bounce_model.zi inferno_rand.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi widget_views.tsx ziran.toml ziran.lock mkfile
-	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_clock --entry bounce:main -o $target bounce.zi
+bounce.zx: bounce.tsx bounce_state.zi bounce_model.zi inferno_rand.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi widget_views.tsx ziran.toml ziran.lock mkfile
+	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_clock --entry bounce:main -o $target bounce.tsx
 
 c4.zx: c4.tsx c4_state.zi c4_model.zi inferno_rand.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi widget_views.tsx ziran.toml ziran.lock mkfile
 	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_clock --entry c4:main -o $target c4.tsx

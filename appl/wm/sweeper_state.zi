@@ -1,0 +1,139 @@
+// Port of Inferno's Mine Sweeper (appl/wm/sweeper.b). See ../../NOTICE.
+// Click a square to uncover it, right-click to mark it, and choose Options,
+// restart for a new board. `wm/sweeper seed` starts from a chosen seed
+// instead of the time.
+Surface :: #import "kryon/host/surface";
+Sweeper :: #import "sweeper_model";
+Rand :: #import "inferno_rand";
+Args :: #import "taijios_args";
+Clock :: #import "taijios_clock";
+#import "kryon/geometry"
+#import "kryon/drawing_props"
+#import "kryon/input_protocol"
+#import "kryon/session"
+#import "kryon/text_align"
+#import "kryon/tree"
+#import "kryon/tree_input"
+#import "std/vec"
+#import "std/number_text"
+
+Width :: 230
+Height :: 212
+GridTop :: 32
+SquareWidth :: 16
+SquareHeight :: 18
+MenuButtonWidth :: 66
+MenuButtonHeight :: 18
+MenuTop :: 18
+MenuWidth :: 67
+MenuHeight :: 18
+
+face: Color = .{221, 221, 221, 255};
+active: Color = .{238, 238, 238, 255};
+light: Color = .{255, 255, 255, 255};
+dark: Color = .{173, 173, 173, 255};
+olive: Color = .{128, 128, 0, 255};
+red: Color = .{255, 0, 0, 255};
+orange: Color = .{255, 170, 0, 255};
+posted: Color = .{237, 237, 237, 255};
+
+random: Rand.Random;
+game: Sweeper.Game;
+// The square under a held button: row * Inner + column, or -1.
+pressed: s32 = -1;
+marking: s32 = -1;
+menu_posted: bool;
+menu_held: bool;
+
+SquareAt :: (x: float32, y: float32) -> s32 {
+    if x < 0.0 || y < cast(float32)GridTop { return -1 }
+    column := cast(s32)x / SquareWidth
+    row := (cast(s32)y - GridTop) / SquareHeight
+    if column >= Sweeper.Size || row >= Sweeper.Size { return -1 }
+    return Sweeper.At(row + 1, column + 1)
+}
+
+Inside :: (x: float32, y: float32, left: s32, top: s32, width: s32, height: s32) -> bool {
+    return x >= cast(float32)left && y >= cast(float32)top &&
+        x < cast(float32)(left + width) && y < cast(float32)(top + height)
+}
+
+FaceColor :: (square: Sweeper.Square, hovered: bool) -> Color {
+    if square.face == Sweeper.Olive { return olive }
+    if square.face == Sweeper.Red { return red }
+    if square.face == Sweeper.Orange { return orange }
+    return ifx hovered then active else face
+}
+
+Pointer :: (session: Session) {
+    pointer := PointerSample(session)
+    secondary := SecondaryPointerSample(session)
+    over := SquareAt(pointer.x, pointer.y)
+    on_menu := Inside(pointer.x, pointer.y, 0, 0, MenuButtonWidth, MenuButtonHeight)
+    on_item := menu_posted && Inside(pointer.x, pointer.y, 0, MenuTop, MenuWidth, MenuHeight)
+    if pointer.pressed {
+        if on_menu {
+            menu_posted = true
+            menu_held = true
+        } else if on_item {
+            menu_held = true
+        } else if menu_posted {
+            menu_posted = false
+        } else {
+            pressed = over
+        }
+    }
+    if pointer.released {
+        if menu_held {
+            menu_held = false
+            if on_item {
+                menu_posted = false
+                Sweeper.Restart(*game, *random)
+            }
+        } else if pressed >= 0 && pressed == over {
+            Sweeper.Click(*game, pressed / Sweeper.Inner, pressed % Sweeper.Inner)
+        }
+        pressed = -1
+    }
+    if secondary.pressed { marking = over }
+    if secondary.released {
+        if marking >= 0 { Sweeper.Mark(*game, marking / Sweeper.Inner, marking % Sweeper.Inner) }
+        marking = -1
+    }
+}
+
+Label :: () -> Text {
+    label: Text
+    digits: [24]u8
+    if game.label == Sweeper.LabelWon { unused BuilderAppend(label.bytes, "You have Won") }
+    else if game.label == Sweeper.LabelLost { unused BuilderAppend(label.bytes, "You have Lost") }
+    else {
+        unused BuilderAppend(label.bytes, "Score: ")
+        if game.label == Sweeper.LabelScore {
+            unused BuilderAppend(label.bytes, FormatInteger(cast(s64)game.score, digits[:]))
+        }
+    }
+    return label
+}
+
+Character :: (value: u8) -> Text {
+    character: [1]u8
+    character[0] = value
+    return TextCopy(TextView(character[:]))
+}
+
+Run :: (draw: Surface.Draw) -> s32 {
+    seed := cast(s32)(Clock.UnixMillis() / 1000)
+    if Args.OperandCount() > 0 {
+        value: s64 = 0
+        text := Args.Operand(0)
+        for i: cast(s64)0..text.count-1 {
+            if text[i] < cast(u8)48 || text[i] > cast(u8)57 { break }
+            value = value * 10 + cast(s64)(text[i] - cast(u8)48)
+        }
+        seed = cast(s32)value
+    }
+    Rand.Seed(*random, seed)
+    Sweeper.Start(*game, *random)
+    return Surface.RunRetained(.{.title = "Mine Sweeper", .width = Width, .height = Height}, draw, 0)
+}
