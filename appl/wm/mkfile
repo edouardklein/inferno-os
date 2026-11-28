@@ -162,8 +162,8 @@ reversi.zx: reversi.tsx reversi_state.zi reversi_model.zi inferno_rand.zi ../cmd
 edit.zx: edit.zi edit_model.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_process.zi ../cmd/taijios_namespace.zi widget_views.tsx ziran.toml ziran.lock mkfile
 	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_process --bind-host taijios_namespace --entry edit:main -o $target edit.zi
 
-unibrowse.zx: unibrowse.zi unibrowse_model.zi ../cmd/taijios_io.zi ../cmd/taijios_process.zi ../cmd/taijios_namespace.zi widget_views.tsx ziran.toml ziran.lock mkfile
-	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_process --bind-host taijios_namespace --entry unibrowse:main -o $target unibrowse.zi
+unibrowse.zx: unibrowse.tsx unibrowse_state.zi unibrowse_model.zi ../cmd/taijios_io.zi ../cmd/taijios_process.zi ../cmd/taijios_namespace.zi widget_views.tsx ziran.toml ziran.lock mkfile
+	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_process --bind-host taijios_namespace --entry unibrowse:main -o $target unibrowse.tsx
 
 avi.zx: avi.tsx avi_state.zi avi_model.zi ../lib/riff.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi ../cmd/taijios_process.zi ../cmd/taijios_namespace.zi ziran.toml ziran.lock mkfile
 	ziran bundle --project --module-path ../cmd --module-path ../lib --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_clock --bind-host taijios_process --bind-host taijios_namespace --entry avi:main -o $target avi.tsx

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Compose Unicode Browser's navigation, character lists, glyph table, search
+  fields and inspector in TSX, retaining native Unicode data and font handling.
+
 - Compose Reversi's player menus, level fields, status and board in TSX while
   preserving the native minimax engine, legal moves and last-move replay.
 

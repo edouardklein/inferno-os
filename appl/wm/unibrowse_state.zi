@@ -1,0 +1,288 @@
+// Port of Inferno's Unibrowse (appl/wm/unibrowse.b), built as unibrowse.zx.
+// See ../../NOTICE.
+// Keeps the four navigation modes (By Category, By number, Symbol wordsearch,
+// Font information), 3x8 glyph table with Next/Prev paging, Font chooser, and
+// Character Inspector with Glyph, Hex, Name, Category, Comment, Snarf and Paste.
+Surface :: #import "kryon/host/surface";
+Field :: #import "kryon/text_field";
+Model :: #import "unibrowse_model";
+IO :: #import "taijios_io";
+Process :: #import "taijios_process";
+Ns :: #import "taijios_namespace";
+#import "kryon/geometry"
+#import "kryon/drawing_props"
+#import "kryon/key_input"
+#import "kryon/session"
+#import "kryon/text_align"
+#import "kryon/tree"
+#import "kryon/tree_input"
+#import "std/vec"
+
+WinW :: 620
+WinH :: 340
+LeftW :: 156
+RowH :: 20
+ListRows :: 8
+InspectorY :: 214
+Chooser :: "/zx/wm/filename.zx"
+
+UnidataPath :: "/lib/unidata/unidata2.txt"
+UniindexPath :: "/lib/unidata/index2.txt"
+UniblocksPath :: "/lib/unidata/blocks.txt"
+DefaultFontPath :: "/fonts/lucm/unicode.9.font"
+
+ViewCategory :: 0
+ViewNumber :: 1
+ViewSearch :: 2
+ViewFont :: 3
+ViewTable :: 4
+
+grey: Color = .{221, 221, 221, 255};
+light: Color = .{255, 255, 255, 255};
+dark: Color = .{140, 140, 140, 255};
+sel_bg: Color = .{200, 220, 245, 255};
+panel_bg: Color = .{232, 232, 232, 255};
+
+unidata: Vec(u8);
+uniindex: Vec(u8);
+blocks_raw: Vec(u8);
+font_raw: Vec(u8);
+curr_font: Vec(u8);
+snarf: Vec(u8);
+notice_msg: Vec(u8);
+
+list_entries: Vec(Model.RangeEntry);
+list_pool: Vec(u8);
+list_scroll: s32;
+
+active_view: s32 = ViewCategory;
+table_base: s32 = 0;
+currc: s32 = 0x41; // 'A'
+cur_info: Model.CharInfo;
+show_inspector: bool = true;
+
+num_bytes: [32]u8;
+num_field: Field.State;
+srch_bytes: [128]u8;
+srch_field: Field.State;
+
+choice_fd: s32 = -1;
+choice_bytes: [512]u8;
+choice_used: s64;
+
+SetVec :: (dst: *Vec(u8), s: string) {
+    VecClear(dst.*)
+    unused BuilderAppend(dst.*, s)
+}
+
+ReadFileAll :: (path: string, out: *Vec(u8)) -> bool {
+    VecClear(out.*)
+    fd := IO.Open(path, 0)
+    if fd < 0 { return false }
+    buf: [8192]u8
+    while true {
+        n := IO.Read(fd, buf[:])
+        if n <= 0 { break }
+        unused BuilderAppend(out.*, TextView(buf[:n]))
+    }
+    unused IO.Close(fd)
+    return true
+}
+
+SelectChar :: (code: s32) {
+    c := code
+    if c < 0 { c = 0 }
+    if c > Model.MaxCodepoint { c = Model.MaxCodepoint }
+    currc = c
+    cur_info = Model.LookupChar(TextView(unidata[:]), currc)
+}
+
+OpenTableAt :: (code: s32) {
+    table_base = Model.TableStart(code)
+    SelectChar(code)
+    active_view = ViewTable
+    VecClear(notice_msg)
+}
+
+LoadCategories :: () {
+    VecClear(notice_msg)
+    if blocks_raw.count == 0 {
+        if !ReadFileAll(UniblocksPath, *blocks_raw) {
+            SetVec(*notice_msg, "No categories found")
+            VecClear(list_entries)
+            return
+        }
+    }
+    Model.ParseBlocks(TextView(blocks_raw[:]), *list_entries, *list_pool)
+    list_scroll = 0
+}
+
+LoadFontInfo :: () {
+    VecClear(notice_msg)
+    if !ReadFileAll(TextView(curr_font[:]), *font_raw) {
+        SetVec(*notice_msg, "Can't find font information file")
+        VecClear(list_entries)
+        return
+    }
+    Model.ParseFont(TextView(font_raw[:]), *list_entries, *list_pool)
+    list_scroll = 0
+}
+
+RunWordSearch :: (key: string) {
+    VecClear(notice_msg)
+    if uniindex.count == 0 {
+        if !ReadFileAll(UniindexPath, *uniindex) {
+            SetVec(*notice_msg, "Can't open unicode index file")
+            VecClear(list_entries)
+            return
+        }
+    }
+    Model.SearchIndex(TextView(uniindex[:]), key, *list_entries, *list_pool)
+    list_scroll = 0
+    if list_entries.count == 0 {
+        SetVec(*notice_msg, "No match")
+    }
+}
+
+SnarfPutChar :: (code: s32) {
+    u: [4]u8
+    n := Model.EncodeUtf8(code, u[:])
+    s := TextView(u[:n])
+    SetVec(*snarf, s)
+    fd := IO.Open("/chan/snarf", 1)
+    if fd >= 0 {
+        unused IO.Write(fd, s)
+        unused IO.Close(fd)
+    }
+}
+
+SnarfPasteChar :: () {
+    fd := IO.Open("/chan/snarf", 0)
+    if fd >= 0 {
+        buf: [64]u8
+        n := IO.Read(fd, buf[:])
+        unused IO.Close(fd)
+        if n > 0 { SetVec(*snarf, TextView(buf[:n])) }
+    }
+    if snarf.count > 0 {
+        code := Model.DecodeFirstUtf8(TextView(snarf[:]))
+        if code >= 0 { SelectChar(code) }
+    }
+}
+
+OpenFontChooser :: () {
+    if choice_fd >= 0 { unused IO.Close(choice_fd); choice_fd = -1 }
+    choice_used = 0
+    ends: [2]s32
+    if Ns.Pipe(ends[:]) < 0 { return }
+    words: [5]string = .["-t", "Select a font", "-d", "/fonts", "*.font"]
+    launch := Process.StartWith(Chooser, words[:], -1, ends[1], -1)
+    unused IO.Close(ends[1])
+    if launch.id == 0 { unused IO.Close(ends[0]); return }
+    choice_fd = ends[0]
+}
+
+PollFontChooser :: () {
+    if choice_fd < 0 { return }
+    buf: [256]u8
+    n := IO.PollRead(choice_fd, buf[:])
+    if n == -2 { return }
+    if n < 0 {
+        unused IO.Close(choice_fd)
+        choice_fd = -1
+        choice_used = 0
+        return
+    }
+    for i: cast(s32)0..n - 1 {
+        if choice_used < choice_bytes.count {
+            choice_bytes[choice_used] = buf[i]
+            choice_used += 1
+        }
+    }
+    if n == 0 {
+        unused IO.Close(choice_fd)
+        choice_fd = -1
+        line := choice_used
+        for i: cast(s64)0..choice_used - 1 {
+            if choice_bytes[i] == cast(u8)10 { line = i; break }
+        }
+        if line > 0 {
+            SetVec(*curr_font, TextView(choice_bytes[:line]))
+            if active_view == ViewFont { LoadFontInfo() }
+        }
+        choice_used = 0
+    }
+}
+
+typed_bytes: [64]u8;
+Prepare :: (session: Session, typed: []u8) -> Field.Input {
+    PollFontChooser()
+    text := TypedTextTake(session, typed)
+    key := KeyboardTake(session)
+    mods := KeyboardModifiers(session)
+    return TextFieldInputFor(key, mods, text)
+}
+Mode :: (view: s32) {
+    active_view = view
+    if view == ViewCategory { LoadCategories() }
+    else if view == ViewNumber { num_field.focused = true; VecClear(notice_msg) }
+    else if view == ViewSearch { srch_field.focused = true; VecClear(notice_msg) }
+    else if view == ViewFont { LoadFontInfo() }
+}
+NumberGo :: () { OpenTableAt(Model.ParseHex(TextView(num_bytes[:num_field.length]))) }
+SearchGo :: () { RunWordSearch(TextView(srch_bytes[:srch_field.length])) }
+ListScroll :: (rows: s32, delta: s32) {
+    max_scroll := cast(s32)list_entries.count - rows
+    if max_scroll < 0 { max_scroll = 0 }
+    list_scroll += delta
+    if list_scroll > max_scroll { list_scroll = max_scroll }
+    if list_scroll < 0 { list_scroll = 0 }
+}
+ListLabel :: (index: s32) -> Text {
+    entry := list_entries[index]
+    return TextCopy(TextView(list_pool[entry.label_start:entry.label_start + entry.label_len]))
+}
+ListOpen :: (index: s32) { OpenTableAt(list_entries[index].start) }
+Hex :: (code: s32) -> Text {
+    bytes: [4]u8
+    unused Model.FormatHex4(code, bytes[:])
+    return TextCopy(TextView(bytes[:]))
+}
+Glyph :: (code: s32) -> Text {
+    bytes: [4]u8
+    length := Model.EncodeUtf8(code, bytes[:])
+    return TextCopy(TextView(bytes[:length]))
+}
+Info :: (which: s32) -> Text {
+    ud := TextView(unidata[:])
+    if which == 0 { return TextCopy(ud[cur_info.name_start:cur_info.name_start + cur_info.name_len]) }
+    if which == 1 { return TextCopy(Model.CategName(ud[cur_info.cat_start:cur_info.cat_start + cur_info.cat_len])) }
+    return TextCopy(ud[cur_info.old_start:cur_info.old_start + cur_info.old_len])
+}
+FontName :: () -> Text { return TextCopy(TextView(curr_font[:])) }
+Notice :: () -> Text { return TextCopy(TextView(notice_msg[:])) }
+ChooseChar :: (code: s32) { SelectChar(code); show_inspector = true }
+Page :: (delta: s32) { table_base = Model.TableStart(table_base + delta * Model.PageSize) }
+
+Run :: (draw: Surface.Draw) -> s32 {
+    SetVec(*curr_font, DefaultFontPath)
+    num_field.bytes = num_bytes[:]
+    srch_field.bytes = srch_bytes[:]
+
+    unused ReadFileAll(UnidataPath, *unidata)
+    SelectChar(0x41)
+    LoadCategories()
+
+    rc := Surface.RunRetained(.{.title = "Unicode browser", .width = WinW, .height = WinH}, draw, 50)
+    if choice_fd >= 0 { unused IO.Close(choice_fd) }
+    VecFree(unidata)
+    VecFree(uniindex)
+    VecFree(blocks_raw)
+    VecFree(font_raw)
+    VecFree(curr_font)
+    VecFree(snarf)
+    VecFree(notice_msg)
+    VecFree(list_entries)
+    VecFree(list_pool)
+    return rc
+}
