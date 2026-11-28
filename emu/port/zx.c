@@ -3469,6 +3469,43 @@ zximage(void *context, const char *module, const char *function,
 	return zxs32(result, status);
 }
 
+/*
+ * System clipboard and primary selection: this emulator host exposes no
+ * system clipboard, reported through the documented unavailable contract
+ * (OpenHost -1, ByteHost -1, WriteHost false), so guests keep their own
+ * clipboard state instead of aliasing a fake one.
+ */
+static int
+zxclipboard(void *context, const char *module, const char *function,
+	const HostValue *args, int n, HostValue *result)
+{
+	USED(context);
+	USED(module);
+	USED(args);
+	result->kind = HOST_INTEGER;
+	if(strcmp(function, "SystemClipboardWriteHost") == 0 ||
+	   strcmp(function, "SystemPrimaryWriteHost") == 0){
+		if(n != 1)
+			return 0;
+		result->type = "bool";
+		result->integer = 0;
+		return 1;
+	}
+	if(strcmp(function, "SystemClipboardByteHost") == 0 ||
+	   strcmp(function, "SystemPrimaryByteHost") == 0){
+		if(n != 1)
+			return 0;
+		result->type = "s32";
+		result->integer = -1;
+		return 1;
+	}
+	if(n != 0)
+		return 0;
+	result->type = "s32";
+	result->integer = -1;
+	return 1;
+}
+
 static size_t
 zxbindings(Bundle *bundle, ZxSurface *surface, ZxCommand *command, HostBinding *bindings)
 {
@@ -3527,6 +3564,16 @@ zxbindings(Bundle *bundle, ZxSurface *surface, ZxCommand *command, HostBinding *
 			if(strcmp(abi.function, "Count") == 0 || strcmp(abi.function, "At") == 0 ||
 			   strcmp(abi.function, "SetFailure") == 0)
 				bindings[count++] = (HostBinding){abi.module, abi.function, zxargs, command};
+			continue;
+		}
+		if(zxmodule(abi.module, "system_clipboard")){
+			if(strcmp(abi.function, "SystemClipboardOpenHost") == 0 ||
+			   strcmp(abi.function, "SystemClipboardByteHost") == 0 ||
+			   strcmp(abi.function, "SystemClipboardWriteHost") == 0 ||
+			   strcmp(abi.function, "SystemPrimaryOpenHost") == 0 ||
+			   strcmp(abi.function, "SystemPrimaryByteHost") == 0 ||
+			   strcmp(abi.function, "SystemPrimaryWriteHost") == 0)
+				bindings[count++] = (HostBinding){abi.module, abi.function, zxclipboard, nil};
 			continue;
 		}
 #ifdef __linux__
