@@ -1,0 +1,5 @@
+/* The guest allocator is private to emu. X11, GL and driver worker threads
+ * must allocate and release their own objects through the host libc. */
+{
+    local: malloc; calloc; realloc; free; strdup;
+};

@@ -13,6 +13,7 @@ Launch :: 10;
 Resize :: 11;
 Cursor :: 12;
 Sample :: 13;
+GpuFrame :: 14;
 Publish :: 1;
 Staged :: 2;
 
@@ -31,6 +32,11 @@ Snapshot :: (id: s32, desktop: []s32, windows: []s32, labels: []string) -> bool 
 ChromeRegions :: (id: s32, regions: []s32) -> s32 #foreign host_api;
 LaunchWindow :: (id: s32) -> s32 #foreign host_api;
 ApplyCursor :: (bytes: []u8) -> bool #reads #foreign host_api;
+
+// Associate the current Draw image with this window's stable GPU target.
+// This does not select or initialize a renderer. Rebinding on resize keeps
+// the target's atlas and image textures while retiring the old Draw image.
+BindPaint :: (id: s32, data: s32, image: s32) -> bool #foreign host_api;
 
 // Events use zx_surface.SurfaceEvent order. The last field is the text rune.
 // 1 means queued, 0 that the window is gone, and -1 that its event queue is

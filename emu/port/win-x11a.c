@@ -15,6 +15,7 @@
 #include "fns.h"
 #undef log2
 #include <draw.h>
+#include <memdraw.h>
 #include "cursor.h"
 #include "keyboard.h"
 #include <sys/types.h>
@@ -42,6 +43,9 @@
 
 #include "keysym2ucs.h"
 #include "taijios-icon.h"
+#ifdef LINUX_386
+#include "gpu-x11.h"
+#endif
 
 #undef Colormap
 #undef Cursor
@@ -117,6 +121,75 @@ static XVisual		*xvis;
 static XGC		xgc;
 static XImage 		*img;
 static int              is_shm;
+static int              gpu_presenter;
+#ifdef LINUX_386
+static int              gpu_dirty, gpu_valid, gpu_composed;
+
+static void
+gpusync(Memimage *image)
+{
+	if(!gpu_presenter || image->data->bdata != gscreendata)
+		return;
+	if(gpu_dirty && !taijigpuread(gscreendata, Xsize * 4))
+		panic("GPU screen readback failed");
+	gpu_dirty = 0;
+	/* byteaddr permits writing: the next GPU draw must upload CPU changes. */
+	gpu_valid = 0;
+}
+
+static int
+gpudraw(Memdrawparam *p)
+{
+	TaijiGpuDraw draw = {0};
+	int result;
+
+	if(!gpu_presenter || p->dst->data->bdata != gscreendata ||
+	   p->dst->chan != XRGB32 || p->dst->zero != 0 ||
+	   p->dst->width != Xsize || !(p->state & Fullmask) ||
+	   p->r.min.x < 0 || p->r.min.y < 0 ||
+	   p->r.max.x > Xsize || p->r.max.y > Ysize ||
+	   p->src->data->bdata == gscreendata)
+		return 0;
+	draw.screen = gscreendata;
+	draw.screen_current = gpu_valid;
+	draw.left = p->r.min.x; draw.top = p->r.min.y;
+	draw.right = p->r.max.x; draw.bottom = p->r.max.y;
+	draw.op = p->op;
+	if(p->state & Simplesrc)
+		draw.color = p->srgba;
+	else{
+		if(p->state & Replsrc)
+			return 0;
+		switch(p->src->chan){
+		case ABGR32: draw.format = 1; break;
+		case ARGB32: draw.format = 2; break;
+		case XRGB32: draw.format = 3; break;
+		case RGB24: draw.format = 4; break;
+		case BGR24: draw.format = 5; break;
+		default: return 0;
+		}
+		draw.source_key = zxpaintsample(p->src);
+		draw.source_x = p->sr.min.x;
+		draw.source_y = p->sr.min.y;
+		draw.source = byteaddr(p->src, p->sr.min);
+		draw.stride = p->src->width * sizeof(ulong);
+	}
+	result = taijigpudraw(&draw);
+	if(result > 0){
+		if(!gpu_composed){
+			fprint(2, "emu: GPU screen composition active\n");
+			gpu_composed = 1;
+		}
+		gpu_dirty = gpu_valid = 1;
+		return 1;
+	}
+	/* Unsupported operations always fall through before modifying the GPU.
+	 * A runtime renderer error cannot safely replay a partially blended draw. */
+	if(result < 0)
+		panic("GPU screen composition failed");
+	return 0;
+}
+#endif
 
 static int putsnarf, assertsnarf;
 char *gkscanid = "emu_x11";
@@ -281,6 +354,31 @@ attachscreen(Rectangle *r, ulong *chan, int *d, int *width, int *softscreen)
 		
 	}
 
+	/* All guest Draw channels retain the same mapping as XPutImage. */
+#ifdef LINUX_386
+	if(!triedscreen)
+		memset(xscreendata, 0, img->bytes_per_line * Ysize);
+	if(!triedscreen && img->bits_per_pixel == 32 && img->byte_order == LSBFirst &&
+	   img->red_mask == 0xff0000 && img->green_mask == 0xff00 && img->blue_mask == 0xff){
+		kproc("gpu", taijigpuworker, nil, KPX11);
+		gpu_presenter = taijigpuinit(xdisplay, xdrawable, XVisualIDFromVisual(xvis), Xsize, Ysize);
+		if(gpu_presenter < 0)
+			panic("requested GPU presenter is unavailable");
+		if(gpu_presenter && displaychan == XRGB32){
+			int i, identity = 1;
+			for(i = 0; i < 256; i++)
+				if(infernortox11[i] != i || infernogtox11[i] != i || infernobtox11[i] != i)
+					identity = 0;
+			if(identity){
+				memdrawhw = gpudraw;
+				memdrawsync = gpusync;
+				memset(gscreendata, 0, Xsize * Ysize * 4);
+			}
+		}
+	}else if(!triedscreen && getenv("TAIJIOS_GPU") && strcmp(getenv("TAIJIOS_GPU"), "required") == 0)
+		panic("requested GPU presenter requires an XRGB32 X11 visual");
+#endif
+
 	if(!triedscreen){
 		triedscreen = 1;
 		kproc("xproc", xproc, xmcon, 0);
@@ -294,16 +392,14 @@ attachscreen(Rectangle *r, ulong *chan, int *d, int *width, int *softscreen)
 static void
 copy32to32(Rectangle r)
 {
-	int dx, width;
-	uchar *p, *ep, *cp;
-	u32int v, w, *dp, *wp, *edp, *lp;
+	int dx, width, rows = Dy(r);
+	u32int v, w, *dp, *wp, *lp;
 
 	width = Dx(r);
 	dx = Xsize - width;
 	dp = (u32int*)(gscreendata + (r.min.y * Xsize + r.min.x) * 4);
 	wp = (u32int*)(xscreendata + (r.min.y * Xsize + r.min.x) * 4);
-	edp = (u32int*)(gscreendata + (r.max.y * Xsize + r.max.x) * 4);
-	while(dp < edp) {
+	while(rows-- > 0) {
 		lp = dp + width;
 		while(dp < lp){
 			v = *dp++;
@@ -318,21 +414,20 @@ copy32to32(Rectangle r)
 static void
 copy16to16(Rectangle r)
 {
-	int dx, width;
-	u16int *dp, *wp, *edp, *lp;
+	int dx, width, rows = Dy(r);
+	u16int *dp, *wp, *lp;
 
 	width = Dx(r);
 	dx = Xsize - width;
 	dp = (u16int*)(gscreendata + ((r.min.y * Xsize) + r.min.x) * 2);
 	wp = (u16int*)(xscreendata + ((r.min.y * Xsize) + r.min.x) * 2);
-	edp = (u16int*)(gscreendata + ((r.max.y * Xsize) + r.max.x) * 2);
 
 	/* The pixel format should be the same as the underlying X display (see
 	   the xtruevisual function) unless a different channel format is
 	   explicitly specified on the command line, so just copy the pixel data
 	   without any processing. */
 
-	while(dp < edp) {
+	while(rows-- > 0) {
 		lp = dp + width;
 		while(dp < lp){
 			*wp++ = *dp++;
@@ -345,16 +440,15 @@ copy16to16(Rectangle r)
 static void
 copy8to32(Rectangle r)
 {
-	int dx, width;
-	uchar *p, *ep, *lp;
+	int dx, width, rows = Dy(r);
+	uchar *p, *lp;
 	u32int *wp;
 
 	width = Dx(r);
 	dx = Xsize - width;
 	p = gscreendata + r.min.y * Xsize + r.min.x;
 	wp = (u32int *)(xscreendata + (r.min.y * Xsize + r.min.x) * 4);
-	ep = gscreendata + r.max.y * Xsize + r.max.x;
-	while(p < ep) {
+	while(rows-- > 0) {
 		lp = p + width;
 		while(p < lp) 
 			*wp++ = infernotox11[*p++];
@@ -366,15 +460,14 @@ copy8to32(Rectangle r)
 static void
 copy8to24(Rectangle r)
 {
-	int dx, width, v;
-	uchar *p, *cp, *ep, *lp;
+	int dx, width, v, rows = Dy(r);
+	uchar *p, *cp, *lp;
 
 	width = Dx(r);
 	dx = Xsize - width;
 	p = gscreendata + r.min.y * Xsize + r.min.x;
 	cp = xscreendata + (r.min.y * Xsize + r.min.x) * 3;
-	ep = gscreendata + r.max.y * Xsize + r.max.x;
-	while(p < ep) {
+	while(rows-- > 0) {
 		lp = p + width;
 		while(p < lp){
 			v = infernotox11[*p++];
@@ -391,16 +484,15 @@ copy8to24(Rectangle r)
 static void
 copy8to16(Rectangle r)
 {
-	int dx, width;
-	uchar *p, *ep, *lp;
+	int dx, width, rows = Dy(r);
+	uchar *p, *lp;
 	u16int *sp;
 
 	width = Dx(r);
 	dx = Xsize - width;
 	p = gscreendata + r.min.y * Xsize + r.min.x;
 	sp = (unsigned short *)(xscreendata + (r.min.y * Xsize + r.min.x) * 2);
-	ep = gscreendata + r.max.y * Xsize + r.max.x;
-	while(p < ep) {
+	while(rows-- > 0) {
 		lp = p + width;
 		while(p < lp) 
 			*sp++ = infernotox11[*p++];
@@ -412,15 +504,14 @@ copy8to16(Rectangle r)
 static void
 copy8to8(Rectangle r)
 {
-	int dx, width;
-	uchar *p, *cp, *ep, *lp;
+	int dx, width, rows = Dy(r);
+	uchar *p, *cp, *lp;
 
 	width = Dx(r);
 	dx = Xsize - width;
 	p = gscreendata + r.min.y * Xsize + r.min.x;
 	cp = xscreendata + r.min.y * Xsize + r.min.x;
-	ep = gscreendata + r.max.y * Xsize + r.max.x;
-	while(p < ep) {
+	while(rows-- > 0) {
 		lp = p + width;
 		while(p < lp)
 			*cp++ = infernotox11[*p++];
@@ -454,13 +545,26 @@ flushmemscreen(Rectangle r)
 		r.min.x = 0;
 	if(r.min.y < 0)
 		r.min.y = 0;
-	if(r.max.x >= Xsize)
-		r.max.x = Xsize - 1;
-	if(r.max.y >= Ysize)
-                r.max.y = Ysize - 1;
+	if(r.max.x > Xsize)
+		r.max.x = Xsize;
+	if(r.max.y > Ysize)
+                r.max.y = Ysize;
 	if(r.max.x <= r.min.x || r.max.y <= r.min.y)
 		return;
 
+#ifdef LINUX_386
+	if(gpu_presenter && (gpu_dirty || memdrawhw == gpudraw)){
+		if(taijigpupresent(gpu_dirty ? nil : gscreendata, Xsize * 4,
+		   r.min.x, r.min.y, r.max.x, r.max.y) > 0){
+			gpu_valid = 1;
+			return;
+		}
+		/* Preserve accelerated Draw results before selecting X11 below. */
+		if(gpu_dirty && !taijigpuread(gscreendata, Xsize * 4))
+			panic("GPU presentation and screen readback failed");
+		gpu_dirty = gpu_valid = 0;
+	}
+#endif
 	switch(displaydepth){
 	case 32:
 		copy32to32(r);
@@ -501,6 +605,23 @@ flushmemscreen(Rectangle r)
 		cleanexit(0);
 	}
 
+#ifdef LINUX_386
+	if(gpu_presenter){
+		int result = taijigpupresent(xscreendata, img->bytes_per_line,
+			r.min.x, r.min.y, r.max.x, r.max.y);
+		if(result > 0){
+			gpu_valid = 1;
+			return;
+		}
+		if(getenv("TAIJIOS_GPU") && strcmp(getenv("TAIJIOS_GPU"), "required") == 0)
+			panic("required GPU presentation failed");
+		fprint(2, "emu: OpenGL presentation failed; using X11\n");
+		taijigpuclose();
+		gpu_presenter = 0;
+		memdrawhw = nil;
+		memdrawsync = nil;
+	}
+#endif
 	XLockDisplay(xdisplay);
 	/* Display image on X11 */
 	if(is_shm)

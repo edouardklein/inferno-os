@@ -181,6 +181,42 @@ On Linux/i386, the ZX engine uses nontrapping, round-to-nearest binary64
 arithmetic and restores the calling thread's floating-point environment after
 execution.
 
+### Linux GPU rendering
+
+The Linux/i386 X11 emulator automatically uses an OpenGL texture presenter when a
+hardware renderer and an XRGB32 host visual are available. It retains the
+previous frame on the GPU and uploads changed rectangles. On an XRGB32 guest
+screen it also accelerates solid fills and RGB/RGBA window composition through
+Draw's hardware hook. Accelerated layers stay in a GPU framebuffer until a CPU
+draw or image read requests them. Expose events repaint the retained texture.
+Draw channel conversion, guest image readback, input and clipping retain their
+existing behavior.
+
+Set `TAIJIOS_GPU=off` to select X11 presentation. `TAIJIOS_GPU=on` also permits
+software OpenGL, useful for testing on a private Xvfb display. Set
+`TAIJIOS_GPU=required` to fail if a hardware presenter cannot be initialized or
+presentation fails. The default, `auto`, falls back to X11 when acceleration is
+unavailable. The emulator prints the active OpenGL renderer on standard error.
+It reports when the first screen draw uses GPU composition. A composition or
+readback failure stops the guest to preserve Draw's pixel ordering.
+The Linux build needs OpenGL development headers; `libGL.so.1` and its driver
+are loaded at runtime, so console guests do not need an OpenGL installation.
+For an i386 sysroot that shares the host's architecture-independent GL headers,
+run `GPU_CFLAGS='-idirafter /usr/include' mk` in `emu/Linux`.
+
+All twelve unmasked Draw composition operators use OpenGL on an XRGB32 screen.
+Portable windows can also submit typed triangles, glyph-atlas updates and image
+textures through the native `host_api.PaintOpen`, `PaintTexture`, `PaintDraw`,
+`PaintPresent` and `PaintClose` capabilities. Each window owns an independent GPU
+target; the native window manager binds it to the current Draw image and samples
+its committed texture directly. Resize preserves the last complete frame until
+the next commit. Paint calls borrow their slices synchronously; closing the
+window releases its textures. A paint failure stops that GPU surface.
+
+Masked Draw primitives, other image formats and applications using the software
+surface retain their native CPU implementation. The host does not supply native
+GPU drivers for bare-metal Inferno, a compute API, or a browser renderer.
+
 ### Build and run ZX Stopwatch
 
 Stopwatch is a Kryon app. Its screen is composed in `appl/wm/stopwatch.tsx`;

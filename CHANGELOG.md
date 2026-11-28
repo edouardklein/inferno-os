@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Add retained OpenGL frame presentation and XRGB32 screen fills/window
+  composition to the Linux/i386 X11 emulator, with synchronized CPU image readback,
+  automatic hardware selection, explicit software-OpenGL testing, required-GPU
+  mode and the existing X11 host. Accelerate all twelve unmasked Draw operators
+  and expose typed portable GPU paint capabilities with per-window retained
+  targets, atomic commits, direct texture composition and deterministic release.
+  Preserve native masked/image-format software drawing. Correct framebuffer copy
+  row bounds and include the right and bottom screen edges.
+
 - Compose Connect's player menus, skill fields and status, and Snake's score
   labels and screen layout in TSX, preserving native game rules and board drawing.
 

@@ -131,6 +131,8 @@ byteaddr(Memimage *i, Point p)
 {
 	uchar *a;
 
+	if(memdrawsync)
+		memdrawsync(i);
 	a = i->data->bdata+i->zero+sizeof(ulong)*p.y*i->width;
 
 	if(i->depth < 8){

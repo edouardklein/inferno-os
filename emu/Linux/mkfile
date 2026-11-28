@@ -33,6 +33,7 @@ OBJ=\
 	zx.$O\
 	zxwindow.$O\
 	zxkeyring.$O\
+	gpu-x11.$O\
 	$DEVS\
 	$PORT\
 
@@ -43,15 +44,14 @@ HFILES=\
 
 CFLAGS='-DROOT="'$ROOT'"' -DEMU -I. -I../port -I$ROOT/$SYSTARG/$OBJTYPE/include -I$ROOT/include -I$ROOT/libinterp $CTHREADFLAGS $CFLAGS $EMUOPTIONS
 ZX_CFLAGS=`{if test -n "$ZX_LIB"; then echo -DTAIJI_ZX -I"$ZX_INC"; fi}
-ZX_SYSLIBS=`{if test -n "$ZX_LIB"; then echo -ldl; fi}
-SYSLIBS= $X11LIBS -lm -lpthread $ZX_SYSLIBS
+SYSLIBS= $X11LIBS -lm -lpthread -ldl
 KERNDATE=`{$NDATE}
 
 default:V:	$O.$CONF
 
-$O.$CONF:	$OBJ $CONF.c $CONF.root.h $LIBNAMES $ZX_LIB
+$O.$CONF:	$OBJ $CONF.c $CONF.root.h $LIBNAMES $ZX_LIB emu-exports.map
 	$CC $CFLAGS '-DKERNDATE='$KERNDATE $CONF.c
-	$LD $LDFLAGS $ZX_LDFLAGS -o $target $OBJ $CONF.$O $LIBFILES $ZX_LIB $SYSLIBS
+	$LD $LDFLAGS $ZX_LDFLAGS -Wl,--version-script=emu-exports.map -o $target $OBJ $CONF.$O $LIBFILES $ZX_LIB $SYSLIBS
 
 install:V: $O.$CONF
 	staged=$(mktemp "$INSTALLDIR/$CONF.XXXXXX") &&
@@ -60,7 +60,10 @@ install:V: $O.$CONF
 
 <../port/portmkfile
 
-win-x11a.$O:	../port/win-x11a.c ../port/taijios-icon.h
+gpu-x11.$O: ../port/gpu-x11.c ../port/gpu-x11.h
+	$CC $CFLAGS $GPU_CFLAGS ../port/gpu-x11.c
+
+win-x11a.$O:	../port/win-x11a.c ../port/taijios-icon.h ../port/gpu-x11.h
 	$CC $CFLAGS -I. ../port/win-x11a.c
 
 zx.$O:	../port/zx.c ../port/zxwindow.h ../port/zxkeyring.h $ROOT/mkconfig $ZX_LIB $ROOT/include/drawif.h zxrunt.h zxmod.h

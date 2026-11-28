@@ -6,7 +6,9 @@
 #include	<memdraw.h>
 #include	<memlayer.h>
 #include	<cursor.h>
+#if defined(__linux__) && defined(__i386__)
 #include	"gpu-x11.h"
+#endif
 //#include	"screen.h"
 
 enum
@@ -611,6 +613,7 @@ drawfreedscreen(DScreen *this)
 	free(this);
 }
 
+#if defined(__linux__) && defined(__i386__)
 /*
  * GPU paint targets are keyed by the stable window identity (the classic
  * ZX_Window or the native ZxNativeWindow); each row maps the window to its
@@ -846,6 +849,7 @@ zxpaintsample(const void *image)
 	unlock(&zxpaint.l);
 	return window;
 }
+#endif
 
 void
 drawfreedimage(DImage *dimage)
@@ -872,7 +876,9 @@ drawfreedimage(DImage *dimage)
 	}
 	if(dimage->image == screenimage)	/* don't free the display */
 		goto Return;
+#if defined(__linux__) && defined(__i386__)
 	zxpaintforget(dimage->image);
+#endif
 	ds = dimage->dscreen;
 	if(ds){
 		l = dimage->image;

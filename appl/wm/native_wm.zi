@@ -486,6 +486,7 @@ Service :: (manager: *Manager, app: *Application, request: []s32) -> bool {
     if request[0] == Link.Open { return OpenWindow(manager, app, request[1], request[2]) }
     if !app.open { return false }
     if request[0] == Link.Frame { return PaintFrame(manager, app, request) }
+    if request[0] == Link.GpuFrame { return PaintGpuFrame(manager, app, request) }
     if request[0] == Link.Close {
         RemoveWindow(manager, app);
         return true;
@@ -539,6 +540,10 @@ OpenWindow :: (manager: *Manager, app: *Application, width: s32, height: s32) ->
     if app.bounds.right <= app.bounds.left { return false }
     app.image = Draw.Buffer(*manager.display, .{0, 0, width, height}, 0x000000ff);
     if app.image.id == 0 { return false }
+    if !Link.BindPaint(app.id, manager.display.data, app.image.id) {
+        unused Draw.Release(*manager.display, *app.image);
+        return false;
+    }
     if !shell && !Windows.Add(*manager.windows, app.id, Layer(app), true, true) {
         unused Draw.Release(*manager.display, *app.image);
         return false;
@@ -572,6 +577,31 @@ RemoveWindow :: (manager: *Manager, app: *Application) {
     manager.dirty = true;
 }
 
+PaintGpuFrame :: (manager: *Manager, app: *Application, request: []s32) -> bool {
+    width := request[1];
+    height := request[2];
+    if width <= 0 || height <= 0 || request[6] != 0 { return false }
+    // A resize can overtake a completed GPU frame, just as a row frame.
+    // Keep the current layer until the client renders its new viewport.
+    if width != app.bounds.right - app.bounds.left || height != app.bounds.bottom - app.bounds.top {
+        return app.id != manager.shell;
+    }
+    if width != app.image.bounds.right || height != app.image.bounds.bottom {
+        image := Draw.Buffer(*manager.display, .{0, 0, width, height}, 0x000000ff);
+        if image.id == 0 { return false }
+        if !Link.BindPaint(app.id, manager.display.data, image.id) {
+            unused Draw.Release(*manager.display, *image);
+            return false;
+        }
+        previous := app.image;
+        app.image = image;
+        unused Windows.SetLayer(*manager.windows, app.id, Layer(app));
+        unused Draw.Release(*manager.display, *previous);
+    }
+    manager.dirty = true;
+    return true;
+}
+
 PaintFrame :: (manager: *Manager, app: *Application, request: []s32) -> bool {
     width := request[1];
     height := request[2];
@@ -602,6 +632,10 @@ PaintFrame :: (manager: *Manager, app: *Application, request: []s32) -> bool {
         return false;
     }
     if publish && image.id == app.pending.id {
+        if !Link.BindPaint(app.id, manager.display.data, image.id) {
+            unused Draw.Release(*manager.display, *app.pending);
+            return false;
+        }
         unused Draw.Release(*manager.display, *app.image);
         app.image = image;
         app.pending = .{};
