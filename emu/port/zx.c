@@ -261,7 +261,7 @@ struct ZxSurface {
 };
 
 /* Requests use scalar channels. Keep Limbo references on the managed Window. */
-static int
+int
 zxrequest(ZX_Window *win, int operation)
 {
 	win->message = operation;
@@ -1735,6 +1735,7 @@ zxprocessregister(ZxCommand *command, const HostValue *args, ZxResult *result, i
 	if(process == nil)
 		return 0;
 	process->id = ++command->childid;
+	zxwindowsetid(process->command.window, process->id);
 	process->next = command->children;
 	command->children = process;
 	command->nchild++;
@@ -2855,6 +2856,7 @@ zxnativemanager(void *context, const char *module, const char *function,
 	ZxProcess *process;
 	ZxNativeRequest request;
 	ZxNativeWindow *window;
+	void *image;
 	int i, kind, queued, fields[9];
 
 	USED(module);
@@ -2886,6 +2888,21 @@ zxnativemanager(void *context, const char *module, const char *function,
 		if(n != 1)
 			return 0;
 		zxbool(result, zxnativesetcursor(args));
+		return 1;
+	}
+	if(strcmp(function, "BindPaint") == 0){
+		if(n != 3 || !zxisindex(args) || !zxisindex(args+1) || !zxisindex(args+2))
+			return zxs32(result, 0);
+		window = nil;
+		for(process = command->children; process != nil; process = process->next)
+			if(process->id == args[0].integer){
+				window = process->command.window;
+				break;
+			}
+		image = nil;
+		if(window != nil)
+			image = zxpaintimagefd(args[1].integer, args[2].integer);
+		zxbool(result, image != nil && zxpaintbind(window, image) != 0);
 		return 1;
 	}
 	if(strcmp(function, "Request") == 0){
@@ -3529,7 +3546,7 @@ zxbindings(Bundle *bundle, ZxSurface *surface, ZxCommand *command, HostBinding *
 			   strcmp(abi.function, "Snapshot") == 0 || strcmp(abi.function, "ChromeRegions") == 0 ||
 			   strcmp(abi.function, "Payload") == 0 || strcmp(abi.function, "ApplyCursor") == 0 ||
 			   strcmp(abi.function, "Reply") == 0 || strcmp(abi.function, "ReplySample") == 0 ||
-			   strcmp(abi.function, "Disconnect") == 0 ||
+			   strcmp(abi.function, "Disconnect") == 0 || strcmp(abi.function, "BindPaint") == 0 ||
 			   strcmp(abi.function, "Dispatch") == 0)
 				bindings[count++] = (HostBinding){abi.module, abi.function, zxnativemanager, command};
 			continue;
@@ -3551,6 +3568,16 @@ zxbindings(Bundle *bundle, ZxSurface *surface, ZxCommand *command, HostBinding *
 		}
 		if(command->window != nil && zxmodule(abi.module, "taijios_draw") && strcmp(abi.function, "SampleGuestPointer") == 0){
 			bindings[count++] = (HostBinding){abi.module, abi.function, zxnativesample, command->window};
+			continue;
+		}
+		if(command->window != nil && zxmodule(abi.module, "zx_surface_gpu")){
+			static const char *paint[] = {"PaintOpen", "PaintTexture", "PaintDraw",
+				"PaintPresent", "PaintClose"};
+			for(j = 0; j < nelem(paint); j++)
+				if(strcmp(abi.function, paint[j]) == 0){
+					bindings[count++] = (HostBinding){abi.module, abi.function, zxpaintnativesurface, command->window};
+					break;
+				}
 			continue;
 		}
 		if(command->window != nil && zxmodule(abi.module, "zx_surface")){
@@ -3611,6 +3638,16 @@ zxbindings(Bundle *bundle, ZxSurface *surface, ZxCommand *command, HostBinding *
 				bindings[count++] = (HostBinding){abi.module, abi.function, zxwmlaunch, surface};
 			else if(strcmp(abi.function, "Resize") == 0 || strcmp(abi.function, "SetCursor") == 0)
 				bindings[count++] = (HostBinding){abi.module, abi.function, zxwmwindow, surface};
+			continue;
+		}
+		if(surface->win != H && zxmodule(abi.module, "zx_surface_gpu")){
+			static const char *paint[] = {"PaintOpen", "PaintTexture", "PaintDraw",
+				"PaintPresent", "PaintClose"};
+			for(j = 0; j < nelem(paint); j++)
+				if(strcmp(abi.function, paint[j]) == 0){
+					bindings[count++] = (HostBinding){abi.module, abi.function, zxpaintsurface, surface->win};
+					break;
+				}
 			continue;
 		}
 		if(surface->win == H || !zxmodule(abi.module, "zx_surface"))

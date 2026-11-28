@@ -6,6 +6,7 @@
 #include	<memdraw.h>
 #include	<memlayer.h>
 #include	<cursor.h>
+#include	"gpu-x11.h"
 //#include	"screen.h"
 
 enum
@@ -610,6 +611,242 @@ drawfreedscreen(DScreen *this)
 	free(this);
 }
 
+/*
+ * GPU paint targets are keyed by the stable window identity (the classic
+ * ZX_Window or the native ZxNativeWindow); each row maps the window to its
+ * currently bound Draw image. BindPaint moves the mapping to a replacement
+ * image before the old image is released, so freeing an image never closes
+ * a still-bound target, and the screen compositor samples a target only
+ * after its first present. Rows are scanned under one lock; malloc and free
+ * stay outside it.
+ */
+typedef struct ZxPaintTarget ZxPaintTarget;
+struct ZxPaintTarget
+{
+	Memimage	*image;		/* currently bound Draw image; nil when unbound */
+	const void	*window;	/* stable GPU paint key */
+	int	presented;
+	ZxPaintTarget	*next;
+};
+static struct
+{
+	Lock	l;
+	ZxPaintTarget	*targets;
+} zxpaint;
+
+static ZxPaintTarget *
+zxpaintbyimage(Memimage *image)
+{
+	ZxPaintTarget *t;
+
+	for(t = zxpaint.targets; t != nil; t = t->next)
+		if(t->image == image)
+			return t;
+	return nil;
+}
+
+static ZxPaintTarget *
+zxpaintbywindow(const void *window)
+{
+	ZxPaintTarget *t;
+
+	for(t = zxpaint.targets; t != nil; t = t->next)
+		if(t->window == window)
+			return t;
+	return nil;
+}
+
+/* A released Draw image only unbinds; the window key may live on. */
+static void
+zxpaintforget(Memimage *image)
+{
+	ZxPaintTarget *t;
+
+	if(image == nil)
+		return;
+	lock(&zxpaint.l);
+	for(t = zxpaint.targets; t != nil; t = t->next)
+		if(t->image == image)
+			t->image = nil;
+	unlock(&zxpaint.l);
+}
+
+/* Resolve a client Draw image to its server Memimage identity key. */
+void *
+zxpaintimage(int dirno, int id)
+{
+	Client *cl;
+	DImage *d;
+	Memimage *image;
+	int i;
+
+	image = nil;
+	qlock(&sdraw.q);
+	for(i = 0; i < sdraw.nclient; i++){
+		cl = sdraw.client[i];
+		if(cl == nil || cl->clientid != dirno)
+			continue;
+		d = drawlookup(cl, id, 0);
+		if(d != nil)
+			image = d->image;
+		break;
+	}
+	qunlock(&sdraw.q);
+	return (void *)image;
+}
+
+/* Same resolution for a guest-held display data descriptor. */
+void *
+zxpaintimagefd(int fd, int id)
+{
+	Chan *c;
+	Client *cl;
+	DImage *d;
+	Memimage *image;
+
+	c = fdtochan(up->env->fgrp, fd, -1, 0, 1);
+	if(c == nil)
+		return nil;
+	image = nil;
+	qlock(&sdraw.q);
+	cl = drawclientofpath(c->qid.path);
+	if(cl != nil){
+		d = drawlookup(cl, id, 0);
+		if(d != nil)
+			image = d->image;
+	}
+	qunlock(&sdraw.q);
+	cclose(c);
+	return (void *)image;
+}
+
+int
+zxpaintbind(const void *window, const void *image)
+{
+	ZxPaintTarget *t;
+	ZxPaintTarget *existing;
+
+	if(window == nil || image == nil)
+		return 0;
+	lock(&zxpaint.l);
+	t = zxpaintbywindow(window);
+	if(t != nil){
+		t->image = (Memimage *)image;
+		unlock(&zxpaint.l);
+		return 1;
+	}
+	unlock(&zxpaint.l);
+	t = malloc(sizeof(*t));
+	if(t == nil)
+		return 0;
+	t->image = (Memimage *)image;
+	t->window = window;
+	t->presented = 0;
+	t->next = nil;
+	lock(&zxpaint.l);
+	existing = zxpaintbywindow(window);
+	if(existing == nil){
+		t->next = zxpaint.targets;
+		zxpaint.targets = t;
+		t = nil;
+	}else{
+		existing->image = (Memimage *)image;
+	}
+	unlock(&zxpaint.l);
+	free(t);
+	return 1;
+}
+
+/* A window may paint only once BindPaint gave it a Draw image identity. */
+int
+zxpaintbound(const void *window)
+{
+	ZxPaintTarget *t;
+	int bound;
+
+	if(window == nil)
+		return 0;
+	bound = 0;
+	lock(&zxpaint.l);
+	t = zxpaintbywindow(window);
+	if(t != nil && t->image != nil)
+		bound = 1;
+	unlock(&zxpaint.l);
+	return bound;
+}
+
+/* Close the GPU surface but keep the binding: PaintClose then reopen. */
+void
+zxpaintrelease(const void *window)
+{
+	ZxPaintTarget *t;
+
+	if(window == nil)
+		return;
+	lock(&zxpaint.l);
+	t = zxpaintbywindow(window);
+	if(t != nil)
+		t->presented = 0;
+	unlock(&zxpaint.l);
+	if(t != nil)
+		taijigpupaintclose(window);
+}
+
+/* Window teardown: drop the row and close the GPU key exactly once. */
+void
+zxpaintuntrack(const void *window)
+{
+	ZxPaintTarget **p, *t;
+
+	if(window == nil)
+		return;
+	t = nil;
+	lock(&zxpaint.l);
+	for(p = &zxpaint.targets; (t = *p) != nil; p = &t->next){
+		if(t->window == window){
+			*p = t->next;
+			break;
+		}
+	}
+	unlock(&zxpaint.l);
+	if(t != nil){
+		free(t);
+		taijigpupaintclose(window);
+	}
+}
+
+void
+zxpaintmarkpresent(const void *key)
+{
+	ZxPaintTarget *t;
+
+	if(key == nil)
+		return;
+	lock(&zxpaint.l);
+	t = zxpaintbywindow(key);
+	if(t != nil)
+		t->presented = 1;
+	unlock(&zxpaint.l);
+}
+
+/* Screen composition hook: an image maps to its window once presented. */
+const void *
+zxpaintsample(const void *image)
+{
+	ZxPaintTarget *t;
+	const void *window;
+
+	if(image == nil)
+		return nil;
+	window = nil;
+	lock(&zxpaint.l);
+	t = zxpaintbyimage((Memimage *)image);
+	if(t != nil && t->presented)
+		window = t->window;
+	unlock(&zxpaint.l);
+	return window;
+}
+
 void
 drawfreedimage(DImage *dimage)
 {
@@ -635,6 +872,7 @@ drawfreedimage(DImage *dimage)
 	}
 	if(dimage->image == screenimage)	/* don't free the display */
 		goto Return;
+	zxpaintforget(dimage->image);
 	ds = dimage->dscreen;
 	if(ds){
 		l = dimage->image;

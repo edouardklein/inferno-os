@@ -14,6 +14,7 @@ enum {
 	ZxnResize,
 	ZxnCursor,
 	ZxnSample,
+	ZxnGpuFrame,
 };
 
 enum { ZxnPublish = 1, ZxnStaged = 2 };
@@ -37,5 +38,9 @@ int zxwindowreply(ZxNativeWindow *, int);
 int zxwindowinput(ZxNativeWindow *, int *, vlong);
 int zxnativesurface(void *, const char *, const char *, const HostValue *, int, HostValue *);
 int zxnativeshelldesktop(void *, const char *, const char *, const HostValue *, int, HostValue *);
+int zxpaintsurface(void *, const char *, const char *, const HostValue *, int, HostValue *);
+int zxpaintnativesurface(void *, const char *, const char *, const HostValue *, int, HostValue *);
+void zxwindowsetid(ZxNativeWindow *, int);
+int zxrequest(ZX_Window *, int);
 int zxwindowsnapshot(ZxNativeWindow *, const HostValue *);
 int zxwindowsubmit(ZxNativeWindow *, ZxNativeRequest);

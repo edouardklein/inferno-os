@@ -5,7 +5,11 @@
 #include "interp.h"
 #include "isa.h"
 #include "ziran_host.h"
+#include "ziran_zx_module.h"
 #include "zxrunt.h"
+#include "draw.h"
+#include "drawif.h"
+#include "gpu-x11.h"
 #include "zxwindow.h"
 #include <pthread.h>
 #include <time.h>
@@ -35,6 +39,7 @@ struct ZxNativeWindow {
 	ZxNativeRequest request;
 	int closed, accepted;
 	int opened, nextrow, width, height;
+	int id;		/* process id; the manager binds the window image to it */
 	ZxNativeEvent events[NativeEvents];
 	uint in, out;
 	HostField result[9];
@@ -106,6 +111,8 @@ zxwindowfree(ZxNativeWindow *window)
 {
 	if(window == nil)
 		return;
+	/* Close the GPU key exactly once before the window disappears. */
+	zxpaintuntrack(window);
 	pthread_cond_destroy(&window->changed);
 	pthread_mutex_destroy(&window->lock);
 	free(window->desktop);
@@ -579,5 +586,324 @@ zxnativesurface(void *context, const char *module, const char *function,
 		ok = window->opened && frame(window, function, args, n);
 	*result = (HostValue){.kind = HOST_INTEGER, .type = "bool", .integer = ok};
 	return 1;
+}
+
+/*
+ * zx_surface_gpu: guests render frames on the GPU worker into a target keyed
+ * by their real window image. The host stays stateless: every request
+ * re-resolves the Draw image through devdraw, textures and vertices are
+ * borrowed only for the call, and a present commits the frame through the
+ * ordinary window protocol so the screen draw samples the retained texture.
+ * Classic windows key targets by their stable ZX_Window; native windows are
+ * bound by the manager's BindPaint and keyed by the window itself.
+ */
+static void
+zxpaintbool(HostValue *result, int value)
+{
+	result->kind = HOST_INTEGER;
+	result->type = "bool";
+	result->integer = value != 0;
+}
+
+static int
+zxpaints32(HostValue *result, int value)
+{
+	result->kind = HOST_INTEGER;
+	result->type = "s32";
+	result->integer = value;
+	return 1;
+}
+
+static Image *
+zxpaintimageof(ZX_Window *win)
+{
+	if(win == nil || win->image == nil)
+		return nil;
+	return lookupimage(win->image);
+}
+
+static void *
+zxpaintkey(ZX_Window *win)
+{
+	Image *image;
+
+	image = zxpaintimageof(win);
+	if(image == nil)
+		return nil;
+	return zxpaintimage(image->display->dirno, image->id);
+}
+
+static int
+zxpaintcomponent(const HostValue *value, unsigned char *out)
+{
+	if(value->kind == HOST_INTEGER && value->integer >= 0 && value->integer <= 255){
+		*out = value->integer;
+		return 1;
+	}
+	if(value->kind == HOST_UNSIGNED && value->bits <= 255){
+		*out = value->bits;
+		return 1;
+	}
+	return 0;
+}
+
+/* PixmapGpuVertex: x, y, u, v real; r, g, b, a integer 0..255. */
+static int
+zxpaintvertex(const HostValue *record, TaijiGpuVertex *vertex)
+{
+	const HostField *field;
+	int i, seen;
+
+	if(record->kind != HOST_RECORD || record->fields == nil)
+		return 0;
+	seen = 0;
+	for(i = 0; i < (int)record->field_count; i++){
+		field = record->fields + i;
+		if(strcmp(field->name, "x") == 0 && field->value.kind == HOST_REAL){
+			vertex->x = field->value.real;
+			seen |= 1;
+		}else if(strcmp(field->name, "y") == 0 && field->value.kind == HOST_REAL){
+			vertex->y = field->value.real;
+			seen |= 2;
+		}else if(strcmp(field->name, "r") == 0 && zxpaintcomponent(&field->value, &vertex->r)){
+			seen |= 4;
+		}else if(strcmp(field->name, "g") == 0 && zxpaintcomponent(&field->value, &vertex->g)){
+			seen |= 8;
+		}else if(strcmp(field->name, "b") == 0 && zxpaintcomponent(&field->value, &vertex->b)){
+			seen |= 16;
+		}else if(strcmp(field->name, "a") == 0 && zxpaintcomponent(&field->value, &vertex->a)){
+			seen |= 32;
+		}else if(strcmp(field->name, "u") == 0 && field->value.kind == HOST_REAL){
+			vertex->u = field->value.real;
+			seen |= 64;
+		}else if(strcmp(field->name, "v") == 0 && field->value.kind == HOST_REAL){
+			vertex->v = field->value.real;
+			seen |= 128;
+		}
+	}
+	return seen == 255;
+}
+
+static int
+zxpaintopen(const void *key, ZX_Window *classic, HostValue *result,
+	const HostValue *args, int n)
+{
+	void *image;
+	int bound, maximum, side;
+
+	image = nil;
+	if(n != 1 || !integer(args))
+		return zxpaints32(result, 0);
+	side = args[0].integer;
+	if(classic != nil){
+		image = zxpaintkey(classic);
+		bound = image != nil;
+	}else
+		bound = zxpaintbound(key);
+	if(side <= 0 || !bound)
+		return zxpaints32(result, 0);
+	maximum = taijigpupaintopen(key, side);
+	if(maximum <= 0)
+		return zxpaints32(result, 0);
+	if(classic != nil)
+		if(!zxpaintbind(key, image)){
+			taijigpupaintclose(key);
+			return zxpaints32(result, 0);
+		}
+	return zxpaints32(result, maximum);
+}
+
+static int
+zxpainttexture(const void *key, HostValue *result, const HostValue *args, int n)
+{
+	unsigned int *copied;
+	const unsigned int *pixels;
+	const HostValue *slice;
+	int columns, height, ok, rows, slot, width, x, y;
+	size_t i;
+
+	if(n != 8 || !integer(args) || !integer(args+1) || !integer(args+2) ||
+	   !integer(args+3) || !integer(args+4) || !integer(args+5) || !integer(args+6))
+		return zxpaintbool(result, 0), 1;
+	slot = args[0].integer;
+	width = args[1].integer;
+	height = args[2].integer;
+	x = args[3].integer;
+	y = args[4].integer;
+	columns = args[5].integer;
+	rows = args[6].integer;
+	slice = args + 7;
+	if(width <= 0 || height <= 0 || columns <= 0 || rows <= 0 ||
+	   columns > 32768 || rows > 32768 ||
+	   !(slice->kind == HOST_SLICE || slice->kind == HOST_BORROWED_SLICE) ||
+	   slice->type == nil || strcmp(slice->type, "[]u32") != 0 ||
+	   slice->length < (size_t)columns * (size_t)rows)
+		return zxpaintbool(result, 0), 1;
+	copied = nil;
+	if(slice->kind == HOST_BORROWED_SLICE){
+		if(slice->data == nil)
+			return zxpaintbool(result, 0), 1;
+		pixels = (const unsigned int *)slice->data;
+	}else{
+		if(slice->elements == nil)
+			return zxpaintbool(result, 0), 1;
+		for(i = 0; i < slice->length; i++)
+			if(slice->elements[i].kind != HOST_UNSIGNED)
+				return zxpaintbool(result, 0), 1;
+		copied = malloc(slice->length * sizeof(unsigned int));
+		if(copied == nil)
+			return zxpaintbool(result, 0), 1;
+		for(i = 0; i < slice->length; i++)
+			copied[i] = (unsigned int)slice->elements[i].bits;
+		pixels = copied;
+	}
+	ok = key != nil && taijigpupainttexture(key, slot, width, height,
+		x, y, columns, rows, pixels);
+	free(copied);
+	zxpaintbool(result, ok);
+	return 1;
+}
+
+static int
+zxpaintdraw(const void *key, HostValue *result, const HostValue *args, int n)
+{
+	TaijiGpuVertex *vertices;
+	const HostValue *slice;
+	int atlas, count, height, i, ok, slot, smooth, width;
+
+	if(n != 6 || !integer(args) || !integer(args+1) || !integer(args+2) ||
+	   args[3].kind != HOST_INTEGER || args[3].type == nil ||
+	   strcmp(args[3].type, "bool") != 0 ||
+	   args[4].kind != HOST_INTEGER || args[4].type == nil ||
+	   strcmp(args[4].type, "bool") != 0)
+		return zxpaintbool(result, 0), 1;
+	width = args[0].integer;
+	height = args[1].integer;
+	slot = args[2].integer;
+	smooth = args[3].integer != 0;
+	atlas = args[4].integer != 0;
+	slice = args + 5;
+	if(width <= 0 || height <= 0 || slice->kind != HOST_SLICE ||
+	   slice->elements == nil || slice->length % 3 != 0 ||
+	   slice->length == 0 || slice->length > 1048576)
+		return zxpaintbool(result, 0), 1;
+	count = slice->length;
+	vertices = malloc(count * sizeof(TaijiGpuVertex));
+	if(vertices == nil)
+		return zxpaintbool(result, 0), 1;
+	ok = 1;
+	for(i = 0; i < count; i++)
+		if(!zxpaintvertex(slice->elements + i, vertices + i)){
+			ok = 0;
+			break;
+		}
+	ok = ok && key != nil &&
+		taijigpupaintdraw(key, width, height, slot, smooth, atlas,
+			vertices, count);
+	free(vertices);
+	zxpaintbool(result, ok);
+	return 1;
+}
+
+static int
+zxpaintpresent(const void *key, ZX_Window *classic, ZxNativeWindow *native,
+	HostValue *result, const HostValue *args, int n)
+{
+	int height, ok, width;
+
+	if(n != 2 || !integer(args) || !integer(args+1))
+		return zxpaintbool(result, 0), 1;
+	width = args[0].integer;
+	height = args[1].integer;
+	ok = key != nil && width > 0 && height > 0 &&
+		taijigpupaintpresent(key, width, height);
+	if(ok){
+		/* Publish before the recomposite so the manager's screen draw of
+		 * this exact image samples the retained texture, never CPU bytes. */
+		zxpaintmarkpresent(key);
+		if(classic != nil)
+			ok = zxrequest(classic, ZX_Present);
+		else
+			ok = zxwindowsubmit(native,
+				(ZxNativeRequest){.kind = ZxnGpuFrame, .width = width, .height = height});
+	}
+	zxpaintbool(result, ok);
+	return 1;
+}
+
+static int
+zxpaintclose(const void *key, HostValue *result)
+{
+	/* Release the GPU surface but keep the binding for a reopen. */
+	zxpaintrelease(key);
+	result->kind = HOST_VOID;
+	return 1;
+}
+
+static int
+zxpaintrequest(const void *key, ZX_Window *classic, ZxNativeWindow *native,
+	const char *function, const HostValue *args, int n, HostValue *result)
+{
+	if(strcmp(function, "PaintOpen") == 0)
+		return zxpaintopen(key, classic, result, args, n);
+	if(strcmp(function, "PaintTexture") == 0)
+		return zxpainttexture(key, result, args, n);
+	if(strcmp(function, "PaintDraw") == 0)
+		return zxpaintdraw(key, result, args, n);
+	if(strcmp(function, "PaintPresent") == 0)
+		return zxpaintpresent(key, classic, native, result, args, n);
+	if(strcmp(function, "PaintClose") == 0)
+		return zxpaintclose(key, result);
+	return 0;
+}
+
+int
+zxpaintsurface(void *context, const char *module, const char *function,
+	const HostValue *args, int n, HostValue *result)
+{
+	ZX_Window *win = context;
+	int ok;
+
+	USED(module);
+	if(win == nil)
+		return 0;
+	acquire();
+	if(waserror()){
+		release();
+		return 0;
+	}
+	if(strcmp(function, "PaintClose") == 0){
+		zxpaintclose(win, result);
+		ok = 1;
+	}else
+		ok = zxpaintrequest(win, win, nil, function, args, n, result);
+	poperror();
+	release();
+	return ok;
+}
+
+int
+zxpaintnativesurface(void *context, const char *module, const char *function,
+	const HostValue *args, int n, HostValue *result)
+{
+	ZxNativeWindow *window = context;
+
+	USED(module);
+	if(window == nil)
+		return 0;
+	if(strcmp(function, "PaintClose") == 0){
+		zxpaintclose(window, result);
+		return 1;
+	}
+	if(window->id <= 0 || !zxpaintbound(window))
+		return 0;
+	return zxpaintrequest(window, nil, window, function, args, n, result);
+}
+
+void
+zxwindowsetid(ZxNativeWindow *window, int id)
+{
+	if(window != nil)
+		window->id = id;
 }
 #endif
