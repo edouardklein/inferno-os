@@ -35,6 +35,10 @@ int taijigpupainttexture(const void *key, int slot, int width, int height,
 int taijigpupaintdraw(const void *key, int width, int height, int slot,
                     int smooth, int atlas, const TaijiGpuVertex *vertices, int count);
 int taijigpupaintpresent(const void *key, int width, int height);
-int taijigpupaintread(const void *key, unsigned char *pixels, int stride);
+/* Formats match TaijiGpuDraw: 1 is RGBA; 2/3 are BGRA. Bounds must match. */
+int taijigpupaintread(const void *key, unsigned char *pixels,
+                     int width, int height, int stride, int format);
+int taijigpupaintload(const void *key, const unsigned char *pixels,
+                     int width, int height, int stride, int format);
 void taijigpupaintclose(const void *key);
 #endif

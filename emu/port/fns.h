@@ -70,6 +70,8 @@ void	zxpaintuntrack(const void *);
 void	zxpaintrelease(const void *);
 void	zxpaintmarkpresent(const void *);
 const void	*zxpaintsample(const void *);
+int	zxpaintsync(const void *);
+int	zxpaintprepare(const void *);
 Fgrp*	dupfgrp(Fgrp*);
 void		egrpcpy(Egrp*, Egrp*);
 int		emptystr(char*);

@@ -629,6 +629,7 @@ struct ZxPaintTarget
 	Memimage	*image;		/* currently bound Draw image; nil when unbound */
 	const void	*window;	/* stable GPU paint key */
 	int	presented;
+	int	cpu_current;	/* byteaddr may have written the synchronized image */
 	ZxPaintTarget	*next;
 };
 static struct
@@ -734,6 +735,8 @@ zxpaintbind(const void *window, const void *image)
 	lock(&zxpaint.l);
 	t = zxpaintbywindow(window);
 	if(t != nil){
+		if(t->image != image)
+			t->cpu_current = 0;
 		t->image = (Memimage *)image;
 		unlock(&zxpaint.l);
 		return 1;
@@ -745,6 +748,7 @@ zxpaintbind(const void *window, const void *image)
 	t->image = (Memimage *)image;
 	t->window = window;
 	t->presented = 0;
+	t->cpu_current = 0;
 	t->next = nil;
 	lock(&zxpaint.l);
 	existing = zxpaintbywindow(window);
@@ -753,6 +757,8 @@ zxpaintbind(const void *window, const void *image)
 		zxpaint.targets = t;
 		t = nil;
 	}else{
+		if(existing->image != image)
+			existing->cpu_current = 0;
 		existing->image = (Memimage *)image;
 	}
 	unlock(&zxpaint.l);
@@ -788,8 +794,10 @@ zxpaintrelease(const void *window)
 		return;
 	lock(&zxpaint.l);
 	t = zxpaintbywindow(window);
-	if(t != nil)
+	if(t != nil){
 		t->presented = 0;
+		t->cpu_current = 0;
+	}
 	unlock(&zxpaint.l);
 	if(t != nil)
 		taijigpupaintclose(window);
@@ -827,8 +835,10 @@ zxpaintmarkpresent(const void *key)
 		return;
 	lock(&zxpaint.l);
 	t = zxpaintbywindow(key);
-	if(t != nil)
+	if(t != nil){
 		t->presented = 1;
+		t->cpu_current = 0;
+	}
 	unlock(&zxpaint.l);
 }
 
@@ -848,6 +858,86 @@ zxpaintsample(const void *image)
 		window = t->window;
 	unlock(&zxpaint.l);
 	return window;
+}
+
+static int
+zxpaintformat(Memimage *image)
+{
+	if(image->chan == ABGR32)
+		return 1;
+	if(image->chan == ARGB32)
+		return 2;
+	if(image->chan == XRGB32)
+		return 3;
+	return 0;
+}
+
+static uchar *
+zxpaintpixels(Memimage *image)
+{
+	/* Calling byteaddr here would reenter the synchronization hook. */
+	return image->data->bdata + image->zero +
+		image->r.min.y * image->width * (long)sizeof(ulong) + image->r.min.x * 4;
+}
+
+/* Called with the Draw lock held before exposing CPU storage. */
+int
+zxpaintsync(const void *value)
+{
+	Memimage *image = (Memimage *)value;
+	ZxPaintTarget *t;
+	const void *key;
+	int format;
+
+	key = zxpaintsample(image);
+	if(key == nil)
+		return 1;
+	format = zxpaintformat(image);
+	if(!format || !taijigpupaintread(key, zxpaintpixels(image),
+	   Dx(image->r), Dy(image->r), image->width * sizeof(ulong), format))
+		return 0;
+	lock(&zxpaint.l);
+	t = zxpaintbyimage(image);
+	if(t != nil && t->window == key){
+		t->presented = 0;
+		t->cpu_current = 1;
+	}
+	unlock(&zxpaint.l);
+	return 1;
+}
+
+/* A later GPU frame must retain CPU edits made through Draw/byteaddr. */
+int
+zxpaintprepare(const void *key)
+{
+	ZxPaintTarget *t;
+	Memimage *image;
+	int ok;
+
+	lock(&zxpaint.l);
+	t = zxpaintbywindow(key);
+	ok = t == nil || !t->cpu_current;
+	unlock(&zxpaint.l);
+	if(ok)
+		return 1;
+	drawqlock();
+	image = nil;
+	lock(&zxpaint.l);
+	t = zxpaintbywindow(key);
+	if(t != nil && t->cpu_current)
+		image = t->image;
+	unlock(&zxpaint.l);
+	ok = image == nil || taijigpupaintload(key, zxpaintpixels(image),
+		Dx(image->r), Dy(image->r), image->width * sizeof(ulong), zxpaintformat(image));
+	if(ok && image != nil){
+		lock(&zxpaint.l);
+		t = zxpaintbywindow(key);
+		if(t != nil && t->image == image)
+			t->cpu_current = 0;
+		unlock(&zxpaint.l);
+	}
+	drawqunlock();
+	return ok;
 }
 #endif
 

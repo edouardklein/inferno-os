@@ -128,8 +128,13 @@ static int              gpu_dirty, gpu_valid, gpu_composed;
 static void
 gpusync(Memimage *image)
 {
-	if(!gpu_presenter || image->data->bdata != gscreendata)
+	if(!gpu_presenter)
 		return;
+	if(image->data->bdata != gscreendata){
+		if(!zxpaintsync(image))
+			panic("GPU paint image readback failed");
+		return;
+	}
 	if(gpu_dirty && !taijigpuread(gscreendata, Xsize * 4))
 		panic("GPU screen readback failed");
 	gpu_dirty = 0;
@@ -169,9 +174,10 @@ gpudraw(Memdrawparam *p)
 		default: return 0;
 		}
 		draw.source_key = zxpaintsample(p->src);
-		draw.source_x = p->sr.min.x;
-		draw.source_y = p->sr.min.y;
-		draw.source = byteaddr(p->src, p->sr.min);
+		draw.source_x = p->sr.min.x - p->src->r.min.x;
+		draw.source_y = p->sr.min.y - p->src->r.min.y;
+		if(draw.source_key == nil)
+			draw.source = byteaddr(p->src, p->sr.min);
 		draw.stride = p->src->width * sizeof(ulong);
 	}
 	result = taijigpudraw(&draw);

@@ -559,7 +559,7 @@ zxnativesurface(void *context, const char *module, const char *function,
 		*result = (HostValue){.kind = HOST_INTEGER, .type = "s64", .integer = window->pointermillis};
 		return n == 0;
 	}
-	if(strcmp(function, "Close") == 0){
+	if(strcmp(function, "Close") == 0 || strcmp(function, "CloseHost") == 0){
 		if(n != 0)
 			return 0;
 		if(window->opened)
@@ -797,7 +797,7 @@ zxpaintdraw(const void *key, HostValue *result, const HostValue *args, int n)
 			ok = 0;
 			break;
 		}
-	ok = ok && key != nil &&
+	ok = ok && key != nil && zxpaintprepare(key) &&
 		taijigpupaintdraw(key, width, height, slot, smooth, atlas,
 			vertices, count);
 	free(vertices);

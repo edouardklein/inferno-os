@@ -3509,7 +3509,7 @@ zxclipboard(void *context, const char *module, const char *function,
 static size_t
 zxbindings(Bundle *bundle, ZxSurface *surface, ZxCommand *command, HostBinding *bindings)
 {
-	static const char *names[] = {"Open", "Event", "Present", "Close", "SetTasked", "SetTitle",
+	static const char *names[] = {"Open", "Event", "Present", "Close", "CloseHost", "SetTasked", "SetTitle",
 		"PresentOpaqueRows", "PresentOpaqueStrip", "PresentRGBStrip", "PointerMillis"};
 	static const char *io[] = {"Open", "Create", "Read", "Write", "Seek", "Stat", "Close", "Error",
 		"StatPacked", "FstatPacked", "WstatPacked", "FdPath", "CreateNew", "Remove", "Cwd", "Home",

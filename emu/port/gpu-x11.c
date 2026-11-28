@@ -40,6 +40,7 @@ static struct {
     void (*image)(GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum, const void *);
     void (*subimage)(GLenum, GLint, GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, const void *);
     void (*pixelstore)(GLenum, GLint);
+    void (*pixeltransfer)(GLenum, GLfloat);
     void (*viewport)(GLint, GLint, GLsizei, GLsizei);
     void (*matrix)(GLenum);
     void (*identity)(void);
@@ -174,6 +175,7 @@ initgl(void *display, unsigned long window, unsigned long visual, int width, int
     LOAD(image, "glTexImage2D");
     LOAD(subimage, "glTexSubImage2D");
     LOAD(pixelstore, "glPixelStorei");
+    LOAD(pixeltransfer, "glPixelTransferf");
     LOAD(viewport, "glViewport");
     LOAD(matrix, "glMatrixMode");
     LOAD(identity, "glLoadIdentity");
@@ -614,17 +616,48 @@ presentpaint(PaintTarget *target, int width, int height)
 }
 
 static int
-readpaint(PaintTarget *target, unsigned char *pixels, int stride)
+readpaint(PaintTarget *target, unsigned char *pixels,
+          int width, int height, int stride, int format)
 {
-    if (!target || !target->ready || !pixels || stride < (long)target->width * 4 || stride % 4) return 0;
+    if (!target || !target->ready || !pixels ||
+        width != target->width || height != target->height ||
+        stride < (long)width * 4 || stride % 4 || format < 1 || format > 3) return 0;
     gpu.bindframebuffer(GL_FRAMEBUFFER, target->framebuffer);
     gpu.readbuffer(GL_COLOR_ATTACHMENT0);
     gpu.pixelstore(GL_PACK_ALIGNMENT, 4);
     gpu.pixelstore(GL_PACK_ROW_LENGTH, stride / 4);
-    gpu.readpixels(0, 0, target->width, target->height, GL_BGRA, GL_UNSIGNED_BYTE, pixels);
+    gpu.readpixels(0, 0, width, height,
+                   format == 1 ? GL_RGBA : GL_BGRA, GL_UNSIGNED_BYTE, pixels);
     gpu.pixelstore(GL_PACK_ROW_LENGTH, 0);
     if (gpu.error() != GL_NO_ERROR) return 0;
     target->readbacks++;
+    return 1;
+}
+
+static int
+loadpaint(PaintTarget *target, const unsigned char *pixels,
+          int width, int height, int stride, int format)
+{
+    if (!target || !target->ready || !pixels ||
+        width != target->width || height != target->height ||
+        stride < (long)width * 4 || stride % 4 || format < 1 || format > 3) return 0;
+    gpu.bind(GL_TEXTURE_2D, target->texture);
+    gpu.pixelstore(GL_UNPACK_ALIGNMENT, 4);
+    gpu.pixelstore(GL_UNPACK_ROW_LENGTH, stride / 4);
+    if (format == 3) {
+        gpu.pixeltransfer(GL_ALPHA_SCALE, 0);
+        gpu.pixeltransfer(GL_ALPHA_BIAS, 1);
+    }
+    gpu.subimage(GL_TEXTURE_2D, 0, 0, 0, width, height,
+                  format == 1 ? GL_RGBA : GL_BGRA, GL_UNSIGNED_BYTE, pixels);
+    if (format == 3) {
+        gpu.pixeltransfer(GL_ALPHA_SCALE, 1);
+        gpu.pixeltransfer(GL_ALPHA_BIAS, 0);
+    }
+    gpu.pixelstore(GL_UNPACK_ROW_LENGTH, 0);
+    if (gpu.error() != GL_NO_ERROR) return 0;
+    target->uploads++;
+    target->upload_bytes += (unsigned long)width * height * 4;
     return 1;
 }
 
@@ -671,7 +704,7 @@ taijigpuworker(void *unused)
             XLockDisplay(gpu.display);
             job.result = readgl(job.readback, job.stride);
             XUnlockDisplay(gpu.display);
-        } else if (job.operation >= 10 && job.operation <= 15) {
+        } else if (job.operation >= 10 && job.operation <= 16) {
             job.result = 0;
             if (gpu.context) {
                 XLockDisplay(gpu.display);
@@ -688,7 +721,11 @@ taijigpuworker(void *unused)
                     else if (job.operation == 13)
                         job.result = presentpaint(target, job.width, job.height);
                     else if (job.operation == 14)
-                        job.result = readpaint(target, job.readback, job.stride);
+                        job.result = readpaint(target, job.readback,
+                            job.width, job.height, job.stride, job.slot);
+                    else if (job.operation == 16)
+                        job.result = loadpaint(target, job.pixels,
+                            job.width, job.height, job.stride, job.slot);
                     else if (target) {
                         closepaint(target, 1);
                         job.result = 1;
@@ -811,12 +848,25 @@ taijigpupaintpresent(const void *key, int width, int height)
 }
 
 int
-taijigpupaintread(const void *key, unsigned char *pixels, int stride)
+taijigpupaintread(const void *key, unsigned char *pixels,
+                 int width, int height, int stride, int format)
 {
     pthread_mutex_lock(&callers);
     pthread_mutex_lock(&requests);
     job.paint_key = key; job.readback = pixels; job.stride = stride;
+    job.width = width; job.height = height; job.slot = format;
     return submit(14);
+}
+
+int
+taijigpupaintload(const void *key, const unsigned char *pixels,
+                 int width, int height, int stride, int format)
+{
+    pthread_mutex_lock(&callers);
+    pthread_mutex_lock(&requests);
+    job.paint_key = key; job.pixels = pixels; job.stride = stride;
+    job.width = width; job.height = height; job.slot = format;
+    return submit(16);
 }
 
 void
