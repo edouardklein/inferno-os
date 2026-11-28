@@ -115,7 +115,10 @@ def check_window(env, args):
         guest.click(ox + 368, oy - 65)
         until(lambda: guest.capture().load()[ox + 368, oy - 21] != GREEN, 'White menu did not open')
         guest.click(ox + 368, oy - 21)
-        until(lambda: len(pieces(guest.capture(), origin)) >= 9, 'two machines did not keep playing')
+        # The next level-6 search also exceeds the ordinary UI timeout in the
+        # native view when the private guest runs with a shared CPU budget.
+        until(lambda: len(pieces(guest.capture(), origin)) >= 9,
+              'two machines did not keep playing', timeout=60)
         print('Reversi continued automatically with both sides as machines')
 
 

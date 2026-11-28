@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Compose Reversi's player menus, level fields, status and board in TSX while
+  preserving the native minimax engine, legal moves and last-move replay.
+
 - Synchronize native CPU drawing with retained portable GPU targets before
   reads, masked draws and later partial GPU updates. Preserve RGBA/BGRA/XRGB
   transfer semantics, validate resized readback bounds and expose the native

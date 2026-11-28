@@ -1,4 +1,3 @@
-WidgetViews :: #import "widget_views";
 // Port of Inferno's Reversi (appl/wm/reversi.b), built as reversi.zx. See ../../NOTICE.
 // usage: wm/reversi [-a] [-p] [-s]
 // -a makes both players machines, -p prints the starting colour and every move
@@ -6,10 +5,6 @@ WidgetViews :: #import "widget_views";
 // plays, the level entries set the search depth (0..6), last move replays the
 // most recent moves, and clicking a square places a disc.
 Surface :: #import "kryon/host/surface";
-Box :: #import "kryon/box";
-Button :: #import "kryon/button";
-Shape :: #import "kryon/shape";
-Text :: #import "kryon/text";
 Field :: #import "kryon/text_field";
 Rev :: #import "reversi_model";
 Rand :: #import "inferno_rand";
@@ -358,86 +353,30 @@ Input :: (session: Session) {
     }
 }
 
-Draw :: (frame: Surface.Frame) {
-    session: Session = .{frame.slot, frame.epoch}
-    now := Clock.Millis()
+typed_bytes: [64]u8;
+frame_now: s64;
+Prepare :: (session: Session, typed: []u8) -> Field.Input {
+    frame_now = Clock.Millis()
     Input(session)
-
-    typed: [64]u8
-    text := TypedTextTake(session, typed[:])
+    text := TypedTextTake(session, typed)
     key := KeyboardTake(session)
     mods := KeyboardModifiers(session)
     input := TextFieldInputFor(key, mods, text)
-
-    Step(now)
-
-    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, cast(float32)Width, cast(float32)Height}, .fill = grey})
-    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{2.0, 3.0, 60.0, 20.0}, .label = "Black"}) > 0 {
-        menu_open = ifx menu_open == 0 then -1 else 0
-    }
-    if WidgetViews.DrawButton(session, .{.key = 12, .bounds = .{150.0, 3.0, 100.0, 20.0}, .label = "last move"}) > 0 {
-        if !over && !thinking {
-            BeginReplay(lasts, now)
-            lasts += 1
-        }
-    }
-    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{338.0, 3.0, 60.0, 20.0}, .label = "White"}) > 0 {
-        menu_open = ifx menu_open == 1 then -1 else 1
-    }
-    if menu_open >= 0 {
-        left := ifx menu_open == 0 then 2 else 338
-        if WidgetViews.DrawButton(session, .{.key = 40, .bounds = .{cast(float32)left, 25.0, 60.0, 20.0}, .label = "Human"}) > 0 {
-            game.kind[menu_open] = Rev.Human
-            menu_open = -1
-        }
-        if WidgetViews.DrawButton(session, .{.key = 41, .bounds = .{cast(float32)left, 47.0, 60.0, 20.0}, .label = "Machine"}) > 0 {
-            game.kind[menu_open] = Rev.Machine
-            menu_open = -1
-        }
-    }
-
-    WidgetViews.DrawText(session, .{.key = 50, .bounds = .{2.0, 28.0, 84.0, 20.0}, .text = "Black level", .size = 12})
-    black_edit := WidgetViews.BindField(session, *black_level, .{.key = 20, .focus_id = 20,
-        .bounds = .{88.0, 26.0, 64.0, 22.0}, .max_bytes = 15, .input = input})
-    if black_edit.committed { SetSkill(Rev.Black, TextView(black_bytes[:black_level.length])) }
-    WidgetViews.DrawText(session, .{.key = 51, .bounds = .{196.0, 28.0, 84.0, 20.0}, .text = "White level", .size = 12})
-    white_edit := WidgetViews.BindField(session, *white_level, .{.key = 22, .focus_id = 22,
-        .bounds = .{282.0, 26.0, 64.0, 22.0}, .max_bytes = 15, .input = input})
-    if white_edit.committed { SetSkill(Rev.White, TextView(white_bytes[:white_level.length])) }
-
-    if message.count > 0 {
-        WidgetViews.DrawText(session, .{.key = 30, .bounds = .{2.0, 52.0, 396.0, 24.0},
-            .text = TextView(message[:]), .size = 12})
-    }
-
-    // 8x8 green Reversi board with black grid lines and black/white discs.
-    WidgetViews.DrawBox(session, .{.key = 2, .bounds = .{0.0, cast(float32)BoardTop,
-        cast(float32)Width, cast(float32)(Height - BoardTop)}, .fill = green})
-    for i: 1..Rev.SZB - 1 {
-        x := cast(float32)(i * CellW)
-        WidgetViews.DrawShape(session, .{.key = cast(u64)(60 + i), .start = .{x, cast(float32)BoardTop},
-            .end = .{x, cast(float32)(BoardTop + CellH * Rev.SZB)}, .thickness = 1.0, .color = black})
-    }
-    for j: 1..Rev.SZB - 1 {
-        y := cast(float32)(BoardTop + j * CellH)
-        WidgetViews.DrawShape(session, .{.key = cast(u64)(70 + j), .start = .{0.0, y},
-            .end = .{cast(float32)(CellW * Rev.SZB), y}, .thickness = 1.0, .color = black})
-    }
-    for m: 1..Rev.SZB {
-        for n: 1..Rev.SZB {
-            piece := display_brd[Rev.Cell(cast(s32)m, cast(s32)n)]
-            if piece != Rev.Black && piece != Rev.White { continue }
-            cx := cast(float32)((m - 1) * CellW + CellW / 2)
-            cy := cast(float32)(BoardTop + (n - 1) * CellH + CellH / 2)
-            WidgetViews.DrawCircle(session, .{.key = cast(u64)(100 + m * Rev.SZF + n),
-                .center = .{cx, cy}, .radius = cast(float32)PieceRadius,
-                .fill = ifx piece == Rev.Black then black else white})
-        }
-    }
+    Step(frame_now)
+    return input
 }
+TogglePlayer :: (player: s32) { menu_open = ifx menu_open == player then -1 else player }
+ChoosePlayer :: (kind: s32) { game.kind[menu_open] = kind; menu_open = -1 }
+Replay :: () {
+    if !over && !thinking { BeginReplay(lasts, frame_now); lasts += 1 }
+}
+CommitSkill :: (player: s32) {
+    if player == Rev.Black { SetSkill(player, TextView(black_bytes[:black_level.length])) }
+    else { SetSkill(player, TextView(white_bytes[:white_level.length])) }
+}
+Message :: () -> Text { return TextCopy(TextView(message[:])) }
 
-#program_export
-main :: () -> s32 {
+Run :: (draw: Surface.Draw) -> s32 {
     Rev.Init(*game)
     for at: 0..Args.OperandCount() - 1 {
         word := Args.Operand(at)
@@ -457,7 +396,7 @@ main :: () -> s32 {
     SetField(*black_level, FormatInteger(cast(s64)game.skill[Rev.Black], digits[:]))
     SetField(*white_level, FormatInteger(cast(s64)game.skill[Rev.White], digits[:]))
     StartGame()
-    rc := Surface.Run(.{.title = "Reversi", .width = Width, .height = Height}, Draw, 20)
+    rc := Surface.Run(.{.title = "Reversi", .width = Width, .height = Height}, draw, 20)
     VecFree(message)
     return rc
 }
