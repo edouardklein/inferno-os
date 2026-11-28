@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Compose Calendar's clock, date grid, event marks, schedule editor and dialogs
+  in TSX, retaining native date rules, schedule storage and time setting.
+
 - Compose SamTerm's toolbars, file tabs, split text panes, scrollbars and popup
   menus in TSX, retaining native sam wire protocol, rasp buffers and editing.
 

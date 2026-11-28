@@ -1,9 +1,6 @@
-WidgetViews :: #import "widget_views";
 // Port of Inferno's Calendar (appl/wm/calendar.b). See ../../NOTICE.
 // usage: calendar [-f font] [/mnt/schedule | schedfile]
 Surface :: #import "kryon/host/surface";
-Box :: #import "kryon/box";
-Text :: #import "kryon/text";
 Field :: #import "kryon/text_field";
 Model :: #import "calendar_model";
 GuestTime :: #import "taijios_time";
@@ -490,94 +487,6 @@ Inside :: (x: float32, y: float32, left: s32, top: s32, width: s32, height: s32)
         x < cast(float32)(left + width) && y < cast(float32)(top + height)
 }
 
-Bevel :: (session: Session, key: u64, left: s32, top: s32, width: s32, height: s32, sunken: bool) {
-    upper := ifx sunken then dark else light
-    lower := ifx sunken then light else dark
-    x := cast(float32)left
-    y := cast(float32)top
-    w := cast(float32)width
-    h := cast(float32)height
-    WidgetViews.DrawBox(session, .{.key = key, .bounds = .{x, y, w, 1.0}, .fill = upper})
-    WidgetViews.DrawBox(session, .{.key = key + 1, .bounds = .{x, y, 1.0, h}, .fill = upper})
-    WidgetViews.DrawBox(session, .{.key = key + 2, .bounds = .{x, y + h - 1.0, w, 1.0}, .fill = lower})
-    WidgetViews.DrawBox(session, .{.key = key + 3, .bounds = .{x + w - 1.0, y, 1.0, h}, .fill = lower})
-}
-
-Outline :: (session: Session, key: u64, left: s32, top: s32, width: s32, height: s32, thick: s32, color: Color) {
-    x := cast(float32)left
-    y := cast(float32)top
-    w := cast(float32)width
-    h := cast(float32)height
-    t := cast(float32)thick
-    WidgetViews.DrawBox(session, .{.key = key, .bounds = .{x, y, w, t}, .fill = color})
-    WidgetViews.DrawBox(session, .{.key = key + 1, .bounds = .{x, y, t, h}, .fill = color})
-    WidgetViews.DrawBox(session, .{.key = key + 2, .bounds = .{x, y + h - t, w, t}, .fill = color})
-    WidgetViews.DrawBox(session, .{.key = key + 3, .bounds = .{x + w - t, y, t, h}, .fill = color})
-}
-
-DrawButton :: (session: Session, key: u64, btn_id: s32, left: s32, top: s32, width: s32, height: s32,
-               label: string, enabled: bool, px: float32, py: float32) {
-    hovered := enabled && Inside(px, py, left, top, width, height)
-    sunken := enabled && pressed_btn == btn_id && hovered
-    fill := ifx hovered then active else face
-    WidgetViews.DrawBox(session, .{.key = key, .bounds = .{cast(float32)left, cast(float32)top,
-        cast(float32)width, cast(float32)height}, .fill = fill})
-    Bevel(session, key + 1, left, top, width, height, sunken)
-    WidgetViews.DrawText(session, .{.key = key + 5, .bounds = .{cast(float32)left, cast(float32)top,
-        cast(float32)width, cast(float32)height}, .text = label, .size = 12, .disabled = !enabled,
-        .align = .TextAlignCenter, .vertical_align = .TextAlignCenter})
-}
-
-// Draw Oval, Diamond, or Square mark inside (left, top, width, height).
-DrawShape :: (session: Session, base_key: u64, left: s32, top: s32, width: s32, height: s32,
-              shape: s32, fill: Color, outline_only: bool) {
-    if shape == Model.Square {
-        if !outline_only {
-            WidgetViews.DrawBox(session, .{.key = base_key, .bounds = .{cast(float32)left, cast(float32)top,
-                cast(float32)width, cast(float32)height}, .fill = fill})
-        }
-        Outline(session, base_key + 1, left, top, width, height, ifx outline_only then 2 else 1, black)
-        return
-    }
-    cx := left + width / 2
-    cy := top + height / 2
-    rx := width / 2
-    ry := height / 2
-    if rx < 1 || ry < 1 { return }
-    k := base_key
-    for row: 0..height-1 {
-        dy := (top + row) - cy
-        ady := ifx dy < 0 then -dy else dy
-        span: s32 = 0
-        if shape == Model.Diamond {
-            if ady <= ry { span = rx * (ry - ady) / ry }
-        } else {
-            // Oval: x = rx * sqrt(1 - (dy/ry)^2), integer approximation
-            rem := ry * ry - ady * ady
-            if rem >= 0 {
-                target := rx * rx * rem / (ry * ry)
-                s: s32 = 0
-                while (s + 1) * (s + 1) <= target { s += 1 }
-                span = s
-            }
-        }
-        if span <= 0 {
-            WidgetViews.DrawBox(session, .{.key = k, .bounds = .{cast(float32)cx, cast(float32)(top + row), 1.0, 1.0}, .fill = black})
-            k += 1
-        } else if outline_only {
-            WidgetViews.DrawBox(session, .{.key = k, .bounds = .{cast(float32)(cx - span), cast(float32)(top + row), 2.0, 1.0}, .fill = black})
-            WidgetViews.DrawBox(session, .{.key = k + 1, .bounds = .{cast(float32)(cx + span - 1), cast(float32)(top + row), 2.0, 1.0}, .fill = black})
-            k += 2
-        } else {
-            WidgetViews.DrawBox(session, .{.key = k, .bounds = .{cast(float32)(cx - span), cast(float32)(top + row),
-                cast(float32)(span * 2 + 1), 1.0}, .fill = fill})
-            WidgetViews.DrawBox(session, .{.key = k + 1, .bounds = .{cast(float32)(cx - span), cast(float32)(top + row), 1.0, 1.0}, .fill = black})
-            WidgetViews.DrawBox(session, .{.key = k + 2, .bounds = .{cast(float32)(cx + span), cast(float32)(top + row), 1.0, 1.0}, .fill = black})
-            k += 3
-        }
-    }
-}
-
 // --- Multi-line editor helpers ---
 
 EditorInsert :: (text: string) {
@@ -654,11 +563,8 @@ ScrollTo :: (py: float32, top: s32, height: s32) {
 
 // --- Main draw & input ---
 
-Draw :: (frame: Surface.Frame) {
-    session: Session = .{frame.slot, frame.epoch}
-    bounds := TreeRootBounds(session)
-    win_w := cast(s32)bounds.width
-    win_h := cast(s32)bounds.height
+Layout :: struct { win_w: s32; win_h: s32; grid_x: s32; cal_top: s32; grid_y: s32; sched_top: s32; text_top: s32; text_h: s32; show_x: s32; set_x: s32; fwd_m_x: s32; bwd_m_x: s32; fwd_d_x: s32; bwd_d_x: s32; del_x: s32; save_x: s32; mark_col_x: s32; mark_shape_x: s32; year: s32; month: s32; day: s32; mdays: s32; first_wday: s32 }
+Prepare :: (session: Session, win_w: s32, win_h: s32) -> Layout {
     pointer := PointerSample(session)
     px := pointer.x
     py := pointer.y
@@ -752,10 +658,15 @@ Draw :: (frame: Surface.Frame) {
         if scroll_drag && pointer.down { ScrollTo(py, text_top, text_h) }
     }
 
-    // Background
-    WidgetViews.DrawBox(session, .{.key = 1, .bounds = bounds, .fill = face})
-
-    // Top bar: clock + Set + Show
+    return .{win_w, win_h, grid_x, cal_top, grid_y, sched_top, text_top, text_h, show_x, set_x, fwd_m_x, bwd_m_x, fwd_d_x, bwd_d_x, del_x, save_x, mark_col_x, mark_shape_x, year, month, day, mdays, first_wday}
+}
+typed_bytes: [128]u8;
+DialogInput :: (session: Session, typed: []u8) -> Field.Input {
+    text := TypedTextTake(session, typed)
+    key := KeyboardTake(session)
+    return TextFieldInputFor(key, KeyboardModifiers(session), text)
+}
+ClockLabel :: () -> Text {
     _, cm, cd, cw, ch, cmin, csec := CurrentClockParts()
     clk: Vec(u8); defer VecFree(clk)
     digits: [24]u8
@@ -770,228 +681,60 @@ Draw :: (frame: Surface.Frame) {
     Model.FormatTwo(*clk, cmin)
     unused VecPush(clk, 46)
     Model.FormatTwo(*clk, csec)
-    WidgetViews.DrawText(session, .{.key = 2, .bounds = .{cast(float32)Pad, cast(float32)Pad,
-        cast(float32)(set_x - Pad - 4), 20.0}, .text = TextView(clk[:]), .size = 12,
-        .vertical_align = .TextAlignCenter})
-    DrawButton(session, 10, BtnSet, set_x, Pad, 38, 20, "Set", modal_mode == 0, px, py)
-    DrawButton(session, 20, BtnShow, show_x, Pad, 46, 20, "Show", modal_mode == 0, px, py)
-
-    // Calendar raised frame
-    Bevel(session, 30, Pad, cal_top, win_w - Pad * 2, CalHeadH + GridH + 6, false)
-    ym_buf: Vec(u8); defer VecFree(ym_buf)
-    Model.FormatFour(*ym_buf, year)
-    unused VecPush(ym_buf, 47)
-    Model.FormatTwo(*ym_buf, month + 1)
-    WidgetViews.DrawText(session, .{.key = 36, .bounds = .{cast(float32)grid_x, cast(float32)(cal_top + 2),
-        cast(float32)(bwd_m_x - grid_x - 6), 20.0}, .text = TextView(ym_buf[:]), .size = 13,
-        .align = .TextAlignEnd, .vertical_align = .TextAlignCenter})
-    DrawButton(session, 40, BtnBwdMonth, bwd_m_x, cal_top + 2, 26, 20, "<<", modal_mode == 0, px, py)
-    DrawButton(session, 50, BtnFwdMonth, fwd_m_x, cal_top + 2, 26, 20, ">>", modal_mode == 0, px, py)
-
-    // Weekday headers
-    for wd: cast(s32)0..6 {
-        WidgetViews.DrawText(session, .{.key = cast(u64)(60 + wd), .bounds = .{cast(float32)(grid_x + wd * CellW),
-            cast(float32)grid_y, cast(float32)CellW, cast(float32)CellH}, .text = DayName(wd),
-            .size = 12, .align = .TextAlignCenter, .vertical_align = .TextAlignCenter})
+    return TextCopy(TextView(clk[:]))
+}
+DateLabel :: (year: s32, month: s32, day: s32) -> Text {
+    label: Vec(u8)
+    defer VecFree(label)
+    Model.FormatFour(*label, year)
+    unused VecPush(label, 47)
+    Model.FormatTwo(*label, month + 1)
+    if day > 0 { unused VecPush(label, 47); Model.FormatTwo(*label, day) }
+    return TextCopy(TextView(label[:]))
+}
+DayLabel :: (day: s32) -> Text {
+    digits: [24]u8
+    return TextCopy(FormatInteger(cast(s64)day, digits[:]))
+}
+Marker :: struct { kind: s32; shape: s32; color: Color }
+MarkDetails :: (mark: s32) -> Marker {
+    sh, mc := Model.KindToShapeCol(mark)
+    return .{mark, sh, MarkColor(mc)}
+}
+DayMark :: (year: s32, month: s32, day: s32) -> Marker {
+    date := Model.YMDDate(year, month, day)
+    mark: s32 = 0
+    if date == current_date && sched_ready { mark = curr_mark }
+    else if sched_ready {
+        idx := FindEntry(date)
+        if idx >= 0 { mark = sched_entries[idx].mark }
     }
-
-    // Days of month
-    for d: cast(s32)1..mdays {
-        slot := first_wday + d - 1
-        col := slot % 7
-        row := slot / 7
-        cx := grid_x + col * CellW
-        cy := grid_y + (row + 1) * CellH
-        cell_date := Model.YMDDate(year, month, d)
-        mark: s32 = 0
-        if cell_date == current_date && sched_ready {
-            mark = curr_mark
-        } else if sched_ready {
-            idx := FindEntry(cell_date)
-            if idx >= 0 { mark = sched_entries[idx].mark }
-        }
-        if mark > 0 {
-            sh, mc := Model.KindToShapeCol(mark)
-            DrawShape(session, cast(u64)(1000 + d * 120), cx + 2, cy + 1, CellW - 4, CellH - 2,
-                      sh, MarkColor(mc), false)
-        }
-        if sched_ready && d == day {
-            Outline(session, cast(u64)(5000 + d * 8), cx + 1, cy + 1, CellW - 2, CellH - 2, 3, black)
-        }
-        WidgetViews.DrawText(session, .{.key = cast(u64)(5500 + d), .bounds = .{cast(float32)cx, cast(float32)cy,
-            cast(float32)CellW, cast(float32)CellH}, .text = FormatInteger(cast(s64)d, digits[:]),
-            .size = 12, .align = .TextAlignCenter, .vertical_align = .TextAlignCenter})
+    return MarkDetails(mark)
+}
+Square :: Model.Square
+ShapeSpan :: (shape: s32, row: s32, width: s32, height: s32) -> s32 {
+    rx := width / 2
+    ry := height / 2
+    if rx < 1 || ry < 1 { return 0 }
+    dy := row - ry
+    ady := ifx dy < 0 then -dy else dy
+    if shape == Model.Diamond {
+        return ifx ady <= ry then rx * (ry - ady) / ry else 0
     }
-
-    // Schedule panel
-    if sched_ready {
-        Bevel(session, 6000, Pad, sched_top, win_w - Pad * 2, win_h - sched_top - Pad, false)
-        DrawButton(session, 6010, BtnDel, del_x, sched_top + 4, 32, 20, "Del",
-                   modal_mode == 0 && editor_text.count > 0, px, py)
-        DrawButton(session, 6020, BtnSave, save_x, sched_top + 4, 40, 20, "Save",
-                   modal_mode == 0 && dirty, px, py)
-        if curr_mark > 0 {
-            sh, mc := Model.KindToShapeCol(curr_mark)
-            DrawShape(session, 6100, mark_col_x, sched_top + 5, 18, 18, Model.Square, MarkColor(mc), false)
-            DrawShape(session, 6200, mark_shape_x, sched_top + 5, 18, 18, sh, face, true)
-        }
-        ymd_buf: Vec(u8); defer VecFree(ymd_buf)
-        Model.FormatFour(*ymd_buf, year)
-        unused VecPush(ymd_buf, 47)
-        Model.FormatTwo(*ymd_buf, month + 1)
-        unused VecPush(ymd_buf, 47)
-        Model.FormatTwo(*ymd_buf, day)
-        WidgetViews.DrawText(session, .{.key = 6030, .bounds = .{cast(float32)(bwd_d_x - 84), cast(float32)(sched_top + 4),
-            80.0, 20.0}, .text = TextView(ymd_buf[:]), .size = 12, .align = .TextAlignEnd,
-            .vertical_align = .TextAlignCenter})
-        DrawButton(session, 6040, BtnBwdDay, bwd_d_x, sched_top + 4, 26, 20, "<<", modal_mode == 0, px, py)
-        DrawButton(session, 6050, BtnFwdDay, fwd_d_x, sched_top + 4, 26, 20, ">>", modal_mode == 0, px, py)
-
-        // Multi-line text area
-        tx: s32 = Pad + 4
-        tw: s32 = win_w - Pad * 2 - 8
-        WidgetViews.DrawBox(session, .{.key = 6500, .bounds = .{cast(float32)tx, cast(float32)text_top,
-            cast(float32)tw, cast(float32)text_h}, .fill = white})
-        Bevel(session, 6501, tx, text_top, tw, text_h, true)
-
-        // Render lines of editor_text (simple newline + width wrap at ~42 chars)
-        line_h: s32 = 16
-        max_cols: s64 = cast(s64)((tw - ScrollbarW - 8) / 7)
-        if max_cols < 12 { max_cols = 12 }
-        line_idx: s32 = 0
-        pos: s64 = 0
-        cur_line: s32 = 0
-        cur_col: s64 = 0
-        found_cursor := false
-        while true {
-            line_start := pos
-            line_end := pos
-            while line_end < editor_text.count && editor_text[line_end] != 10 && (line_end - line_start) < max_cols {
-                line_end += 1
-            }
-            if !found_cursor && editor_cursor >= line_start && editor_cursor <= line_end {
-                cur_line = line_idx
-                cur_col = editor_cursor - line_start
-                found_cursor = true
-            }
-            ly := text_top + 4 + (line_idx - editor_scroll) * line_h
-            if ly >= text_top + 2 && ly + line_h <= text_top + text_h - 2 {
-                if line_end > line_start {
-                    WidgetViews.DrawText(session, .{.key = cast(u64)(6600 + line_idx),
-                        .bounds = .{cast(float32)(tx + 6), cast(float32)ly, cast(float32)(tw - ScrollbarW - 8), cast(float32)line_h},
-                        .text = TextView(editor_text[line_start:line_end]), .size = 12})
-                }
-            }
-            line_idx += 1
-            if line_end >= editor_text.count { break }
-            if editor_text[line_end] == 10 { pos = line_end + 1 } else { pos = line_end }
-            if pos == editor_text.count && editor_text[line_end] == 10 {
-                // Trailing empty line after newline
-                if !found_cursor && editor_cursor == pos {
-                    cur_line = line_idx
-                    cur_col = 0
-                    found_cursor = true
-                }
-                break
-            }
-        }
-        total_lines = line_idx
-        // Scrollbar: a raised face track and a thumb sized by the lines shown.
-        sb_x: s32 = tx + tw - ScrollbarW
-        track_top: s32 = text_top + 2
-        track_h: s32 = text_h - 4
-        WidgetViews.DrawBox(session, .{.key = 6700, .bounds = .{cast(float32)sb_x, cast(float32)track_top,
-            cast(float32)ScrollbarW, cast(float32)track_h}, .fill = face})
-        Bevel(session, 6701, sb_x, track_top, ScrollbarW, track_h, true)
-        visible: s32 = (text_h - 8) / line_h
-        if visible < 1 { visible = 1 }
-        most: s32 = total_lines - visible
-        thumb_h: s32 = track_h - 6
-        if most > 0 {
-            thumb_h = (track_h - 6) * visible / total_lines
-            if thumb_h < 12 { thumb_h = 12 }
-            if editor_scroll > most { editor_scroll = most }
-            track_room := track_h - 6 - thumb_h
-            thumb_y := track_top + 3 + track_room * editor_scroll / most
-            WidgetViews.DrawBox(session, .{.key = 6710, .bounds = .{cast(float32)(sb_x + 2), cast(float32)thumb_y,
-                cast(float32)(ScrollbarW - 4), cast(float32)thumb_h}, .fill = active})
-            Bevel(session, 6711, sb_x + 2, thumb_y, ScrollbarW - 4, thumb_h, false)
-        }
-        if editor_focused && modal_mode == 0 {
-            cy := text_top + 4 + (cur_line - editor_scroll) * line_h
-            if cy >= text_top + 2 && cy + line_h <= text_top + text_h - 2 {
-                WidgetViews.DrawBox(session, .{.key = 6990, .bounds = .{cast(float32)(tx + 6 + cast(s32)cur_col * 7),
-                    cast(float32)cy, 1.0, cast(float32)(line_h - 2)}, .fill = black})
-            }
-        }
-    }
-
-    // Modal overlay: Set Time (1) or Notice (2)
-    if modal_mode == 1 {
-        mw: s32 = 250
-        mh: s32 = 126
-        mx := (win_w - mw) / 2
-        my := (win_h - mh) / 2
-        WidgetViews.DrawBox(session, .{.key = 7000, .bounds = .{cast(float32)mx, cast(float32)my,
-            cast(float32)mw, cast(float32)mh}, .fill = face})
-        Outline(session, 7001, mx, my, mw, mh, 2, black)
-        WidgetViews.DrawText(session, .{.key = 7010, .bounds = .{cast(float32)(mx + 8), cast(float32)(my + 6),
-            cast(float32)(mw - 16), 18.0}, .text = "Set Time", .size = 13})
-        WidgetViews.DrawText(session, .{.key = 7011, .bounds = .{cast(float32)(mx + 8), cast(float32)(my + 30),
-            124.0, 24.0}, .text = "Date (YYYY/MM/DD):", .size = 11, .vertical_align = .TextAlignCenter})
-        WidgetViews.DrawText(session, .{.key = 7012, .bounds = .{cast(float32)(mx + 8), cast(float32)(my + 60),
-            124.0, 24.0}, .text = "Time (HH:MM.SS):", .size = 11, .vertical_align = .TextAlignCenter})
-        typed: [128]u8
-        text := TypedTextTake(session, typed[:])
-        key := KeyboardTake(session)
-        mods := KeyboardModifiers(session)
-        de := WidgetViews.BindField(session, *date_field, .{.key = 7020, .focus_id = 7020,
-            .bounds = .{cast(float32)(mx + 134), cast(float32)(my + 28), 106.0, 26.0},
-            .max_bytes = 32, .input = TextFieldInputFor(key, mods, text)})
-        te := WidgetViews.BindField(session, *time_field, .{.key = 7021, .focus_id = 7021,
-            .bounds = .{cast(float32)(mx + 134), cast(float32)(my + 58), 106.0, 26.0},
-            .max_bytes = 32, .input = TextFieldInputFor(key, mods, text)})
-
-        ok_x := mx + mw - 122
-        cancel_x := mx + mw - 62
-        by := my + mh - 28
-        DrawButton(session, 7030, BtnModalOk, ok_x, by, 52, 22, "Set", true, px, py)
-        DrawButton(session, 7040, BtnModalCancel, cancel_x, by, 54, 22, "Cancel", true, px, py)
-        if pointer.pressed {
-            if Inside(px, py, ok_x, by, 52, 22) { pressed_btn = BtnModalOk }
-            else if Inside(px, py, cancel_x, by, 54, 22) { pressed_btn = BtnModalCancel }
-        }
-        if pointer.released {
-            if pressed_btn == BtnModalOk && Inside(px, py, ok_x, by, 52, 22) { ApplySetTime() }
-            else if pressed_btn == BtnModalCancel && Inside(px, py, cancel_x, by, 54, 22) {
-                if settime_fd >= 0 { unused IO.Close(settime_fd); settime_fd = -1 }
-                modal_mode = 0
-            }
-            pressed_btn = BtnNone
-        }
-    } else if modal_mode == 2 {
-        mw: s32 = 250
-        mh: s32 = 84
-        mx := (win_w - mw) / 2
-        my := (win_h - mh) / 2
-        WidgetViews.DrawBox(session, .{.key = 7100, .bounds = .{cast(float32)mx, cast(float32)my,
-            cast(float32)mw, cast(float32)mh}, .fill = face})
-        Outline(session, 7101, mx, my, mw, mh, 2, black)
-        WidgetViews.DrawText(session, .{.key = 7110, .bounds = .{cast(float32)(mx + 8), cast(float32)(my + 10),
-            cast(float32)(mw - 16), 36.0}, .text = TextView(notice_buf[:]), .size = 12})
-        ok_x := mx + (mw - 54) / 2
-        by := my + mh - 28
-        DrawButton(session, 7120, BtnModalOk, ok_x, by, 54, 22, "OK", true, px, py)
-        if pointer.pressed && Inside(px, py, ok_x, by, 54, 22) { pressed_btn = BtnModalOk }
-        if pointer.released {
-            if pressed_btn == BtnModalOk && Inside(px, py, ok_x, by, 54, 22) { modal_mode = 0 }
-            pressed_btn = BtnNone
-        }
-    }
+    rem := ry * ry - ady * ady
+    if rem < 0 { return 0 }
+    target := rx * rx * rem / (ry * ry)
+    span: s32 = 0
+    while (span + 1) * (span + 1) <= target { span += 1 }
+    return span
+}
+EditorLine :: (start: s64, end: s64) -> Text { return TextCopy(TextView(editor_text[start:end])) }
+CancelSetTime :: () {
+    if settime_fd >= 0 { unused IO.Close(settime_fd); settime_fd = -1 }
+    modal_mode = 0
 }
 
-#program_export
-main :: () -> s32 {
+Run :: (draw: Surface.Draw) -> s32 {
     date_field.bytes = date_bytes[:]
     time_field.bytes = time_bytes[:]
     GuestTime.LoadZone()
@@ -1024,7 +767,7 @@ main :: () -> s32 {
 
     w := cast(s32)(ifx sched_ready then WinWSched else WinWNoSched)
     h := cast(s32)(ifx sched_ready then WinHSched else WinHNoSched)
-    rc := Surface.RunRetained(.{.title = "Calendar", .width = w, .height = h}, Draw, 1000)
+    rc := Surface.RunRetained(.{.title = "Calendar", .width = w, .height = h}, draw, 1000)
     if sched_ready && dirty { unused SaveCurrent() }
     if settime_fd >= 0 { unused IO.Close(settime_fd) }
     return rc
