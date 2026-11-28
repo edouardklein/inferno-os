@@ -1,4 +1,3 @@
-WidgetViews :: #import "widget_views";
 // Port of Inferno's Readmail (appl/wm/readmail.b), built as readmail.zx.
 // See ../../NOTICE.
 // Keeps POP3 Connect/Disconnect (APOP MD5 challenge-response via taijios_keyring
@@ -6,9 +5,6 @@ WidgetViews :: #import "widget_views";
 // Prev/Next navigation, Reply/Forward launching /zx/wm/sendmail.zx, Save via
 // /zx/wm/filename.zx, and /usr/<user>/mail/popserver default.
 Surface :: #import "kryon/host/surface";
-Box :: #import "kryon/box";
-Button :: #import "kryon/button";
-Text :: #import "kryon/text";
 Field :: #import "kryon/text_field";
 TextArea :: #import "kryon/text_area";
 Model :: #import "readmail_model";
@@ -567,170 +563,50 @@ PollChooser :: () {
     }
 }
 
-Draw :: (frame: Surface.Frame) {
-    session: Session = .{frame.slot, frame.epoch}
-    bounds := TreeRootBounds(session)
-    w := bounds.width
-    h := bounds.height
-    if w < 480.0 { w = cast(float32)WinW }
-    if h < 320.0 { h = cast(float32)WinH }
-
+FrameInput :: struct { field: Field.Input; area: TextArea.Input }
+typed_bytes: [64]u8;
+Prepare :: (session: Session, typed: []u8) -> FrameInput {
     PollChooser()
-
-    typed: [64]u8
-    text := TypedTextTake(session, typed[:])
+    text := TypedTextTake(session, typed)
     key := KeyboardTake(session)
     mods := KeyboardModifiers(session)
-    f_in := TextFieldInputFor(key, mods, text)
-    ta_in := TextAreaInputFor(key, mods, text)
-
-    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
-
-    // Top toolbar buttons matching readmail.b order.
-    conn_lbl := ifx srv_fd >= 0 then "Disconnect" else "Connect"
-    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{6.0, 4.0, 82.0, 22.0}, .label = conn_lbl}) > 0 {
-        if srv_fd >= 0 { DoDisconnect() } else { show_connect = !show_connect }
-    }
-    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{92.0, 4.0, 48.0, 22.0}, .label = "Prev"}) > 0 {
+    return .{.field = TextFieldInputFor(key, mods, text), .area = TextAreaInputFor(key, mods, text)}
+}
+Command :: (key: s32) {
+    if key == 10 { if srv_fd >= 0 { DoDisconnect() } else { show_connect = !show_connect } }
+    else if key == 11 {
         nxt := Model.FindPrevMsg(cmesg, nmesg, del_map[:])
         if nxt > 0 { cmesg = nxt; LoadMesg() } else { SetStatus("no more messages.") }
-    }
-    if WidgetViews.DrawButton(session, .{.key = 12, .bounds = .{144.0, 4.0, 48.0, 22.0}, .label = "Next"}) > 0 {
+    } else if key == 12 {
         nxt := Model.FindNextMsg(cmesg, del_map[:])
         if nxt > 0 { cmesg = nxt; LoadMesg() } else { SetStatus("no more messages.") }
-    }
-    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{196.0, 4.0, 56.0, 22.0}, .label = "Delete"}) > 0 {
-        DoDelete()
-    }
-    if WidgetViews.DrawButton(session, .{.key = 14, .bounds = .{256.0, 4.0, 54.0, 22.0}, .label = "Reply"}) > 0 {
-        DoReply()
-    }
-    if WidgetViews.DrawButton(session, .{.key = 15, .bounds = .{314.0, 4.0, 68.0, 22.0}, .label = "Forward"}) > 0 {
-        DoForward()
-    }
-    if WidgetViews.DrawButton(session, .{.key = 16, .bounds = .{386.0, 4.0, 68.0, 22.0}, .label = "Headers"}) > 0 {
-        FetchHeaders()
-    }
-    if WidgetViews.DrawButton(session, .{.key = 17, .bounds = .{458.0, 4.0, 52.0, 22.0}, .label = "Save"}) > 0 {
-        OpenSaveChooser()
-    }
-
-    WidgetViews.DrawText(session, .{.key = 18, .bounds = .{6.0, 28.0, w - 12.0, 18.0},
-        .text = TextView(status_text[:]), .size = 12})
-
-    y: float32 = 48.0
-
-    // Inline Connection Parameters panel.
-    if show_connect {
-        WidgetViews.DrawBox(session, .{.key = 20, .bounds = .{6.0, y, w - 12.0, 88.0}, .fill = panel_bg})
-        WidgetViews.DrawBox(session, .{.key = 21, .bounds = .{6.0, y + 87.0, w - 12.0, 1.0}, .fill = dark})
-
-        WidgetViews.DrawText(session, .{.key = 22, .bounds = .{12.0, y + 6.0, 86.0, 22.0},
-            .text = "Mail Server:", .size = 12, .vertical_align = .TextAlignCenter})
-        hres := WidgetViews.BindField(session, *host_field, .{.key = 23, .focus_id = 23,
-            .bounds = .{100.0, y + 6.0, w - 210.0, 22.0}, .max_bytes = 250, .input = f_in})
-        if hres.committed { unused DoConnect() }
-
-        WidgetViews.DrawText(session, .{.key = 24, .bounds = .{12.0, y + 32.0, 86.0, 22.0},
-            .text = "User Name:", .size = 12, .vertical_align = .TextAlignCenter})
-        ures := WidgetViews.BindField(session, *user_field, .{.key = 25, .focus_id = 25,
-            .bounds = .{100.0, y + 32.0, w - 210.0, 22.0}, .max_bytes = 250, .input = f_in})
-        if ures.committed { unused DoConnect() }
-
-        WidgetViews.DrawText(session, .{.key = 26, .bounds = .{12.0, y + 58.0, 86.0, 22.0},
-            .text = "Secret:", .size = 12, .vertical_align = .TextAlignCenter})
-        pres := WidgetViews.BindField(session, *pass_field, .{.key = 27, .focus_id = 27,
-            .bounds = .{100.0, y + 58.0, w - 210.0, 22.0}, .max_bytes = 250, .input = f_in})
-        if pres.committed { unused DoConnect() }
-
-        if WidgetViews.DrawButton(session, .{.key = 28, .bounds = .{w - 102.0, y + 6.0, 88.0, 22.0}, .label = "Dial"}) > 0 {
-            unused DoConnect()
-        }
-        if WidgetViews.DrawButton(session, .{.key = 29, .bounds = .{w - 102.0, y + 32.0, 88.0, 22.0}, .label = "Cancel"}) > 0 {
-            show_connect = false
-        }
-        y += 92.0
-    }
-
-    // Inline Headers list panel.
-    if show_headers {
-        list_h: float32 = 116.0
-        WidgetViews.DrawBox(session, .{.key = 30, .bounds = .{6.0, y, w - 12.0, list_h}, .fill = white})
-        WidgetViews.DrawBox(session, .{.key = 31, .bounds = .{6.0, y + list_h - 1.0, w - 12.0, 1.0}, .fill = dark})
-        row_h: float32 = 18.0
-        vis: s32 = 6
-        ptr := PointerSample(session)
-        for row: cast(s32)0..vis - 1 {
-            idx := cast(s64)(hdr_scroll + row)
-            if idx >= hdr_row_msgs.count { break }
-            ry := y + 4.0 + cast(float32)row * row_h
-            m := hdr_row_msgs[idx]
-            if m == cmesg {
-                WidgetViews.DrawBox(session, .{.key = cast(u64)(300 + row), .bounds = .{8.0, ry, w - 16.0, row_h}, .fill = sel_bg})
-            }
-            s := hdr_row_starts[idx]
-            e := hdr_row_ends[idx]
-            WidgetViews.DrawText(session, .{.key = cast(u64)(400 + row), .bounds = .{10.0, ry, w - 20.0, row_h},
-                .text = TextView(hdr_list_buf[s:e]), .size = 11, .vertical_align = .TextAlignCenter})
-            if ptr.pressed && ptr.x >= 8.0 && ptr.x <= w - 8.0 && ptr.y >= ry && ptr.y < ry + row_h {
-                if cast(s64)m < del_map.count && del_map[m] == 0 {
-                    cmesg = m
-                    LoadMesg()
-                }
-            }
-        }
-        y += list_h + 4.0
-    }
-
-    // Header viewer pane.
-    hdr_h: float32 = 96.0
-    {
-        hr := WidgetViews.DrawArea(session, .{
-            .key = 40,
-            .focus_id = 40,
-            .bounds = .{6.0, y, w - 12.0, hdr_h},
-            .value = TextView(hdr_text[:]),
-            .cursor = hdr_cursor,
-            .anchor = hdr_anchor,
-            .scroll_y = hdr_scroll_y,
-            .focused = hdr_focused,
-            .selecting = hdr_selecting,
-            .preferred_x = hdr_pref_x,
-            .preferred_x_valid = hdr_pref_x_valid,
-            .max_bytes = MaxText,
-            .wrap = true,
-            .input = ta_in,
-        })
-        hdr_cursor = hr.cursor; hdr_anchor = hr.anchor; hdr_scroll_y = hr.scroll_y
-        hdr_focused = hr.focused; hdr_selecting = hr.selecting
-        hdr_pref_x = hr.preferred_x; hdr_pref_x_valid = hr.preferred_x_valid
-    }
-    y += hdr_h + 6.0
-
-    // Body viewer pane.
-    br := WidgetViews.DrawArea(session, .{
-        .key = 41,
-        .focus_id = 41,
-        .bounds = .{6.0, y, w - 12.0, h - y - 6.0},
-        .value = TextView(body_text[:]),
-        .cursor = body_cursor,
-        .anchor = body_anchor,
-        .scroll_y = body_scroll_y,
-        .focused = body_focused,
-        .selecting = body_selecting,
-        .preferred_x = body_pref_x,
-        .preferred_x_valid = body_pref_x_valid,
-        .max_bytes = MaxText,
-        .wrap = true,
-        .input = ta_in,
-    })
-    body_cursor = br.cursor; body_anchor = br.anchor; body_scroll_y = br.scroll_y
-    body_focused = br.focused; body_selecting = br.selecting
-    body_pref_x = br.preferred_x; body_pref_x_valid = br.preferred_x_valid
+    } else if key == 13 { DoDelete() }
+    else if key == 14 { DoReply() }
+    else if key == 15 { DoForward() }
+    else if key == 16 { FetchHeaders() }
+    else if key == 17 { OpenSaveChooser() }
+    else if key == 28 { unused DoConnect() }
+    else if key == 29 { show_connect = false }
+}
+HeaderRow :: (index: s64) -> Text {
+    if index < 0 || index >= hdr_row_starts.count { return TextCopy("") }
+    return TextCopy(TextView(hdr_list_buf[hdr_row_starts[index]:hdr_row_ends[index]]))
+}
+SelectHeader :: (message: s32) {
+    if cast(s64)message < del_map.count && del_map[message] == 0 { cmesg = message; LoadMesg() }
+}
+CommitHeader :: (result: TextArea.Result) {
+    hdr_cursor = result.cursor; hdr_anchor = result.anchor; hdr_scroll_y = result.scroll_y
+    hdr_focused = result.focused; hdr_selecting = result.selecting
+    hdr_pref_x = result.preferred_x; hdr_pref_x_valid = result.preferred_x_valid
+}
+CommitBody :: (result: TextArea.Result) {
+    body_cursor = result.cursor; body_anchor = result.anchor; body_scroll_y = result.scroll_y
+    body_focused = result.focused; body_selecting = result.selecting
+    body_pref_x = result.preferred_x; body_pref_x_valid = result.preferred_x_valid
 }
 
-#program_export
-main :: () -> s32 {
+Run :: (draw: Surface.Draw) -> s32 {
     host_field.bytes = host_bytes[:]
     user_field.bytes = user_bytes[:]
     pass_field.bytes = pass_bytes[:]
@@ -750,7 +626,7 @@ main :: () -> s32 {
         if tmp.count > 0 { SetField(*host_field, TextView(tmp[:])) }
     }
 
-    rc := Surface.RunRetained(.{.title = "Readmail: Reader", .width = WinW, .height = WinH}, Draw, 16)
+    rc := Surface.RunRetained(.{.title = "Readmail: Reader", .width = WinW, .height = WinH}, draw, 16)
     if srv_fd >= 0 { DoDisconnect() }
     if choice_fd >= 0 { unused IO.Close(choice_fd) }
     VecFree(del_map)

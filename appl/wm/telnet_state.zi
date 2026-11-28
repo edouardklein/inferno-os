@@ -1,4 +1,3 @@
-WidgetViews :: #import "widget_views";
 // Port of Inferno's Telnet (appl/wm/telnet.b), built as telnet.zx.
 // See ../../NOTICE.
 // Keeps TCP dialing over taijios_dial, RFC854 IAC option negotiation (Binary,
@@ -7,9 +6,6 @@ WidgetViews :: #import "widget_views";
 // Snarf/Send synced with /chan/snarf (and button-3 popup menu), and HIWAT/LOWAT
 // transcript trimming.
 Surface :: #import "kryon/host/surface";
-Box :: #import "kryon/box";
-Button :: #import "kryon/button";
-Text :: #import "kryon/text";
 Field :: #import "kryon/text_field";
 TextArea :: #import "kryon/text_area";
 Model :: #import "telnet_model";
@@ -405,18 +401,12 @@ HandleTerminalKey :: (key: s32, mods: s32, text: string) -> bool {
     return false
 }
 
-Draw :: (frame: Surface.Frame) {
-    session: Session = .{frame.slot, frame.epoch}
-    bounds := TreeRootBounds(session)
-    w := bounds.width
-    h := bounds.height
-    if w < 440.0 { w = cast(float32)WinW }
-    if h < 280.0 { h = cast(float32)WinH }
-
+FrameInput :: struct { field: Field.Input; area: TextArea.Input }
+typed_bytes: [64]u8;
+Prepare :: (session: Session, w: float32, h: float32, typed: []u8) -> FrameInput {
     PollNet()
 
-    typed: [64]u8
-    text := TypedTextTake(session, typed[:])
+    text := TypedTextTake(session, typed)
     key := KeyboardTake(session)
     mods := KeyboardModifiers(session)
     f_in := TextFieldInputFor(key, mods, text)
@@ -434,96 +424,61 @@ Draw :: (frame: Surface.Frame) {
         if popup_y + 96.0 > h { popup_y = h - 96.0 }
     }
 
-    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
-
-    // Top bar: Connect/Disconnect, Line Mode, CR->LF, Hold, Cut, Paste, Snarf, Send, Exit.
-    conn_lbl := ifx net_fd >= 0 then "Disconnect" else "Connect"
-    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{6.0, 4.0, 82.0, 22.0}, .label = conn_lbl}) > 0 {
+    return .{f_in, ta_in}
+}
+Command :: (key: s32) {
+    if key == 10 {
         if net_fd >= 0 { DoDisconnect() } else { show_connect = !show_connect }
-    }
-    lm_lbl := ifx sess.opts[Model.OptLine].local then "Line*" else "Line"
-    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{92.0, 4.0, 56.0, 22.0}, .label = lm_lbl}) > 0 {
+        }
+    else if key == 11 {
         if net_fd >= 0 {
             reply: Vec(u8)
             defer VecFree(reply)
             Model.BuildLineModeToggle(*sess, *reply)
             unused IO.Write(net_fd, TextView(reply[:]))
         }
-    }
-    cr_lbl := ifx sess.mcrlf then "CR->LF*" else "CR->LF"
-    if WidgetViews.DrawButton(session, .{.key = 12, .bounds = .{152.0, 4.0, 68.0, 22.0}, .label = cr_lbl}) > 0 {
+        }
+    else if key == 12 {
         sess.mcrlf = !sess.mcrlf
-    }
-    hold_lbl := ifx holding then "Hold*" else "Hold"
-    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{224.0, 4.0, 56.0, 22.0}, .label = hold_lbl}) > 0 {
+        }
+    else if key == 13 {
         holding = !holding
         if !holding { SendInput() }
-    }
-    if WidgetViews.DrawButton(session, .{.key = 14, .bounds = .{286.0, 4.0, 46.0, 22.0}, .label = "Cut"}) > 0 {
+        }
+    else if key == 14 {
         DoCut(true)
-    }
-    if WidgetViews.DrawButton(session, .{.key = 15, .bounds = .{336.0, 4.0, 54.0, 22.0}, .label = "Paste"}) > 0 {
+        }
+    else if key == 15 {
         DoPaste()
-    }
-    if WidgetViews.DrawButton(session, .{.key = 16, .bounds = .{394.0, 4.0, 54.0, 22.0}, .label = "Snarf"}) > 0 {
+        }
+    else if key == 16 {
         DoSnarf()
-    }
-    if WidgetViews.DrawButton(session, .{.key = 17, .bounds = .{452.0, 4.0, 52.0, 22.0}, .label = "Send"}) > 0 {
+        }
+    else if key == 17 {
         DoSendSel()
-    }
-    if WidgetViews.DrawButton(session, .{.key = 18, .bounds = .{w - 56.0, 4.0, 50.0, 22.0}, .label = "Exit"}) > 0 {
-        DoDisconnect()
-        Surface.Close()
-        return
-    }
-
-    WidgetViews.DrawText(session, .{.key = 19, .bounds = .{6.0, 28.0, w - 12.0, 18.0},
-        .text = TextView(status_text[:]), .size = 12})
-
-    y: float32 = 48.0
-
-    // Inline Connect panel (Host + Port, default "telnet").
-    if show_connect {
-        WidgetViews.DrawBox(session, .{.key = 20, .bounds = .{6.0, y, w - 12.0, 62.0}, .fill = panel_bg})
-        WidgetViews.DrawBox(session, .{.key = 21, .bounds = .{6.0, y + 61.0, w - 12.0, 1.0}, .fill = dark})
-        WidgetViews.DrawText(session, .{.key = 22, .bounds = .{12.0, y + 6.0, 52.0, 22.0},
-            .text = "Host:", .size = 12, .vertical_align = .TextAlignCenter})
-        hres := WidgetViews.BindField(session, *host_field, .{.key = 23, .focus_id = 23,
-            .bounds = .{68.0, y + 6.0, w - 178.0, 22.0}, .max_bytes = 250, .input = f_in})
-        if hres.committed { DoConnect() }
-
-        WidgetViews.DrawText(session, .{.key = 24, .bounds = .{12.0, y + 32.0, 52.0, 22.0},
-            .text = "Port:", .size = 12, .vertical_align = .TextAlignCenter})
-        pres := WidgetViews.BindField(session, *port_field, .{.key = 25, .focus_id = 25,
-            .bounds = .{68.0, y + 32.0, w - 178.0, 22.0}, .max_bytes = 60, .input = f_in})
-        if pres.committed { DoConnect() }
-
-        if WidgetViews.DrawButton(session, .{.key = 26, .bounds = .{w - 102.0, y + 6.0, 88.0, 22.0}, .label = "Dial"}) > 0 {
+        }
+    else if key == 26 {
             DoConnect()
-        }
-        if WidgetViews.DrawButton(session, .{.key = 27, .bounds = .{w - 102.0, y + 32.0, 88.0, 22.0}, .label = "Cancel"}) > 0 {
+            }
+    else if key == 27 {
             show_connect = false
-        }
-        y += 66.0
-    }
-
-    // Transcript pane.
-    ta_res := WidgetViews.DrawArea(session, .{
-        .key = 40,
-        .focus_id = 40,
-        .bounds = .{6.0, y, w - 12.0, h - y - 6.0},
-        .value = TextView(transcript[:]),
-        .cursor = ta_cursor,
-        .anchor = ta_anchor,
-        .scroll_y = ta_scroll_y,
-        .focused = ta_focused,
-        .selecting = ta_selecting,
-        .preferred_x = ta_pref_x,
-        .preferred_x_valid = ta_pref_x_valid,
-        .max_bytes = MaxTranscript,
-        .wrap = true,
-        .input = ta_in,
-    })
+            }
+    else if key == 51 {
+            DoCut(true); show_popup = false
+            }
+    else if key == 52 {
+            DoPaste(); show_popup = false
+            }
+    else if key == 53 {
+            DoSnarf(); show_popup = false
+            }
+    else if key == 54 {
+            DoSendSel(); show_popup = false
+            }
+}
+Exit :: () { DoDisconnect(); Surface.Close() }
+LineMode :: () -> bool { return sess.opts[Model.OptLine].local }
+CommitArea :: (ta_res: TextArea.Result) {
     ta_cursor = ta_res.cursor
     ta_anchor = ta_res.anchor
     ta_scroll_y = ta_res.scroll_y
@@ -532,36 +487,16 @@ Draw :: (frame: Surface.Frame) {
     ta_pref_x = ta_res.preferred_x
     ta_pref_x_valid = ta_res.preferred_x_valid
 
-    // Button-3 popup menu (Cut, Paste, Snarf, Send).
-    if show_popup {
-        WidgetViews.DrawBox(session, .{.key = 50, .bounds = .{popup_x, popup_y, 78.0, 92.0}, .fill = menu_bg})
-        if WidgetViews.DrawButton(session, .{.key = 51, .bounds = .{popup_x + 2.0, popup_y + 2.0, 74.0, 20.0}, .label = "Cut"}) > 0 {
-            DoCut(true); show_popup = false
-        }
-        if WidgetViews.DrawButton(session, .{.key = 52, .bounds = .{popup_x + 2.0, popup_y + 24.0, 74.0, 20.0}, .label = "Paste"}) > 0 {
-            DoPaste(); show_popup = false
-        }
-        if WidgetViews.DrawButton(session, .{.key = 53, .bounds = .{popup_x + 2.0, popup_y + 46.0, 74.0, 20.0}, .label = "Snarf"}) > 0 {
-            DoSnarf(); show_popup = false
-        }
-        if WidgetViews.DrawButton(session, .{.key = 54, .bounds = .{popup_x + 2.0, popup_y + 68.0, 74.0, 20.0}, .label = "Send"}) > 0 {
-            DoSendSel(); show_popup = false
-        }
-        if ptr.pressed && (ptr.x < popup_x || ptr.x > popup_x + 78.0 || ptr.y < popup_y || ptr.y > popup_y + 92.0) {
-            show_popup = false
-        }
-    }
 }
 
-#program_export
-main :: () -> s32 {
+Run :: (draw: Surface.Draw) -> s32 {
     Model.Init(*sess)
     host_field.bytes = host_bytes[:]
     port_field.bytes = port_bytes[:]
     SetField(*port_field, "telnet")
     SetStatus("Not connected")
 
-    rc := Surface.RunRetained(.{.title = "Telnet", .width = WinW, .height = WinH}, Draw, 16)
+    rc := Surface.RunRetained(.{.title = "Telnet", .width = WinW, .height = WinH}, draw, 16)
     CloseConn()
     VecFree(transcript)
     VecFree(clipboard)

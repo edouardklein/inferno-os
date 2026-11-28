@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Compose Readmail's connection form, header list and message panes in TSX,
+  retaining native POP3/APOP authentication, navigation and mailbox operations.
+- Compose Telnet's toolbar, connection form, transcript and edit popup in TSX,
+  retaining native TCP transport, option negotiation and terminal editing.
+
 - Compose Sendmail's toolbar, connection form, message headers and body in TSX,
   retaining native SMTP delivery, reply headers and mailbox saving.
 
