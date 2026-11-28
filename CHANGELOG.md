@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Synchronize native CPU drawing with retained portable GPU targets before
+  reads, masked draws and later partial GPU updates. Preserve RGBA/BGRA/XRGB
+  transfer semantics, validate resized readback bounds and expose the native
+  `CloseHost` capability for deterministic portable window teardown.
+
 - Compose Polyhedra's controls, solid menu and animated canvas runs in TSX,
   preserving native geometry, shading, rotation and pointer input.
 

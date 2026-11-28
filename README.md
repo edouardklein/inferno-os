@@ -213,6 +213,15 @@ its committed texture directly. Resize preserves the last complete frame until
 the next commit. Paint calls borrow their slices synchronously; closing the
 window releases its textures. A paint failure stops that GPU surface.
 
+When native drawing reads or masks a portable window image, the host synchronizes
+its committed GPU pixels first. A later portable paint uploads any intervening CPU
+edits before drawing, preserving partial updates and their order. RGBA, BGRA and
+XRGB pixel transfers preserve channel order and opaque XRGB alpha. Readback checks
+the current dimensions, stride and allocation bounds, including after resize.
+Portable windows close through `host_api.CloseHost`; their application loop ends
+before another compose or paint, and the manager can open a new child while other
+windows remain active.
+
 Masked Draw primitives, other image formats and applications using the software
 surface retain their native CPU implementation. The host does not supply native
 GPU drivers for bare-metal Inferno, a compute API, or a browser renderer.
