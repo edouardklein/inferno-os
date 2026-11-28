@@ -279,52 +279,22 @@ CellCenter :: (column: s32, row: s32) -> Spot {
     return .{x, y}
 }
 
-Draw :: (frame: Surface.Frame) {
-    session: Session = .{frame.slot, frame.epoch}
+typed_bytes: [64]u8;
+Prepare :: (session: Session) -> Field.Input {
     now := Clock.Millis()
     Input(session)
 
-    typed: [64]u8
-    text := TypedTextTake(session, typed[:])
+    text := TypedTextTake(session, typed_bytes[:])
     key := KeyboardTake(session)
     mods := KeyboardModifiers(session)
     input := TextFieldInputFor(key, mods, text)
 
     Step(now)
 
-    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, cast(float32)Width, cast(float32)Height}, .fill = grey})
-    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{2.0, 3.0, 60.0, 20.0}, .label = "Black"}) > 0 {
-        menu_open = ifx menu_open == 0 then -1 else 0
-    }
-    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{338.0, 3.0, 60.0, 20.0}, .label = "White"}) > 0 {
-        menu_open = ifx menu_open == 1 then -1 else 1
-    }
-    if menu_open >= 0 {
-        left := ifx menu_open == 0 then 2 else 338
-        if WidgetViews.DrawButton(session, .{.key = 40, .bounds = .{cast(float32)left, 25.0, 60.0, 20.0}, .label = "Human"}) > 0 {
-            game.kind[menu_open] = Connect.Human
-            menu_open = -1
-        }
-        if WidgetViews.DrawButton(session, .{.key = 41, .bounds = .{cast(float32)left, 47.0, 60.0, 20.0}, .label = "Machine"}) > 0 {
-            game.kind[menu_open] = Connect.Machine
-            menu_open = -1
-        }
-    }
+    return input;
+}
 
-    WidgetViews.DrawText(session, .{.key = 50, .bounds = .{2.0, 28.0, 84.0, 20.0}, .text = "Black level", .size = 12})
-    black_edit := WidgetViews.BindField(session, *black_level, .{.key = 20, .focus_id = 20,
-        .bounds = .{88.0, 26.0, 64.0, 22.0}, .max_bytes = 15, .input = input})
-    if black_edit.committed { SetSkill(Connect.Black, TextView(black_bytes[:black_level.length])) }
-    WidgetViews.DrawText(session, .{.key = 51, .bounds = .{196.0, 28.0, 84.0, 20.0}, .text = "White level", .size = 12})
-    white_edit := WidgetViews.BindField(session, *white_level, .{.key = 22, .focus_id = 22,
-        .bounds = .{282.0, 26.0, 64.0, 22.0}, .max_bytes = 15, .input = input})
-    if white_edit.committed { SetSkill(Connect.White, TextView(white_bytes[:white_level.length])) }
-
-    if message.count > 0 {
-        WidgetViews.DrawText(session, .{.key = 30, .bounds = .{2.0, 52.0, 396.0, 24.0},
-            .text = TextView(message[:]), .size = 12})
-    }
-
+DrawBoard :: (session: Session) {
     // The board: the Dis panel's full 400 by 400 in yellow, with c4.b's grid
     // over it, which stops a cell short of the right and bottom edge as its
     // integer division left them.
@@ -364,6 +334,17 @@ Draw :: (frame: Surface.Frame) {
 
 }
 
+ToggleMenu :: (side: s32) { menu_open = ifx menu_open == side then -1 else side; }
+SetPlayer :: (machine: bool) {
+    if menu_open < 0 || menu_open > 1 { return; }
+    game.kind[menu_open] = ifx machine then Connect.Machine else Connect.Human;
+    menu_open = -1;
+}
+CommitLevel :: (side: s32) {
+    if side == 0 { SetSkill(Connect.Black, TextView(black_bytes[:black_level.length])); }
+    else { SetSkill(Connect.White, TextView(white_bytes[:white_level.length])); }
+}
+
 // The level entry's text: one or two digits.
 FormatLevel :: (level: s32, digits: []u8) -> []u8 {
     text: [4]u8
@@ -378,8 +359,7 @@ FormatLevel :: (level: s32, digits: []u8) -> []u8 {
     return digits[:at]
 }
 
-#program_export
-main :: () -> s32 {
+Run :: (draw: Surface.Draw) -> s32 {
     Connect.Init(*game)
     Connect.Reset(*game)
     for at: 0..Args.OperandCount() - 1 {
@@ -401,5 +381,5 @@ main :: () -> s32 {
     SetField(*black_level, TextView(FormatLevel(DefaultSkillBlack, digits[:])))
     white_level.bytes = white_bytes[:]
     SetField(*white_level, "0")
-    return Surface.RunRetained(.{.title = "Connect", .width = Width, .height = Height}, Draw, 15)
+    return Surface.RunRetained(.{.title = "Connect", .width = Width, .height = Height}, draw, 15)
 }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Compose Connect's player menus, skill fields and status, and Snake's score
+  labels and screen layout in TSX, preserving native game rules and board drawing.
+
 - Compose Audio Player, AVI Player, Fractal Browser and the Collide toolbar in
   TSX. Preserve native audio streaming, AVI decoding, fractal calculations and
   simulation drawing, with existing controls and pointer behavior.

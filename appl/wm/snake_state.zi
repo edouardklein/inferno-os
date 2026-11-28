@@ -151,28 +151,24 @@ Oval :: (session: Session, key: u64, cell: s32, inset: float32, fill: Color) {
     WidgetViews.DrawCircle(session, .{.key = key + 4096, .center = .{x, y}, .radius = 3.5 + inset, .fill = fill})
 }
 
-Draw :: (frame: Surface.Frame) {
-    session: Session = .{frame.slot, frame.epoch}
-    now := Clock.Millis()
-    TakeKeys(session)
-    Advance(now)
-
-    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, cast(float32)Width, cast(float32)Height}, .fill = grey})
-    digits: [24]u8
-    label: Vec(u8)
-    defer VecFree(label)
+high_label: Vec(u8);
+score_label: Vec(u8);
+Prepare :: (session: Session) {
+    now := Clock.Millis();
+    TakeKeys(session);
+    Advance(now);
+    digits: [24]u8;
+    VecClear(high_label);
     if table.ready {
-        unused BuilderAppend(label, "High: ")
-        unused BuilderAppend(label, FormatInteger(cast(s64)high, digits[:]))
-        WidgetViews.DrawText(session, .{.key = 2, .bounds = .{3.0, 0.0, 130.0, cast(float32)HeaderHeight},
-            .text = TextView(label[:]), .size = 12})
+        unused BuilderAppend(high_label, "High: ");
+        unused BuilderAppend(high_label, FormatInteger(cast(s64)high, digits[:]));
     }
-    score: Vec(u8)
-    defer VecFree(score)
-    unused BuilderAppend(score, "Score: ")
-    unused BuilderAppend(score, FormatInteger(cast(s64)game.score, digits[:]))
-    WidgetViews.DrawText(session, .{.key = 3, .bounds = .{137.0, 0.0, 134.0, cast(float32)HeaderHeight},
-        .text = TextView(score[:]), .size = 12, .align = .TextAlignEnd})
+    VecClear(score_label);
+    unused BuilderAppend(score_label, "Score: ");
+    unused BuilderAppend(score_label, FormatInteger(cast(s64)game.score, digits[:]));
+}
+
+DrawBoard :: (session: Session) {
     Ridge(session, 4, 0.0, cast(float32)HeaderHeight, cast(float32)Width, cast(float32)(Height - HeaderHeight))
 
     for index: 0..game.item_count-1 {
@@ -191,8 +187,7 @@ Draw :: (frame: Surface.Frame) {
     }
 }
 
-#program_export
-main :: () -> s32 {
+Run :: (draw: Surface.Draw) -> s32 {
     user := ""
     fd := IO.Open("/dev/user", 0)
     if fd >= 0 {
@@ -211,5 +206,8 @@ main :: () -> s32 {
     } else {
         NewGame(false, now)
     }
-    return Surface.RunRetained(.{.title = "Snake", .width = Width, .height = Height}, Draw, 20)
+    rc := Surface.RunRetained(.{.title = "Snake", .width = Width, .height = Height}, draw, 20)
+    VecFree(high_label)
+    VecFree(score_label)
+    return rc
 }
