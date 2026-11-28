@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Compose Polyhedra's controls, solid menu and animated canvas runs in TSX,
+  preserving native geometry, shading, rotation and pointer input.
+
+- Compose Tetris's board, next-piece preview, score panel and high-score table
+  in TSX while keeping native gameplay, keyboard input and score persistence.
+
 - Compose Bounce's toolbar, canvas, drawn lines and moving balls, and Mine
   Sweeper's board, status and restart menu in TSX while preserving native game
   rules and pointer input.

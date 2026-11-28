@@ -135,11 +135,11 @@ snake.zx: snake.tsx snake_state.zi snake_model.zi ../lib/scoretable.zi inferno_r
 sweeper.zx: sweeper.tsx sweeper_state.zi sweeper_model.zi inferno_rand.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi widget_views.tsx ziran.toml ziran.lock mkfile
 	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_args --bind-host taijios_clock --entry sweeper:main -o $target sweeper.tsx
 
-tetris.zx: tetris.zi tetris_model.zi ../lib/scoretable.zi inferno_rand.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi widget_views.tsx ziran.toml ziran.lock mkfile
-	ziran bundle --project --module-path ../cmd --module-path ../lib --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_clock --entry tetris:main -o $target tetris.zi
+tetris.zx: tetris.tsx tetris_state.zi tetris_model.zi ../lib/scoretable.zi inferno_rand.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi widget_views.tsx ziran.toml ziran.lock mkfile
+	ziran bundle --project --module-path ../cmd --module-path ../lib --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_clock --entry tetris:main -o $target tetris.tsx
 
-polyhedra.zx: polyhedra_app.zi polyhedra_render.zi ../math/polyhedra.zi ../math/math_util.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi widget_views.tsx ziran.toml ziran.lock mkfile
-	ziran bundle --project --module-path ../cmd --module-path ../math --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_clock --entry polyhedra_app:main -o $target polyhedra_app.zi
+polyhedra.zx: polyhedra_app.tsx polyhedra_state.zi polyhedra_render.zi ../math/polyhedra.zi ../math/math_util.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi widget_views.tsx ziran.toml ziran.lock mkfile
+	ziran bundle --project --module-path ../cmd --module-path ../math --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_clock --entry polyhedra_app:main -o $target polyhedra_app.tsx
 
 calendar.zx: calendar_app.zi calendar_model.zi ../cmd/taijios_time.zi ../cmd/taijios_io.zi ../cmd/taijios_stat.zi ../cmd/taijios_args.zi widget_views.tsx ziran.toml ziran.lock mkfile
 	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_time --bind-host taijios_io --bind-host taijios_stat --bind-host taijios_args --entry calendar_app:main -o $target calendar_app.zi

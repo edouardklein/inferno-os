@@ -1,4 +1,3 @@
-WidgetViews :: #import "widget_views";
 // Port of Inferno's Tetris (appl/wm/tetris.b). See ../../NOTICE.
 // Left and right, z and c, or 7 and 9 move; Up, x or 8 rotates; Down, space
 // or a click below the white line drops; p pauses and q quits. Clicks above
@@ -6,8 +5,6 @@ WidgetViews :: #import "widget_views";
 // game, a key shows the high scores and another starts a new game.
 // usage: wm/tetris [-b blocksize]
 Surface :: #import "kryon/host/surface";
-Box :: #import "kryon/box";
-Text :: #import "kryon/text";
 Tetris :: #import "tetris_model";
 Rand :: #import "inferno_rand";
 Scores :: #import "scoretable";
@@ -200,148 +197,47 @@ Advance :: () {
     }
 }
 
-Bevel :: (session: Session, key: u64, left: s32, top: s32, width: s32, height: s32, depth: s32, sunken: bool) {
-    upper := ifx sunken then dark else light
-    lower := ifx sunken then light else dark
-    x := cast(float32)left
-    y := cast(float32)top
-    w := cast(float32)width
-    h := cast(float32)height
-    d := cast(float32)depth
-    WidgetViews.DrawBox(session, .{.key = key, .bounds = .{x, y + h - d, w, d}, .fill = lower})
-    WidgetViews.DrawBox(session, .{.key = key + 1, .bounds = .{x + w - d, y, d, h}, .fill = lower})
-    WidgetViews.DrawBox(session, .{.key = key + 2, .bounds = .{x, y, w - d, d}, .fill = upper})
-    WidgetViews.DrawBox(session, .{.key = key + 3, .bounds = .{x, y, d, h - d}, .fill = upper})
-}
+score_bytes: Vec(u8);
+score_entries: Vec(Scores.Score);
 
-// A Tk rectangle from (left, top) to (left + size, top + size) with a black
-// outline, clipped to the area given.
-Block :: (session: Session, key: u64, left: s32, top: s32, fill: Color, clip: Rectangle) {
-    outer: Rectangle = .{cast(float32)left, cast(float32)top, cast(float32)(size + 1), cast(float32)(size + 1)}
-    inner: Rectangle = .{cast(float32)(left + 1), cast(float32)(top + 1), cast(float32)(size - 1), cast(float32)(size - 1)}
-    outer = RectangleIntersection(outer, clip)
-    inner = RectangleIntersection(inner, clip)
-    if outer.width > 0.0 && outer.height > 0.0 { WidgetViews.DrawBox(session, .{.key = key, .bounds = outer, .fill = black}) }
-    if inner.width > 0.0 && inner.height > 0.0 { WidgetViews.DrawBox(session, .{.key = key + 1, .bounds = inner, .fill = fill}) }
-}
-
-Label :: (session: Session, key: u64, text: string, left: float32, top: float32, width: float32, align: TextAlign) {
-    WidgetViews.DrawText(session, .{.key = key, .bounds = .{left, top, width, cast(float32)RowHeight},
-        .text = text, .size = 12, .align = align, .vertical_align = .TextAlignCenter})
-}
-
-DrawGame :: (session: Session) {
-    width := BoardWidth()
-    height := BoardHeight()
-    Bevel(session, 2, 0, 0, width, height, 2, true)
-    interior: Rectangle = .{2.0, 2.0, cast(float32)(width - 4), cast(float32)(height - 4)}
-    // The white line lies under every block.
-    WidgetViews.DrawBox(session, .{.key = 7, .bounds = .{2.0, cast(float32)(2 + Boundary()), cast(float32)(width - 4), 1.0}, .fill = light})
-    for y: cast(s32)0..Tetris.Height-1 {
-        for x: cast(s32)0..Tetris.Width-1 {
-            cell := game.cells[y * Tetris.Width + x]
-            if cell == cast(u8)0 { continue }
-            Block(session, cast(u64)(16 + (y * Tetris.Width + x) * 2), 2 + x * size, 2 + y * size,
-                ShapeColor(cast(s32)cell - 1), interior)
-        }
-    }
-    blocks := Tetris.Blocks(game.current)
-    for i: cast(s32)0..3 {
-        x := game.position.x + blocks[i * 2]
-        y := game.position.y + blocks[i * 2 + 1]
-        Block(session, cast(u64)(600 + i * 2), 2 + x * size, 2 + y * size, ShapeColor(game.current.shape), interior)
-    }
-    panel := width
-    preview := PreviewSize()
-    left := panel + (Panel() - preview) / 2
-    origin := Tetris.PreviewOrigin(game.next, size)
-    next := Tetris.Blocks(game.next)
-    area: Rectangle = .{cast(float32)left, 0.0, cast(float32)preview, cast(float32)preview}
-    for i: cast(s32)0..3 {
-        Block(session, cast(u64)(620 + i * 2), left + origin.x + next[i * 2] * size, origin.y + next[i * 2 + 1] * size,
-            ShapeColor(game.next.shape), area)
-    }
-    names: [3]string = .["Score", "Level", "Rows"]
-    values := s32.[game.score, game.level, game.rows]
-    for i: cast(s32)0..2 {
-        top := preview + i * RowHeight
-        right := panel + Panel()
-        Label(session, cast(u64)(640 + i * 8), names[i], cast(float32)(panel + 3), cast(float32)top, 50.0, .TextAlignStart)
-        Bevel(session, cast(u64)(641 + i * 8), right - 44, top, 44, RowHeight, 2, true)
-        digits: [24]u8
-        Label(session, cast(u64)(646 + i * 8), FormatInteger(cast(s64)values[i], digits[:]),
-            cast(float32)(right - 42), cast(float32)top, 37.0, .TextAlignEnd)
-    }
-    if mode == Over {
-        // The label sits where the canvas window placed it, a third of the way down.
-        cx := 2 + Tetris.Width * size / 2 + 4
-        cy := 2 + Tetris.Height * size / 3 + 4
-        WidgetViews.DrawBox(session, .{.key = 700, .bounds = .{cast(float32)(cx - 43), cast(float32)(cy - 11), 86.0, 22.0}, .fill = grey})
-        Bevel(session, 701, cx - 43, cy - 11, 86, 22, 2, false)
-        Bevel(session, 706, cx - 41, cy - 9, 82, 18, 2, true)
-        Label(session, 711, "Game over", cast(float32)(cx - 39), cast(float32)(cy - 9), 78.0, .TextAlignCenter)
-    }
-}
-
-DrawScores :: (session: Session) {
-    bytes: Vec(u8)
-    defer VecFree(bytes)
-    entries: Vec(Scores.Score)
-    defer VecFree(entries)
-    if Scores.ReadAll(table.path, *bytes) { Scores.Parse(TextView(bytes[:]), *entries) }
-    text := TextView(bytes[:])
-    lefts := s32.[16, 96, 152, 208]
-    widths := s32.[80, 56, 56, 40]
-    count := entries.count
-    listed = cast(s32)count
-    bottom := 36 + cast(s32)count * RowHeight
-    Bevel(session, 2, 10, 0, 244, bottom + 22, 4, false)
-    Label(session, 7, "High Scores", 14.0, 0.0, 236.0, .TextAlignCenter)
-    Bevel(session, 8, 14, 18, 236, RowHeight, 2, false)
-    headings: [4]string = .["User", "Score", "Level", "Rows"]
-    for c: cast(s32)0..3 {
-        Label(session, cast(u64)(13 + c), headings[c], cast(float32)lefts[c], 18.0,
-            cast(float32)widths[c], .TextAlignCenter)
-    }
-    for n: cast(s32)0..cast(s32)count-1 {
-        entry := entries[n]
-        top := 36 + n * RowHeight
-        key := cast(u64)(40 + n * 16)
-        if n == rank {
-            WidgetViews.DrawBox(session, .{.key = key + 15, .bounds = .{16.0, cast(float32)(top + 2), 232.0, 14.0}, .fill = light})
-        }
-        Bevel(session, key, 14, top, 236, RowHeight, 2, true)
-        other := text[entry.other_start:entry.other_end]
-        // The other field holds rows, level and a time.
-        split: s64 = 0
-        while split < other.count && other[split] != cast(u8)32 { split += 1 }
-        rows := other[:split]
-        after := ifx split < other.count then other[split + 1:] else ""
-        level_end: s64 = 0
-        while level_end < after.count && after[level_end] != cast(u8)32 { level_end += 1 }
-        digits: [24]u8
-        cells: [4]string = .[text[entry.user_start:entry.user_end], FormatInteger(cast(s64)entry.score, digits[:]),
-            after[:level_end], rows]
-        for c: cast(s32)0..3 {
-            Label(session, key + 4 + cast(u64)c, cells[c], cast(float32)lefts[c], cast(float32)top,
-                cast(float32)widths[c], .TextAlignCenter)
-        }
-    }
-    pointer := PointerSample(session)
-    pressed := button_held && pointer.down && pointer.x >= 95.0 && pointer.x < 170.0 &&
-        pointer.y >= cast(float32)bottom && pointer.y < cast(float32)(bottom + RowHeight)
-    Bevel(session, 300, 95, bottom, 75, RowHeight, 1, pressed)
-    Label(session, 305, "New game", 95.0, cast(float32)bottom, 75.0, .TextAlignCenter)
-}
-
-Draw :: (frame: Surface.Frame) {
-    session: Session = .{frame.slot, frame.epoch}
+Prepare :: (session: Session) -> bool {
     if !started { started = true; NewGame(session) }
-    if Input(session) { return }
+    if Input(session) { return false }
     Advance()
-    bounds := TreeRootBounds(session)
-    WidgetViews.DrawBox(session, .{.key = 1, .bounds = bounds, .fill = grey})
-    if mode == HighScores { DrawScores(session) } else { DrawGame(session) }
+    return true
+}
+
+Metric :: (index: s32) -> Text {
+    value := game.score
+    if index == 1 { value = game.level }
+    if index == 2 { value = game.rows }
+    digits: [24]u8
+    return TextCopy(FormatInteger(cast(s64)value, digits[:]))
+}
+
+PrepareScores :: () {
+    VecFree(score_entries)
+    VecFree(score_bytes)
+    if Scores.ReadAll(table.path, *score_bytes) { Scores.Parse(TextView(score_bytes[:]), *score_entries) }
+    listed = cast(s32)score_entries.count
+}
+
+ScoreCell :: (row: s32, column: s32) -> Text {
+    entry := score_entries[row]
+    text := TextView(score_bytes[:])
+    if column == 0 { return TextCopy(text[entry.user_start:entry.user_end]) }
+    if column == 1 {
+        digits: [24]u8
+        return TextCopy(FormatInteger(cast(s64)entry.score, digits[:]))
+    }
+    other := text[entry.other_start:entry.other_end]
+    split: s64 = 0
+    while split < other.count && other[split] != cast(u8)32 { split += 1 }
+    if column == 3 { return TextCopy(other[:split]) }
+    after := ifx split < other.count then other[split + 1:] else ""
+    level_end: s64 = 0
+    while level_end < after.count && after[level_end] != cast(u8)32 { level_end += 1 }
+    return TextCopy(after[:level_end])
 }
 
 Usage :: () -> s32 {
@@ -350,8 +246,7 @@ Usage :: () -> s32 {
     return 1
 }
 
-#program_export
-main :: () -> s32 {
+Run :: (draw: Surface.Draw) -> s32 {
     at: s32 = 0
     while at < Args.OperandCount() {
         word := Args.Operand(at)
@@ -390,5 +285,8 @@ main :: () -> s32 {
     size = preferred
     width := size * Tetris.Width + 1 + 4 + Panel()
     height := size * Tetris.Height + 1 + 4
-    return Surface.RunRetained(.{.title = "Tetris", .width = width, .height = height}, Draw, 20)
+    result := Surface.RunRetained(.{.title = "Tetris", .width = width, .height = height}, draw, 20)
+    VecFree(score_entries)
+    VecFree(score_bytes)
+    return result
 }

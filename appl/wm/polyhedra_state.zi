@@ -1,12 +1,9 @@
-WidgetViews :: #import "widget_views";
 // Port of Inferno's Polyhedra (appl/wm/polyhedra.b), built as polyhedra.zx.
 // See ../../NOTICE. prev and next step through /lib/polyhedra.all, dual shows
 // the dual solid, edges, faces and clear change the drawing, slow and fast
 // the speed, axis picks another axis, and menu lists every solid.
 // usage: wm/polyhedra [-p index] [-r]
 Surface :: #import "kryon/host/surface";
-Box :: #import "kryon/box";
-Text :: #import "kryon/text";
 Render :: #import "polyhedra_render";
 Rand :: #import "inferno_rand";
 IO :: #import "taijios_io";
@@ -205,70 +202,7 @@ Input :: (session: Session) {
     }
 }
 
-Bevel :: (session: Session, key: u64, c: Control, sunken: bool) {
-    upper := ifx sunken then dark else light
-    lower := ifx sunken then light else dark
-    x := cast(float32)c.x
-    y := cast(float32)c.y
-    w := cast(float32)c.width
-    h := cast(float32)c.height
-    WidgetViews.DrawBox(session, .{.key = key, .bounds = .{x, y + h - 1.0, w, 1.0}, .fill = lower})
-    WidgetViews.DrawBox(session, .{.key = key + 1, .bounds = .{x + w - 1.0, y, 1.0, h}, .fill = lower})
-    WidgetViews.DrawBox(session, .{.key = key + 2, .bounds = .{x, y, w - 1.0, 1.0}, .fill = upper})
-    WidgetViews.DrawBox(session, .{.key = key + 3, .bounds = .{x, y, 1.0, h - 1.0}, .fill = upper})
-}
-
-DrawControl :: (session: Session, index: s32, pointer: PointerFrame) {
-    c := Layout(index)
-    key := cast(u64)(100 + index * 10)
-    over := Inside(pointer.x, pointer.y, c.x, c.y, c.width, c.height)
-    if c.check {
-        box: Control = .{c.x + 3, c.y + 3, 12, 12, "", false}
-        WidgetViews.DrawBox(session, .{.key = key, .bounds = .{cast(float32)box.x, cast(float32)box.y, 12.0, 12.0},
-            .fill = ifx over then pressed_face else grey})
-        Bevel(session, key + 1, box, true)
-        if Checked(index) {
-            WidgetViews.DrawText(session, .{.key = key + 5, .bounds = .{cast(float32)box.x, cast(float32)box.y, 12.0, 12.0},
-                .text = "✔", .size = 11, .align = .TextAlignCenter, .vertical_align = .TextAlignCenter})
-        }
-        WidgetViews.DrawText(session, .{.key = key + 6, .bounds = .{cast(float32)(c.x + 20), cast(float32)c.y,
-            cast(float32)(c.width - 20), cast(float32)c.height}, .text = c.label, .size = 12,
-            .vertical_align = .TextAlignCenter})
-        return
-    }
-    WidgetViews.DrawBox(session, .{.key = key, .bounds = .{cast(float32)c.x, cast(float32)c.y, cast(float32)c.width,
-        cast(float32)c.height}, .fill = ifx over then pressed_face else grey})
-    Bevel(session, key + 1, c, held == index && over)
-    WidgetViews.DrawText(session, .{.key = key + 6, .bounds = .{cast(float32)c.x, cast(float32)c.y, cast(float32)c.width,
-        cast(float32)c.height}, .text = c.label, .size = 12, .align = .TextAlignCenter,
-        .vertical_align = .TextAlignCenter})
-}
-
-DrawMenu :: (session: Session, pointer: PointerFrame) {
-    left := MenuLeft()
-    top := MenuTop()
-    rows := ifx Count() < MenuRows then Count() else MenuRows
-    frame: Control = .{left - 3, top - 3, MenuWidth() + 6, rows * MenuRow + 6, "", false}
-    WidgetViews.DrawBox(session, .{.key = 3000, .bounds = .{cast(float32)frame.x, cast(float32)frame.y,
-        cast(float32)frame.width, cast(float32)frame.height}, .fill = grey})
-    Bevel(session, 3001, frame, false)
-    for row: cast(s32)0..rows-1 {
-        top_y := top + row * MenuRow
-        if Inside(pointer.x, pointer.y, left, top_y, MenuWidth(), MenuRow) {
-            WidgetViews.DrawBox(session, .{.key = cast(u64)(3010 + row * 4), .bounds = .{cast(float32)left, cast(float32)top_y,
-                cast(float32)MenuWidth(), cast(float32)MenuRow}, .fill = pressed_face})
-        }
-        label: Vec(u8)
-        defer VecFree(label)
-        MenuLabel(cast(s64)(menu_offset + row), *label)
-        WidgetViews.DrawText(session, .{.key = cast(u64)(3011 + row * 4), .bounds = .{cast(float32)(left + 4), cast(float32)top_y,
-            cast(float32)(MenuWidth() - 8), cast(float32)MenuRow}, .text = TextView(label[:]), .size = 12,
-            .vertical_align = .TextAlignCenter})
-    }
-}
-
-Draw :: (frame: Surface.Frame) {
-    session: Session = .{frame.slot, frame.epoch}
+PrepareFrame :: (session: Session) {
     bounds := TreeRootBounds(session)
     width := cast(s32)bounds.width - 2 * PanelLeft
     height := cast(s32)bounds.height - PanelTop - 3
@@ -285,13 +219,16 @@ Draw :: (frame: Surface.Frame) {
     }
     Render.Draw(current, showing_dual, solid, *animation, *motion, *canvas, options)
 
-    pointer := PointerSample(session)
-    WidgetViews.DrawBox(session, .{.key = 1, .bounds = bounds, .fill = grey})
-    for index: cast(s32)0..Controls-1 { DrawControl(session, index, pointer) }
-    WidgetViews.DrawText(session, .{.key = 2, .bounds = .{0.0, 58.0, cast(float32)Width, 14.0}, .text = TextView(title[:]),
-        .size = 12, .align = .TextAlignCenter, .vertical_align = .TextAlignCenter})
-    Render.Show(session, *canvas, PanelLeft, PanelTop)
-    if menu_open { DrawMenu(session, pointer) }
+}
+
+Title :: () -> Text { return TextCopy(TextView(title[:])) }
+RunCount :: (row: s32) -> s64 { return Render.RunCount(*canvas, row) }
+CanvasRun :: (row: s32, index: s64) -> Render.Run { return Render.CanvasRun(*canvas, row, index) }
+MenuText :: (index: s64) -> Text {
+    label: Vec(u8)
+    defer VecFree(label)
+    MenuLabel(index, *label)
+    return TextCopy(TextView(label[:]))
 }
 
 // daytime->now(): /dev/time in seconds.
@@ -319,8 +256,7 @@ Number :: (text: string) -> s32 {
     return ifx negative then -value else value
 }
 
-#program_export
-main :: () -> s32 {
+Run :: (draw: Surface.Draw) -> s32 {
     Rand.Seed(*random, Now())
     initial: s32 = 40
     at: s32 = 0
@@ -344,5 +280,5 @@ main :: () -> s32 {
     Render.SetMatrix(*motion)
     menu_offset = (Count() - MenuRows) / 2
     unused Render.Resize(*canvas, 400, 400)
-    return Surface.Run(.{.title = "Polyhedra", .width = Width, .height = Height}, Draw, 10)
+    return Surface.Run(.{.title = "Polyhedra", .width = Width, .height = Height}, draw, 10)
 }
