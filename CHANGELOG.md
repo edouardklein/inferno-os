@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Build a dedicated Dis sleeper for the Task Manager integration test and
+  recognize the current guest title bar and menu positions.
+
 - Compose the fallback desktop panel dock, task buttons and cascading menus in
   TSX, retaining native menu discovery, keyboard navigation and host painting.
 

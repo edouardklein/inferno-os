@@ -114,8 +114,21 @@ init(nil: ref Draw->Context, nil: list of string)
 }
 '''
 
+# The capability probes compare an idle Dis task with a busy one. The shell's
+# sleep command now launches a ZX task, so build the Dis specimen for the test.
+SLEEP_DIS = '''implement Sleep;
+include "sys.m";
+include "draw.m";
+Sleep: module { init: fn(nil: ref Draw->Context, argv: list of string); };
+init(nil: ref Draw->Context, argv: list of string)
+{
+    sys := load Sys Sys->PATH;
+    sys->sleep(int hd tl argv * 1000);
+}
+'''
 
-def check_bridge(emu, overlay):
+
+def check_bridge(emu, overlay, sleeper_command):
     with TemporaryDirectory(dir=ROOT / 'build/zx-smoke', prefix='taskmgr-') as directory:
         directory = Path(directory)
         fixture = directory / 'task_probe.zi'
@@ -126,7 +139,7 @@ def check_bridge(emu, overlay):
                         '--entry', 'task_probe:main', '-o', image, fixture], check=True)
         guest_image = '/' + str(image.relative_to(ROOT))
         for setup, arguments, expected in (
-            ("bind '#p' /prog; sleep 5 &; sleep 1;", '', 'TASK_BRIDGE_OK'),
+            (f"bind '#p' /prog; {sleeper_command} 5 &; sleep 1;", '', 'TASK_BRIDGE_OK'),
             ('bind /usr /prog;', 'masked', 'TASK_NAMESPACE_OK'),
         ):
             proc = subprocess.run([emu, '-p', 'main=32M', '-r', ROOT, '/zx/sh.dis', '-c',
@@ -138,7 +151,7 @@ def check_bridge(emu, overlay):
             print(proc.stdout.strip(), flush=True)
 
 
-def check_cpu(emu, overlay):
+def check_cpu(emu, overlay, sleeper_command):
     with TemporaryDirectory(dir=ROOT / 'build/zx-smoke', prefix='task-cpu-') as folder:
         scratch = Path(folder)
         source = scratch / 'cpu_busy.b'
@@ -152,7 +165,8 @@ def check_cpu(emu, overlay):
                         '--bind-host', 'taijios_tasks', '--entry', 'cpu_probe:main', '-o', image, source], check=True)
         guest = '/' + scratch.relative_to(ROOT).as_posix()
         proc = subprocess.run([emu, '-p', 'main=32M', '-r', ROOT, '/zx/sh.dis', '-c',
-                               f"{overlay}bind '#p' /prog; {guest}/cpu_busy.dis &; sleep 8 &; sleep 1; "
+                               f"{overlay}bind '#p' /prog; {guest}/cpu_busy.dis &; "
+                               f'{sleeper_command} 8 &; sleep 1; '
                                f'zxrun {guest}/cpu_probe.zx; sleep 1; zxrun {guest}/cpu_probe.zx'],
                               start_new_session=True, text=True, capture_output=True, timeout=12)
         assert proc.returncode in (0, -9) and not proc.stderr, proc
@@ -173,7 +187,7 @@ def check_cpu(emu, overlay):
         print(f'TASK_CPU_OK: busy Dis used {busy_ns / 1e6:.2f} ms, sleeping Dis used 0 ms')
 
 
-def check_gui(emu, overlay, legacy, resize):
+def check_gui(emu, overlay, sleeper_command, legacy, resize):
     from PIL import Image, ImageChops
     from kryon_apps_test import wait_start
     from test_logwindow import private_display
@@ -183,7 +197,7 @@ def check_gui(emu, overlay, legacy, resize):
         # The only sleeper this test can select belongs to this disposable guest.
         toolbar = 'wm/toolbar -l' if legacy else 'wm/toolbar'
         guest = launch(env, emu, '-p', 'main=32M', '-r', ROOT, '-g', '800x600', '/zx/sh.dis', '-c',
-                       f"{overlay}wm/wm /zx/sh.dis -c 'sleep 90 &; ps; {toolbar}'",
+                       f"{overlay}wm/wm /zx/sh.dis -c '{sleeper_command} 90 &; ps; {toolbar}'",
                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
         def command(*args, data=None, check=True):
@@ -208,6 +222,16 @@ def check_gui(emu, overlay, legacy, resize):
                                   (y + height // 2) // 2))
             return items
 
+        def taskmgr_visible():
+            # Full-window OCR can omit the WM title bar's small light-on-dark text.
+            title = capture().crop((0, 0, 330, 32)).convert('L')
+            title = title.resize((title.width * 4, title.height * 4))
+            title = title.point(lambda luminance: 0 if luminance > 115 else 255)
+            png = BytesIO()
+            title.save(png, 'PNG')
+            text = command('tesseract', 'stdin', 'stdout', '--psm', '7', data=png.getvalue())
+            return b'task manager' in text.lower()
+
         def find(items, label, top=0, bottom=600):
             return next(((x, y) for text, x, y in items
                          if text == label and top <= y < bottom), None)
@@ -231,12 +255,12 @@ def check_gui(emu, overlay, legacy, resize):
             start, group, item = ((13, 582), (30, 507), (150, 538)) if legacy else ((36, 584), (45, 455), (230, 455))
             command('xdotool', *mouse(*start), 'sleep', '.04', 'mousedown', '1', 'sleep', '.22',
                     *mouse(*group), 'sleep', '.18', *mouse(*item), 'sleep', '.12', 'mouseup', '1')
-            wait_word('manager', 0, 23)
+            until(taskmgr_visible, 'Task Manager did not open')
 
         def close_taskmgr():
-            click(*wait_word('file', 23, 46))
+            click(*wait_word('file', 23, 63))
             click(*wait_word('exit', 45, 170))
-            until(lambda: not find(words(), 'manager', 0, 23), 'Task Manager did not close')
+            until(lambda: not taskmgr_visible(), 'Task Manager did not close')
             assert guest.poll() is None, 'Closing Task Manager exited the guest desktop'
 
         def resize_taskmgr(desktop, area):
@@ -286,7 +310,7 @@ def check_gui(emu, overlay, legacy, resize):
             open_taskmgr()
             wait_word('sleep', 132, 416)
             before = words()
-            assert find(before, 'manager', 0, 23) and find(before, '32', 470, 510), before
+            assert taskmgr_visible() and find(before, '32', 470, 510), before
             assert sleeper in visible_pids(before), before
             click(*wait_word('pid', 103, 132))
 
@@ -316,7 +340,7 @@ def check_gui(emu, overlay, legacy, resize):
             click(no_x + (red[0] + red[2]) // 2, no_y - 20 + (red[1] + red[3]) // 2)
             until(lambda: not find(words(), 'sleep', 132, 416), 'Owned guest sleeper did not exit')
 
-            click(*wait_word('view', 23, 46))
+            click(*wait_word('view', 23, 63))
             click(*wait_word('refresh', 45, 125))
             time.sleep(6)
             refreshed = words()
@@ -358,11 +382,20 @@ def main():
     os.environ['HARMONY_DESKTOP_RECOVERY'] = '0'
     from kryon_apps_test import guest_overlay
     overlay = guest_overlay(args.guest_overlay)
-    check_bridge(args.emu.resolve(), overlay)
-    if args.cpu:
-        check_cpu(args.emu.resolve(), overlay)
-    if args.gui:
-        check_gui(args.emu.resolve(), overlay, args.legacy_menu, args.require_window_resize)
+    emu = args.emu.resolve()
+    with TemporaryDirectory(dir=ROOT / 'build/zx-smoke', prefix='taskmgr-sleep-') as directory:
+        scratch = Path(directory)
+        source = scratch / 'sleep.b'
+        source.write_text(SLEEP_DIS, encoding='utf-8')
+        sleeper = scratch / 'sleep.dis'
+        subprocess.run([ROOT / 'Linux/386/bin/limbo', '-I', ROOT / 'module', '-o', sleeper, source],
+                       check=True)
+        sleeper_command = '/' + sleeper.relative_to(ROOT).as_posix()
+        check_bridge(emu, overlay, sleeper_command)
+        if args.cpu:
+            check_cpu(emu, overlay, sleeper_command)
+        if args.gui:
+            check_gui(emu, overlay, sleeper_command, args.legacy_menu, args.require_window_resize)
 
 
 if __name__ == '__main__':
