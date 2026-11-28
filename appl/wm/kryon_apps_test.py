@@ -228,7 +228,7 @@ def exercise_desktop(env, emu, overlay, legacy, chrome, resize):
         child.stderr.close()
 
 
-def exercise_catalog(env, emu, runtime_overlay, legacy, overlay_path):
+def exercise_catalog(env, emu, runtime_overlay, legacy, overlay_path, guest_home):
     # Keep the shipped shell script and menu registrations. Record launches
     # instead of opening browsers or a series of unrelated heavyweight apps.
     setup = (ROOT / 'lib/wmsetup').read_text()
@@ -276,22 +276,22 @@ def exercise_catalog(env, emu, runtime_overlay, legacy, overlay_path):
 
             wait_start(capture, legacy)
             legacy_catalog = (
-                ((26, 473), (138, 473), 'wm/bounce'),
+                ((26, 473), (138, 473), 'zxrun -w /zx/wm/bounce.zx'),
                 ((26, 473), (138, 490), 'zxrun -w /zx/wm/tetris.zx'),
                 ((42, 489), (142, 489), 'zxrun -w /zx/wm/counter.zx'),
                 ((42, 489), (150, 506), 'zxrun -w /zx/wm/stopwatch.zx'),
                 ((42, 489), (134, 522), 'zxrun -w /zx/wm/clock.zx'),
                 ((42, 489), (166, 538), 'wm/date'),
                 ((42, 489), (142, 554), 'wm/colors'),
-                ((42, 489), (138, 570), 'wm/coffee'),
-                ((42, 489), (138, 585), 'wm/man'),
+                ((42, 489), (138, 570), 'zxrun -w /zx/coffee.zx'),
+                ((42, 489), (138, 585), 'zxrun -w /zx/man.zx'),
                 ((30, 507), (134, 505), 'zxrun -w /zx/wm/about.zx'),
                 ((30, 507), (138, 522), 'zxrun -p -w /zx/wm/memory.zx'),
                 ((30, 507), (150, 538), 'zxrun -w /zx/wm/taskmgr.zx'),
                 ((30, 507), (138, 554), 'wm/rt'),
                 ((30, 507), (134, 570), 'wm/sh'),
                 ((50, 522), (146, 522), 'wm/deb'),
-                ((50, 522), (130, 538), 'wm/edit'),
+                ((50, 522), (130, 538), 'zxrun -w /zx/wm/edit.zx'),
                 ((50, 522), (137, 554), 'acme'),
                 (None, (54, 543), 'charon'),
                 (None, (26, 562), 'wm/ftree'),
@@ -321,12 +321,14 @@ def exercise_catalog(env, emu, runtime_overlay, legacy, overlay_path):
                          if has_bundle(bundle)}
             for category, point, command in catalog:
                 command = zx_routes.get(command, command)
+                if command == 'zxrun -w /zx/wm/taskmgr.zx' and not has_bundle('taskmgr.zx'):
+                    command = 'wm/task'
                 if command == 'wm/ftree':
-                    if (ROOT / 'zx/wm/explorer.zx').is_file():
+                    if has_bundle('explorer.zx'):
                         command = 'zxrun -w /zx/wm/explorer.zx'
                     else:
-                        home = '/usr/' + os.environ.get('USER', '')
-                        command = 'wm/ftree ' + (home if (ROOT / home.lstrip('/')).is_dir() else '/')
+                        # main creates this directory in its private /usr mount.
+                        command = 'wm/ftree ' + guest_home
                 select_entry(category, point, command)
             print(f'Start menu dispatched all {len(catalog)} entries with their guest arguments', flush=True)
         finally:
@@ -357,7 +359,7 @@ def main():
         guest_lib.mkdir(parents=True)
         shutil.copyfile(ROOT / 'usr/inferno/lib/plumbing', guest_lib / 'plumbing')
         overlay += f'bind -b /{users.relative_to(ROOT).as_posix()} /usr; '
-        exercise_catalog(env, args.emu.resolve(), overlay, args.legacy_menu, args.guest_overlay)
+        exercise_catalog(env, args.emu.resolve(), overlay, args.legacy_menu, args.guest_overlay, "/usr/" + user)
         exercise_desktop(env, args.emu.resolve(), overlay, args.legacy_menu,
                          args.require_window_chrome, args.require_window_resize)
 

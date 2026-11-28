@@ -236,8 +236,10 @@ Tetris, Polyhedra, Reversi, Calendar, Unicode Browser, Mail Sender, Readmail,
 Telnet, SamTerm, Edit and Brutus compose their widgets in TSX and import Ziran
 state modules. VT and Collide compose their toolbars in TSX and keep terminal
 cell and simulation rendering in native code. Text fields bind caller-owned
-state through TSX components. The native window manager, panel and window-chrome
-services still compose their host drawing in Ziran. Rill is a separately
+state through TSX components. The fallback desktop panel composes its dock,
+tasks and cascading menus in TSX, using the existing Draw host primitives.
+The native window manager and window-chrome services retain native custom
+window rasterization and geometry. Rill is a separately
 maintained desktop package. The pre-existing Dis applications retain their
 legacy UI.
 Build them with Ziran's package CLI and the pinned Kryon

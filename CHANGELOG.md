@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Compose the fallback desktop panel dock, task buttons and cascading menus in
+  TSX, retaining native menu discovery, keyboard navigation and host painting.
+
 - Compose Edit and Brutus menus, dialogs and text areas in TSX, retaining native
   file operations, syntax spans, SGML formatting and search behavior.
 

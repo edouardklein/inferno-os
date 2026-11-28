@@ -90,7 +90,7 @@ $DISBIN/wm.zx: native_wm.zx
 	trap 'rm -f "$staged"' EXIT &&
 	install -m 0644 native_wm.zx "$staged" && mv "$staged" "$target"
 
-desktop_panel.zx: desktop_panel.zi ../cmd/taijios_panel.zi widget_views.tsx ziran.toml ziran.lock mkfile
+desktop_panel.zx: desktop_panel.zi desktop_panel_state.zi desktop_panel_view.tsx ../cmd/taijios_panel.zi ziran.toml ziran.lock mkfile
 	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_panel --entry desktop_panel:main -o $target desktop_panel.zi
 
 install-desktop-zx:V: $ROOT/zx/lib/winplace.zx $DISBIN/toolbar.dis $DISBIN/desktop_panel.zx
