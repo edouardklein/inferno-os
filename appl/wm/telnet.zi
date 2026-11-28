@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 // Port of Inferno's Telnet (appl/wm/telnet.b), built as telnet.zx.
 // See ../../NOTICE.
 // Keeps TCP dialing over taijios_dial, RFC854 IAC option negotiation (Binary,
@@ -433,15 +434,15 @@ Draw :: (frame: Surface.Frame) {
         if popup_y + 96.0 > h { popup_y = h - 96.0 }
     }
 
-    Box.Draw(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
+    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
 
     // Top bar: Connect/Disconnect, Line Mode, CR->LF, Hold, Cut, Paste, Snarf, Send, Exit.
     conn_lbl := ifx net_fd >= 0 then "Disconnect" else "Connect"
-    if Button.Draw(session, .{.key = 10, .bounds = .{6.0, 4.0, 82.0, 22.0}, .label = conn_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{6.0, 4.0, 82.0, 22.0}, .label = conn_lbl}) > 0 {
         if net_fd >= 0 { DoDisconnect() } else { show_connect = !show_connect }
     }
     lm_lbl := ifx sess.opts[Model.OptLine].local then "Line*" else "Line"
-    if Button.Draw(session, .{.key = 11, .bounds = .{92.0, 4.0, 56.0, 22.0}, .label = lm_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{92.0, 4.0, 56.0, 22.0}, .label = lm_lbl}) > 0 {
         if net_fd >= 0 {
             reply: Vec(u8)
             defer VecFree(reply)
@@ -450,66 +451,64 @@ Draw :: (frame: Surface.Frame) {
         }
     }
     cr_lbl := ifx sess.mcrlf then "CR->LF*" else "CR->LF"
-    if Button.Draw(session, .{.key = 12, .bounds = .{152.0, 4.0, 68.0, 22.0}, .label = cr_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 12, .bounds = .{152.0, 4.0, 68.0, 22.0}, .label = cr_lbl}) > 0 {
         sess.mcrlf = !sess.mcrlf
     }
     hold_lbl := ifx holding then "Hold*" else "Hold"
-    if Button.Draw(session, .{.key = 13, .bounds = .{224.0, 4.0, 56.0, 22.0}, .label = hold_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{224.0, 4.0, 56.0, 22.0}, .label = hold_lbl}) > 0 {
         holding = !holding
         if !holding { SendInput() }
     }
-    if Button.Draw(session, .{.key = 14, .bounds = .{286.0, 4.0, 46.0, 22.0}, .label = "Cut"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 14, .bounds = .{286.0, 4.0, 46.0, 22.0}, .label = "Cut"}) > 0 {
         DoCut(true)
     }
-    if Button.Draw(session, .{.key = 15, .bounds = .{336.0, 4.0, 54.0, 22.0}, .label = "Paste"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 15, .bounds = .{336.0, 4.0, 54.0, 22.0}, .label = "Paste"}) > 0 {
         DoPaste()
     }
-    if Button.Draw(session, .{.key = 16, .bounds = .{394.0, 4.0, 54.0, 22.0}, .label = "Snarf"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 16, .bounds = .{394.0, 4.0, 54.0, 22.0}, .label = "Snarf"}) > 0 {
         DoSnarf()
     }
-    if Button.Draw(session, .{.key = 17, .bounds = .{452.0, 4.0, 52.0, 22.0}, .label = "Send"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 17, .bounds = .{452.0, 4.0, 52.0, 22.0}, .label = "Send"}) > 0 {
         DoSendSel()
     }
-    if Button.Draw(session, .{.key = 18, .bounds = .{w - 56.0, 4.0, 50.0, 22.0}, .label = "Exit"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 18, .bounds = .{w - 56.0, 4.0, 50.0, 22.0}, .label = "Exit"}) > 0 {
         DoDisconnect()
         Surface.Close()
         return
     }
 
-    Text.Draw(session, .{.key = 19, .bounds = .{6.0, 28.0, w - 12.0, 18.0},
+    WidgetViews.DrawText(session, .{.key = 19, .bounds = .{6.0, 28.0, w - 12.0, 18.0},
         .text = TextView(status_text[:]), .size = 12})
 
     y: float32 = 48.0
 
     // Inline Connect panel (Host + Port, default "telnet").
     if show_connect {
-        Box.Draw(session, .{.key = 20, .bounds = .{6.0, y, w - 12.0, 62.0}, .fill = panel_bg})
-        Box.Draw(session, .{.key = 21, .bounds = .{6.0, y + 61.0, w - 12.0, 1.0}, .fill = dark})
-        Text.Draw(session, .{.key = 22, .bounds = .{12.0, y + 6.0, 52.0, 22.0},
+        WidgetViews.DrawBox(session, .{.key = 20, .bounds = .{6.0, y, w - 12.0, 62.0}, .fill = panel_bg})
+        WidgetViews.DrawBox(session, .{.key = 21, .bounds = .{6.0, y + 61.0, w - 12.0, 1.0}, .fill = dark})
+        WidgetViews.DrawText(session, .{.key = 22, .bounds = .{12.0, y + 6.0, 52.0, 22.0},
             .text = "Host:", .size = 12, .vertical_align = .TextAlignCenter})
-        hres := Field.Draw(session, Field.StateProps(host_field, .{.key = 23, .focus_id = 23,
-            .bounds = .{68.0, y + 6.0, w - 178.0, 22.0}, .max_bytes = 250, .input = f_in}))
-        unused Field.StateApplyResult(*host_field, hres)
+        hres := WidgetViews.BindField(session, *host_field, .{.key = 23, .focus_id = 23,
+            .bounds = .{68.0, y + 6.0, w - 178.0, 22.0}, .max_bytes = 250, .input = f_in})
         if hres.committed { DoConnect() }
 
-        Text.Draw(session, .{.key = 24, .bounds = .{12.0, y + 32.0, 52.0, 22.0},
+        WidgetViews.DrawText(session, .{.key = 24, .bounds = .{12.0, y + 32.0, 52.0, 22.0},
             .text = "Port:", .size = 12, .vertical_align = .TextAlignCenter})
-        pres := Field.Draw(session, Field.StateProps(port_field, .{.key = 25, .focus_id = 25,
-            .bounds = .{68.0, y + 32.0, w - 178.0, 22.0}, .max_bytes = 60, .input = f_in}))
-        unused Field.StateApplyResult(*port_field, pres)
+        pres := WidgetViews.BindField(session, *port_field, .{.key = 25, .focus_id = 25,
+            .bounds = .{68.0, y + 32.0, w - 178.0, 22.0}, .max_bytes = 60, .input = f_in})
         if pres.committed { DoConnect() }
 
-        if Button.Draw(session, .{.key = 26, .bounds = .{w - 102.0, y + 6.0, 88.0, 22.0}, .label = "Dial"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 26, .bounds = .{w - 102.0, y + 6.0, 88.0, 22.0}, .label = "Dial"}) > 0 {
             DoConnect()
         }
-        if Button.Draw(session, .{.key = 27, .bounds = .{w - 102.0, y + 32.0, 88.0, 22.0}, .label = "Cancel"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 27, .bounds = .{w - 102.0, y + 32.0, 88.0, 22.0}, .label = "Cancel"}) > 0 {
             show_connect = false
         }
         y += 66.0
     }
 
     // Transcript pane.
-    ta_res := TextArea.Draw(session, .{
+    ta_res := WidgetViews.DrawArea(session, .{
         .key = 40,
         .focus_id = 40,
         .bounds = .{6.0, y, w - 12.0, h - y - 6.0},
@@ -535,17 +534,17 @@ Draw :: (frame: Surface.Frame) {
 
     // Button-3 popup menu (Cut, Paste, Snarf, Send).
     if show_popup {
-        Box.Draw(session, .{.key = 50, .bounds = .{popup_x, popup_y, 78.0, 92.0}, .fill = menu_bg})
-        if Button.Draw(session, .{.key = 51, .bounds = .{popup_x + 2.0, popup_y + 2.0, 74.0, 20.0}, .label = "Cut"}) > 0 {
+        WidgetViews.DrawBox(session, .{.key = 50, .bounds = .{popup_x, popup_y, 78.0, 92.0}, .fill = menu_bg})
+        if WidgetViews.DrawButton(session, .{.key = 51, .bounds = .{popup_x + 2.0, popup_y + 2.0, 74.0, 20.0}, .label = "Cut"}) > 0 {
             DoCut(true); show_popup = false
         }
-        if Button.Draw(session, .{.key = 52, .bounds = .{popup_x + 2.0, popup_y + 24.0, 74.0, 20.0}, .label = "Paste"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 52, .bounds = .{popup_x + 2.0, popup_y + 24.0, 74.0, 20.0}, .label = "Paste"}) > 0 {
             DoPaste(); show_popup = false
         }
-        if Button.Draw(session, .{.key = 53, .bounds = .{popup_x + 2.0, popup_y + 46.0, 74.0, 20.0}, .label = "Snarf"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 53, .bounds = .{popup_x + 2.0, popup_y + 46.0, 74.0, 20.0}, .label = "Snarf"}) > 0 {
             DoSnarf(); show_popup = false
         }
-        if Button.Draw(session, .{.key = 54, .bounds = .{popup_x + 2.0, popup_y + 68.0, 74.0, 20.0}, .label = "Send"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 54, .bounds = .{popup_x + 2.0, popup_y + 68.0, 74.0, 20.0}, .label = "Send"}) > 0 {
             DoSendSel(); show_popup = false
         }
         if ptr.pressed && (ptr.x < popup_x || ptr.x > popup_x + 78.0 || ptr.y < popup_y || ptr.y > popup_y + 92.0) {

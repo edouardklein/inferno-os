@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 // Port of Inferno's Mand (appl/wm/mand.b), built as mand.zx. See ../../NOTICE.
 // usage: wm/mand [R [G [B]]]
 // Mandelbrot/Julia fractal browser:
@@ -192,10 +193,10 @@ HandleInput :: (session: Session) {
 
 DrawSunkenBorder :: (session: Session, key: u64, x: float32, y: float32, w: float32, h: float32) {
     // 3-pixel sunken relief frame matching Tk's -bd 3 -relief sunken.
-    Box.Draw(session, .{.key = key, .bounds = .{x, y, w, 3.0}, .fill = dark})
-    Box.Draw(session, .{.key = key + 1, .bounds = .{x, y, 3.0, h}, .fill = dark})
-    Box.Draw(session, .{.key = key + 2, .bounds = .{x, y + h - 3.0, w, 3.0}, .fill = light})
-    Box.Draw(session, .{.key = key + 3, .bounds = .{x + w - 3.0, y, 3.0, h}, .fill = light})
+    WidgetViews.DrawBox(session, .{.key = key, .bounds = .{x, y, w, 3.0}, .fill = dark})
+    WidgetViews.DrawBox(session, .{.key = key + 1, .bounds = .{x, y, 3.0, h}, .fill = dark})
+    WidgetViews.DrawBox(session, .{.key = key + 2, .bounds = .{x, y + h - 3.0, w, 3.0}, .fill = light})
+    WidgetViews.DrawBox(session, .{.key = key + 3, .bounds = .{x + w - 3.0, y, 3.0, h}, .fill = light})
 }
 
 Draw :: (frame: Surface.Frame) {
@@ -226,12 +227,11 @@ Draw :: (frame: Surface.Frame) {
     }
 
     // Top bar: Depth label, entry, and Fill checkbutton.
-    Box.Draw(session, .{.key = 1, .bounds = .{0.0, 0.0, cast(float32)Width, cast(float32)Height}, .fill = grey})
-    Text.Draw(session, .{.key = 2, .bounds = .{4.0, 4.0, 44.0, 20.0}, .text = "Depth",
+    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, cast(float32)Width, cast(float32)Height}, .fill = grey})
+    WidgetViews.DrawText(session, .{.key = 2, .bounds = .{4.0, 4.0, 44.0, 20.0}, .text = "Depth",
         .size = 12, .vertical_align = .TextAlignCenter})
-    edit := Field.Draw(session, Field.StateProps(depth_field, .{.key = 10, .focus_id = 10,
-        .bounds = .{50.0, 3.0, 286.0, 22.0}, .max_bytes = 15, .input = input}))
-    unused Field.StateApplyResult(*depth_field, edit)
+    edit := WidgetViews.BindField(session, *depth_field, .{.key = 10, .focus_id = 10,
+        .bounds = .{50.0, 3.0, 286.0, 22.0}, .max_bytes = 15, .input = input})
     if edit.committed {
         div := Number(TextView(depth_bytes[:depth_field.length]))
         if div < 1 { div = 1 }
@@ -240,22 +240,22 @@ Draw :: (frame: Surface.Frame) {
     }
 
     // Fill checkbutton indicator and label.
-    Box.Draw(session, .{.key = 20, .bounds = .{346.0, 8.0, 12.0, 12.0}, .fill = light})
-    Box.Draw(session, .{.key = 21, .bounds = .{346.0, 8.0, 12.0, 1.0}, .fill = dark})
-    Box.Draw(session, .{.key = 22, .bounds = .{346.0, 8.0, 1.0, 12.0}, .fill = dark})
-    Box.Draw(session, .{.key = 23, .bounds = .{346.0, 19.0, 12.0, 1.0}, .fill = black})
-    Box.Draw(session, .{.key = 24, .bounds = .{357.0, 8.0, 1.0, 12.0}, .fill = black})
+    WidgetViews.DrawBox(session, .{.key = 20, .bounds = .{346.0, 8.0, 12.0, 12.0}, .fill = light})
+    WidgetViews.DrawBox(session, .{.key = 21, .bounds = .{346.0, 8.0, 12.0, 1.0}, .fill = dark})
+    WidgetViews.DrawBox(session, .{.key = 22, .bounds = .{346.0, 8.0, 1.0, 12.0}, .fill = dark})
+    WidgetViews.DrawBox(session, .{.key = 23, .bounds = .{346.0, 19.0, 12.0, 1.0}, .fill = black})
+    WidgetViews.DrawBox(session, .{.key = 24, .bounds = .{357.0, 8.0, 1.0, 12.0}, .fill = black})
     if params.fill {
-        Box.Draw(session, .{.key = 25, .bounds = .{349.0, 11.0, 6.0, 6.0}, .fill = check_fill})
+        WidgetViews.DrawBox(session, .{.key = 25, .bounds = .{349.0, 11.0, 6.0, 6.0}, .fill = check_fill})
     }
-    Text.Draw(session, .{.key = 26, .bounds = .{362.0, 4.0, 40.0, 20.0}, .text = "Fill",
+    WidgetViews.DrawText(session, .{.key = 26, .bounds = .{362.0, 4.0, 40.0, 20.0}, .text = "Fill",
         .size = 12, .vertical_align = .TextAlignCenter})
 
     // Sunken canvas frame and fractal bitmap.
     DrawSunkenBorder(session, 30, 0.0, cast(float32)BarH,
         cast(float32)(CanvasW + Border * 2), cast(float32)(CanvasH + Border * 2))
     if texture.id != cast(u32)0 {
-        ImageWidget.Draw(session, .{.key = 40, .texture = texture,
+        WidgetViews.DrawImage(session, .{.key = 40, .texture = texture,
             .bounds = .{cast(float32)CanvasX, cast(float32)CanvasY,
                 cast(float32)CanvasW, cast(float32)CanvasH},
             .alt_text = "Fractal", .tint = cast(u32)4294967295, .smooth = false})
@@ -271,10 +271,10 @@ Draw :: (frame: Surface.Frame) {
         ry := cast(float32)(CanvasY + y0)
         rw := cast(float32)(x1 - x0 + 1)
         rh := cast(float32)(y1 - y0 + 1)
-        Box.Draw(session, .{.key = 50, .bounds = .{rx, ry, rw, 1.0}, .fill = light})
-        Box.Draw(session, .{.key = 51, .bounds = .{rx, ry + rh - 1.0, rw, 1.0}, .fill = light})
-        Box.Draw(session, .{.key = 52, .bounds = .{rx, ry, 1.0, rh}, .fill = light})
-        Box.Draw(session, .{.key = 53, .bounds = .{rx + rw - 1.0, ry, 1.0, rh}, .fill = light})
+        WidgetViews.DrawBox(session, .{.key = 50, .bounds = .{rx, ry, rw, 1.0}, .fill = light})
+        WidgetViews.DrawBox(session, .{.key = 51, .bounds = .{rx, ry + rh - 1.0, rw, 1.0}, .fill = light})
+        WidgetViews.DrawBox(session, .{.key = 52, .bounds = .{rx, ry, 1.0, rh}, .fill = light})
+        WidgetViews.DrawBox(session, .{.key = 53, .bounds = .{rx + rw - 1.0, ry, 1.0, rh}, .fill = light})
     }
 }
 

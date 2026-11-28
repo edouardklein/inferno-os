@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 // Port of Inferno's WmVt (appl/wm/vt.b), built as vt.zx.
 // See ../../NOTICE.
 // Keeps the 80x24 (dynamically resizable) 16-color VT100/ANSI terminal emulator,
@@ -195,22 +196,22 @@ Draw :: (frame: Surface.Frame) {
     mods := KeyboardModifiers(session)
     HandleKeys(key, mods, text)
 
-    Box.Draw(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
+    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
 
     // Top control bar: Raw, Echo, Reverse, Clear, and W x H size label (matching vt.b titlebar).
     raw_lbl := ifx raw_mode then "Raw: ON" else "Raw: OFF"
-    if Button.Draw(session, .{.key = 10, .bounds = .{4.0, 3.0, 76.0, 22.0}, .label = raw_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{4.0, 3.0, 76.0, 22.0}, .label = raw_lbl}) > 0 {
         raw_mode = !raw_mode
     }
     echo_lbl := ifx echo_mode then "Echo: ON" else "Echo: OFF"
-    if Button.Draw(session, .{.key = 11, .bounds = .{84.0, 3.0, 82.0, 22.0}, .label = echo_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{84.0, 3.0, 82.0, 22.0}, .label = echo_lbl}) > 0 {
         echo_mode = !echo_mode
     }
     rev_lbl := ifx reverse_mode then "Reverse: ON" else "Reverse: OFF"
-    if Button.Draw(session, .{.key = 12, .bounds = .{170.0, 3.0, 102.0, 22.0}, .label = rev_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 12, .bounds = .{170.0, 3.0, 102.0, 22.0}, .label = rev_lbl}) > 0 {
         reverse_mode = !reverse_mode
     }
-    if Button.Draw(session, .{.key = 13, .bounds = .{276.0, 3.0, 56.0, 22.0}, .label = "Clear"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{276.0, 3.0, 56.0, 22.0}, .label = "Clear"}) > 0 {
         WriteVt("\x1b[2J\x1b[1;1H")
     }
 
@@ -221,7 +222,7 @@ Draw :: (frame: Surface.Frame) {
     unused BuilderAppend(dim, FormatInteger(cast(s64)vt.wid, d1[:]))
     unused BuilderAppend(dim, " x ")
     unused BuilderAppend(dim, FormatInteger(cast(s64)vt.hgt, d2[:]))
-    Text.Draw(session, .{.key = 14, .bounds = .{w - 92.0, 3.0, 86.0, 22.0},
+    WidgetViews.DrawText(session, .{.key = 14, .bounds = .{w - 92.0, 3.0, 86.0, 22.0},
         .text = TextView(dim[:]), .size = 12, .align = .TextAlignEnd, .vertical_align = .TextAlignCenter})
 
     // Terminal canvas background.
@@ -229,7 +230,7 @@ Draw :: (frame: Surface.Frame) {
     scr_y: s32 = BarH + 4
     scr_w := vt.wid * CellW
     scr_h := vt.hgt * CellH
-    screen_node := Box.Draw(session, .{
+    screen_node := WidgetViews.DrawBox(session, .{
         .key = 40,
         .bounds = .{cast(float32)scr_x, cast(float32)scr_y, cast(float32)scr_w, cast(float32)scr_h},
         .fill = PaletteColor(0, reverse_mode),
@@ -250,7 +251,7 @@ Draw :: (frame: Surface.Frame) {
                 while end < vt.wid && (cast(s32)(vt.cc[Model.CellIdx(row, end)] >> cast(u8)4) & 15) == bg_idx {
                     end += 1
                 }
-                Box.Draw(session, .{
+                WidgetViews.DrawBox(session, .{
                     .key = bg_key,
                     .bounds = .{cast(float32)(scr_x + col * CellW), cast(float32)py,
                                 cast(float32)((end - col) * CellW), cast(float32)CellH},
@@ -299,7 +300,7 @@ Draw :: (frame: Surface.Frame) {
     cur_cc := cast(s32)vt.cc[cur_idx] ^ 255
     cur_x := scr_x + vt.x * CellW
     cur_y := scr_y + vt.y * CellH
-    cur_node := Box.Draw(session, .{
+    cur_node := WidgetViews.DrawBox(session, .{
         .key = 900,
         .bounds = .{cast(float32)cur_x, cast(float32)cur_y, cast(float32)CellW, cast(float32)CellH},
         .fill = PaletteColor((cur_cc >> 4) & 15, reverse_mode),

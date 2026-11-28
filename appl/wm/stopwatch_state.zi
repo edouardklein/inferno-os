@@ -1,0 +1,52 @@
+Clock :: #import "taijios_clock";
+#import "std/number_text";
+
+running: bool;
+started: s64;
+elapsed: s64;
+laps: [3]s64;
+display: [32]u8;
+lap_labels: [3][32]u8;
+
+Start :: () {
+    if !running { started = Clock.Millis(); running = true }
+}
+
+Stop :: () {
+    if running { elapsed += Clock.Millis() - started; running = false }
+}
+
+Reset :: () { elapsed = 0; started = Clock.Millis() }
+
+Current :: () -> s64 {
+    if running { return elapsed + Clock.Millis() - started }
+    return elapsed;
+}
+
+Lap :: (index: s32, current: s64) {
+    if index >= 0 && index < 3 { laps[index] = current }
+}
+
+Label :: (millis: s64) -> string { return TimeLabel(millis, display[:]) }
+
+LapLabel :: (index: s32) -> string {
+    if index < 0 || index >= 3 { return "" }
+    return TimeLabel(laps[index], lap_labels[index][:]);
+}
+
+#scope_file
+
+TimeLabel :: (millis: s64, out: []u8) -> string {
+    seconds := millis / 1000;
+    hour_count := FormatInteger(seconds / 3600, out[:24]).count;
+    at: s64 = 23;
+    minutes := (seconds / 60) % 60;
+    seconds %= 60;
+    out[at] = #char ":";
+    out[at + 1] = cast(u8)(48 + minutes / 10);
+    out[at + 2] = cast(u8)(48 + minutes % 10);
+    out[at + 3] = #char ":";
+    out[at + 4] = cast(u8)(48 + seconds / 10);
+    out[at + 5] = cast(u8)(48 + seconds % 10);
+    return TextView(out[at - hour_count:at + 6]);
+}

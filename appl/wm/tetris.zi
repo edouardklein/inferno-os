@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 // Port of Inferno's Tetris (appl/wm/tetris.b). See ../../NOTICE.
 // Left and right, z and c, or 7 and 9 move; Up, x or 8 rotates; Down, space
 // or a click below the white line drops; p pauses and q quits. Clicks above
@@ -207,10 +208,10 @@ Bevel :: (session: Session, key: u64, left: s32, top: s32, width: s32, height: s
     w := cast(float32)width
     h := cast(float32)height
     d := cast(float32)depth
-    Box.Draw(session, .{.key = key, .bounds = .{x, y + h - d, w, d}, .fill = lower})
-    Box.Draw(session, .{.key = key + 1, .bounds = .{x + w - d, y, d, h}, .fill = lower})
-    Box.Draw(session, .{.key = key + 2, .bounds = .{x, y, w - d, d}, .fill = upper})
-    Box.Draw(session, .{.key = key + 3, .bounds = .{x, y, d, h - d}, .fill = upper})
+    WidgetViews.DrawBox(session, .{.key = key, .bounds = .{x, y + h - d, w, d}, .fill = lower})
+    WidgetViews.DrawBox(session, .{.key = key + 1, .bounds = .{x + w - d, y, d, h}, .fill = lower})
+    WidgetViews.DrawBox(session, .{.key = key + 2, .bounds = .{x, y, w - d, d}, .fill = upper})
+    WidgetViews.DrawBox(session, .{.key = key + 3, .bounds = .{x, y, d, h - d}, .fill = upper})
 }
 
 // A Tk rectangle from (left, top) to (left + size, top + size) with a black
@@ -220,12 +221,12 @@ Block :: (session: Session, key: u64, left: s32, top: s32, fill: Color, clip: Re
     inner: Rectangle = .{cast(float32)(left + 1), cast(float32)(top + 1), cast(float32)(size - 1), cast(float32)(size - 1)}
     outer = RectangleIntersection(outer, clip)
     inner = RectangleIntersection(inner, clip)
-    if outer.width > 0.0 && outer.height > 0.0 { Box.Draw(session, .{.key = key, .bounds = outer, .fill = black}) }
-    if inner.width > 0.0 && inner.height > 0.0 { Box.Draw(session, .{.key = key + 1, .bounds = inner, .fill = fill}) }
+    if outer.width > 0.0 && outer.height > 0.0 { WidgetViews.DrawBox(session, .{.key = key, .bounds = outer, .fill = black}) }
+    if inner.width > 0.0 && inner.height > 0.0 { WidgetViews.DrawBox(session, .{.key = key + 1, .bounds = inner, .fill = fill}) }
 }
 
 Label :: (session: Session, key: u64, text: string, left: float32, top: float32, width: float32, align: TextAlign) {
-    Text.Draw(session, .{.key = key, .bounds = .{left, top, width, cast(float32)RowHeight},
+    WidgetViews.DrawText(session, .{.key = key, .bounds = .{left, top, width, cast(float32)RowHeight},
         .text = text, .size = 12, .align = align, .vertical_align = .TextAlignCenter})
 }
 
@@ -235,7 +236,7 @@ DrawGame :: (session: Session) {
     Bevel(session, 2, 0, 0, width, height, 2, true)
     interior: Rectangle = .{2.0, 2.0, cast(float32)(width - 4), cast(float32)(height - 4)}
     // The white line lies under every block.
-    Box.Draw(session, .{.key = 7, .bounds = .{2.0, cast(float32)(2 + Boundary()), cast(float32)(width - 4), 1.0}, .fill = light})
+    WidgetViews.DrawBox(session, .{.key = 7, .bounds = .{2.0, cast(float32)(2 + Boundary()), cast(float32)(width - 4), 1.0}, .fill = light})
     for y: cast(s32)0..Tetris.Height-1 {
         for x: cast(s32)0..Tetris.Width-1 {
             cell := game.cells[y * Tetris.Width + x]
@@ -275,7 +276,7 @@ DrawGame :: (session: Session) {
         // The label sits where the canvas window placed it, a third of the way down.
         cx := 2 + Tetris.Width * size / 2 + 4
         cy := 2 + Tetris.Height * size / 3 + 4
-        Box.Draw(session, .{.key = 700, .bounds = .{cast(float32)(cx - 43), cast(float32)(cy - 11), 86.0, 22.0}, .fill = grey})
+        WidgetViews.DrawBox(session, .{.key = 700, .bounds = .{cast(float32)(cx - 43), cast(float32)(cy - 11), 86.0, 22.0}, .fill = grey})
         Bevel(session, 701, cx - 43, cy - 11, 86, 22, 2, false)
         Bevel(session, 706, cx - 41, cy - 9, 82, 18, 2, true)
         Label(session, 711, "Game over", cast(float32)(cx - 39), cast(float32)(cy - 9), 78.0, .TextAlignCenter)
@@ -307,7 +308,7 @@ DrawScores :: (session: Session) {
         top := 36 + n * RowHeight
         key := cast(u64)(40 + n * 16)
         if n == rank {
-            Box.Draw(session, .{.key = key + 15, .bounds = .{16.0, cast(float32)(top + 2), 232.0, 14.0}, .fill = light})
+            WidgetViews.DrawBox(session, .{.key = key + 15, .bounds = .{16.0, cast(float32)(top + 2), 232.0, 14.0}, .fill = light})
         }
         Bevel(session, key, 14, top, 236, RowHeight, 2, true)
         other := text[entry.other_start:entry.other_end]
@@ -339,7 +340,7 @@ Draw :: (frame: Surface.Frame) {
     if Input(session) { return }
     Advance()
     bounds := TreeRootBounds(session)
-    Box.Draw(session, .{.key = 1, .bounds = bounds, .fill = grey})
+    WidgetViews.DrawBox(session, .{.key = 1, .bounds = bounds, .fill = grey})
     if mode == HighScores { DrawScores(session) } else { DrawGame(session) }
 }
 

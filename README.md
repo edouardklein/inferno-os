@@ -183,8 +183,15 @@ execution.
 
 ### Build and run ZX Stopwatch
 
-Stopwatch is a Kryon app. Its widgets, elapsed time, and three lap values are
-implemented in `appl/wm/stopwatch.zi`. Build it with Ziran's package CLI and the pinned Kryon
+Stopwatch is a Kryon app. Its screen is composed in `appl/wm/stopwatch.tsx`;
+elapsed time and the three lap values live in `stopwatch_state.zi`. Counter,
+Colors, Date and Image Viewer also compose their widgets in TSX and import
+Ziran state modules. The remaining bundled games and tools render through
+`widget_views.tsx`, a public TSX widget boundary; their layout and application
+logic still live in native Ziran. Text fields bind their caller-owned state
+through the TSX component. Rill is a separately maintained desktop package and
+its layout has not been migrated here.
+Build them with Ziran's package CLI and the pinned Kryon
 revision in `appl/wm/ziran.lock`. For development, use
 `appl/wm/ziran.local.toml` with absolute paths to the canonical checkouts.
 

@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 // Port of Inferno's Brutus SGML rich-text editor (appl/wm/brutus.b), built as brutus.zx.
 // See ../../NOTICE.
 // Keeps SGML (<SGML>\n) and plain-text load/save, all 20 font/size tags (Roman/Italic/
@@ -561,38 +562,38 @@ Draw :: (frame: Surface.Frame) {
         if popup_y + 96.0 > h { popup_y = h - 96.0 }
     }
 
-    Box.Draw(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
+    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
 
     // Row 1: File actions + Put + Fonts/Hebrew toggles.
-    if Button.Draw(session, .{.key = 10, .bounds = .{4.0, 3.0, 44.0, 22.0}, .label = "New"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{4.0, 3.0, 44.0, 22.0}, .label = "New"}) > 0 {
         if dirty { confirm_action = 1; panel_mode = 4 } else { DoNewDoc() }
     }
-    if Button.Draw(session, .{.key = 11, .bounds = .{52.0, 3.0, 56.0, 22.0}, .label = "Open..."}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{52.0, 3.0, 56.0, 22.0}, .label = "Open..."}) > 0 {
         if dirty { confirm_action = 2; panel_mode = 4 } else { OpenChooser(1) }
     }
-    if Button.Draw(session, .{.key = 12, .bounds = .{112.0, 3.0, 58.0, 22.0}, .label = "Write..."}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 12, .bounds = .{112.0, 3.0, 58.0, 22.0}, .label = "Write..."}) > 0 {
         write_sgml = fonts_used
         if doc_name.count > 0 { SetField(*write_name_field, TextView(doc_name[:])) }
         panel_mode = ifx panel_mode == 3 then 0 else 3
     }
     put_lbl := ifx dirty then "Put*" else "Put"
-    if Button.Draw(session, .{.key = 13, .bounds = .{174.0, 3.0, 46.0, 22.0}, .label = put_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{174.0, 3.0, 46.0, 22.0}, .label = put_lbl}) > 0 {
         if doc_name.count > 0 { unused WriteFile(TextView(doc_name[:]), fonts_used) }
         else { panel_mode = 3 }
     }
     f_lbl := ifx fonts_ok then "SGML:ON" else "SGML:OFF"
-    if Button.Draw(session, .{.key = 14, .bounds = .{224.0, 3.0, 74.0, 22.0}, .label = f_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 14, .bounds = .{224.0, 3.0, 74.0, 22.0}, .label = f_lbl}) > 0 {
         fonts_ok = !fonts_ok
         if fonts_ok { fonts_used = true; dirty = true }
     }
     h_lbl := ifx hebrew_mode then "Hebrew:ON" else "Hebrew"
-    if Button.Draw(session, .{.key = 15, .bounds = .{302.0, 3.0, 76.0, 22.0}, .label = h_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 15, .bounds = .{302.0, 3.0, 76.0, 22.0}, .label = h_lbl}) > 0 {
         hebrew_mode = !hebrew_mode
     }
-    if Button.Draw(session, .{.key = 16, .bounds = .{382.0, 3.0, 44.0, 22.0}, .label = "Ext"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 16, .bounds = .{382.0, 3.0, 44.0, 22.0}, .label = "Ext"}) > 0 {
         panel_mode = ifx panel_mode == 2 then 0 else 2
     }
-    if Button.Draw(session, .{.key = 17, .bounds = .{430.0, 3.0, 44.0, 22.0}, .label = "Tag"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 17, .bounds = .{430.0, 3.0, 44.0, 22.0}, .label = "Tag"}) > 0 {
         if panel_mode == 1 {
             panel_mode = 0
         } else {
@@ -604,21 +605,20 @@ Draw :: (frame: Surface.Frame) {
             panel_mode = 1
         }
     }
-    if Button.Draw(session, .{.key = 18, .bounds = .{478.0, 3.0, 46.0, 22.0}, .label = "Look"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 18, .bounds = .{478.0, 3.0, 46.0, 22.0}, .label = "Look"}) > 0 {
         DoLook()
     }
     // Command bar (/pat, ?pat, line number).
-    Text.Draw(session, .{.key = 19, .bounds = .{528.0, 3.0, 34.0, 22.0},
+    WidgetViews.DrawText(session, .{.key = 19, .bounds = .{528.0, 3.0, 34.0, 22.0},
         .text = "Cmd:", .size = 11, .vertical_align = .TextAlignCenter})
-    cr := Field.Draw(session, Field.StateProps(cmd_field, .{.key = 20, .focus_id = 20,
-        .bounds = .{562.0, 3.0, w - 568.0, 22.0}, .max_bytes = 250, .input = f_in}))
-    unused Field.StateApplyResult(*cmd_field, cr)
+    cr := WidgetViews.BindField(session, *cmd_field, .{.key = 20, .focus_id = 20,
+        .bounds = .{562.0, 3.0, w - 568.0, 22.0}, .max_bytes = 250, .input = f_in})
     if cr.committed {
         ExecuteCmd(TextView(cmd_bytes[:cmd_field.length]))
     }
 
     // Row 2: Rich-text formatting bar (Font, Size, F&S, Apply, Font cycle, Size cycle, status).
-    if Button.Draw(session, .{.key = 21, .bounds = .{4.0, 29.0, 46.0, 22.0}, .label = "Font"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 21, .bounds = .{4.0, 29.0, 46.0, 22.0}, .label = "Font"}) > 0 {
         sp := GetSelOrWord()
         if sp.e > sp.s {
             fonts_used = true; fonts_ok = true
@@ -626,7 +626,7 @@ Draw :: (frame: Surface.Frame) {
             dirty = true; SyncSpans()
         }
     }
-    if Button.Draw(session, .{.key = 22, .bounds = .{54.0, 29.0, 44.0, 22.0}, .label = "Size"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 22, .bounds = .{54.0, 29.0, 44.0, 22.0}, .label = "Size"}) > 0 {
         sp := GetSelOrWord()
         if sp.e > sp.s {
             fonts_used = true; fonts_ok = true
@@ -634,7 +634,7 @@ Draw :: (frame: Surface.Frame) {
             dirty = true; SyncSpans()
         }
     }
-    if Button.Draw(session, .{.key = 23, .bounds = .{102.0, 29.0, 42.0, 22.0}, .label = "F&S"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 23, .bounds = .{102.0, 29.0, 42.0, 22.0}, .label = "F&S"}) > 0 {
         sp := GetSelOrWord()
         if sp.e > sp.s {
             fonts_used = true; fonts_ok = true
@@ -643,29 +643,29 @@ Draw :: (frame: Surface.Frame) {
         }
     }
     ap_lbl := ifx apply_font then "[x]Apply" else "[ ]Apply"
-    if Button.Draw(session, .{.key = 24, .bounds = .{148.0, 29.0, 68.0, 22.0}, .label = ap_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 24, .bounds = .{148.0, 29.0, 68.0, 22.0}, .label = ap_lbl}) > 0 {
         apply_font = !apply_font
         if apply_font { fonts_used = true; fonts_ok = true }
     }
-    if Button.Draw(session, .{.key = 25, .bounds = .{220.0, 29.0, 60.0, 22.0}, .label = Model.FontName(cur_font)}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 25, .bounds = .{220.0, 29.0, 60.0, 22.0}, .label = Model.FontName(cur_font)}) > 0 {
         cur_font = (cur_font + 1) % Model.NFont
     }
     sz_lbl: Vec(u8)
     defer VecFree(sz_lbl)
     unused BuilderAppend(sz_lbl, Model.SizeName(cur_size))
     unused BuilderAppend(sz_lbl, "pt")
-    if Button.Draw(session, .{.key = 26, .bounds = .{284.0, 29.0, 48.0, 22.0}, .label = TextView(sz_lbl[:])}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 26, .bounds = .{284.0, 29.0, 48.0, 22.0}, .label = TextView(sz_lbl[:])}) > 0 {
         cur_size = (cur_size + 1) % Model.NSize
     }
-    Text.Draw(session, .{.key = 27, .bounds = .{338.0, 29.0, w - 344.0, 22.0},
+    WidgetViews.DrawText(session, .{.key = 27, .bounds = .{338.0, 29.0, w - 344.0, 22.0},
         .text = TextView(status_text[:]), .size = 11, .vertical_align = .TextAlignCenter})
 
     y: float32 = 55.0
 
     // Inline Panel 1: Tag Editor (all 13 structural SGML tags).
     if panel_mode == 1 {
-        Box.Draw(session, .{.key = 60, .bounds = .{4.0, y, w - 8.0, 82.0}, .fill = panel_bg})
-        Box.Draw(session, .{.key = 61, .bounds = .{4.0, y + 81.0, w - 8.0, 1.0}, .fill = dark})
+        WidgetViews.DrawBox(session, .{.key = 60, .bounds = .{4.0, y, w - 8.0, 82.0}, .fill = panel_bg})
+        WidgetViews.DrawBox(session, .{.key = 61, .bounds = .{4.0, y + 81.0, w - 8.0, 1.0}, .fill = dark})
         for b: cast(s32)0..cast(s32)(Model.NExtra - 1) {
             col := b % 5
             row := b / 5
@@ -675,12 +675,12 @@ Draw :: (frame: Surface.Frame) {
             defer VecFree(lbl)
             unused BuilderAppend(lbl, ifx tag_checks[b] then "[x] " else "[ ] ")
             unused BuilderAppend(lbl, Model.TagName(Model.NFontTag + b))
-            if Button.Draw(session, .{.key = cast(u64)(100 + b), .bounds = .{bx, by, 114.0, 22.0},
+            if WidgetViews.DrawButton(session, .{.key = cast(u64)(100 + b), .bounds = .{bx, by, 114.0, 22.0},
                 .label = TextView(lbl[:])}) > 0 {
                 tag_checks[b] = !tag_checks[b]
             }
         }
-        if Button.Draw(session, .{.key = 120, .bounds = .{w - 144.0, y + 54.0, 64.0, 22.0}, .label = "Apply"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 120, .bounds = .{w - 144.0, y + 54.0, 64.0, 22.0}, .label = "Apply"}) > 0 {
             sp := GetSelOrWord()
             if sp.e > sp.s {
                 mask: u16 = 0
@@ -695,7 +695,7 @@ Draw :: (frame: Surface.Frame) {
             }
             panel_mode = 0
         }
-        if Button.Draw(session, .{.key = 121, .bounds = .{w - 74.0, y + 54.0, 64.0, 22.0}, .label = "Cancel"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 121, .bounds = .{w - 74.0, y + 54.0, 64.0, 22.0}, .label = "Cancel"}) > 0 {
             panel_mode = 0
         }
         y += 86.0
@@ -703,29 +703,28 @@ Draw :: (frame: Surface.Frame) {
 
     // Inline Panel 2: Extensions (excerpt, image, mod, table).
     if panel_mode == 2 {
-        Box.Draw(session, .{.key = 62, .bounds = .{4.0, y, w - 8.0, 56.0}, .fill = panel_bg})
-        Box.Draw(session, .{.key = 63, .bounds = .{4.0, y + 55.0, w - 8.0, 1.0}, .fill = dark})
+        WidgetViews.DrawBox(session, .{.key = 62, .bounds = .{4.0, y, w - 8.0, 56.0}, .fill = panel_bg})
+        WidgetViews.DrawBox(session, .{.key = 63, .bounds = .{4.0, y + 55.0, w - 8.0, 1.0}, .fill = dark})
         enames: [4]string = .["excerpt", "image", "mod", "table"]
         for k: cast(s32)0..3 {
             lbl: Vec(u8)
             defer VecFree(lbl)
             unused BuilderAppend(lbl, ifx ext_kind == k then "*" else "")
             unused BuilderAppend(lbl, enames[k])
-            if Button.Draw(session, .{.key = cast(u64)(130 + k), .bounds = .{8.0 + cast(float32)k * 76.0, y + 4.0, 72.0, 22.0},
+            if WidgetViews.DrawButton(session, .{.key = cast(u64)(130 + k), .bounds = .{8.0 + cast(float32)k * 76.0, y + 4.0, 72.0, 22.0},
                 .label = TextView(lbl[:])}) > 0 {
                 ext_kind = k
             }
         }
-        Text.Draw(session, .{.key = 135, .bounds = .{8.0, y + 30.0, 44.0, 22.0},
+        WidgetViews.DrawText(session, .{.key = 135, .bounds = .{8.0, y + 30.0, 44.0, 22.0},
             .text = "Args:", .size = 11, .vertical_align = .TextAlignCenter})
-        er := Field.Draw(session, Field.StateProps(ext_arg_field, .{.key = 136, .focus_id = 136,
-            .bounds = .{54.0, y + 30.0, w - 208.0, 22.0}, .max_bytes = 250, .input = f_in}))
-        unused Field.StateApplyResult(*ext_arg_field, er)
+        er := WidgetViews.BindField(session, *ext_arg_field, .{.key = 136, .focus_id = 136,
+            .bounds = .{54.0, y + 30.0, w - 208.0, 22.0}, .max_bytes = 250, .input = f_in})
         if er.committed { InsertExtension() }
-        if Button.Draw(session, .{.key = 137, .bounds = .{w - 148.0, y + 30.0, 68.0, 22.0}, .label = "Insert"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 137, .bounds = .{w - 148.0, y + 30.0, 68.0, 22.0}, .label = "Insert"}) > 0 {
             InsertExtension()
         }
-        if Button.Draw(session, .{.key = 138, .bounds = .{w - 74.0, y + 30.0, 64.0, 22.0}, .label = "Cancel"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 138, .bounds = .{w - 74.0, y + 30.0, 64.0, 22.0}, .label = "Cancel"}) > 0 {
             panel_mode = 0
         }
         y += 60.0
@@ -733,27 +732,26 @@ Draw :: (frame: Surface.Frame) {
 
     // Inline Panel 3: Write dialog (filename + Write SGML checkbox + Browse + OK).
     if panel_mode == 3 {
-        Box.Draw(session, .{.key = 64, .bounds = .{4.0, y, w - 8.0, 56.0}, .fill = panel_bg})
-        Box.Draw(session, .{.key = 65, .bounds = .{4.0, y + 55.0, w - 8.0, 1.0}, .fill = dark})
-        Text.Draw(session, .{.key = 140, .bounds = .{8.0, y + 4.0, 44.0, 22.0},
+        WidgetViews.DrawBox(session, .{.key = 64, .bounds = .{4.0, y, w - 8.0, 56.0}, .fill = panel_bg})
+        WidgetViews.DrawBox(session, .{.key = 65, .bounds = .{4.0, y + 55.0, w - 8.0, 1.0}, .fill = dark})
+        WidgetViews.DrawText(session, .{.key = 140, .bounds = .{8.0, y + 4.0, 44.0, 22.0},
             .text = "File:", .size = 11, .vertical_align = .TextAlignCenter})
-        wr := Field.Draw(session, Field.StateProps(write_name_field, .{.key = 141, .focus_id = 141,
-            .bounds = .{54.0, y + 4.0, w - 208.0, 22.0}, .max_bytes = 250, .input = f_in}))
-        unused Field.StateApplyResult(*write_name_field, wr)
+        wr := WidgetViews.BindField(session, *write_name_field, .{.key = 141, .focus_id = 141,
+            .bounds = .{54.0, y + 4.0, w - 208.0, 22.0}, .max_bytes = 250, .input = f_in})
         if wr.committed {
             if WriteFile(TextView(write_name_bytes[:write_name_field.length]), write_sgml) { panel_mode = 0 }
         }
-        if Button.Draw(session, .{.key = 142, .bounds = .{w - 148.0, y + 4.0, 68.0, 22.0}, .label = "Browse"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 142, .bounds = .{w - 148.0, y + 4.0, 68.0, 22.0}, .label = "Browse"}) > 0 {
             OpenChooser(2)
         }
-        if Button.Draw(session, .{.key = 143, .bounds = .{w - 74.0, y + 4.0, 64.0, 22.0}, .label = "Cancel"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 143, .bounds = .{w - 74.0, y + 4.0, 64.0, 22.0}, .label = "Cancel"}) > 0 {
             panel_mode = 0
         }
         sg_lbl := ifx write_sgml then "[x] Write SGML" else "[ ] Write SGML"
-        if Button.Draw(session, .{.key = 144, .bounds = .{54.0, y + 30.0, 124.0, 22.0}, .label = sg_lbl}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 144, .bounds = .{54.0, y + 30.0, 124.0, 22.0}, .label = sg_lbl}) > 0 {
             write_sgml = !write_sgml
         }
-        if Button.Draw(session, .{.key = 145, .bounds = .{184.0, y + 30.0, 68.0, 22.0}, .label = "OK"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 145, .bounds = .{184.0, y + 30.0, 68.0, 22.0}, .label = "OK"}) > 0 {
             if WriteFile(TextView(write_name_bytes[:write_name_field.length]), write_sgml) { panel_mode = 0 }
         }
         y += 60.0
@@ -761,27 +759,27 @@ Draw :: (frame: Surface.Frame) {
 
     // Inline Panel 4: Dirty confirmation (Write and Proceed / Proceed / Cancel).
     if panel_mode == 4 {
-        Box.Draw(session, .{.key = 66, .bounds = .{4.0, y, w - 8.0, 32.0}, .fill = panel_bg})
-        Text.Draw(session, .{.key = 150, .bounds = .{8.0, y + 5.0, 190.0, 22.0},
+        WidgetViews.DrawBox(session, .{.key = 66, .bounds = .{4.0, y, w - 8.0, 32.0}, .fill = panel_bg})
+        WidgetViews.DrawText(session, .{.key = 150, .bounds = .{8.0, y + 5.0, 190.0, 22.0},
             .text = "Warning: document is dirty.", .size = 11, .vertical_align = .TextAlignCenter})
-        if Button.Draw(session, .{.key = 151, .bounds = .{204.0, y + 5.0, 130.0, 22.0}, .label = "Write & Proceed"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 151, .bounds = .{204.0, y + 5.0, 130.0, 22.0}, .label = "Write & Proceed"}) > 0 {
             if doc_name.count > 0 && WriteFile(TextView(doc_name[:]), fonts_used) {
                 panel_mode = 0
                 if confirm_action == 1 { DoNewDoc() } else if confirm_action == 2 { OpenChooser(1) }
             }
         }
-        if Button.Draw(session, .{.key = 152, .bounds = .{340.0, y + 5.0, 76.0, 22.0}, .label = "Proceed"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 152, .bounds = .{340.0, y + 5.0, 76.0, 22.0}, .label = "Proceed"}) > 0 {
             panel_mode = 0
             if confirm_action == 1 { DoNewDoc() } else if confirm_action == 2 { OpenChooser(1) }
         }
-        if Button.Draw(session, .{.key = 153, .bounds = .{422.0, y + 5.0, 68.0, 22.0}, .label = "Cancel"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 153, .bounds = .{422.0, y + 5.0, 68.0, 22.0}, .label = "Cancel"}) > 0 {
             panel_mode = 0
         }
         y += 36.0
     }
 
     // Main rich-text TextArea with ColorSpans.
-    ta_res := TextArea.Draw(session, .{
+    ta_res := WidgetViews.DrawArea(session, .{
         .key = 40,
         .focus_id = 40,
         .bounds = .{4.0, y, w - 8.0, h - y - 4.0},
@@ -817,17 +815,17 @@ Draw :: (frame: Surface.Frame) {
 
     // Button-2 Edit popup menu (Cut, Paste, Snarf, Look).
     if show_popup {
-        Box.Draw(session, .{.key = 50, .bounds = .{popup_x, popup_y, 78.0, 92.0}, .fill = menu_bg})
-        if Button.Draw(session, .{.key = 51, .bounds = .{popup_x + 2.0, popup_y + 2.0, 74.0, 20.0}, .label = "Cut"}) > 0 {
+        WidgetViews.DrawBox(session, .{.key = 50, .bounds = .{popup_x, popup_y, 78.0, 92.0}, .fill = menu_bg})
+        if WidgetViews.DrawButton(session, .{.key = 51, .bounds = .{popup_x + 2.0, popup_y + 2.0, 74.0, 20.0}, .label = "Cut"}) > 0 {
             DoCut(true); show_popup = false
         }
-        if Button.Draw(session, .{.key = 52, .bounds = .{popup_x + 2.0, popup_y + 24.0, 74.0, 20.0}, .label = "Paste"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 52, .bounds = .{popup_x + 2.0, popup_y + 24.0, 74.0, 20.0}, .label = "Paste"}) > 0 {
             DoPaste(); show_popup = false
         }
-        if Button.Draw(session, .{.key = 53, .bounds = .{popup_x + 2.0, popup_y + 46.0, 74.0, 20.0}, .label = "Snarf"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 53, .bounds = .{popup_x + 2.0, popup_y + 46.0, 74.0, 20.0}, .label = "Snarf"}) > 0 {
             DoSnarf(); show_popup = false
         }
-        if Button.Draw(session, .{.key = 54, .bounds = .{popup_x + 2.0, popup_y + 68.0, 74.0, 20.0}, .label = "Look"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 54, .bounds = .{popup_x + 2.0, popup_y + 68.0, 74.0, 20.0}, .label = "Look"}) > 0 {
             DoLook(); show_popup = false
         }
         if ptr.pressed && (ptr.x < popup_x || ptr.x > popup_x + 78.0 || ptr.y < popup_y || ptr.y > popup_y + 92.0) {

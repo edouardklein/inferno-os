@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 // Port of Inferno's WmPlay (appl/wm/wmplay.b), built as wmplay.zx. See ../../NOTICE.
 // usage: wm/wmplay [audiofile]
 // Without an argument, opens /zx/wm/filename.zx to choose *.iaf or *.wav.
@@ -207,31 +208,31 @@ Draw :: (frame: Surface.Frame) {
     PollChooser()
     StepStream()
 
-    Box.Draw(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
-    Box.Draw(session, .{.key = 2, .bounds = .{0.0, 0.0, w, 2.0}, .fill = light})
-    Box.Draw(session, .{.key = 3, .bounds = .{0.0, 0.0, 2.0, h}, .fill = light})
-    Box.Draw(session, .{.key = 4, .bounds = .{0.0, h - 2.0, w, 2.0}, .fill = dark})
-    Box.Draw(session, .{.key = 5, .bounds = .{w - 2.0, 0.0, 2.0, h}, .fill = dark})
+    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
+    WidgetViews.DrawBox(session, .{.key = 2, .bounds = .{0.0, 0.0, w, 2.0}, .fill = light})
+    WidgetViews.DrawBox(session, .{.key = 3, .bounds = .{0.0, 0.0, 2.0, h}, .fill = light})
+    WidgetViews.DrawBox(session, .{.key = 4, .bounds = .{0.0, h - 2.0, w, 2.0}, .fill = dark})
+    WidgetViews.DrawBox(session, .{.key = 5, .bounds = .{w - 2.0, 0.0, 2.0, h}, .fill = dark})
 
     if state == StateError {
-        Text.Draw(session, .{.key = 10, .bounds = .{10.0, 10.0, w - 20.0, 42.0},
+        WidgetViews.DrawText(session, .{.key = 10, .bounds = .{10.0, 10.0, w - 20.0, 42.0},
             .text = TextView(err_msg[:]), .size = 12})
-        if Button.Draw(session, .{.key = 11, .bounds = .{w / 2.0 - 40.0, h - 32.0, 80.0, 22.0}, .label = "OK"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{w / 2.0 - 40.0, h - 32.0, 80.0, 22.0}, .label = "OK"}) > 0 {
             Surface.Close()
         }
     } else if state == StatePlay {
-        Text.Draw(session, .{.key = 12, .bounds = .{10.0, 12.0, w - 20.0, 28.0},
+        WidgetViews.DrawText(session, .{.key = 12, .bounds = .{10.0, 12.0, w - 20.0, 28.0},
             .text = TextView(file_path[:]), .size = 12,
             .align = .TextAlignCenter, .vertical_align = .TextAlignCenter})
-        if Button.Draw(session, .{.key = 13, .bounds = .{w / 2.0 - 40.0, h - 32.0, 80.0, 22.0}, .label = "Stop"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{w / 2.0 - 40.0, h - 32.0, 80.0, 22.0}, .label = "Stop"}) > 0 {
             CloseStreams()
             Surface.Close()
         }
     } else {
-        Text.Draw(session, .{.key = 14, .bounds = .{10.0, 12.0, w - 20.0, 28.0},
+        WidgetViews.DrawText(session, .{.key = 14, .bounds = .{10.0, 12.0, w - 20.0, 28.0},
             .text = "Select an audio file (*.iaf, *.wav)", .size = 12,
             .align = .TextAlignCenter, .vertical_align = .TextAlignCenter})
-        if Button.Draw(session, .{.key = 15, .bounds = .{w / 2.0 - 46.0, h - 32.0, 92.0, 22.0}, .label = "Choose..."}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 15, .bounds = .{w / 2.0 - 46.0, h - 32.0, 92.0, 22.0}, .label = "Choose..."}) > 0 {
             OpenChooser()
         }
     }

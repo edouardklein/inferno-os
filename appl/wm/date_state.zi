@@ -1,0 +1,14 @@
+// Local calendar formatting stays native; the Date screen is date_window.tsx.
+Calendar :: #import "std/calendar";
+Civil :: #import "std/date_parse";
+Types :: #import "std/date_time_types";
+GuestTime :: #import "taijios_time";
+
+bytes: [32]u8;
+
+Label :: () -> string {
+    civil := Civil.CivilFromUnix(GuestTime.LocalSeconds());
+    reading := Types.LocalDateTime.{.year = civil.year, .month = civil.month, .day = civil.day,
+        .hour = civil.hour, .minute = civil.minute, .second = civil.second, .valid = civil.year > 0};
+    return Calendar.FormatDateTime(reading, "%a %b %d %T", bytes[:]);
+}

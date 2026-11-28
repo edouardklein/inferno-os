@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Compose Counter, Stopwatch, Colors, Date and Image Viewer through Kryon's
+  public TSX widgets, with application state in Ziran modules, and build their
+  installed ZX bundles from those TSX entries. Pin a TSX-capable compiler and
+  matching Kryon package in the UI manifest and lockfile. Route remaining
+  bundled applications through the public TSX widget boundary and bind field
+  edits without keeping borrowed input views live across updates. Return success
+  when file chooser selection or cancellation closes its pending frame.
+
 - Port the filesystem prototype reader to the shared Ziran `fsproto` SDK module,
   preserving quoting, environment substitution, inherited paths, mode flags,
   sorted wildcards and diagnostics. Return owned results, identify missing

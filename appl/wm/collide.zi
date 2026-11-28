@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 // Port of Inferno's Collide (appl/wm/collide.b). See ../../NOTICE.
 // usage: wm/collide [-cse] [-f] [-op] [-b num] [-v num]
 // Objects fly inside a cube, sphere or ellipsoid surround, reflecting off its
@@ -120,7 +121,7 @@ DrawEdge :: (session: Session, key: u64, x1: float64, y1: float64, z1: float64,
     a := Project(x1, y1, z1)
     b := Project(x2, y2, z2)
     if !a.ok || !b.ok { return }
-    Shape.Draw(session, .{.key = key, .start = .{a.x, a.y}, .end = .{b.x, b.y},
+    WidgetViews.DrawShape(session, .{.key = key, .start = .{a.x, a.y}, .end = .{b.x, b.y},
         .thickness = 1.0, .color = white})
 }
 
@@ -132,7 +133,7 @@ DrawSurround :: (session: Session) {
         radius := ProjectRadius(0.0, 0.0, 0.0, h)
         inner := radius - 1.0
         if inner < 0.0 { inner = 0.0 }
-        Shape.Ring(session, .{.key = 100, .center = .{center.x, center.y},
+        WidgetViews.DrawRing(session, .{.key = 100, .center = .{center.x, center.y},
             .inner_radius = inner, .outer_radius = radius,
             .start_angle = 0.0, .end_angle = 360.0, .color = white})
         return
@@ -187,7 +188,7 @@ Draw :: (frame: Surface.Frame) {
 
     // Draw the black viewport panel and 3D scene first, then the top toolbar
     // over y in [0, BarH) so zoomed-in geometry never overlaps the controls.
-    Box.Draw(session, .{.key = 1, .bounds = .{0.0, cast(float32)BarH,
+    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, cast(float32)BarH,
         cast(float32)PanelW, cast(float32)PanelH}, .fill = black})
     DrawSurround(session)
 
@@ -199,36 +200,36 @@ Draw :: (frame: Surface.Frame) {
         if !pt.ok { continue }
         rad := ProjectRadius(obj.p.x, obj.p.y, obj.p.z, radius_world)
         if pt.y + rad < cast(float32)BarH { continue }
-        Shape.Circle(session, .{.key = cast(u64)(300 + order_at),
+        WidgetViews.DrawCircle(session, .{.key = cast(u64)(300 + order_at),
             .center = .{pt.x, pt.y}, .radius = rad,
             .fill = .{obj.r, obj.g, obj.b, 255}})
     }
 
     // Toolbar background and two rows of buttons matching collide.b's winconfig.
-    Box.Draw(session, .{.key = 2, .bounds = .{0.0, 0.0,
+    WidgetViews.DrawBox(session, .{.key = 2, .bounds = .{0.0, 0.0,
         cast(float32)Width, cast(float32)BarH}, .fill = grey})
-    if Button.Draw(session, .{.key = 10, .bounds = .{4.0, 2.0, 80.0, 20.0}, .label = "zoomin"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{4.0, 2.0, 80.0, 20.0}, .label = "zoomin"}) > 0 {
         zoom_delta = InitObjD / 250.0
     }
-    if Button.Draw(session, .{.key = 11, .bounds = .{216.0, 2.0, 80.0, 20.0}, .label = "stop"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{216.0, 2.0, 80.0, 20.0}, .label = "stop"}) > 0 {
         zoom_delta = 0.0
     }
-    if Button.Draw(session, .{.key = 12, .bounds = .{428.0, 2.0, 80.0, 20.0}, .label = "zoomout"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 12, .bounds = .{428.0, 2.0, 80.0, 20.0}, .label = "zoomout"}) > 0 {
         zoom_delta = -(InitObjD / 250.0)
     }
-    if Button.Draw(session, .{.key = 13, .bounds = .{4.0, 26.0, 80.0, 20.0}, .label = "slow"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{4.0, 26.0, 80.0, 20.0}, .label = "slow"}) > 0 {
         if speed_step > 0 {
             speed_step -= 1
             game.vf *= 0.8
             Collide.Retime(*game, 0.8)
         }
     }
-    if Button.Draw(session, .{.key = 14, .bounds = .{216.0, 26.0, 80.0, 20.0}, .label = "objects"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 14, .bounds = .{216.0, 26.0, 80.0, 20.0}, .label = "objects"}) > 0 {
         add_batch = add_batch >> 1
         if add_batch <= 0 { add_batch = 1 }
         unused Collide.ObjInit(*game, *random, add_batch, add_batch)
     }
-    if Button.Draw(session, .{.key = 15, .bounds = .{428.0, 26.0, 80.0, 20.0}, .label = "fast"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 15, .bounds = .{428.0, 26.0, 80.0, 20.0}, .label = "fast"}) > 0 {
         if speed_step < 16 {
             speed_step += 1
             game.vf *= 1.25

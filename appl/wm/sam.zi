@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 // Port of Inferno's Sam terminal (appl/wm/sam.b, samstub.b, samtk.b), built as sam.zx.
 // See ../../NOTICE.
 // Keeps the full Plan 9 `sam -R` binary protocol over #C (/cmd/clone), rasp section
@@ -282,7 +283,7 @@ ApplyTextAreaEdit :: (fid: s32, vis: string, edit: TextArea.Edit, cur_out: *s32,
 }
 
 DrawScrollbar :: (session: Session, key_base: u64, x: float32, y: float32, w: float32, h: float32, fid: s32, ptr: PointerFrame) {
-    Box.Draw(session, .{.key = key_base, .bounds = .{x, y, w, h}, .fill = track_bg})
+    WidgetViews.DrawBox(session, .{.key = key_base, .bounds = .{x, y, w, h}, .fill = track_bg})
     if fid < 0 || h <= 4.0 { return }
     total := Model.FlayerTotalRunes(*st, fid)
     sc := Model.FlayerScope(*st, fid)
@@ -300,7 +301,7 @@ DrawScrollbar :: (session: Session, key_base: u64, x: float32, y: float32, w: fl
     th := (f2 - f1) * h
     if th < 8.0 { th = 8.0 }
     if ty + th > y + h { ty = y + h - th }
-    Box.Draw(session, .{.key = key_base + 1, .bounds = .{x + 1.0, ty, w - 2.0, th}, .fill = thumb_bg})
+    WidgetViews.DrawBox(session, .{.key = key_base + 1, .bounds = .{x + 1.0, ty, w - 2.0, th}, .fill = thumb_bg})
 
     if ptr.pressed && ptr.x >= x && ptr.x <= x + w && ptr.y >= y && ptr.y <= y + h && st.lock == 0 {
         if ptr.y < ty {
@@ -396,13 +397,13 @@ Draw :: (frame: Surface.Frame) {
         if popup_y + 180.0 > h { popup_y = h - 180.0 }
     }
 
-    Box.Draw(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
+    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
 
     // Row 1: Edit actions (Button-2) + File actions (Button-3) + Lock/Connection state.
-    if Button.Draw(session, .{.key = 10, .bounds = .{4.0, 3.0, 44.0, 22.0}, .label = "Cut"}) > 0 { DoMenu2Action(0) }
-    if Button.Draw(session, .{.key = 11, .bounds = .{52.0, 3.0, 50.0, 22.0}, .label = "Paste"}) > 0 { DoMenu2Action(1) }
-    if Button.Draw(session, .{.key = 12, .bounds = .{106.0, 3.0, 50.0, 22.0}, .label = "Snarf"}) > 0 { DoMenu2Action(2) }
-    if Button.Draw(session, .{.key = 13, .bounds = .{160.0, 3.0, 46.0, 22.0}, .label = "Look"}) > 0 { DoMenu2Action(3) }
+    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{4.0, 3.0, 44.0, 22.0}, .label = "Cut"}) > 0 { DoMenu2Action(0) }
+    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{52.0, 3.0, 50.0, 22.0}, .label = "Paste"}) > 0 { DoMenu2Action(1) }
+    if WidgetViews.DrawButton(session, .{.key = 12, .bounds = .{106.0, 3.0, 50.0, 22.0}, .label = "Snarf"}) > 0 { DoMenu2Action(2) }
+    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{160.0, 3.0, 46.0, 22.0}, .label = "Look"}) > 0 { DoMenu2Action(3) }
 
     s5_lbl: Vec(u8)
     defer VecFree(s5_lbl)
@@ -415,15 +416,15 @@ Draw :: (frame: Surface.Frame) {
     } else {
         unused BuilderAppend(s5_lbl, "/")
     }
-    if Button.Draw(session, .{.key = 14, .bounds = .{210.0, 3.0, 74.0, 22.0}, .label = TextView(s5_lbl[:])}) > 0 { DoMenu2Action(4) }
+    if WidgetViews.DrawButton(session, .{.key = 14, .bounds = .{210.0, 3.0, 74.0, 22.0}, .label = TextView(s5_lbl[:])}) > 0 { DoMenu2Action(4) }
 
-    if Button.Draw(session, .{.key = 15, .bounds = .{294.0, 3.0, 46.0, 22.0}, .label = "New"}) > 0 { DoMenu3Action(0) }
-    if Button.Draw(session, .{.key = 16, .bounds = .{344.0, 3.0, 54.0, 22.0}, .label = "Zerox"}) > 0 { DoMenu3Action(1) }
-    if Button.Draw(session, .{.key = 17, .bounds = .{402.0, 3.0, 50.0, 22.0}, .label = "Close"}) > 0 { DoMenu3Action(2) }
-    if Button.Draw(session, .{.key = 18, .bounds = .{456.0, 3.0, 50.0, 22.0}, .label = "Write"}) > 0 { DoMenu3Action(3) }
+    if WidgetViews.DrawButton(session, .{.key = 15, .bounds = .{294.0, 3.0, 46.0, 22.0}, .label = "New"}) > 0 { DoMenu3Action(0) }
+    if WidgetViews.DrawButton(session, .{.key = 16, .bounds = .{344.0, 3.0, 54.0, 22.0}, .label = "Zerox"}) > 0 { DoMenu3Action(1) }
+    if WidgetViews.DrawButton(session, .{.key = 17, .bounds = .{402.0, 3.0, 50.0, 22.0}, .label = "Close"}) > 0 { DoMenu3Action(2) }
+    if WidgetViews.DrawButton(session, .{.key = 18, .bounds = .{456.0, 3.0, 50.0, 22.0}, .label = "Write"}) > 0 { DoMenu3Action(3) }
 
     state_lbl := ifx st.lock > 0 then "Busy" else (ifx st.connected then "sam -R" else "Offline")
-    Text.Draw(session, .{.key = 19, .bounds = .{512.0, 3.0, w - 518.0, 22.0},
+    WidgetViews.DrawText(session, .{.key = 19, .bounds = .{512.0, 3.0, w - 518.0, 22.0},
         .text = state_lbl, .size = 11, .align = .TextAlignEnd, .vertical_align = .TextAlignCenter})
 
     // Row 2: Sorted file list tabs (Menu-3 file list).
@@ -443,7 +444,7 @@ Draw :: (frame: Surface.Frame) {
         if tw < 56.0 { tw = 56.0 }
         if tw > 140.0 { tw = 140.0 }
         if tab_x + tw > w - 4.0 { break }
-        if Button.Draw(session, .{.key = cast(u64)(100 + mi), .bounds = .{tab_x, 29.0, tw, 22.0},
+        if WidgetViews.DrawButton(session, .{.key = cast(u64)(100 + mi), .bounds = .{tab_x, 29.0, tw, 22.0},
             .label = TextView(lbl[:])}) > 0 {
             Model.SelectMenuFile(*st, mi)
             if Model.MenuTextId(*st, mi) == st.cmd_text_id {
@@ -475,44 +476,46 @@ Draw :: (frame: Surface.Frame) {
     defer VecFree(title_buf)
     if cfi >= 0 { Model.CopyFlayerTitle(*st, cfi, *title_buf) }
     cmd_title := ifx title_buf.count > 0 then TextView(title_buf[:]) else "~~sam~~"
-    Box.Draw(session, .{.key = 30, .bounds = .{4.0, cmd_y, w - 8.0, cmd_hdr_h},
+    WidgetViews.DrawBox(session, .{.key = 30, .bounds = .{4.0, cmd_y, w - 8.0, cmd_hdr_h},
         .fill = ifx cmd_focused then active_bg else header_bg})
-    Text.Draw(session, .{.key = 31, .bounds = .{8.0, cmd_y, w - 16.0, cmd_hdr_h},
+    WidgetViews.DrawText(session, .{.key = 31, .bounds = .{8.0, cmd_y, w - 16.0, cmd_hdr_h},
         .text = cmd_title, .size = 11, .vertical_align = .TextAlignCenter})
 
     DrawScrollbar(session, 32, 4.0, cmd_y + cmd_hdr_h, 14.0, cmd_body_h, cid, ptr)
     Model.FlayerVisible(*st, cid, *cmd_vis_buf)
-    cmd_vis := TextView(cmd_vis_buf[:])
-    cmd_res := TextArea.Draw(session, .{
-        .key = 35,
-        .focus_id = 35,
-        .bounds = .{20.0, cmd_y + cmd_hdr_h, w - 24.0, cmd_body_h},
-        .value = cmd_vis,
-        .cursor = cmd_cursor,
-        .anchor = cmd_anchor,
-        .scroll_y = cmd_scroll_y,
-        .focused = cmd_focused,
-        .selecting = cmd_selecting,
-        .preferred_x = cmd_pref_x,
-        .preferred_x_valid = cmd_pref_x_valid,
-        .max_bytes = MaxDoc,
-        .wrap = true,
-        .input = ta_in,
-    })
-    cmd_cursor = cmd_res.cursor
-    cmd_anchor = cmd_res.anchor
-    cmd_scroll_y = cmd_res.scroll_y
-    if cmd_res.focused && !cmd_focused {
-        cmd_focused = true
-        work_focused = false
-        if cid >= 0 { Model.CleanOut(*st); Model.NewCur(*st, cid); FlushWire() }
-    }
-    cmd_selecting = cmd_res.selecting
-    cmd_pref_x = cmd_res.preferred_x
-    cmd_pref_x_valid = cmd_res.preferred_x_valid
-    if cid >= 0 {
-        SyncDotFromTextArea(cid, cmd_vis, cmd_cursor, cmd_anchor)
-        ApplyTextAreaEdit(cid, cmd_vis, cmd_res.edit, *cmd_cursor, *cmd_anchor)
+    {
+        cmd_vis := TextView(cmd_vis_buf[:])
+        cmd_res := WidgetViews.DrawArea(session, .{
+            .key = 35,
+            .focus_id = 35,
+            .bounds = .{20.0, cmd_y + cmd_hdr_h, w - 24.0, cmd_body_h},
+            .value = cmd_vis,
+            .cursor = cmd_cursor,
+            .anchor = cmd_anchor,
+            .scroll_y = cmd_scroll_y,
+            .focused = cmd_focused,
+            .selecting = cmd_selecting,
+            .preferred_x = cmd_pref_x,
+            .preferred_x_valid = cmd_pref_x_valid,
+            .max_bytes = MaxDoc,
+            .wrap = true,
+            .input = ta_in,
+        })
+        cmd_cursor = cmd_res.cursor
+        cmd_anchor = cmd_res.anchor
+        cmd_scroll_y = cmd_res.scroll_y
+        if cmd_res.focused && !cmd_focused {
+            cmd_focused = true
+            work_focused = false
+            if cid >= 0 { Model.CleanOut(*st); Model.NewCur(*st, cid); FlushWire() }
+        }
+        cmd_selecting = cmd_res.selecting
+        cmd_pref_x = cmd_res.preferred_x
+        cmd_pref_x_valid = cmd_res.preferred_x_valid
+        if cid >= 0 {
+            SyncDotFromTextArea(cid, cmd_vis, cmd_cursor, cmd_anchor)
+            ApplyTextAreaEdit(cid, cmd_vis, cmd_res.edit, *cmd_cursor, *cmd_anchor)
+        }
     }
 
     // Work pane header + scrollbar + TextArea.
@@ -526,17 +529,17 @@ Draw :: (frame: Surface.Frame) {
     VecClear(title_buf)
     if wfi >= 0 { Model.CopyFlayerTitle(*st, wfi, *title_buf) }
     work_title := ifx title_buf.count > 0 then TextView(title_buf[:]) else "No work file"
-    Box.Draw(session, .{.key = 40, .bounds = .{4.0, work_y, w - 8.0, work_hdr_h},
+    WidgetViews.DrawBox(session, .{.key = 40, .bounds = .{4.0, work_y, w - 8.0, work_hdr_h},
         .fill = ifx work_focused then active_bg else header_bg})
-    Text.Draw(session, .{.key = 41, .bounds = .{8.0, work_y, w * 0.55, work_hdr_h},
+    WidgetViews.DrawText(session, .{.key = 41, .bounds = .{8.0, work_y, w * 0.55, work_hdr_h},
         .text = work_title, .size = 11, .vertical_align = .TextAlignCenter})
-    Text.Draw(session, .{.key = 42, .bounds = .{w * 0.55 + 8.0, work_y, w * 0.45 - 16.0, work_hdr_h},
+    WidgetViews.DrawText(session, .{.key = 42, .bounds = .{w * 0.55 + 8.0, work_y, w * 0.45 - 16.0, work_hdr_h},
         .text = TextView(status_text[:]), .size = 11, .align = .TextAlignEnd, .vertical_align = .TextAlignCenter})
 
     DrawScrollbar(session, 43, 4.0, work_y + work_hdr_h, 14.0, work_body_h, wid, ptr)
     Model.FlayerVisible(*st, wid, *work_vis_buf)
     work_vis := TextView(work_vis_buf[:])
-    work_res := TextArea.Draw(session, .{
+    work_res := WidgetViews.DrawArea(session, .{
         .key = 46,
         .focus_id = 46,
         .bounds = .{20.0, work_y + work_hdr_h, w - 24.0, work_body_h},
@@ -593,13 +596,13 @@ Draw :: (frame: Surface.Frame) {
     if popup_mode == 2 {
         pw: float32 = 104.0
         ph: float32 = 114.0
-        Box.Draw(session, .{.key = 200, .bounds = .{popup_x, popup_y, pw, ph}, .fill = menu_bg})
-        Box.Draw(session, .{.key = 201, .bounds = .{popup_x, popup_y + ph - 1.0, pw, 1.0}, .fill = dark})
-        if Button.Draw(session, .{.key = 202, .bounds = .{popup_x + 2.0, popup_y + 2.0, pw - 4.0, 20.0}, .label = "cut"}) > 0 { DoMenu2Action(0); popup_mode = 0 }
-        if Button.Draw(session, .{.key = 203, .bounds = .{popup_x + 2.0, popup_y + 24.0, pw - 4.0, 20.0}, .label = "paste"}) > 0 { DoMenu2Action(1); popup_mode = 0 }
-        if Button.Draw(session, .{.key = 204, .bounds = .{popup_x + 2.0, popup_y + 46.0, pw - 4.0, 20.0}, .label = "snarf"}) > 0 { DoMenu2Action(2); popup_mode = 0 }
-        if Button.Draw(session, .{.key = 205, .bounds = .{popup_x + 2.0, popup_y + 68.0, pw - 4.0, 20.0}, .label = "look"}) > 0 { DoMenu2Action(3); popup_mode = 0 }
-        if Button.Draw(session, .{.key = 206, .bounds = .{popup_x + 2.0, popup_y + 90.0, pw - 4.0, 20.0}, .label = TextView(s5_lbl[:])}) > 0 { DoMenu2Action(4); popup_mode = 0 }
+        WidgetViews.DrawBox(session, .{.key = 200, .bounds = .{popup_x, popup_y, pw, ph}, .fill = menu_bg})
+        WidgetViews.DrawBox(session, .{.key = 201, .bounds = .{popup_x, popup_y + ph - 1.0, pw, 1.0}, .fill = dark})
+        if WidgetViews.DrawButton(session, .{.key = 202, .bounds = .{popup_x + 2.0, popup_y + 2.0, pw - 4.0, 20.0}, .label = "cut"}) > 0 { DoMenu2Action(0); popup_mode = 0 }
+        if WidgetViews.DrawButton(session, .{.key = 203, .bounds = .{popup_x + 2.0, popup_y + 24.0, pw - 4.0, 20.0}, .label = "paste"}) > 0 { DoMenu2Action(1); popup_mode = 0 }
+        if WidgetViews.DrawButton(session, .{.key = 204, .bounds = .{popup_x + 2.0, popup_y + 46.0, pw - 4.0, 20.0}, .label = "snarf"}) > 0 { DoMenu2Action(2); popup_mode = 0 }
+        if WidgetViews.DrawButton(session, .{.key = 205, .bounds = .{popup_x + 2.0, popup_y + 68.0, pw - 4.0, 20.0}, .label = "look"}) > 0 { DoMenu2Action(3); popup_mode = 0 }
+        if WidgetViews.DrawButton(session, .{.key = 206, .bounds = .{popup_x + 2.0, popup_y + 90.0, pw - 4.0, 20.0}, .label = TextView(s5_lbl[:])}) > 0 { DoMenu2Action(4); popup_mode = 0 }
         if ptr.pressed && (ptr.x < popup_x || ptr.x > popup_x + pw || ptr.y < popup_y || ptr.y > popup_y + ph) {
             popup_mode = 0
         }
@@ -611,16 +614,16 @@ Draw :: (frame: Surface.Frame) {
         pw: float32 = 144.0
         ph: float32 = cast(float32)(92 + nfiles * 22)
         if popup_y + ph > h { popup_y = h - ph; if popup_y < 0.0 { popup_y = 0.0 } }
-        Box.Draw(session, .{.key = 220, .bounds = .{popup_x, popup_y, pw, ph}, .fill = menu_bg})
-        Box.Draw(session, .{.key = 221, .bounds = .{popup_x, popup_y + ph - 1.0, pw, 1.0}, .fill = dark})
-        if Button.Draw(session, .{.key = 222, .bounds = .{popup_x + 2.0, popup_y + 2.0, pw - 4.0, 20.0}, .label = "new"}) > 0 { DoMenu3Action(0); popup_mode = 0 }
-        if Button.Draw(session, .{.key = 223, .bounds = .{popup_x + 2.0, popup_y + 24.0, pw - 4.0, 20.0}, .label = "zerox"}) > 0 { DoMenu3Action(1); popup_mode = 0 }
-        if Button.Draw(session, .{.key = 224, .bounds = .{popup_x + 2.0, popup_y + 46.0, pw - 4.0, 20.0}, .label = "close"}) > 0 { DoMenu3Action(2); popup_mode = 0 }
-        if Button.Draw(session, .{.key = 225, .bounds = .{popup_x + 2.0, popup_y + 68.0, pw - 4.0, 20.0}, .label = "write"}) > 0 { DoMenu3Action(3); popup_mode = 0 }
+        WidgetViews.DrawBox(session, .{.key = 220, .bounds = .{popup_x, popup_y, pw, ph}, .fill = menu_bg})
+        WidgetViews.DrawBox(session, .{.key = 221, .bounds = .{popup_x, popup_y + ph - 1.0, pw, 1.0}, .fill = dark})
+        if WidgetViews.DrawButton(session, .{.key = 222, .bounds = .{popup_x + 2.0, popup_y + 2.0, pw - 4.0, 20.0}, .label = "new"}) > 0 { DoMenu3Action(0); popup_mode = 0 }
+        if WidgetViews.DrawButton(session, .{.key = 223, .bounds = .{popup_x + 2.0, popup_y + 24.0, pw - 4.0, 20.0}, .label = "zerox"}) > 0 { DoMenu3Action(1); popup_mode = 0 }
+        if WidgetViews.DrawButton(session, .{.key = 224, .bounds = .{popup_x + 2.0, popup_y + 46.0, pw - 4.0, 20.0}, .label = "close"}) > 0 { DoMenu3Action(2); popup_mode = 0 }
+        if WidgetViews.DrawButton(session, .{.key = 225, .bounds = .{popup_x + 2.0, popup_y + 68.0, pw - 4.0, 20.0}, .label = "write"}) > 0 { DoMenu3Action(3); popup_mode = 0 }
         for mi: cast(s64)0..nfiles - 1 {
             Model.CopyMenuName(*st, mi, *tab_nm)
             nm := ifx tab_nm.count > 0 then TextView(tab_nm[:]) else "(unnamed)"
-            if Button.Draw(session, .{.key = cast(u64)(230 + mi),
+            if WidgetViews.DrawButton(session, .{.key = cast(u64)(230 + mi),
                 .bounds = .{popup_x + 2.0, popup_y + 90.0 + cast(float32)(mi * 22), pw - 4.0, 20.0},
                 .label = nm}) > 0 {
                 Model.SelectMenuFile(*st, mi)

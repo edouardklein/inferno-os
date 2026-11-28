@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 // The drawing of Inferno's Polyhedra (appl/wm/polyhedra.b): each frame turns
 // the solid by the rotation matrix, as the Dis loop did, and fills its faces
 // in one of 13 greys lit from above. Convex solids are filled like libdraw's
@@ -567,14 +568,14 @@ Draw :: (position: s64, use_dual: bool, solid: Solid, animation: *Animation, mot
 
 // The panel at (left, top): black, then each coloured run of each row.
 Show :: (session: Session, canvas: *Canvas, left: s32, top: s32) {
-    Box.Draw(session, .{.key = 3, .bounds = .{cast(float32)left, cast(float32)top,
+    WidgetViews.DrawBox(session, .{.key = 3, .bounds = .{cast(float32)left, cast(float32)top,
         cast(float32)canvas.width, cast(float32)canvas.height}, .fill = .{0, 0, 0, 255}})
     key: u64 = 10000
     for y: cast(s64)0..cast(s64)canvas.height-1 {
         for i: 0..canvas.rows[y].runs.count-1 {
             run := canvas.rows[y].runs[i]
             if run.color == cast(u32)0 { continue }
-            Box.Draw(session, .{.key = key, .bounds = .{cast(float32)(left + run.start), cast(float32)(top + cast(s32)y),
+            WidgetViews.DrawBox(session, .{.key = key, .bounds = .{cast(float32)(left + run.start), cast(float32)(top + cast(s32)y),
                 cast(float32)(run.end - run.start), 1.0},
                 .fill = .{cast(u8)(run.color >> cast(u32)16), cast(u8)(run.color >> cast(u32)8), cast(u8)run.color, 255}})
             key += 1

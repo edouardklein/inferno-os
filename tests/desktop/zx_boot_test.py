@@ -855,7 +855,8 @@ def check_catalog_apps(emulator, root, env):
             subprocess.run([
                 'ziran', 'bundle', '--project', '--module-path', '../cmd', '--bind-host', 'kryon/pixmap',
                 *(word for host in hosts for word in ('--bind-host', host)),
-                '--entry', f'{module}:main', '-o', bundles / f'{name}.zx', f'{module}.zi',
+                '--entry', f'{module}:main', '-o', bundles / f'{name}.zx',
+                f'{module}.tsx',
             ], cwd=wm, env=env, check=True, timeout=120)
     # The generator names the ZX bundle once it is installed; do the same for the staged ones.
     (root / 'lib/apps').mkdir(parents=True)

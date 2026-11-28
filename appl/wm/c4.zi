@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 // Port of Inferno's Connect (appl/wm/c4.b). See ../../NOTICE.
 // usage: wm/c4 [-a] [-p] [-s]
 // -a makes both players machines, -p prints every move with the two line
@@ -291,54 +292,52 @@ Draw :: (frame: Surface.Frame) {
 
     Step(now)
 
-    Box.Draw(session, .{.key = 1, .bounds = .{0.0, 0.0, cast(float32)Width, cast(float32)Height}, .fill = grey})
-    if Button.Draw(session, .{.key = 10, .bounds = .{2.0, 3.0, 60.0, 20.0}, .label = "Black"}) > 0 {
+    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, cast(float32)Width, cast(float32)Height}, .fill = grey})
+    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{2.0, 3.0, 60.0, 20.0}, .label = "Black"}) > 0 {
         menu_open = ifx menu_open == 0 then -1 else 0
     }
-    if Button.Draw(session, .{.key = 11, .bounds = .{338.0, 3.0, 60.0, 20.0}, .label = "White"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{338.0, 3.0, 60.0, 20.0}, .label = "White"}) > 0 {
         menu_open = ifx menu_open == 1 then -1 else 1
     }
     if menu_open >= 0 {
         left := ifx menu_open == 0 then 2 else 338
-        if Button.Draw(session, .{.key = 40, .bounds = .{cast(float32)left, 25.0, 60.0, 20.0}, .label = "Human"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 40, .bounds = .{cast(float32)left, 25.0, 60.0, 20.0}, .label = "Human"}) > 0 {
             game.kind[menu_open] = Connect.Human
             menu_open = -1
         }
-        if Button.Draw(session, .{.key = 41, .bounds = .{cast(float32)left, 47.0, 60.0, 20.0}, .label = "Machine"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 41, .bounds = .{cast(float32)left, 47.0, 60.0, 20.0}, .label = "Machine"}) > 0 {
             game.kind[menu_open] = Connect.Machine
             menu_open = -1
         }
     }
 
-    Text.Draw(session, .{.key = 50, .bounds = .{2.0, 28.0, 84.0, 20.0}, .text = "Black level", .size = 12})
-    black_edit := Field.Draw(session, Field.StateProps(black_level, .{.key = 20, .focus_id = 20,
-        .bounds = .{88.0, 26.0, 64.0, 22.0}, .max_bytes = 15, .input = input}))
-    unused Field.StateApplyResult(*black_level, black_edit)
+    WidgetViews.DrawText(session, .{.key = 50, .bounds = .{2.0, 28.0, 84.0, 20.0}, .text = "Black level", .size = 12})
+    black_edit := WidgetViews.BindField(session, *black_level, .{.key = 20, .focus_id = 20,
+        .bounds = .{88.0, 26.0, 64.0, 22.0}, .max_bytes = 15, .input = input})
     if black_edit.committed { SetSkill(Connect.Black, TextView(black_bytes[:black_level.length])) }
-    Text.Draw(session, .{.key = 51, .bounds = .{196.0, 28.0, 84.0, 20.0}, .text = "White level", .size = 12})
-    white_edit := Field.Draw(session, Field.StateProps(white_level, .{.key = 22, .focus_id = 22,
-        .bounds = .{282.0, 26.0, 64.0, 22.0}, .max_bytes = 15, .input = input}))
-    unused Field.StateApplyResult(*white_level, white_edit)
+    WidgetViews.DrawText(session, .{.key = 51, .bounds = .{196.0, 28.0, 84.0, 20.0}, .text = "White level", .size = 12})
+    white_edit := WidgetViews.BindField(session, *white_level, .{.key = 22, .focus_id = 22,
+        .bounds = .{282.0, 26.0, 64.0, 22.0}, .max_bytes = 15, .input = input})
     if white_edit.committed { SetSkill(Connect.White, TextView(white_bytes[:white_level.length])) }
 
     if message.count > 0 {
-        Text.Draw(session, .{.key = 30, .bounds = .{2.0, 52.0, 396.0, 24.0},
+        WidgetViews.DrawText(session, .{.key = 30, .bounds = .{2.0, 52.0, 396.0, 24.0},
             .text = TextView(message[:]), .size = 12})
     }
 
     // The board: the Dis panel's full 400 by 400 in yellow, with c4.b's grid
     // over it, which stops a cell short of the right and bottom edge as its
     // integer division left them.
-    Box.Draw(session, .{.key = 2, .bounds = .{0.0, cast(float32)BoardTop,
+    WidgetViews.DrawBox(session, .{.key = 2, .bounds = .{0.0, cast(float32)BoardTop,
         cast(float32)Width, cast(float32)(Height - BoardTop)}, .fill = yellow})
     for i: 1..Connect.Columns - 1 {
         x := cast(float32)(i * CellW)
-        Shape.Draw(session, .{.key = cast(u64)(60 + i), .start = .{x, cast(float32)BoardTop},
+        WidgetViews.DrawShape(session, .{.key = cast(u64)(60 + i), .start = .{x, cast(float32)BoardTop},
             .end = .{x, cast(float32)(BoardTop + CellH * Connect.Rows)}, .thickness = 1.0, .color = black})
     }
     for j: 1..Connect.Rows - 1 {
         y := cast(float32)(BoardTop + j * CellH)
-        Shape.Draw(session, .{.key = cast(u64)(70 + j), .start = .{0.0, y},
+        WidgetViews.DrawShape(session, .{.key = cast(u64)(70 + j), .start = .{0.0, y},
             .end = .{cast(float32)(CellW * Connect.Columns), y}, .thickness = 1.0, .color = black})
     }
     for column: 0..Connect.Columns - 1 {
@@ -346,7 +345,7 @@ Draw :: (frame: Surface.Frame) {
             piece := game.cells[Connect.CellAt(cast(s32)column, cast(s32)row)]
             if piece != Connect.Black && piece != Connect.White { continue }
             center := CellCenter(cast(s32)column, cast(s32)row)
-            Shape.Circle(session, .{.key = cast(u64)(100 + cast(s32)row * Connect.Columns + cast(s32)column),
+            WidgetViews.DrawCircle(session, .{.key = cast(u64)(100 + cast(s32)row * Connect.Columns + cast(s32)column),
                 .center = .{center.x, center.y}, .radius = cast(float32)PieceRadius,
                 .fill = ifx piece == Connect.Black then black else white})
         }
@@ -355,10 +354,10 @@ Draw :: (frame: Surface.Frame) {
         center := CellCenter(crosses[at].column, crosses[at].row)
         piece := game.cells[Connect.CellAt(crosses[at].column, crosses[at].row)]
         mark := ifx piece == Connect.Black then white else black
-        Shape.Draw(session, .{.key = cast(u64)(300 + at * 2),
+        WidgetViews.DrawShape(session, .{.key = cast(u64)(300 + at * 2),
             .start = .{center.x - cast(float32)CrossX, center.y},
             .end = .{center.x + cast(float32)CrossX, center.y}, .thickness = 1.0, .color = mark})
-        Shape.Draw(session, .{.key = cast(u64)(301 + at * 2),
+        WidgetViews.DrawShape(session, .{.key = cast(u64)(301 + at * 2),
             .start = .{center.x, center.y - cast(float32)CrossY},
             .end = .{center.x, center.y + cast(float32)CrossY}, .thickness = 1.0, .color = mark})
     }

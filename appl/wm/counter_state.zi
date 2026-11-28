@@ -1,0 +1,9 @@
+#import "std/number_text";
+
+count: s32;
+label: [24]u8;
+
+Decrease :: () { if count > -2147483648 { count -= 1 } }
+Reset :: () { count = 0 }
+Increase :: () { if count < 2147483647 { count += 1 } }
+Label :: () -> string { return FormatInteger(cast(s64)count, label[:]) }

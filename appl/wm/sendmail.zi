@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 // Port of Inferno's Sendmail (appl/wm/sendmail.b), built as sendmail.zx.
 // See ../../NOTICE.
 // Keeps Connect/Disconnect (SMTP over taijios_dial), Send (MAIL FROM, RCPT TO,
@@ -409,81 +410,76 @@ Draw :: (frame: Surface.Frame) {
     f_in := TextFieldInputFor(key, mods, text)
     ta_in := TextAreaInputFor(key, mods, text)
 
-    Box.Draw(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
+    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
 
     // Top toolbar buttons + status line.
     conn_lbl := ifx srv_fd >= 0 then "Disconnect" else "Connect"
-    if Button.Draw(session, .{.key = 10, .bounds = .{6.0, 4.0, 82.0, 22.0}, .label = conn_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{6.0, 4.0, 82.0, 22.0}, .label = conn_lbl}) > 0 {
         if srv_fd >= 0 { DoDisconnect() } else { show_connect = !show_connect }
     }
-    if Button.Draw(session, .{.key = 11, .bounds = .{92.0, 4.0, 56.0, 22.0}, .label = "Send"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{92.0, 4.0, 56.0, 22.0}, .label = "Send"}) > 0 {
         DoSend()
     }
-    if Button.Draw(session, .{.key = 12, .bounds = .{152.0, 4.0, 56.0, 22.0}, .label = "No CC"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 12, .bounds = .{152.0, 4.0, 56.0, 22.0}, .label = "No CC"}) > 0 {
         SetField(*cc_field, "")
     }
-    if Button.Draw(session, .{.key = 13, .bounds = .{212.0, 4.0, 52.0, 22.0}, .label = "New"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{212.0, 4.0, 52.0, 22.0}, .label = "New"}) > 0 {
         DoNew()
     }
-    if Button.Draw(session, .{.key = 14, .bounds = .{268.0, 4.0, 56.0, 22.0}, .label = "Save"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 14, .bounds = .{268.0, 4.0, 56.0, 22.0}, .label = "Save"}) > 0 {
         OpenSaveChooser()
     }
-    Text.Draw(session, .{.key = 15, .bounds = .{6.0, 28.0, w - 12.0, 18.0},
+    WidgetViews.DrawText(session, .{.key = 15, .bounds = .{6.0, 28.0, w - 12.0, 18.0},
         .text = TextView(status_text[:]), .size = 12})
 
     y: float32 = 48.0
 
     // Inline Connection Parameters panel when Connect is open.
     if show_connect {
-        Box.Draw(session, .{.key = 20, .bounds = .{6.0, y, w - 12.0, 62.0}, .fill = panel_bg})
-        Box.Draw(session, .{.key = 21, .bounds = .{6.0, y + 61.0, w - 12.0, 1.0}, .fill = dark})
-        Text.Draw(session, .{.key = 22, .bounds = .{12.0, y + 6.0, 86.0, 22.0},
+        WidgetViews.DrawBox(session, .{.key = 20, .bounds = .{6.0, y, w - 12.0, 62.0}, .fill = panel_bg})
+        WidgetViews.DrawBox(session, .{.key = 21, .bounds = .{6.0, y + 61.0, w - 12.0, 1.0}, .fill = dark})
+        WidgetViews.DrawText(session, .{.key = 22, .bounds = .{12.0, y + 6.0, 86.0, 22.0},
             .text = "Mail Server:", .size = 12, .vertical_align = .TextAlignCenter})
-        hres := Field.Draw(session, Field.StateProps(host_field, .{.key = 23, .focus_id = 23,
-            .bounds = .{100.0, y + 6.0, w - 210.0, 22.0}, .max_bytes = 250, .input = f_in}))
-        unused Field.StateApplyResult(*host_field, hres)
+        hres := WidgetViews.BindField(session, *host_field, .{.key = 23, .focus_id = 23,
+            .bounds = .{100.0, y + 6.0, w - 210.0, 22.0}, .max_bytes = 250, .input = f_in})
         if hres.committed { unused DoDial() }
 
-        Text.Draw(session, .{.key = 24, .bounds = .{12.0, y + 32.0, 86.0, 22.0},
+        WidgetViews.DrawText(session, .{.key = 24, .bounds = .{12.0, y + 32.0, 86.0, 22.0},
             .text = "User Name:", .size = 12, .vertical_align = .TextAlignCenter})
-        ures := Field.Draw(session, Field.StateProps(user_field, .{.key = 25, .focus_id = 25,
-            .bounds = .{100.0, y + 32.0, w - 210.0, 22.0}, .max_bytes = 250, .input = f_in}))
-        unused Field.StateApplyResult(*user_field, ures)
+        ures := WidgetViews.BindField(session, *user_field, .{.key = 25, .focus_id = 25,
+            .bounds = .{100.0, y + 32.0, w - 210.0, 22.0}, .max_bytes = 250, .input = f_in})
         if ures.committed { unused DoDial() }
 
-        if Button.Draw(session, .{.key = 26, .bounds = .{w - 102.0, y + 6.0, 88.0, 22.0}, .label = "Dial"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 26, .bounds = .{w - 102.0, y + 6.0, 88.0, 22.0}, .label = "Dial"}) > 0 {
             unused DoDial()
         }
-        if Button.Draw(session, .{.key = 27, .bounds = .{w - 102.0, y + 32.0, 88.0, 22.0}, .label = "Cancel"}) > 0 {
+        if WidgetViews.DrawButton(session, .{.key = 27, .bounds = .{w - 102.0, y + 32.0, 88.0, 22.0}, .label = "Cancel"}) > 0 {
             show_connect = false
         }
         y += 66.0
     }
 
     // Header entries: Mail To, Mail CC, Subject.
-    Text.Draw(session, .{.key = 30, .bounds = .{6.0, y, 70.0, 22.0},
+    WidgetViews.DrawText(session, .{.key = 30, .bounds = .{6.0, y, 70.0, 22.0},
         .text = "Mail To:", .size = 12, .vertical_align = .TextAlignCenter})
-    tr := Field.Draw(session, Field.StateProps(to_field, .{.key = 31, .focus_id = 31,
-        .bounds = .{78.0, y, w - 84.0, 22.0}, .max_bytes = 250, .input = f_in}))
-    unused Field.StateApplyResult(*to_field, tr)
+    tr := WidgetViews.BindField(session, *to_field, .{.key = 31, .focus_id = 31,
+        .bounds = .{78.0, y, w - 84.0, 22.0}, .max_bytes = 250, .input = f_in})
     y += 26.0
 
-    Text.Draw(session, .{.key = 32, .bounds = .{6.0, y, 70.0, 22.0},
+    WidgetViews.DrawText(session, .{.key = 32, .bounds = .{6.0, y, 70.0, 22.0},
         .text = "Mail CC:", .size = 12, .vertical_align = .TextAlignCenter})
-    cr := Field.Draw(session, Field.StateProps(cc_field, .{.key = 33, .focus_id = 33,
-        .bounds = .{78.0, y, w - 84.0, 22.0}, .max_bytes = 250, .input = f_in}))
-    unused Field.StateApplyResult(*cc_field, cr)
+    cr := WidgetViews.BindField(session, *cc_field, .{.key = 33, .focus_id = 33,
+        .bounds = .{78.0, y, w - 84.0, 22.0}, .max_bytes = 250, .input = f_in})
     y += 26.0
 
-    Text.Draw(session, .{.key = 34, .bounds = .{6.0, y, 70.0, 22.0},
+    WidgetViews.DrawText(session, .{.key = 34, .bounds = .{6.0, y, 70.0, 22.0},
         .text = "Subject:", .size = 12, .vertical_align = .TextAlignCenter})
-    sr := Field.Draw(session, Field.StateProps(subj_field, .{.key = 35, .focus_id = 35,
-        .bounds = .{78.0, y, w - 84.0, 22.0}, .max_bytes = 250, .input = f_in}))
-    unused Field.StateApplyResult(*subj_field, sr)
+    sr := WidgetViews.BindField(session, *subj_field, .{.key = 35, .focus_id = 35,
+        .bounds = .{78.0, y, w - 84.0, 22.0}, .max_bytes = 250, .input = f_in})
     y += 28.0
 
     // Message body TextArea.
-    ta_res := TextArea.Draw(session, .{
+    ta_res := WidgetViews.DrawArea(session, .{
         .key = 40,
         .focus_id = 40,
         .bounds = .{6.0, y, w - 12.0, h - y - 6.0},

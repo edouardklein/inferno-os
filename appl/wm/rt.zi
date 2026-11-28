@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 // Port of Inferno's Dis Module Manager (appl/wm/rt.b), built as rt.zx.
 // See ../../NOTICE.
 // Keeps .dis binary inspection and full disassembly (pure Ziran, no Dis module),
@@ -268,57 +269,56 @@ Draw :: (frame: Surface.Frame) {
     f_in := TextFieldInputFor(key, mods, text)
     ta_in := TextAreaInputFor(key, mods, text)
 
-    Box.Draw(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
+    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
 
     // Top command bar.
-    if Button.Draw(session, .{.key = 10, .bounds = .{6.0, 4.0, 72.0, 22.0}, .label = "Load..."}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{6.0, 4.0, 72.0, 22.0}, .label = "Load..."}) > 0 {
         OpenChooser(1)
     }
-    if Button.Draw(session, .{.key = 11, .bounds = .{82.0, 4.0, 88.0, 22.0}, .label = "Save Flags"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{82.0, 4.0, 88.0, 22.0}, .label = "Save Flags"}) > 0 {
         SaveDisHeader()
     }
-    if Button.Draw(session, .{.key = 12, .bounds = .{174.0, 4.0, 84.0, 22.0}, .label = "Save .s..."}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 12, .bounds = .{174.0, 4.0, 84.0, 22.0}, .label = "Save .s..."}) > 0 {
         OpenChooser(2)
     }
-    if Button.Draw(session, .{.key = 13, .bounds = .{262.0, 4.0, 64.0, 22.0}, .label = "Reload"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{262.0, 4.0, 64.0, 22.0}, .label = "Reload"}) > 0 {
         if cur_path.count > 0 { LoadDisFile(TextView(cur_path[:])) }
     }
-    Text.Draw(session, .{.key = 14, .bounds = .{334.0, 4.0, w - 340.0, 22.0},
+    WidgetViews.DrawText(session, .{.key = 14, .bounds = .{334.0, 4.0, w - 340.0, 22.0},
         .text = TextView(status_text[:]), .size = 12, .vertical_align = .TextAlignCenter})
 
     // Runtime header flags & stack extent panel.
-    Box.Draw(session, .{.key = 20, .bounds = .{6.0, 30.0, w - 12.0, 56.0}, .fill = panel_bg})
-    Box.Draw(session, .{.key = 21, .bounds = .{6.0, 85.0, w - 12.0, 1.0}, .fill = dark})
+    WidgetViews.DrawBox(session, .{.key = 20, .bounds = .{6.0, 30.0, w - 12.0, 56.0}, .fill = panel_bg})
+    WidgetViews.DrawBox(session, .{.key = 21, .bounds = .{6.0, 85.0, w - 12.0, 1.0}, .fill = dark})
 
     mc_lbl := ifx (edit_rt & Model.MustCompile) != 0 then "[x] MUSTCOMPILE" else "[ ] MUSTCOMPILE"
-    if Button.Draw(session, .{.key = 22, .bounds = .{10.0, 34.0, 128.0, 22.0}, .label = mc_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 22, .bounds = .{10.0, 34.0, 128.0, 22.0}, .label = mc_lbl}) > 0 {
         edit_rt = edit_rt ^ Model.MustCompile
     }
     dc_lbl := ifx (edit_rt & Model.DontCompile) != 0 then "[x] DONTCOMPILE" else "[ ] DONTCOMPILE"
-    if Button.Draw(session, .{.key = 23, .bounds = .{142.0, 34.0, 128.0, 22.0}, .label = dc_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 23, .bounds = .{142.0, 34.0, 128.0, 22.0}, .label = dc_lbl}) > 0 {
         edit_rt = edit_rt ^ Model.DontCompile
     }
     sm_lbl := ifx (edit_rt & Model.ShareMp) != 0 then "[x] SHAREMP" else "[ ] SHAREMP"
-    if Button.Draw(session, .{.key = 24, .bounds = .{274.0, 34.0, 102.0, 22.0}, .label = sm_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 24, .bounds = .{274.0, 34.0, 102.0, 22.0}, .label = sm_lbl}) > 0 {
         edit_rt = edit_rt ^ Model.ShareMp
     }
     dm_lbl := ifx (edit_rt & Model.DynMod) != 0 then "[x] DYNMOD" else "[ ] DYNMOD"
-    if Button.Draw(session, .{.key = 25, .bounds = .{380.0, 34.0, 96.0, 22.0}, .label = dm_lbl}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 25, .bounds = .{380.0, 34.0, 96.0, 22.0}, .label = dm_lbl}) > 0 {
         edit_rt = edit_rt ^ Model.DynMod
     }
 
-    Text.Draw(session, .{.key = 26, .bounds = .{484.0, 34.0, 48.0, 22.0},
+    WidgetViews.DrawText(session, .{.key = 26, .bounds = .{484.0, 34.0, 48.0, 22.0},
         .text = "Stack:", .size = 12, .vertical_align = .TextAlignCenter})
-    sr := Field.Draw(session, Field.StateProps(ss_field, .{.key = 27, .focus_id = 27,
-        .bounds = .{534.0, 34.0, w - 546.0, 22.0}, .max_bytes = 20, .input = f_in}))
-    unused Field.StateApplyResult(*ss_field, sr)
+    sr := WidgetViews.BindField(session, *ss_field, .{.key = 27, .focus_id = 27,
+        .bounds = .{534.0, 34.0, w - 546.0, 22.0}, .max_bytes = 20, .input = f_in})
     if sr.committed { SaveDisHeader() }
 
-    Text.Draw(session, .{.key = 28, .bounds = .{10.0, 60.0, w - 20.0, 20.0},
+    WidgetViews.DrawText(session, .{.key = 28, .bounds = .{10.0, 60.0, w - 20.0, 20.0},
         .text = TextView(info_line[:]), .size = 11, .vertical_align = .TextAlignCenter})
 
     // Disassembly TextArea.
-    ta_res := TextArea.Draw(session, .{
+    ta_res := WidgetViews.DrawArea(session, .{
         .key = 40,
         .focus_id = 40,
         .bounds = .{6.0, 92.0, w - 12.0, h - 98.0},

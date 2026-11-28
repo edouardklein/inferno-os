@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 // Port of Inferno's Snake (appl/wm/snake.b). See ../../NOTICE.
 // The arrow keys steer, p pauses until the next key and q quits. After a
 // crash the next key starts another game. `wm/snake seed.log` replays a game
@@ -132,22 +133,22 @@ Advance :: (now: s64) {
 }
 
 Ridge :: (session: Session, key: u64, x: float32, y: float32, width: float32, height: float32) {
-    Box.Draw(session, .{.key = key, .bounds = .{x, y, width, 1.0}, .fill = light})
-    Box.Draw(session, .{.key = key + 1, .bounds = .{x, y, 1.0, height}, .fill = light})
-    Box.Draw(session, .{.key = key + 2, .bounds = .{x + 1.0, y + 1.0, width - 2.0, 1.0}, .fill = dark})
-    Box.Draw(session, .{.key = key + 3, .bounds = .{x + 1.0, y + 1.0, 1.0, height - 2.0}, .fill = dark})
-    Box.Draw(session, .{.key = key + 4, .bounds = .{x + 1.0, y + height - 2.0, width - 2.0, 1.0}, .fill = light})
-    Box.Draw(session, .{.key = key + 5, .bounds = .{x + width - 2.0, y + 1.0, 1.0, height - 2.0}, .fill = light})
-    Box.Draw(session, .{.key = key + 6, .bounds = .{x, y + height - 1.0, width, 1.0}, .fill = dark})
-    Box.Draw(session, .{.key = key + 7, .bounds = .{x + width - 1.0, y, 1.0, height}, .fill = dark})
+    WidgetViews.DrawBox(session, .{.key = key, .bounds = .{x, y, width, 1.0}, .fill = light})
+    WidgetViews.DrawBox(session, .{.key = key + 1, .bounds = .{x, y, 1.0, height}, .fill = light})
+    WidgetViews.DrawBox(session, .{.key = key + 2, .bounds = .{x + 1.0, y + 1.0, width - 2.0, 1.0}, .fill = dark})
+    WidgetViews.DrawBox(session, .{.key = key + 3, .bounds = .{x + 1.0, y + 1.0, 1.0, height - 2.0}, .fill = dark})
+    WidgetViews.DrawBox(session, .{.key = key + 4, .bounds = .{x + 1.0, y + height - 2.0, width - 2.0, 1.0}, .fill = light})
+    WidgetViews.DrawBox(session, .{.key = key + 5, .bounds = .{x + width - 2.0, y + 1.0, 1.0, height - 2.0}, .fill = light})
+    WidgetViews.DrawBox(session, .{.key = key + 6, .bounds = .{x, y + height - 1.0, width, 1.0}, .fill = dark})
+    WidgetViews.DrawBox(session, .{.key = key + 7, .bounds = .{x + width - 1.0, y, 1.0, height}, .fill = dark})
 }
 
 // A Tk oval: the fill inside a 1-pixel black outline.
 Oval :: (session: Session, key: u64, cell: s32, inset: float32, fill: Color) {
     x := cast(float32)(OriginX + (cell % Snake.Columns) * Snake.CellSize) + 4.5
     y := cast(float32)(OriginY + (cell / Snake.Columns) * Snake.CellSize) + 4.5
-    Shape.Circle(session, .{.key = key, .center = .{x, y}, .radius = 4.5 + inset, .fill = black})
-    Shape.Circle(session, .{.key = key + 4096, .center = .{x, y}, .radius = 3.5 + inset, .fill = fill})
+    WidgetViews.DrawCircle(session, .{.key = key, .center = .{x, y}, .radius = 4.5 + inset, .fill = black})
+    WidgetViews.DrawCircle(session, .{.key = key + 4096, .center = .{x, y}, .radius = 3.5 + inset, .fill = fill})
 }
 
 Draw :: (frame: Surface.Frame) {
@@ -156,21 +157,21 @@ Draw :: (frame: Surface.Frame) {
     TakeKeys(session)
     Advance(now)
 
-    Box.Draw(session, .{.key = 1, .bounds = .{0.0, 0.0, cast(float32)Width, cast(float32)Height}, .fill = grey})
+    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, cast(float32)Width, cast(float32)Height}, .fill = grey})
     digits: [24]u8
     label: Vec(u8)
     defer VecFree(label)
     if table.ready {
         unused BuilderAppend(label, "High: ")
         unused BuilderAppend(label, FormatInteger(cast(s64)high, digits[:]))
-        Text.Draw(session, .{.key = 2, .bounds = .{3.0, 0.0, 130.0, cast(float32)HeaderHeight},
+        WidgetViews.DrawText(session, .{.key = 2, .bounds = .{3.0, 0.0, 130.0, cast(float32)HeaderHeight},
             .text = TextView(label[:]), .size = 12})
     }
     score: Vec(u8)
     defer VecFree(score)
     unused BuilderAppend(score, "Score: ")
     unused BuilderAppend(score, FormatInteger(cast(s64)game.score, digits[:]))
-    Text.Draw(session, .{.key = 3, .bounds = .{137.0, 0.0, 134.0, cast(float32)HeaderHeight},
+    WidgetViews.DrawText(session, .{.key = 3, .bounds = .{137.0, 0.0, 134.0, cast(float32)HeaderHeight},
         .text = TextView(score[:]), .size = 12, .align = .TextAlignEnd})
     Ridge(session, 4, 0.0, cast(float32)HeaderHeight, cast(float32)Width, cast(float32)(Height - HeaderHeight))
 
@@ -178,7 +179,7 @@ Draw :: (frame: Surface.Frame) {
         item := game.items[index]
         key := cast(u64)(16 + index)
         if item.kind == Snake.ItemRectangle {
-            Box.Draw(session, .{.key = key, .bounds = .{
+            WidgetViews.DrawBox(session, .{.key = key, .bounds = .{
                 cast(float32)(OriginX + (item.cell % Snake.Columns) * Snake.CellSize),
                 cast(float32)(OriginY + (item.cell / Snake.Columns) * Snake.CellSize),
                 cast(float32)Snake.CellSize, cast(float32)Snake.CellSize}, .fill = blue})

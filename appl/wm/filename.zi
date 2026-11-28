@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 // File Chooser, ported from appl/wm/filename.b and appl/lib/selectfile.b.
 Surface :: #import "kryon/host/surface";
 Box :: #import "kryon/box";
@@ -54,6 +55,7 @@ last_click_row: s32 = -1;
 last_click_ms: s64 = 0;
 
 accepted: bool;
+completed: bool;
 result_bytes: Vec(u8);
 
 FreeColumn :: (col: *Column) {
@@ -321,6 +323,7 @@ ClickEntry :: (cno: s64, row: s32) {
 
 Accept :: () {
     accepted = true;
+    completed = true;
     VecClear(result_bytes);
     unused BuilderAppend(result_bytes, TextView(path_bytes[:path_field.length]));
     Surface.Close();
@@ -328,6 +331,7 @@ Accept :: () {
 
 Cancel :: () {
     accepted = false;
+    completed = true;
     VecClear(result_bytes);
     Surface.Close();
 }
@@ -335,7 +339,7 @@ Cancel :: () {
 Draw :: (frame: Surface.Frame) {
     session: Session = .{frame.slot, frame.epoch};
     bounds := TreeRootBounds(session);
-    Box.Draw(session, .{.key = 1, .bounds = bounds, .fill = .{242, 244, 248, 255}});
+    WidgetViews.DrawBox(session, .{.key = 1, .bounds = bounds, .fill = .{242, 244, 248, 255}});
 
     typed: [256]u8;
     text := TypedTextTake(session, typed[:]);
@@ -357,7 +361,7 @@ Draw :: (frame: Surface.Frame) {
 
     // Draw Miller columns inside a horizontal scroll view.
     if cols_area.width > 32.0 && cols_area.height > 40.0 {
-        Box.Draw(session, .{.key = 2, .bounds = cols_area, .fill = .{224, 228, 235, 255}});
+        WidgetViews.DrawBox(session, .{.key = 2, .bounds = cols_area, .fill = .{224, 228, 235, 255}});
         total_w := cast(s32)(cast(float32)(columns.count + 1) * ColumnWidth);
         if scroll_to_end {
             scroll_to_end = false;
@@ -365,7 +369,7 @@ Draw :: (frame: Surface.Frame) {
             if want < 0 { want = 0; }
             scroll_x = want;
         }
-        horiz := Scroll.Draw(session, .{.key = 3, .bounds = cols_area, .horizontal = true, .content_width = total_w, .scroll_offset = scroll_x, .immediate_wheel = true, .manual_scroll = true});
+        horiz := WidgetViews.DrawScroll(session, .{.key = 3, .bounds = cols_area, .horizontal = true, .content_width = total_w, .scroll_offset = scroll_x, .immediate_wheel = true, .manual_scroll = true});
         scroll_x = horiz.scroll_offset;
 
         col_h := horiz.viewport.height;
@@ -376,14 +380,14 @@ Draw :: (frame: Surface.Frame) {
             cx := horiz.content.x + cast(float32)cno * ColumnWidth;
             cy := horiz.viewport.y;
             base_key := cast(u64)(1000 + cno * 10000);
-            Box.Draw(session, .{.key = base_key, .bounds = .{cx, cy, ColumnWidth - 2.0, col_h}, .fill = .{255, 255, 255, 255}});
-            Box.Draw(session, .{.key = base_key + 1, .bounds = .{cx, cy, ColumnWidth - 2.0, HeaderHeight}, .fill = .{24, 28, 38, 255}});
-            Label.Draw(session, .{.key = base_key + 2, .bounds = .{cx + 6.0, cy + 4.0, ColumnWidth - 14.0, HeaderHeight - 6.0}, .text = ColumnTitle(*columns[cno])});
+            WidgetViews.DrawBox(session, .{.key = base_key, .bounds = .{cx, cy, ColumnWidth - 2.0, col_h}, .fill = .{255, 255, 255, 255}});
+            WidgetViews.DrawBox(session, .{.key = base_key + 1, .bounds = .{cx, cy, ColumnWidth - 2.0, HeaderHeight}, .fill = .{24, 28, 38, 255}});
+            WidgetViews.DrawText(session, .{.key = base_key + 2, .bounds = .{cx + 6.0, cy + 4.0, ColumnWidth - 14.0, HeaderHeight - 6.0}, .text = ColumnTitle(*columns[cno])});
 
             list_rect: Rectangle = .{cx, cy + HeaderHeight, ColumnWidth - 2.0, col_h - HeaderHeight};
             if list_rect.height > 8.0 {
                 content_h := cast(s32)(cast(float32)columns[cno].entries.count * RowHeight);
-                vert := Scroll.Draw(session, .{.key = base_key + 3, .bounds = list_rect, .content_height = content_h, .scroll_offset = columns[cno].scroll_y, .immediate_wheel = true, .manual_scroll = true});
+                vert := WidgetViews.DrawScroll(session, .{.key = base_key + 3, .bounds = list_rect, .content_height = content_h, .scroll_offset = columns[cno].scroll_y, .immediate_wheel = true, .manual_scroll = true});
                 columns[cno].scroll_y = vert.scroll_offset;
 
                 for row: cast(s64)0..columns[cno].entries.count-1 {
@@ -392,9 +396,9 @@ Draw :: (frame: Surface.Frame) {
                     row_rect: Rectangle = .{vert.viewport.x, ry, vert.viewport.width, RowHeight};
                     is_sel := columns[cno].selected == cast(s32)row;
                     if is_sel {
-                        Box.Draw(session, .{.key = base_key + 10 + cast(u64)row * 2, .bounds = row_rect, .fill = .{52, 114, 204, 255}});
+                        WidgetViews.DrawBox(session, .{.key = base_key + 10 + cast(u64)row * 2, .bounds = row_rect, .fill = .{52, 114, 204, 255}});
                     }
-                    if Button.Draw(session, .{.key = base_key + 11 + cast(u64)row * 2, .bounds = row_rect, .label = EntryName(*columns[cno].entries[row])}) > 0 {
+                    if WidgetViews.DrawButton(session, .{.key = base_key + 11 + cast(u64)row * 2, .bounds = row_rect, .label = EntryName(*columns[cno].entries[row])}) > 0 {
                         clicked_col = cno;
                         clicked_row = cast(s32)row;
                     }
@@ -412,9 +416,8 @@ Draw :: (frame: Surface.Frame) {
 
     // Filter row
     fy := bounds.y + bounds.height - bottom_h;
-    Label.Draw(session, .{.key = 10, .bounds = .{bounds.x + 8.0, fy + 6.0, 52.0, 24.0}, .text = "Filter:", .size = 14});
-    fedit := Field.Draw(session, Field.StateProps(filter_field, .{.key = 11, .focus_id = 11, .bounds = .{bounds.x + 62.0, fy, bounds.width - 70.0, 32.0}, .placeholder = "Glob patterns (e.g. *.zi *.b)", .max_bytes = 511, .input = TextFieldInputFor(key, mods, text)}));
-    unused Field.StateApplyResult(*filter_field, fedit);
+    WidgetViews.DrawText(session, .{.key = 10, .bounds = .{bounds.x + 8.0, fy + 6.0, 52.0, 24.0}, .text = "Filter:", .size = 14});
+    fedit := WidgetViews.BindField(session, *filter_field, .{.key = 11, .focus_id = 11, .bounds = .{bounds.x + 62.0, fy, bounds.width - 70.0, 32.0}, .placeholder = "Glob patterns (e.g. *.zi *.b)", .max_bytes = 511, .input = TextFieldInputFor(key, mods, text)});
     if fedit.committed {
         M.ParseFilter(TextView(filter_bytes[:filter_field.length]), *patterns);
         DeleteColumnsFrom(0);
@@ -424,9 +427,8 @@ Draw :: (frame: Surface.Frame) {
 
     // Path row + OK / Cancel buttons
     py := fy + 40.0;
-    pedit := Field.Draw(session, Field.StateProps(path_field, .{.key = 12, .focus_id = 12, .bounds = .{bounds.x + 8.0, py, bounds.width - 178.0, 32.0}, .placeholder = "File path", .max_bytes = 1023, .input = TextFieldInputFor(key, mods, text)}));
-    unused Field.StateApplyResult(*path_field, pedit);
-    if pedit.edit.changed {
+    pedit := WidgetViews.BindField(session, *path_field, .{.key = 12, .focus_id = 12, .bounds = .{bounds.x + 8.0, py, bounds.width - 178.0, 32.0}, .placeholder = "File path", .max_bytes = 1023, .input = TextFieldInputFor(key, mods, text)});
+    if pedit.changed {
         VecClear(epath);
         unused BuilderAppend(epath, TextView(path_bytes[:path_field.length]));
         Sync();
@@ -436,11 +438,11 @@ Draw :: (frame: Surface.Frame) {
         return;
     }
 
-    if Button.Draw(session, .{.key = 13, .bounds = .{bounds.x + bounds.width - 162.0, py, 74.0, 32.0}, .label = "OK"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{bounds.x + bounds.width - 162.0, py, 74.0, 32.0}, .label = "OK"}) > 0 {
         Accept();
         return;
     }
-    if Button.Draw(session, .{.key = 14, .bounds = .{bounds.x + bounds.width - 82.0, py, 74.0, 32.0}, .label = "Cancel"}) > 0 {
+    if WidgetViews.DrawButton(session, .{.key = 14, .bounds = .{bounds.x + bounds.width - 82.0, py, 74.0, 32.0}, .label = "Cancel"}) > 0 {
         Cancel();
         return;
     }
@@ -514,5 +516,7 @@ main :: () -> s32 {
     VecFree(bpath);
     VecFree(epath);
     VecFree(result_bytes);
-    return rc;
+    // Closing from a widget callback also stops the pending frame submission.
+    // A completed dialog is successful even when that submission was canceled.
+    return ifx completed then 0 else rc;
 }

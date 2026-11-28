@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 // Port of Inferno's Polyhedra (appl/wm/polyhedra.b), built as polyhedra.zx.
 // See ../../NOTICE. prev and next step through /lib/polyhedra.all, dual shows
 // the dual solid, edges, faces and clear change the drawing, slow and fast
@@ -211,10 +212,10 @@ Bevel :: (session: Session, key: u64, c: Control, sunken: bool) {
     y := cast(float32)c.y
     w := cast(float32)c.width
     h := cast(float32)c.height
-    Box.Draw(session, .{.key = key, .bounds = .{x, y + h - 1.0, w, 1.0}, .fill = lower})
-    Box.Draw(session, .{.key = key + 1, .bounds = .{x + w - 1.0, y, 1.0, h}, .fill = lower})
-    Box.Draw(session, .{.key = key + 2, .bounds = .{x, y, w - 1.0, 1.0}, .fill = upper})
-    Box.Draw(session, .{.key = key + 3, .bounds = .{x, y, 1.0, h - 1.0}, .fill = upper})
+    WidgetViews.DrawBox(session, .{.key = key, .bounds = .{x, y + h - 1.0, w, 1.0}, .fill = lower})
+    WidgetViews.DrawBox(session, .{.key = key + 1, .bounds = .{x + w - 1.0, y, 1.0, h}, .fill = lower})
+    WidgetViews.DrawBox(session, .{.key = key + 2, .bounds = .{x, y, w - 1.0, 1.0}, .fill = upper})
+    WidgetViews.DrawBox(session, .{.key = key + 3, .bounds = .{x, y, 1.0, h - 1.0}, .fill = upper})
 }
 
 DrawControl :: (session: Session, index: s32, pointer: PointerFrame) {
@@ -223,22 +224,22 @@ DrawControl :: (session: Session, index: s32, pointer: PointerFrame) {
     over := Inside(pointer.x, pointer.y, c.x, c.y, c.width, c.height)
     if c.check {
         box: Control = .{c.x + 3, c.y + 3, 12, 12, "", false}
-        Box.Draw(session, .{.key = key, .bounds = .{cast(float32)box.x, cast(float32)box.y, 12.0, 12.0},
+        WidgetViews.DrawBox(session, .{.key = key, .bounds = .{cast(float32)box.x, cast(float32)box.y, 12.0, 12.0},
             .fill = ifx over then pressed_face else grey})
         Bevel(session, key + 1, box, true)
         if Checked(index) {
-            Text.Draw(session, .{.key = key + 5, .bounds = .{cast(float32)box.x, cast(float32)box.y, 12.0, 12.0},
+            WidgetViews.DrawText(session, .{.key = key + 5, .bounds = .{cast(float32)box.x, cast(float32)box.y, 12.0, 12.0},
                 .text = "✔", .size = 11, .align = .TextAlignCenter, .vertical_align = .TextAlignCenter})
         }
-        Text.Draw(session, .{.key = key + 6, .bounds = .{cast(float32)(c.x + 20), cast(float32)c.y,
+        WidgetViews.DrawText(session, .{.key = key + 6, .bounds = .{cast(float32)(c.x + 20), cast(float32)c.y,
             cast(float32)(c.width - 20), cast(float32)c.height}, .text = c.label, .size = 12,
             .vertical_align = .TextAlignCenter})
         return
     }
-    Box.Draw(session, .{.key = key, .bounds = .{cast(float32)c.x, cast(float32)c.y, cast(float32)c.width,
+    WidgetViews.DrawBox(session, .{.key = key, .bounds = .{cast(float32)c.x, cast(float32)c.y, cast(float32)c.width,
         cast(float32)c.height}, .fill = ifx over then pressed_face else grey})
     Bevel(session, key + 1, c, held == index && over)
-    Text.Draw(session, .{.key = key + 6, .bounds = .{cast(float32)c.x, cast(float32)c.y, cast(float32)c.width,
+    WidgetViews.DrawText(session, .{.key = key + 6, .bounds = .{cast(float32)c.x, cast(float32)c.y, cast(float32)c.width,
         cast(float32)c.height}, .text = c.label, .size = 12, .align = .TextAlignCenter,
         .vertical_align = .TextAlignCenter})
 }
@@ -248,19 +249,19 @@ DrawMenu :: (session: Session, pointer: PointerFrame) {
     top := MenuTop()
     rows := ifx Count() < MenuRows then Count() else MenuRows
     frame: Control = .{left - 3, top - 3, MenuWidth() + 6, rows * MenuRow + 6, "", false}
-    Box.Draw(session, .{.key = 3000, .bounds = .{cast(float32)frame.x, cast(float32)frame.y,
+    WidgetViews.DrawBox(session, .{.key = 3000, .bounds = .{cast(float32)frame.x, cast(float32)frame.y,
         cast(float32)frame.width, cast(float32)frame.height}, .fill = grey})
     Bevel(session, 3001, frame, false)
     for row: cast(s32)0..rows-1 {
         top_y := top + row * MenuRow
         if Inside(pointer.x, pointer.y, left, top_y, MenuWidth(), MenuRow) {
-            Box.Draw(session, .{.key = cast(u64)(3010 + row * 4), .bounds = .{cast(float32)left, cast(float32)top_y,
+            WidgetViews.DrawBox(session, .{.key = cast(u64)(3010 + row * 4), .bounds = .{cast(float32)left, cast(float32)top_y,
                 cast(float32)MenuWidth(), cast(float32)MenuRow}, .fill = pressed_face})
         }
         label: Vec(u8)
         defer VecFree(label)
         MenuLabel(cast(s64)(menu_offset + row), *label)
-        Text.Draw(session, .{.key = cast(u64)(3011 + row * 4), .bounds = .{cast(float32)(left + 4), cast(float32)top_y,
+        WidgetViews.DrawText(session, .{.key = cast(u64)(3011 + row * 4), .bounds = .{cast(float32)(left + 4), cast(float32)top_y,
             cast(float32)(MenuWidth() - 8), cast(float32)MenuRow}, .text = TextView(label[:]), .size = 12,
             .vertical_align = .TextAlignCenter})
     }
@@ -285,9 +286,9 @@ Draw :: (frame: Surface.Frame) {
     Render.Draw(current, showing_dual, solid, *animation, *motion, *canvas, options)
 
     pointer := PointerSample(session)
-    Box.Draw(session, .{.key = 1, .bounds = bounds, .fill = grey})
+    WidgetViews.DrawBox(session, .{.key = 1, .bounds = bounds, .fill = grey})
     for index: cast(s32)0..Controls-1 { DrawControl(session, index, pointer) }
-    Text.Draw(session, .{.key = 2, .bounds = .{0.0, 58.0, cast(float32)Width, 14.0}, .text = TextView(title[:]),
+    WidgetViews.DrawText(session, .{.key = 2, .bounds = .{0.0, 58.0, cast(float32)Width, 14.0}, .text = TextView(title[:]),
         .size = 12, .align = .TextAlignCenter, .vertical_align = .TextAlignCenter})
     Render.Show(session, *canvas, PanelLeft, PanelTop)
     if menu_open { DrawMenu(session, pointer) }

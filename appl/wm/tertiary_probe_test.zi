@@ -1,3 +1,4 @@
+WidgetViews :: #import "widget_views";
 Surface :: #import "kryon/host/surface";
 Box :: #import "kryon/box";
 #import "kryon/geometry"
@@ -94,7 +95,7 @@ Draw :: (frame: Surface.Frame) {
         }
     }
 
-    unused Box.Draw(session, .{.key = 1, .bounds = .{0.0, 0.0, cast(float32)Width, cast(float32)Height},
+    unused WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, cast(float32)Width, cast(float32)Height},
                                .fill = .{48, 128, 84, 255}});
 }
 

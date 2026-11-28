@@ -1,0 +1,41 @@
+Map :: #import "color_map";
+Guest :: #import "taijios_draw";
+#import "kryon/session";
+#import "kryon/tree_input";
+#import "std/vec";
+
+StatusHeight :: 24;
+selected: s32 = -1;
+selected_rgb: Map.RGB;
+exact: bool;
+drag: bool;
+label: [128]u8;
+
+Observe :: (session: Session, width: s32, height: s32) {
+    if width <= 0 || height <= 0 { return }
+    pointer := PointerSample(session);
+    index := Map.IndexAt(cast(s32)pointer.x, cast(s32)pointer.y - StatusHeight, width, height);
+    if pointer.pressed {
+        drag = index >= 0;
+        if drag { selected = index; selected_rgb = Map.At(index); exact = true }
+    }
+    if drag && index < 0 && (pointer.down || pointer.released) {
+        sample := Guest.SampleGuestPointer();
+        if sample >= 0 {
+            selected_rgb = Map.Unpack(sample);
+            selected, exact = Map.Nearest(selected_rgb);
+        }
+    }
+    if !pointer.down { drag = false }
+}
+
+Label :: () -> string {
+    status: Vec(u8);
+    defer VecFree(status);
+    if selected < 0 { unused BuilderAppend(status, "col:") }
+    else { Map.Describe(*status, selected, selected_rgb, exact) }
+    count := status.count;
+    if count > label.count { count = label.count }
+    for i: 0 .. count - 1 { label[i] = status[i] }
+    return TextView(label[:count]);
+}
