@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Compose Audio Player, AVI Player, Fractal Browser and the Collide toolbar in
+  TSX. Preserve native audio streaming, AVI decoding, fractal calculations and
+  simulation drawing, with existing controls and pointer behavior.
+
 - Move File Chooser, Dis Module Manager and the VT toolbar layout and event
   wiring into TSX, preserving native browsing, parsing and terminal rendering. Compose
   nested chooser scroll regions through TSX callbacks, bind caller-owned edit

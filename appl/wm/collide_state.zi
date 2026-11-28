@@ -174,8 +174,7 @@ DrawSurround :: (session: Session) {
     DrawEdge(session, 111, -h,  h, -h, -h,  h,  h)
 }
 
-Draw :: (frame: Surface.Frame) {
-    session: Session = .{frame.slot, frame.epoch}
+DrawScene :: (session: Session) {
 
     // Advance one frame of simulation and any active zoom.
     Collide.Step(*game, 1.0)
@@ -205,37 +204,24 @@ Draw :: (frame: Surface.Frame) {
             .fill = .{obj.r, obj.g, obj.b, 255}})
     }
 
-    // Toolbar background and two rows of buttons matching collide.b's winconfig.
-    WidgetViews.DrawBox(session, .{.key = 2, .bounds = .{0.0, 0.0,
-        cast(float32)Width, cast(float32)BarH}, .fill = grey})
-    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{4.0, 2.0, 80.0, 20.0}, .label = "zoomin"}) > 0 {
-        zoom_delta = InitObjD / 250.0
+}
+
+Zoom :: (direction: s32) {
+    if direction > 0 { zoom_delta = InitObjD / 250.0; }
+    else if direction < 0 { zoom_delta = -(InitObjD / 250.0); }
+    else { zoom_delta = 0.0; }
+}
+ChangeSpeed :: (direction: s32) {
+    if direction < 0 && speed_step > 0 {
+        speed_step -= 1; game.vf *= 0.8; Collide.Retime(*game, 0.8);
+    } else if direction > 0 && speed_step < 16 {
+        speed_step += 1; game.vf *= 1.25; Collide.Retime(*game, 1.25);
     }
-    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{216.0, 2.0, 80.0, 20.0}, .label = "stop"}) > 0 {
-        zoom_delta = 0.0
-    }
-    if WidgetViews.DrawButton(session, .{.key = 12, .bounds = .{428.0, 2.0, 80.0, 20.0}, .label = "zoomout"}) > 0 {
-        zoom_delta = -(InitObjD / 250.0)
-    }
-    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{4.0, 26.0, 80.0, 20.0}, .label = "slow"}) > 0 {
-        if speed_step > 0 {
-            speed_step -= 1
-            game.vf *= 0.8
-            Collide.Retime(*game, 0.8)
-        }
-    }
-    if WidgetViews.DrawButton(session, .{.key = 14, .bounds = .{216.0, 26.0, 80.0, 20.0}, .label = "objects"}) > 0 {
-        add_batch = add_batch >> 1
-        if add_batch <= 0 { add_batch = 1 }
-        unused Collide.ObjInit(*game, *random, add_batch, add_batch)
-    }
-    if WidgetViews.DrawButton(session, .{.key = 15, .bounds = .{428.0, 26.0, 80.0, 20.0}, .label = "fast"}) > 0 {
-        if speed_step < 16 {
-            speed_step += 1
-            game.vf *= 1.25
-            Collide.Retime(*game, 1.25)
-        }
-    }
+}
+AddObjects :: () {
+    add_batch = add_batch >> 1;
+    if add_batch <= 0 { add_batch = 1; }
+    unused Collide.ObjInit(*game, *random, add_batch, add_batch);
 }
 
 Usage :: () -> s32 {
@@ -243,8 +229,7 @@ Usage :: () -> s32 {
     return 1
 }
 
-#program_export
-main :: () -> s32 {
+Run :: (draw: Surface.Draw) -> s32 {
     Rand.Seed(*random, Now())
     b := Collide.RandomInt(*random, 16, 32)
     v := b
@@ -312,5 +297,5 @@ main :: () -> s32 {
 
     Collide.GrInit(*game, Collide.DefaultTrack)
     unused Collide.ObjInit(*game, *random, b, v)
-    return Surface.Run(.{.title = "Collide", .width = Width, .height = Height}, Draw, 25)
+    return Surface.Run(.{.title = "Collide", .width = Width, .height = Height}, draw, 25)
 }

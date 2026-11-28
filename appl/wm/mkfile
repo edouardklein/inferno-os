@@ -150,11 +150,11 @@ bounce.zx: bounce.zi bounce_model.zi inferno_rand.zi ../cmd/taijios_io.zi ../cmd
 c4.zx: c4.zi c4_model.zi inferno_rand.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi widget_views.tsx ziran.toml ziran.lock mkfile
 	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_clock --entry c4:main -o $target c4.zi
 
-collide.zx: collide.zi collide_model.zi inferno_rand.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi widget_views.tsx ziran.toml ziran.lock mkfile
-	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --entry collide:main -o $target collide.zi
+collide.zx: collide.tsx collide_state.zi collide_model.zi inferno_rand.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi widget_views.tsx ziran.toml ziran.lock mkfile
+	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --entry collide:main -o $target collide.tsx
 
-mand.zx: mand.zi mand_model.zi ../cmd/taijios_args.zi widget_views.tsx ziran.toml ziran.lock mkfile
-	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_args --entry mand:main -o $target mand.zi
+mand.zx: mand.tsx mand_state.zi mand_model.zi ../cmd/taijios_args.zi ziran.toml ziran.lock mkfile
+	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_args --entry mand:main -o $target mand.tsx
 
 reversi.zx: reversi.zi reversi_model.zi inferno_rand.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi widget_views.tsx ziran.toml ziran.lock mkfile
 	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_clock --entry reversi:main -o $target reversi.zi
@@ -165,11 +165,11 @@ edit.zx: edit.zi edit_model.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cm
 unibrowse.zx: unibrowse.zi unibrowse_model.zi ../cmd/taijios_io.zi ../cmd/taijios_process.zi ../cmd/taijios_namespace.zi widget_views.tsx ziran.toml ziran.lock mkfile
 	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_process --bind-host taijios_namespace --entry unibrowse:main -o $target unibrowse.zi
 
-avi.zx: avi.zi avi_model.zi ../lib/riff.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi ../cmd/taijios_process.zi ../cmd/taijios_namespace.zi widget_views.tsx ziran.toml ziran.lock mkfile
-	ziran bundle --project --module-path ../cmd --module-path ../lib --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_clock --bind-host taijios_process --bind-host taijios_namespace --entry avi:main -o $target avi.zi
+avi.zx: avi.tsx avi_state.zi avi_model.zi ../lib/riff.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi ../cmd/taijios_process.zi ../cmd/taijios_namespace.zi ziran.toml ziran.lock mkfile
+	ziran bundle --project --module-path ../cmd --module-path ../lib --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_clock --bind-host taijios_process --bind-host taijios_namespace --entry avi:main -o $target avi.tsx
 
-wmplay.zx: wmplay.zi wmplay_model.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_process.zi ../cmd/taijios_namespace.zi widget_views.tsx ziran.toml ziran.lock mkfile
-	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_process --bind-host taijios_namespace --entry wmplay:main -o $target wmplay.zi
+wmplay.zx: wmplay.tsx wmplay_state.zi wmplay_model.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_process.zi ../cmd/taijios_namespace.zi ziran.toml ziran.lock mkfile
+	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_process --bind-host taijios_namespace --entry wmplay:main -o $target wmplay.tsx
 
 sendmail.zx: sendmail.zi sendmail_model.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_dial.zi ../cmd/taijios_process.zi ../cmd/taijios_namespace.zi widget_views.tsx ziran.toml ziran.lock mkfile
 	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_dial --bind-host taijios_process --bind-host taijios_namespace --entry sendmail:main -o $target sendmail.zi

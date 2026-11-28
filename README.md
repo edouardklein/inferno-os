@@ -184,11 +184,13 @@ execution.
 ### Build and run ZX Stopwatch
 
 Stopwatch is a Kryon app. Its screen is composed in `appl/wm/stopwatch.tsx`;
-elapsed time and the three lap values live in `stopwatch_state.zi`. Counter,
-Colors, Date, Image Viewer, File Chooser, Dis Module Manager and the VT toolbar
-also compose their widgets in TSX and import Ziran state modules. VT keeps its
-terminal cell renderer in native code. The remaining bundled games and tools
-render through `widget_views.tsx`, a public TSX widget boundary; their layout and application
+elapsed time and the three lap values live in `stopwatch_state.zi`. Clock,
+Counter, Colors, Date, Image Viewer, File Chooser, Dis Module Manager, Audio
+Player, AVI Player and Fractal Browser also compose their widgets in TSX and
+import Ziran state modules. VT and Collide compose their toolbars in TSX and
+keep terminal cell and simulation rendering in native code. The remaining
+bundled games and tools render through `widget_views.tsx`, a public TSX widget
+boundary; their layout and application
 logic still live in native Ziran. Text fields bind their caller-owned state
 through the TSX component. Rill is a separately maintained desktop package and
 its layout has not been migrated here.

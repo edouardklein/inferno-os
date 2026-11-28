@@ -1,4 +1,3 @@
-WidgetViews :: #import "widget_views";
 // Port of Inferno's Mand (appl/wm/mand.b), built as mand.zx. See ../../NOTICE.
 // usage: wm/mand [R [G [B]]]
 // Mandelbrot/Julia fractal browser:
@@ -6,10 +5,7 @@ WidgetViews :: #import "widget_views";
 // button 2 - (from mandel only) show julia at point
 // button 3 - zoom out
 Surface :: #import "kryon/host/surface";
-Box :: #import "kryon/box";
-Text :: #import "kryon/text";
 Field :: #import "kryon/text_field";
-ImageWidget :: #import "kryon/image";
 Model :: #import "mand_model";
 Args :: #import "taijios_args";
 #import "kryon/bitmap_image"
@@ -137,13 +133,6 @@ HandleInput :: (session: Session) {
     p2 := TertiaryPointerSample(session)
     p3 := SecondaryPointerSample(session)
 
-    // Fill checkbutton on top-right.
-    if p1.released && !dragging && Inside(p1.x, p1.y, 342, 3, 60, 22) {
-        params.fill = !params.fill
-        RestartCalc()
-        return
-    }
-
     // Button 1: drag rectangle to zoom into.
     if p1.pressed && Inside(p1.x, p1.y, CanvasX, CanvasY, CanvasW, CanvasH) {
         dragging = true
@@ -191,24 +180,12 @@ HandleInput :: (session: Session) {
     }
 }
 
-DrawSunkenBorder :: (session: Session, key: u64, x: float32, y: float32, w: float32, h: float32) {
-    // 3-pixel sunken relief frame matching Tk's -bd 3 -relief sunken.
-    WidgetViews.DrawBox(session, .{.key = key, .bounds = .{x, y, w, 3.0}, .fill = dark})
-    WidgetViews.DrawBox(session, .{.key = key + 1, .bounds = .{x, y, 3.0, h}, .fill = dark})
-    WidgetViews.DrawBox(session, .{.key = key + 2, .bounds = .{x, y + h - 3.0, w, 3.0}, .fill = light})
-    WidgetViews.DrawBox(session, .{.key = key + 3, .bounds = .{x + w - 3.0, y, 3.0, h}, .fill = light})
-}
-
-Draw :: (frame: Surface.Frame) {
-    session: Session = .{frame.slot, frame.epoch}
-
-    typed: [64]u8
-    text := TypedTextTake(session, typed[:])
+typed_bytes: [64]u8;
+Prepare :: (session: Session) -> Field.Input {
+    text := TypedTextTake(session, typed_bytes[:])
     key := KeyboardTake(session)
     mods := KeyboardModifiers(session)
     input := TextFieldInputFor(key, mods, text)
-
-    HandleInput(session)
 
     // Advance fractal calculation slice and upload bitmap when changed.
     if !calc.done {
@@ -226,60 +203,18 @@ Draw :: (frame: Surface.Frame) {
         texture_dirty = false
     }
 
-    // Top bar: Depth label, entry, and Fill checkbutton.
-    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, cast(float32)Width, cast(float32)Height}, .fill = grey})
-    WidgetViews.DrawText(session, .{.key = 2, .bounds = .{4.0, 4.0, 44.0, 20.0}, .text = "Depth",
-        .size = 12, .vertical_align = .TextAlignCenter})
-    edit := WidgetViews.BindField(session, *depth_field, .{.key = 10, .focus_id = 10,
-        .bounds = .{50.0, 3.0, 286.0, 22.0}, .max_bytes = 15, .input = input})
-    if edit.committed {
-        div := Number(TextView(depth_bytes[:depth_field.length]))
-        if div < 1 { div = 1 }
-        params.kdivisor = div
-        RestartCalc()
-    }
-
-    // Fill checkbutton indicator and label.
-    WidgetViews.DrawBox(session, .{.key = 20, .bounds = .{346.0, 8.0, 12.0, 12.0}, .fill = light})
-    WidgetViews.DrawBox(session, .{.key = 21, .bounds = .{346.0, 8.0, 12.0, 1.0}, .fill = dark})
-    WidgetViews.DrawBox(session, .{.key = 22, .bounds = .{346.0, 8.0, 1.0, 12.0}, .fill = dark})
-    WidgetViews.DrawBox(session, .{.key = 23, .bounds = .{346.0, 19.0, 12.0, 1.0}, .fill = black})
-    WidgetViews.DrawBox(session, .{.key = 24, .bounds = .{357.0, 8.0, 1.0, 12.0}, .fill = black})
-    if params.fill {
-        WidgetViews.DrawBox(session, .{.key = 25, .bounds = .{349.0, 11.0, 6.0, 6.0}, .fill = check_fill})
-    }
-    WidgetViews.DrawText(session, .{.key = 26, .bounds = .{362.0, 4.0, 40.0, 20.0}, .text = "Fill",
-        .size = 12, .vertical_align = .TextAlignCenter})
-
-    // Sunken canvas frame and fractal bitmap.
-    DrawSunkenBorder(session, 30, 0.0, cast(float32)BarH,
-        cast(float32)(CanvasW + Border * 2), cast(float32)(CanvasH + Border * 2))
-    if texture.id != cast(u32)0 {
-        WidgetViews.DrawImage(session, .{.key = 40, .texture = texture,
-            .bounds = .{cast(float32)CanvasX, cast(float32)CanvasY,
-                cast(float32)CanvasW, cast(float32)CanvasH},
-            .alt_text = "Fractal", .tint = cast(u32)4294967295, .smooth = false})
-    }
-
-    // White drag selection border while button 1 is held.
-    if dragging {
-        x0 := ifx drag_x0 < drag_x1 then drag_x0 else drag_x1
-        x1 := ifx drag_x0 < drag_x1 then drag_x1 else drag_x0
-        y0 := ifx drag_y0 < drag_y1 then drag_y0 else drag_y1
-        y1 := ifx drag_y0 < drag_y1 then drag_y1 else drag_y0
-        rx := cast(float32)(CanvasX + x0)
-        ry := cast(float32)(CanvasY + y0)
-        rw := cast(float32)(x1 - x0 + 1)
-        rh := cast(float32)(y1 - y0 + 1)
-        WidgetViews.DrawBox(session, .{.key = 50, .bounds = .{rx, ry, rw, 1.0}, .fill = light})
-        WidgetViews.DrawBox(session, .{.key = 51, .bounds = .{rx, ry + rh - 1.0, rw, 1.0}, .fill = light})
-        WidgetViews.DrawBox(session, .{.key = 52, .bounds = .{rx, ry, 1.0, rh}, .fill = light})
-        WidgetViews.DrawBox(session, .{.key = 53, .bounds = .{rx + rw - 1.0, ry, 1.0, rh}, .fill = light})
-    }
+    return input;
 }
 
-#program_export
-main :: () -> s32 {
+CommitDepth :: () {
+    div := Number(TextView(depth_bytes[:depth_field.length]));
+    if div < 1 { div = 1; }
+    params.kdivisor = div;
+    RestartCalc();
+}
+ToggleFill :: () { params.fill = !params.fill; RestartCalc(); }
+
+Run :: (draw: Surface.Draw) -> s32 {
     r_steps: s32 = 6
     g_steps: s32 = 6
     b_steps: s32 = 6
@@ -301,7 +236,7 @@ main :: () -> s32 {
     SetDepthField(1)
     RestartCalc()
 
-    rc := Surface.RunRetained(.{.title = "Fractals", .width = Width, .height = Height}, Draw, 20)
+    rc := Surface.RunRetained(.{.title = "Fractals", .width = Width, .height = Height}, draw, 20)
     Model.CalcFree(*calc)
     VecFree(pixels)
     return rc
