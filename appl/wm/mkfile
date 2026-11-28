@@ -180,11 +180,11 @@ readmail.zx: readmail.zi readmail_model.zi ../cmd/taijios_io.zi ../cmd/taijios_d
 telnet.zx: telnet.zi telnet_model.zi ../cmd/taijios_io.zi ../cmd/taijios_dial.zi widget_views.tsx ziran.toml ziran.lock mkfile
 	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_dial --entry telnet:main -o $target telnet.zi
 
-vt.zx: vt.zi vt_model.zi ../cmd/taijios_io.zi ../cmd/taijios_process.zi ../cmd/taijios_namespace.zi widget_views.tsx ziran.toml ziran.lock mkfile
-	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_process --bind-host taijios_namespace --entry vt:main -o $target vt.zi
+vt.zx: vt.tsx vt_state.zi vt_model.zi ../cmd/taijios_io.zi ../cmd/taijios_process.zi ../cmd/taijios_namespace.zi widget_views.tsx ziran.toml ziran.lock mkfile
+	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_process --bind-host taijios_namespace --entry vt:main -o $target vt.tsx
 
-rt.zx: rt.zi rt_model.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_process.zi ../cmd/taijios_namespace.zi widget_views.tsx ziran.toml ziran.lock mkfile
-	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_process --bind-host taijios_namespace --entry rt:main -o $target rt.zi
+rt.zx: rt.tsx rt_state.zi rt_model.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_process.zi ../cmd/taijios_namespace.zi ziran.toml ziran.lock mkfile
+	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_process --bind-host taijios_namespace --entry rt:main -o $target rt.tsx
 
 brutus.zx: brutus.zi brutus_model.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_process.zi ../cmd/taijios_namespace.zi widget_views.tsx ziran.toml ziran.lock mkfile
 	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_args --bind-host taijios_process --bind-host taijios_namespace --entry brutus:main -o $target brutus.zi
@@ -258,7 +258,7 @@ view.zx: view.tsx view_state.zi image_document.zi image_guest.zi gif_image.zi in
 
 install-view-zx:V: $DISBIN/view.zx
 
-filename.zx: filename.zi filename_model.zi ../cmd/taijios_stat.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi widget_views.tsx ziran.toml ziran.lock mkfile
-	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_stat --bind-host taijios_args --bind-host taijios_clock --entry filename:main -o $target filename.zi
+filename.zx: filename.tsx filename_state.zi filename_model.zi ../cmd/taijios_stat.zi ../cmd/taijios_io.zi ../cmd/taijios_args.zi ../cmd/taijios_clock.zi ziran.toml ziran.lock mkfile
+	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_io --bind-host taijios_stat --bind-host taijios_args --bind-host taijios_clock --entry filename:main -o $target filename.tsx
 
 install-filename-zx:V: $DISBIN/filename.zx

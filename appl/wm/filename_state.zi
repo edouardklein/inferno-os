@@ -1,27 +1,17 @@
-WidgetViews :: #import "widget_views";
 // File Chooser, ported from appl/wm/filename.b and appl/lib/selectfile.b.
 Surface :: #import "kryon/host/surface";
-Box :: #import "kryon/box";
-Button :: #import "kryon/button";
-Label :: #import "kryon/text";
 Field :: #import "kryon/text_field";
-Scroll :: #import "kryon/scroll";
 M :: #import "filename_model";
 IO :: #import "taijios_io";
 Stat :: #import "taijios_stat";
 Args :: #import "taijios_args";
 Clock :: #import "taijios_clock";
-#import "kryon/geometry"
 #import "kryon/session"
-#import "kryon/tree"
 #import "kryon/tree_input"
 #import "kryon/key_input"
 #import "kryon/drawing_props"
 #import "std/vec"
 
-ColumnWidth :: 180.0;
-RowHeight :: 24.0;
-HeaderHeight :: 26.0;
 DoubleClickMillis :: 450;
 
 Entry :: struct {
@@ -336,124 +326,11 @@ Cancel :: () {
     Surface.Close();
 }
 
-Draw :: (frame: Surface.Frame) {
-    session: Session = .{frame.slot, frame.epoch};
-    bounds := TreeRootBounds(session);
-    WidgetViews.DrawBox(session, .{.key = 1, .bounds = bounds, .fill = .{242, 244, 248, 255}});
-
-    typed: [256]u8;
-    text := TypedTextTake(session, typed[:]);
-    key := KeyboardTake(session);
-    mods := KeyboardModifiers(session);
-
-    // Tab expands the path field to the matched browser path (selectfile.b <Key-\t>).
-    if key == KeyTab && bpath.count > 0 {
-        SetPathField(TextView(bpath[:]));
-        key = 0;
-    } else if key == KeyEscape {
-        Cancel();
-        return;
-    }
-
-    // Bottom bar: Filter row and Path + OK/Cancel row.
-    bottom_h: float32 = 82.0;
-    cols_area: Rectangle = .{bounds.x + 8.0, bounds.y + 8.0, bounds.width - 16.0, bounds.height - bottom_h - 14.0};
-
-    // Draw Miller columns inside a horizontal scroll view.
-    if cols_area.width > 32.0 && cols_area.height > 40.0 {
-        WidgetViews.DrawBox(session, .{.key = 2, .bounds = cols_area, .fill = .{224, 228, 235, 255}});
-        total_w := cast(s32)(cast(float32)(columns.count + 1) * ColumnWidth);
-        if scroll_to_end {
-            scroll_to_end = false;
-            want := total_w - cast(s32)cols_area.width;
-            if want < 0 { want = 0; }
-            scroll_x = want;
-        }
-        horiz := WidgetViews.DrawScroll(session, .{.key = 3, .bounds = cols_area, .horizontal = true, .content_width = total_w, .scroll_offset = scroll_x, .immediate_wheel = true, .manual_scroll = true});
-        scroll_x = horiz.scroll_offset;
-
-        col_h := horiz.viewport.height;
-        clicked_col: s64 = -1;
-        clicked_row: s32 = -1;
-
-        for cno: cast(s64)0..columns.count-1 {
-            cx := horiz.content.x + cast(float32)cno * ColumnWidth;
-            cy := horiz.viewport.y;
-            base_key := cast(u64)(1000 + cno * 10000);
-            WidgetViews.DrawBox(session, .{.key = base_key, .bounds = .{cx, cy, ColumnWidth - 2.0, col_h}, .fill = .{255, 255, 255, 255}});
-            WidgetViews.DrawBox(session, .{.key = base_key + 1, .bounds = .{cx, cy, ColumnWidth - 2.0, HeaderHeight}, .fill = .{24, 28, 38, 255}});
-            WidgetViews.DrawText(session, .{.key = base_key + 2, .bounds = .{cx + 6.0, cy + 4.0, ColumnWidth - 14.0, HeaderHeight - 6.0}, .text = ColumnTitle(*columns[cno])});
-
-            list_rect: Rectangle = .{cx, cy + HeaderHeight, ColumnWidth - 2.0, col_h - HeaderHeight};
-            if list_rect.height > 8.0 {
-                content_h := cast(s32)(cast(float32)columns[cno].entries.count * RowHeight);
-                vert := WidgetViews.DrawScroll(session, .{.key = base_key + 3, .bounds = list_rect, .content_height = content_h, .scroll_offset = columns[cno].scroll_y, .immediate_wheel = true, .manual_scroll = true});
-                columns[cno].scroll_y = vert.scroll_offset;
-
-                for row: cast(s64)0..columns[cno].entries.count-1 {
-                    ry := vert.content.y + cast(float32)row * RowHeight;
-                    if ry + RowHeight < vert.viewport.y || ry > vert.viewport.y + vert.viewport.height { continue; }
-                    row_rect: Rectangle = .{vert.viewport.x, ry, vert.viewport.width, RowHeight};
-                    is_sel := columns[cno].selected == cast(s32)row;
-                    if is_sel {
-                        WidgetViews.DrawBox(session, .{.key = base_key + 10 + cast(u64)row * 2, .bounds = row_rect, .fill = .{52, 114, 204, 255}});
-                    }
-                    if WidgetViews.DrawButton(session, .{.key = base_key + 11 + cast(u64)row * 2, .bounds = row_rect, .label = EntryName(*columns[cno].entries[row])}) > 0 {
-                        clicked_col = cno;
-                        clicked_row = cast(s32)row;
-                    }
-                }
-                if vert.opened { End(session); }
-            }
-        }
-        if horiz.opened { End(session); }
-
-        if clicked_col >= 0 {
-            ClickEntry(clicked_col, clicked_row);
-            if accepted { return; }
-        }
-    }
-
-    // Filter row
-    fy := bounds.y + bounds.height - bottom_h;
-    WidgetViews.DrawText(session, .{.key = 10, .bounds = .{bounds.x + 8.0, fy + 6.0, 52.0, 24.0}, .text = "Filter:", .size = 14});
-    fedit := WidgetViews.BindField(session, *filter_field, .{.key = 11, .focus_id = 11, .bounds = .{bounds.x + 62.0, fy, bounds.width - 70.0, 32.0}, .placeholder = "Glob patterns (e.g. *.zi *.b)", .max_bytes = 511, .input = TextFieldInputFor(key, mods, text)});
-    if fedit.committed {
-        M.ParseFilter(TextView(filter_bytes[:filter_field.length]), *patterns);
-        DeleteColumnsFrom(0);
-        VecClear(bpath);
-        Sync();
-    }
-
-    // Path row + OK / Cancel buttons
-    py := fy + 40.0;
-    pedit := WidgetViews.BindField(session, *path_field, .{.key = 12, .focus_id = 12, .bounds = .{bounds.x + 8.0, py, bounds.width - 178.0, 32.0}, .placeholder = "File path", .max_bytes = 1023, .input = TextFieldInputFor(key, mods, text)});
-    if pedit.changed {
-        VecClear(epath);
-        unused BuilderAppend(epath, TextView(path_bytes[:path_field.length]));
-        Sync();
-    }
-    if pedit.committed {
-        Accept();
-        return;
-    }
-
-    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{bounds.x + bounds.width - 162.0, py, 74.0, 32.0}, .label = "OK"}) > 0 {
-        Accept();
-        return;
-    }
-    if WidgetViews.DrawButton(session, .{.key = 14, .bounds = .{bounds.x + bounds.width - 82.0, py, 74.0, 32.0}, .label = "Cancel"}) > 0 {
-        Cancel();
-        return;
-    }
-}
-
 WriteStderr :: (msg: string) {
     unused IO.Write(2, msg);
 }
 
-#program_export
-main :: () -> s32 {
+Run :: (draw: Surface.Draw) -> s32 {
     argc := Args.Count();
     operands: Vec(string);
     defer VecFree(operands);
@@ -499,7 +376,7 @@ main :: () -> s32 {
     SetFilterField(TextView(filter_init[:]));
     Sync();
 
-    rc := Surface.RunRetained(.{.title = opts.title, .width = 640, .height = 420}, Draw, 0);
+    rc := Surface.RunRetained(.{.title = opts.title, .width = 640, .height = 420}, draw, 0);
 
     // Match filename.b: print chosen path (or empty line if cancelled) + newline.
     out: Vec(u8);
@@ -519,4 +396,43 @@ main :: () -> s32 {
     // Closing from a widget callback also stops the pending frame submission.
     // A completed dialog is successful even when that submission was canceled.
     return ifx completed then 0 else rc;
+}
+
+// Snapshot accessors keep directory storage and field edits in the native model.
+ColumnCount :: () -> s64 { return columns.count; }
+RowCount :: (column: s64) -> s64 { return columns[column].entries.count; }
+Title :: (column: s64) -> string { return ColumnTitle(*columns[column]); }
+RowName :: (column: s64, row: s64) -> string { return EntryName(*columns[column].entries[row]); }
+Selected :: (column: s64, row: s64) -> bool { return columns[column].selected == cast(s32)row; }
+ScrollY :: (column: s64) -> s32 { return columns[column].scroll_y; }
+SetScrollY :: (column: s64, value: s32) { columns[column].scroll_y = value; }
+SetScrollX :: (value: s32) { scroll_x = value; }
+ScrollX :: (total: s32, width: float32) -> s32 {
+    if scroll_to_end {
+        scroll_to_end = false;
+        scroll_x = total - cast(s32)width;
+        if scroll_x < 0 { scroll_x = 0; }
+    }
+    return scroll_x;
+}
+ExpandPath :: () -> bool {
+    if bpath.count == 0 { return false; }
+    SetPathField(TextView(bpath[:]));
+    return true;
+}
+FilterChanged :: () {
+    M.ParseFilter(TextView(filter_bytes[:filter_field.length]), *patterns);
+    DeleteColumnsFrom(0);
+    VecClear(bpath);
+    Sync();
+}
+PathChanged :: () {
+    VecClear(epath);
+    unused BuilderAppend(epath, TextView(path_bytes[:path_field.length]));
+    Sync();
+}
+typed_bytes: [256]u8;
+FrameInput :: (session: Session, key: s32) -> Field.Input {
+    text := TypedTextTake(session, typed_bytes[:]);
+    return TextFieldInputFor(key, KeyboardModifiers(session), text);
 }

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Move File Chooser, Dis Module Manager and the VT toolbar layout and event
+  wiring into TSX, preserving native browsing, parsing and terminal rendering. Compose
+  nested chooser scroll regions through TSX callbacks, bind caller-owned edit
+  state directly and reserve plain Tab in the path field for path completion.
+
 - Compose Counter, Stopwatch, Colors, Date and Image Viewer through Kryon's
   public TSX widgets, with application state in Ziran modules, and build their
   installed ZX bundles from those TSX entries. Pin a TSX-capable compiler and

@@ -6,8 +6,6 @@ WidgetViews :: #import "widget_views";
 // handling, and interactive shell (/zx/sh.zx -n) over guest pipes.
 Surface :: #import "kryon/host/surface";
 Box :: #import "kryon/box";
-Button :: #import "kryon/button";
-Text :: #import "kryon/text";
 Model :: #import "vt_model";
 IO :: #import "taijios_io";
 Process :: #import "taijios_process";
@@ -169,14 +167,7 @@ HandleKeys :: (key: s32, mods: s32, text: string) {
     if text.count > 0 { SendInputBytes(text) }
 }
 
-Draw :: (frame: Surface.Frame) {
-    session: Session = .{frame.slot, frame.epoch}
-    bounds := TreeRootBounds(session)
-    w := bounds.width
-    h := bounds.height
-    if w < 200.0 { w = cast(float32)InitW }
-    if h < 120.0 { h = cast(float32)InitH }
-
+Prepare :: (session: Session, w: float32, h: float32) {
     // Dynamic grid resize matching window size (vt.b lines 260-270).
     avail_w := cast(s32)w - 8
     avail_h := cast(s32)h - BarH - 8
@@ -196,35 +187,9 @@ Draw :: (frame: Surface.Frame) {
     mods := KeyboardModifiers(session)
     HandleKeys(key, mods, text)
 
-    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
+}
 
-    // Top control bar: Raw, Echo, Reverse, Clear, and W x H size label (matching vt.b titlebar).
-    raw_lbl := ifx raw_mode then "Raw: ON" else "Raw: OFF"
-    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{4.0, 3.0, 76.0, 22.0}, .label = raw_lbl}) > 0 {
-        raw_mode = !raw_mode
-    }
-    echo_lbl := ifx echo_mode then "Echo: ON" else "Echo: OFF"
-    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{84.0, 3.0, 82.0, 22.0}, .label = echo_lbl}) > 0 {
-        echo_mode = !echo_mode
-    }
-    rev_lbl := ifx reverse_mode then "Reverse: ON" else "Reverse: OFF"
-    if WidgetViews.DrawButton(session, .{.key = 12, .bounds = .{170.0, 3.0, 102.0, 22.0}, .label = rev_lbl}) > 0 {
-        reverse_mode = !reverse_mode
-    }
-    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{276.0, 3.0, 56.0, 22.0}, .label = "Clear"}) > 0 {
-        WriteVt("\x1b[2J\x1b[1;1H")
-    }
-
-    d1: [16]u8
-    d2: [16]u8
-    dim: Vec(u8)
-    defer VecFree(dim)
-    unused BuilderAppend(dim, FormatInteger(cast(s64)vt.wid, d1[:]))
-    unused BuilderAppend(dim, " x ")
-    unused BuilderAppend(dim, FormatInteger(cast(s64)vt.hgt, d2[:]))
-    WidgetViews.DrawText(session, .{.key = 14, .bounds = .{w - 92.0, 3.0, 86.0, 22.0},
-        .text = TextView(dim[:]), .size = 12, .align = .TextAlignEnd, .vertical_align = .TextAlignCenter})
-
+DrawTerminal :: (session: Session) {
     // Terminal canvas background.
     scr_x: s32 = 4
     scr_y: s32 = BarH + 4
@@ -313,12 +278,25 @@ Draw :: (frame: Surface.Frame) {
     }
 }
 
-#program_export
-main :: () -> s32 {
+Run :: (draw: Surface.Draw) -> s32 {
     Model.Init(*vt, InitCols, InitRows)
     StartShell()
-    rc := Surface.RunRetained(.{.title = "WmVt", .width = InitW, .height = InitH}, Draw, 16)
+    rc := Surface.RunRetained(.{.title = "WmVt", .width = InitW, .height = InitH}, draw, 16)
     StopShell()
     VecFree(line_buf)
     return rc
+}
+
+ToggleRaw :: () { raw_mode = !raw_mode; }
+ToggleEcho :: () { echo_mode = !echo_mode; }
+ToggleReverse :: () { reverse_mode = !reverse_mode; }
+Clear :: () { WriteVt("\x1b[2J\x1b[1;1H"); }
+dimensions: [64]u8;
+Dimensions :: () -> string {
+    digits: [24]u8;
+    used: s64;
+    for byte: FormatInteger(cast(s64)vt.wid, digits[:]) { dimensions[used] = byte; used += 1; }
+    for byte: " x " { dimensions[used] = byte; used += 1; }
+    for byte: FormatInteger(cast(s64)vt.hgt, digits[:]) { dimensions[used] = byte; used += 1; }
+    return TextView(dimensions[:used]);
 }

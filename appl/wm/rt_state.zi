@@ -1,4 +1,3 @@
-WidgetViews :: #import "widget_views";
 // Port of Inferno's Dis Module Manager (appl/wm/rt.b), built as rt.zx.
 // See ../../NOTICE.
 // Keeps .dis binary inspection and full disassembly (pure Ziran, no Dis module),
@@ -6,9 +5,6 @@ WidgetViews :: #import "widget_views";
 // editing and lossless binary rewrite, .s disassembly export, and file loading
 // via command-line argument or /zx/wm/filename.zx.
 Surface :: #import "kryon/host/surface";
-Box :: #import "kryon/box";
-Button :: #import "kryon/button";
-Text :: #import "kryon/text";
 Field :: #import "kryon/text_field";
 TextArea :: #import "kryon/text_area";
 Model :: #import "rt_model";
@@ -16,12 +12,9 @@ IO :: #import "taijios_io";
 Args :: #import "taijios_args";
 Process :: #import "taijios_process";
 Ns :: #import "taijios_namespace";
-#import "kryon/geometry"
 #import "kryon/drawing_props"
 #import "kryon/key_input"
 #import "kryon/session"
-#import "kryon/text_align"
-#import "kryon/tree"
 #import "kryon/tree_input"
 #import "std/vec"
 #import "std/number_text"
@@ -252,99 +245,7 @@ PollChooser :: () {
     }
 }
 
-Draw :: (frame: Surface.Frame) {
-    session: Session = .{frame.slot, frame.epoch}
-    bounds := TreeRootBounds(session)
-    w := bounds.width
-    h := bounds.height
-    if w < 520.0 { w = cast(float32)WinW }
-    if h < 320.0 { h = cast(float32)WinH }
-
-    PollChooser()
-
-    typed: [64]u8
-    text := TypedTextTake(session, typed[:])
-    key := KeyboardTake(session)
-    mods := KeyboardModifiers(session)
-    f_in := TextFieldInputFor(key, mods, text)
-    ta_in := TextAreaInputFor(key, mods, text)
-
-    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
-
-    // Top command bar.
-    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{6.0, 4.0, 72.0, 22.0}, .label = "Load..."}) > 0 {
-        OpenChooser(1)
-    }
-    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{82.0, 4.0, 88.0, 22.0}, .label = "Save Flags"}) > 0 {
-        SaveDisHeader()
-    }
-    if WidgetViews.DrawButton(session, .{.key = 12, .bounds = .{174.0, 4.0, 84.0, 22.0}, .label = "Save .s..."}) > 0 {
-        OpenChooser(2)
-    }
-    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{262.0, 4.0, 64.0, 22.0}, .label = "Reload"}) > 0 {
-        if cur_path.count > 0 { LoadDisFile(TextView(cur_path[:])) }
-    }
-    WidgetViews.DrawText(session, .{.key = 14, .bounds = .{334.0, 4.0, w - 340.0, 22.0},
-        .text = TextView(status_text[:]), .size = 12, .vertical_align = .TextAlignCenter})
-
-    // Runtime header flags & stack extent panel.
-    WidgetViews.DrawBox(session, .{.key = 20, .bounds = .{6.0, 30.0, w - 12.0, 56.0}, .fill = panel_bg})
-    WidgetViews.DrawBox(session, .{.key = 21, .bounds = .{6.0, 85.0, w - 12.0, 1.0}, .fill = dark})
-
-    mc_lbl := ifx (edit_rt & Model.MustCompile) != 0 then "[x] MUSTCOMPILE" else "[ ] MUSTCOMPILE"
-    if WidgetViews.DrawButton(session, .{.key = 22, .bounds = .{10.0, 34.0, 128.0, 22.0}, .label = mc_lbl}) > 0 {
-        edit_rt = edit_rt ^ Model.MustCompile
-    }
-    dc_lbl := ifx (edit_rt & Model.DontCompile) != 0 then "[x] DONTCOMPILE" else "[ ] DONTCOMPILE"
-    if WidgetViews.DrawButton(session, .{.key = 23, .bounds = .{142.0, 34.0, 128.0, 22.0}, .label = dc_lbl}) > 0 {
-        edit_rt = edit_rt ^ Model.DontCompile
-    }
-    sm_lbl := ifx (edit_rt & Model.ShareMp) != 0 then "[x] SHAREMP" else "[ ] SHAREMP"
-    if WidgetViews.DrawButton(session, .{.key = 24, .bounds = .{274.0, 34.0, 102.0, 22.0}, .label = sm_lbl}) > 0 {
-        edit_rt = edit_rt ^ Model.ShareMp
-    }
-    dm_lbl := ifx (edit_rt & Model.DynMod) != 0 then "[x] DYNMOD" else "[ ] DYNMOD"
-    if WidgetViews.DrawButton(session, .{.key = 25, .bounds = .{380.0, 34.0, 96.0, 22.0}, .label = dm_lbl}) > 0 {
-        edit_rt = edit_rt ^ Model.DynMod
-    }
-
-    WidgetViews.DrawText(session, .{.key = 26, .bounds = .{484.0, 34.0, 48.0, 22.0},
-        .text = "Stack:", .size = 12, .vertical_align = .TextAlignCenter})
-    sr := WidgetViews.BindField(session, *ss_field, .{.key = 27, .focus_id = 27,
-        .bounds = .{534.0, 34.0, w - 546.0, 22.0}, .max_bytes = 20, .input = f_in})
-    if sr.committed { SaveDisHeader() }
-
-    WidgetViews.DrawText(session, .{.key = 28, .bounds = .{10.0, 60.0, w - 20.0, 20.0},
-        .text = TextView(info_line[:]), .size = 11, .vertical_align = .TextAlignCenter})
-
-    // Disassembly TextArea.
-    ta_res := WidgetViews.DrawArea(session, .{
-        .key = 40,
-        .focus_id = 40,
-        .bounds = .{6.0, 92.0, w - 12.0, h - 98.0},
-        .value = TextView(dis_text[:]),
-        .cursor = ta_cursor,
-        .anchor = ta_anchor,
-        .scroll_y = ta_scroll_y,
-        .focused = ta_focused,
-        .selecting = ta_selecting,
-        .preferred_x = ta_pref_x,
-        .preferred_x_valid = ta_pref_x_valid,
-        .max_bytes = MaxDisText,
-        .wrap = false,
-        .input = ta_in,
-    })
-    ta_cursor = ta_res.cursor
-    ta_anchor = ta_res.anchor
-    ta_scroll_y = ta_res.scroll_y
-    ta_focused = ta_res.focused
-    ta_selecting = ta_res.selecting
-    ta_pref_x = ta_res.preferred_x
-    ta_pref_x_valid = ta_res.preferred_x_valid
-}
-
-#program_export
-main :: () -> s32 {
+Run :: (draw: Surface.Draw) -> s32 {
     ss_field.bytes = ss_bytes[:]
     SetStatus("Select a .dis module with Load...")
     RebuildInfoLine()
@@ -356,7 +257,7 @@ main :: () -> s32 {
         }
     }
 
-    rc := Surface.RunRetained(.{.title = "Dis Module Manager", .width = WinW, .height = WinH}, Draw, 16)
+    rc := Surface.RunRetained(.{.title = "Dis Module Manager", .width = WinW, .height = WinH}, draw, 16)
     if choice_fd >= 0 { unused IO.Close(choice_fd) }
     VecFree(cur_path)
     VecFree(raw_bytes)
@@ -364,4 +265,37 @@ main :: () -> s32 {
     VecFree(status_text)
     VecFree(info_line)
     return rc
+}
+
+Reload :: () { if cur_path.count > 0 { LoadDisFile(TextView(cur_path[:])); } }
+FlagBit :: (index: s32) -> s32 {
+    if index == 0 { return Model.MustCompile; }
+    if index == 1 { return Model.DontCompile; }
+    if index == 2 { return Model.ShareMp; }
+    return Model.DynMod;
+}
+FlagLabel :: (index: s32) -> string {
+    on := (edit_rt & FlagBit(index)) != 0;
+    if index == 0 { return ifx on then "[x] MUSTCOMPILE" else "[ ] MUSTCOMPILE"; }
+    if index == 1 { return ifx on then "[x] DONTCOMPILE" else "[ ] DONTCOMPILE"; }
+    if index == 2 { return ifx on then "[x] SHAREMP" else "[ ] SHAREMP"; }
+    return ifx on then "[x] DYNMOD" else "[ ] DYNMOD";
+}
+ToggleFlag :: (index: s32) { edit_rt = edit_rt ^ FlagBit(index); }
+Inputs :: struct { field: Field.Input; area: TextArea.Input; }
+typed_bytes: [64]u8;
+FrameInput :: (session: Session) -> Inputs {
+    text := TypedTextTake(session, typed_bytes[:]);
+    key := KeyboardTake(session);
+    mods := KeyboardModifiers(session);
+    return .{TextFieldInputFor(key, mods, text), TextAreaInputFor(key, mods, text)};
+}
+ApplyArea :: (result: TextArea.Result) {
+    ta_cursor = result.cursor;
+    ta_anchor = result.anchor;
+    ta_scroll_y = result.scroll_y;
+    ta_focused = result.focused;
+    ta_selecting = result.selecting;
+    ta_pref_x = result.preferred_x;
+    ta_pref_x_valid = result.preferred_x_valid;
 }
