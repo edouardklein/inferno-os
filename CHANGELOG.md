@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Compose Sendmail's toolbar, connection form, message headers and body in TSX,
+  retaining native SMTP delivery, reply headers and mailbox saving.
+
 - Compose Unicode Browser's navigation, character lists, glyph table, search
   fields and inspector in TSX, retaining native Unicode data and font handling.
 

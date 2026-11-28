@@ -1,13 +1,9 @@
-WidgetViews :: #import "widget_views";
 // Port of Inferno's Sendmail (appl/wm/sendmail.b), built as sendmail.zx.
 // See ../../NOTICE.
 // Keeps Connect/Disconnect (SMTP over taijios_dial), Send (MAIL FROM, RCPT TO,
 // CC list, DATA, Subject), No CC, New, Save (via /zx/wm/filename.zx), reply
 // header prefill from readmail, and /usr/<user>/mail/{smtpserver,domain}.
 Surface :: #import "kryon/host/surface";
-Box :: #import "kryon/box";
-Button :: #import "kryon/button";
-Text :: #import "kryon/text";
 Field :: #import "kryon/text_field";
 TextArea :: #import "kryon/text_area";
 Model :: #import "sendmail_model";
@@ -393,122 +389,36 @@ ApplyBodyEdit :: (start: s64, end: s64, repl: string) {
     for i: cast(s64)0..new_len - 1 { body[i] = tmp[i] }
 }
 
-Draw :: (frame: Surface.Frame) {
-    session: Session = .{frame.slot, frame.epoch}
-    bounds := TreeRootBounds(session)
-    w := bounds.width
-    h := bounds.height
-    if w < 380.0 { w = cast(float32)WinW }
-    if h < 260.0 { h = cast(float32)WinH }
-
+FrameInput :: struct { field: Field.Input; area: TextArea.Input }
+typed_bytes: [64]u8;
+Prepare :: (session: Session, typed: []u8) -> FrameInput {
     PollChooser()
-
-    typed: [64]u8
-    text := TypedTextTake(session, typed[:])
+    text := TypedTextTake(session, typed)
     key := KeyboardTake(session)
     mods := KeyboardModifiers(session)
-    f_in := TextFieldInputFor(key, mods, text)
-    ta_in := TextAreaInputFor(key, mods, text)
-
-    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
-
-    // Top toolbar buttons + status line.
-    conn_lbl := ifx srv_fd >= 0 then "Disconnect" else "Connect"
-    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{6.0, 4.0, 82.0, 22.0}, .label = conn_lbl}) > 0 {
-        if srv_fd >= 0 { DoDisconnect() } else { show_connect = !show_connect }
-    }
-    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{92.0, 4.0, 56.0, 22.0}, .label = "Send"}) > 0 {
-        DoSend()
-    }
-    if WidgetViews.DrawButton(session, .{.key = 12, .bounds = .{152.0, 4.0, 56.0, 22.0}, .label = "No CC"}) > 0 {
-        SetField(*cc_field, "")
-    }
-    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{212.0, 4.0, 52.0, 22.0}, .label = "New"}) > 0 {
-        DoNew()
-    }
-    if WidgetViews.DrawButton(session, .{.key = 14, .bounds = .{268.0, 4.0, 56.0, 22.0}, .label = "Save"}) > 0 {
-        OpenSaveChooser()
-    }
-    WidgetViews.DrawText(session, .{.key = 15, .bounds = .{6.0, 28.0, w - 12.0, 18.0},
-        .text = TextView(status_text[:]), .size = 12})
-
-    y: float32 = 48.0
-
-    // Inline Connection Parameters panel when Connect is open.
-    if show_connect {
-        WidgetViews.DrawBox(session, .{.key = 20, .bounds = .{6.0, y, w - 12.0, 62.0}, .fill = panel_bg})
-        WidgetViews.DrawBox(session, .{.key = 21, .bounds = .{6.0, y + 61.0, w - 12.0, 1.0}, .fill = dark})
-        WidgetViews.DrawText(session, .{.key = 22, .bounds = .{12.0, y + 6.0, 86.0, 22.0},
-            .text = "Mail Server:", .size = 12, .vertical_align = .TextAlignCenter})
-        hres := WidgetViews.BindField(session, *host_field, .{.key = 23, .focus_id = 23,
-            .bounds = .{100.0, y + 6.0, w - 210.0, 22.0}, .max_bytes = 250, .input = f_in})
-        if hres.committed { unused DoDial() }
-
-        WidgetViews.DrawText(session, .{.key = 24, .bounds = .{12.0, y + 32.0, 86.0, 22.0},
-            .text = "User Name:", .size = 12, .vertical_align = .TextAlignCenter})
-        ures := WidgetViews.BindField(session, *user_field, .{.key = 25, .focus_id = 25,
-            .bounds = .{100.0, y + 32.0, w - 210.0, 22.0}, .max_bytes = 250, .input = f_in})
-        if ures.committed { unused DoDial() }
-
-        if WidgetViews.DrawButton(session, .{.key = 26, .bounds = .{w - 102.0, y + 6.0, 88.0, 22.0}, .label = "Dial"}) > 0 {
-            unused DoDial()
-        }
-        if WidgetViews.DrawButton(session, .{.key = 27, .bounds = .{w - 102.0, y + 32.0, 88.0, 22.0}, .label = "Cancel"}) > 0 {
-            show_connect = false
-        }
-        y += 66.0
-    }
-
-    // Header entries: Mail To, Mail CC, Subject.
-    WidgetViews.DrawText(session, .{.key = 30, .bounds = .{6.0, y, 70.0, 22.0},
-        .text = "Mail To:", .size = 12, .vertical_align = .TextAlignCenter})
-    tr := WidgetViews.BindField(session, *to_field, .{.key = 31, .focus_id = 31,
-        .bounds = .{78.0, y, w - 84.0, 22.0}, .max_bytes = 250, .input = f_in})
-    y += 26.0
-
-    WidgetViews.DrawText(session, .{.key = 32, .bounds = .{6.0, y, 70.0, 22.0},
-        .text = "Mail CC:", .size = 12, .vertical_align = .TextAlignCenter})
-    cr := WidgetViews.BindField(session, *cc_field, .{.key = 33, .focus_id = 33,
-        .bounds = .{78.0, y, w - 84.0, 22.0}, .max_bytes = 250, .input = f_in})
-    y += 26.0
-
-    WidgetViews.DrawText(session, .{.key = 34, .bounds = .{6.0, y, 70.0, 22.0},
-        .text = "Subject:", .size = 12, .vertical_align = .TextAlignCenter})
-    sr := WidgetViews.BindField(session, *subj_field, .{.key = 35, .focus_id = 35,
-        .bounds = .{78.0, y, w - 84.0, 22.0}, .max_bytes = 250, .input = f_in})
-    y += 28.0
-
-    // Message body TextArea.
-    ta_res := WidgetViews.DrawArea(session, .{
-        .key = 40,
-        .focus_id = 40,
-        .bounds = .{6.0, y, w - 12.0, h - y - 6.0},
-        .value = TextView(body[:]),
-        .cursor = ta_cursor,
-        .anchor = ta_anchor,
-        .scroll_y = ta_scroll_y,
-        .focused = ta_focused,
-        .selecting = ta_selecting,
-        .preferred_x = ta_pref_x,
-        .preferred_x_valid = ta_pref_x_valid,
-        .max_bytes = MaxBody,
-        .wrap = true,
-        .input = ta_in,
-    })
-    ta_cursor = ta_res.cursor
-    ta_anchor = ta_res.anchor
-    ta_scroll_y = ta_res.scroll_y
-    ta_focused = ta_res.focused
-    ta_selecting = ta_res.selecting
-    ta_pref_x = ta_res.preferred_x
-    ta_pref_x_valid = ta_res.preferred_x_valid
-    if ta_res.edit.changed {
-        ApplyBodyEdit(cast(s64)ta_res.edit.start, cast(s64)ta_res.edit.end, ta_res.edit.replacement)
-    }
+    return .{.field = TextFieldInputFor(key, mods, text), .area = TextAreaInputFor(key, mods, text)}
+}
+Command :: (key: s32) {
+    if key == 10 { if srv_fd >= 0 { DoDisconnect() } else { show_connect = !show_connect } }
+    else if key == 11 { DoSend() }
+    else if key == 12 { SetField(*cc_field, "") }
+    else if key == 13 { DoNew() }
+    else if key == 14 { OpenSaveChooser() }
+    else if key == 26 { unused DoDial() }
+    else if key == 27 { show_connect = false }
+}
+CommitBody :: (result: TextArea.Result) {
+    ta_cursor = result.cursor
+    ta_anchor = result.anchor
+    ta_scroll_y = result.scroll_y
+    ta_focused = result.focused
+    ta_selecting = result.selecting
+    ta_pref_x = result.preferred_x
+    ta_pref_x_valid = result.preferred_x_valid
+    if result.edit.changed { ApplyBodyEdit(cast(s64)result.edit.start, cast(s64)result.edit.end, result.edit.replacement) }
 }
 
-#program_export
-main :: () -> s32 {
+Run :: (draw: Surface.Draw) -> s32 {
     to_field.bytes = to_bytes[:]
     cc_field.bytes = cc_bytes[:]
     subj_field.bytes = subj_bytes[:]
@@ -557,7 +467,7 @@ main :: () -> s32 {
         }
     }
 
-    rc := Surface.RunRetained(.{.title = "MailStop: Sender", .width = WinW, .height = WinH}, Draw, 16)
+    rc := Surface.RunRetained(.{.title = "MailStop: Sender", .width = WinW, .height = WinH}, draw, 16)
     if srv_fd >= 0 { DoDisconnect() }
     if choice_fd >= 0 { unused IO.Close(choice_fd) }
     VecFree(body)
