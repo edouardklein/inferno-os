@@ -18,7 +18,6 @@ SYSMODULES=\
 	sys.m\
 	draw.m\
 	tk.m\
-	dict.m\
 	string.m\
 	lock.m\
 

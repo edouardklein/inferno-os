@@ -105,13 +105,9 @@ SYSMODULES= \
 	bufio.m\
 	cci.m\
 	daytime.m\
-	db.m\
 	debug.m\
-	devpointer.m\
-	dict.m\
 	draw.m\
 	env.m\
-	exception.m\
 	factotum.m\
 	filepat.m\
 	filter.m\
@@ -125,9 +121,7 @@ SYSMODULES= \
 	man.m\
 	mpeg.m\
 	newns.m\
-	palmfile.m\
 	plumbmsg.m\
-	powerman.m\
 	prefab.m\
 	pslib.m\
 	rand.m\
@@ -144,8 +138,6 @@ SYSMODULES= \
 	tables.m\
 	url.m\
 	venti.m\
-	volume.m\
-	watchvars.m\
 	wmlib.m\
 
 DISBIN=$ROOT/zx/lib

@@ -12,7 +12,8 @@ Record :: struct {
     visible: bool
     id_hash: u32
     id_next: s32
-    localized_name: string
+    localized: [256]u8
+    localized_used: s64
 }
 #scope_file
 MenuName :: struct { text: string; hash: u32; next: s32 }
@@ -144,7 +145,8 @@ LoadDirectory :: (directory: string) {
             bucket := cast(s64)(hash % cast(u32)id_heads.count)
             record.id_hash = hash; record.id_next = id_heads[bucket]; id_heads[bucket] = record_count
             source := TextView(record.source[:])
-            record.localized_name = D.Localized(source, "Desktop Entry", "Name", TextView(locale_bytes[:locale_length]))
+            record.localized_used = 0
+            unused D.Put(record.localized[:], *record.localized_used, D.Localized(source, "Desktop Entry", "Name", TextView(locale_bytes[:locale_length])))
             CacheMenuName(D.Value(source, "Desktop Entry", "Name"))
             CacheMenuName(D.Value(source, "Desktop Entry", "X-Taiji-MenuName"))
             record.visible = Ready(record)
@@ -159,10 +161,11 @@ Ready :: (record: *Record) -> bool {
     argv: [8192]u8; files: [0]string
     return D.ExpandExec(D.Value(source, "Desktop Entry", "Exec"), "", "", "", files[:], argv[:]) > 0
 }
+
 #scope_export
 Reload :: () {
     for i: cast(s32)0..menu_count-1 { menu_names[i] = .{} }
-    for i: cast(s32)0..record_count-1 { record := *records[i]; record.localized_name = ""; VecFree(record.source); record.visible = false }
+    for i: cast(s32)0..record_count-1 { record := *records[i]; record.localized_used = 0; VecFree(record.source); record.visible = false }
     record_count = 0; loaded = true
     visible_count = 0; menu_count = 0
     for i: cast(s64)0..id_heads.count-1 { id_heads[i] = -1; menu_heads[i] = -1 }
@@ -193,7 +196,7 @@ At :: (index: s32) -> *Record {
 Field :: (record: *Record, key: string, output: []u8) -> bool {
     if record == null || output.count < 1 { return false }
     source := TextView(record.source[:])
-    raw := record.localized_name
+    raw := TextView(record.localized[:record.localized_used])
     if key != "Name" || raw == "" { raw = D.Localized(source, "Desktop Entry", key, TextView(locale_bytes[:locale_length])) }
     n := D.Decode(raw, output[:output.count-1])
     if n < 0 { return false }; output[n] = 0; return true

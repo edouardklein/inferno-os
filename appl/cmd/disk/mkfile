@@ -23,8 +23,23 @@ ZXUTIL=../../lib/disks.zi ../../lib/taijios_quote.zi ../zx_cli.zi ../zx_arg.zi .
 
 install:V: ${ZXCOMMANDS:%=$DISBIN/%.zx}
 
-&.zx: &.zi $ZXUTIL
-	zi2zx --root . --module-path .. --module-path ../../lib --bind-host taijios_args --bind-host taijios_io --bind-host taijios_files --entry $stem:main -o $target $stem.zi
+format.zx: format.zi $ZXUTIL
+	zi2zx --root . --module-path .. --module-path ../../lib --bind-host taijios_args --bind-host taijios_io --bind-host taijios_files --entry format:main -o $target format.zi
+
+ftl.zx: ftl.zi $ZXUTIL
+	zi2zx --root . --module-path .. --module-path ../../lib --bind-host taijios_args --bind-host taijios_io --entry ftl:main -o $target ftl.zi
+
+kfscmd.zx: kfscmd.zi $ZXUTIL
+	zi2zx --root . --module-path .. --module-path ../../lib --bind-host taijios_args --bind-host taijios_io --entry kfscmd:main -o $target kfscmd.zi
+
+mbr.zx: mbr.zi $ZXUTIL
+	zi2zx --root . --module-path .. --module-path ../../lib --bind-host taijios_args --bind-host taijios_io --entry mbr:main -o $target mbr.zi
+
+mkext.zx: mkext.zi $ZXUTIL
+	zi2zx --root . --module-path .. --module-path ../../lib --bind-host taijios_args --bind-host taijios_io --entry mkext:main -o $target mkext.zi
+
+mkfs.zx: mkfs.zi $ZXUTIL
+	zi2zx --root . --module-path .. --module-path ../../lib --bind-host taijios_args --bind-host taijios_io --entry mkfs:main -o $target mkfs.zi
 
 $DISBIN/%.zx: %.zx
 	staged=$(mktemp "$target.XXXXXX") &&

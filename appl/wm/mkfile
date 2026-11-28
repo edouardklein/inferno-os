@@ -95,8 +95,8 @@ desktop_panel.zx: desktop_panel.zi ../cmd/taijios_panel.zi ziran.toml ziran.lock
 
 install-desktop-zx:V: $ROOT/zx/lib/winplace.zx $DISBIN/toolbar.dis $DISBIN/desktop_panel.zx
 
-clock.zx: clock.zi ../cmd/taijios_time.zi ../cmd/taijios_files.zi ziran.toml ziran.lock mkfile
-	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_files --entry clock:main -o $target clock.zi
+clock.zx: clock.tsx ../cmd/taijios_time.zi ../cmd/taijios_files.zi ziran.toml ziran.lock mkfile
+	ziran bundle --project --module-path ../cmd --bind-host kryon/pixmap --bind-host taijios_files --entry clock:main -o $target clock.tsx
 
 install-clock-zx:V: $DISBIN/clock.zx
 

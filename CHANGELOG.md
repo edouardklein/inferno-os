@@ -153,3 +153,23 @@
 - Add a freedesktop application catalog, desktop-entry parser, locale and action support, command expansion, and icon-theme lookup for Rill.
 - Register guest applications with consistent PNG icons, keeping command tools out of the graphical menu, and supply themed home, drive, trash, clipboard and volume icons.
 - Provide a user desktop installer and TaijiOS icons at standard hicolor sizes, and publish the logo through the emulator's X11 window icon.
+
+- Store each desktop entry's localized Name in a fixed inline buffer instead of
+  a borrowed slice, so app registry records stay valid across reloads and
+  guests never read freed registry memory for localized menu names.
+
+- Drop stale SYSMODULES references to modules removed upstream: `db.m` and its
+  family in `appl/lib`, `dict.m` in the ppp and nppp build rules, and
+  `powerman.m`/`watchvars.m` in `appl/lib`, unblocking `wmsrv.install` and the
+  ppp installs.
+
+- Fix `appl/cmd` ZX bundle rules: register each source root once for `tclsh`
+  and the Tcl/Tk apps instead of passing the same directory as both `--root`
+  and `--module-path`, and give the disk commands per-target host binds
+  matching their actual imports so `format`, `ftl`, `kfscmd`, `mbr`, `mkext`
+  and `mkfs` bundle again.
+
+- Compose the wm Clock with the public TSX Box and Shape components
+  (`appl/wm/clock.tsx` replaces the `clock.zi` that reached into
+  package-private draw functions); the local-time and radial clock math stays
+  native.
