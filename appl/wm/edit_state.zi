@@ -1,4 +1,3 @@
-WidgetViews :: #import "widget_views";
 // Port of Inferno's Edit (appl/wm/edit.b), built as edit.zx. See ../../NOTICE.
 // usage: wm/edit [file]
 // Keeps File (New, Open..., Save, Save As..., Exit), Edit (Cut, Copy, Paste,
@@ -6,9 +5,6 @@ WidgetViews :: #import "widget_views";
 // Replace, Find and Replace All), and Options (Limbo keyword/comment
 // highlighting + auto-indent, Indent).
 Surface :: #import "kryon/host/surface";
-Box :: #import "kryon/box";
-Button :: #import "kryon/button";
-Text :: #import "kryon/text";
 Field :: #import "kryon/text_field";
 TextArea :: #import "kryon/text_area";
 Model :: #import "edit_model";
@@ -429,18 +425,12 @@ SubmitDialog :: () {
     }
 }
 
-Draw :: (frame: Surface.Frame) {
-    session: Session = .{frame.slot, frame.epoch}
-    bounds := TreeRootBounds(session)
-    w := bounds.width
-    h := bounds.height
-    if w < 240.0 { w = cast(float32)WinW }
-    if h < 160.0 { h = cast(float32)WinH }
-
+typed_bytes: [64]u8;
+FrameInput :: struct { body_top: float32; field: Field.Input; area: TextArea.Input }
+Prepare :: (session: Session, w: float32, h: float32, typed: []u8) -> FrameInput {
     PollChooser()
 
-    typed: [64]u8
-    text := TypedTextTake(session, typed[:])
+    text := TypedTextTake(session, typed)
     key := KeyboardTake(session)
     mods := KeyboardModifiers(session)
     field_input := TextFieldInputFor(key, mods, text)
@@ -458,24 +448,9 @@ Draw :: (frame: Surface.Frame) {
         if popup_y + 72.0 > h { popup_y = h - 72.0 }
     }
 
-    // Background + menu bar.
-    WidgetViews.DrawBox(session, .{.key = 1, .bounds = .{0.0, 0.0, w, h}, .fill = grey})
-    WidgetViews.DrawBox(session, .{.key = 2, .bounds = .{0.0, cast(float32)BarH - 1.0, w, 1.0}, .fill = dark})
-
-    if WidgetViews.DrawButton(session, .{.key = 10, .bounds = .{2.0, 2.0, 52.0, 20.0}, .label = "File"}) > 0 {
-        menu_open = ifx menu_open == MenuFile then MenuNone else MenuFile
-    }
-    if WidgetViews.DrawButton(session, .{.key = 11, .bounds = .{56.0, 2.0, 52.0, 20.0}, .label = "Edit"}) > 0 {
-        menu_open = ifx menu_open == MenuEdit then MenuNone else MenuEdit
-    }
-    if WidgetViews.DrawButton(session, .{.key = 12, .bounds = .{110.0, 2.0, 64.0, 20.0}, .label = "Search"}) > 0 {
-        menu_open = ifx menu_open == MenuSearch then MenuNone else MenuSearch
-    }
-    if WidgetViews.DrawButton(session, .{.key = 13, .bounds = .{176.0, 2.0, 68.0, 20.0}, .label = "Options"}) > 0 {
-        menu_open = ifx menu_open == MenuOptions then MenuNone else MenuOptions
-    }
-
-    // Right side of menu bar: filename + (dirty) or status message.
+    return .{body_top, field_input, ta_input}
+}
+Header :: () -> Text {
     header: Vec(u8)
     defer VecFree(header)
     if status_msg.count > 0 {
@@ -484,73 +459,20 @@ Draw :: (frame: Surface.Frame) {
         unused BuilderAppend(header, TextView(curfile[:]))
         if dirty { unused BuilderAppend(header, " (dirty)") }
     }
-    WidgetViews.DrawText(session, .{.key = 19, .bounds = .{252.0, 2.0, w - 256.0, 20.0},
-        .text = TextView(header[:]), .size = 12,
-        .vertical_align = .TextAlignCenter})
-
-    // Inline prompt / confirmation bar when active.
-    if dialog_mode != DialogNone {
-        WidgetViews.DrawBox(session, .{.key = 20, .bounds = .{0.0, cast(float32)BarH, w, cast(float32)PromptH}, .fill = prompt_bg})
-        WidgetViews.DrawBox(session, .{.key = 21, .bounds = .{0.0, cast(float32)(BarH + PromptH) - 1.0, w, 1.0}, .fill = dark})
-        if dialog_mode == DialogConfirmNew || dialog_mode == DialogConfirmOpen || dialog_mode == DialogConfirmExit {
-            WidgetViews.DrawText(session, .{.key = 22, .bounds = .{6.0, cast(float32)BarH + 4.0, 260.0, 20.0},
-                .text = "File was changed. Discard changes?", .size = 12, .vertical_align = .TextAlignCenter})
-            if WidgetViews.DrawButton(session, .{.key = 23, .bounds = .{274.0, cast(float32)BarH + 4.0, 56.0, 20.0}, .label = "Yes"}) > 0 {
-                act := dialog_mode
-                dialog_mode = DialogNone
-                if act == DialogConfirmNew { DoNew() }
-                else if act == DialogConfirmOpen { dirty = false; OpenChooser() }
-                else if act == DialogConfirmExit { dirty = false; Surface.Close() }
-            }
-            if WidgetViews.DrawButton(session, .{.key = 24, .bounds = .{336.0, cast(float32)BarH + 4.0, 56.0, 20.0}, .label = "No"}) > 0 {
-                dialog_mode = DialogNone
-            }
-        } else {
-            lbl := "File:"
-            if dialog_mode == DialogFind { lbl = "Search For:" }
-            else if dialog_mode == DialogReplace { lbl = "Replacement:" }
-            else if dialog_mode == DialogIndent { lbl = "Single indent:" }
-            WidgetViews.DrawText(session, .{.key = 22, .bounds = .{6.0, cast(float32)BarH + 4.0, 96.0, 20.0},
-                .text = lbl, .size = 12, .vertical_align = .TextAlignCenter})
-            edit_res := WidgetViews.BindField(session, *dialog_field, .{.key = 25, .focus_id = 25,
-                .bounds = .{104.0, cast(float32)BarH + 3.0, w - 230.0, 22.0},
-                .max_bytes = 510, .input = field_input})
-            if edit_res.committed { SubmitDialog() }
-            else if edit_res.escaped { dialog_mode = DialogNone }
-            if WidgetViews.DrawButton(session, .{.key = 26, .bounds = .{w - 120.0, cast(float32)BarH + 4.0, 52.0, 20.0}, .label = "OK"}) > 0 {
-                SubmitDialog()
-            }
-            if WidgetViews.DrawButton(session, .{.key = 27, .bounds = .{w - 64.0, cast(float32)BarH + 4.0, 60.0, 20.0}, .label = "Cancel"}) > 0 {
-                dialog_mode = DialogNone
-            }
-        }
-    }
-
-    // Text area body.
+    return TextCopy(TextView(header[:]))
+}
+DialogLabel :: () -> string {
+    if dialog_mode == DialogFind { return "Search For:" }
+    if dialog_mode == DialogReplace { return "Replacement:" }
+    if dialog_mode == DialogIndent { return "Single indent:" }
+    return "File:"
+}
+PrepareArea :: (input: TextArea.Input) -> TextArea.Input {
     if spans_dirty { RebuildSpans() }
-    if dialog_mode != DialogNone || menu_open != MenuNone {
-        // Suppress text input while a menu or prompt bar owns keyboard/pointer focus.
-        ta_input = TextArea.Input.{}
-    }
-
-    ta_res := WidgetViews.DrawArea(session, .{
-        .key = 30,
-        .focus_id = 30,
-        .bounds = .{2.0, body_top + 2.0, w - 4.0, h - body_top - 4.0},
-        .value = TextView(doc[:]),
-        .cursor = ta_cursor,
-        .anchor = ta_anchor,
-        .scroll_y = ta_scroll_y,
-        .focused = ta_focused && dialog_mode == DialogNone,
-        .selecting = ta_selecting,
-        .preferred_x = ta_pref_x,
-        .preferred_x_valid = ta_pref_x_valid,
-        .max_bytes = MaxDocBytes,
-        .colors = ta_spans[:],
-        .wrap = false,
-        .input = ta_input,
-    })
-
+    if dialog_mode != DialogNone || menu_open != MenuNone { return .{} }
+    return input
+}
+CommitArea :: (ta_res: TextArea.Result) {
     ta_cursor = ta_res.cursor
     ta_anchor = ta_res.anchor
     ta_scroll_y = ta_res.scroll_y
@@ -571,34 +493,70 @@ Draw :: (frame: Surface.Frame) {
         }
     }
 
-    // Dropdown menus drawn on top of the TextArea.
-    if menu_open == MenuFile {
-        WidgetViews.DrawBox(session, .{.key = 100, .bounds = .{2.0, cast(float32)BarH, 108.0, 114.0}, .fill = menu_bg})
-        if WidgetViews.DrawButton(session, .{.key = 101, .bounds = .{4.0, cast(float32)BarH + 2.0, 104.0, 20.0}, .label = "New"}) > 0 {
+}
+Command :: (key: s32) {
+    if key == 10 {
+        menu_open = ifx menu_open == MenuFile then MenuNone else MenuFile
+            return
+    }
+    if key == 11 {
+        menu_open = ifx menu_open == MenuEdit then MenuNone else MenuEdit
+            return
+    }
+    if key == 12 {
+        menu_open = ifx menu_open == MenuSearch then MenuNone else MenuSearch
+            return
+    }
+    if key == 13 {
+        menu_open = ifx menu_open == MenuOptions then MenuNone else MenuOptions
+            return
+    }
+    if key == 23 {
+                act := dialog_mode
+                dialog_mode = DialogNone
+                if act == DialogConfirmNew { DoNew() }
+                else if act == DialogConfirmOpen { dirty = false; OpenChooser() }
+                else if act == DialogConfirmExit { dirty = false; Surface.Close() }
+                    return
+    }
+    if key == 24 {
+                dialog_mode = DialogNone
+                    return
+    }
+    if key == 26 {
+                SubmitDialog()
+                    return
+    }
+    if key == 27 {
+                dialog_mode = DialogNone
+                    return
+    }
+    if key == 101 {
             menu_open = MenuNone
             if dirty { OpenDialog(DialogConfirmNew, "") } else { DoNew() }
-        }
-        if WidgetViews.DrawButton(session, .{.key = 102, .bounds = .{4.0, cast(float32)BarH + 24.0, 104.0, 20.0}, .label = "Open..."}) > 0 {
+                return
+    }
+    if key == 102 {
             menu_open = MenuNone
             if dirty { OpenDialog(DialogConfirmOpen, "") } else { OpenChooser() }
-        }
-        if WidgetViews.DrawButton(session, .{.key = 103, .bounds = .{4.0, cast(float32)BarH + 46.0, 104.0, 20.0}, .label = "Save"}) > 0 {
+                return
+    }
+    if key == 103 {
             menu_open = MenuNone
             DoSave(false)
-        }
-        if WidgetViews.DrawButton(session, .{.key = 104, .bounds = .{4.0, cast(float32)BarH + 68.0, 104.0, 20.0}, .label = "Save As..."}) > 0 {
+                return
+    }
+    if key == 104 {
             menu_open = MenuNone
             DoSave(true)
-        }
-        if WidgetViews.DrawButton(session, .{.key = 105, .bounds = .{4.0, cast(float32)BarH + 90.0, 104.0, 20.0}, .label = "Exit"}) > 0 {
+                return
+    }
+    if key == 105 {
             menu_open = MenuNone
             if dirty { OpenDialog(DialogConfirmExit, "") } else { Surface.Close() }
-        }
-    } else if menu_open == MenuEdit || menu_open == MenuPopup {
-        mx := ifx menu_open == MenuEdit then cast(float32)56.0 else popup_x
-        my := ifx menu_open == MenuEdit then cast(float32)BarH else popup_y
-        WidgetViews.DrawBox(session, .{.key = 110, .bounds = .{mx, my, 88.0, 70.0}, .fill = menu_bg})
-        if WidgetViews.DrawButton(session, .{.key = 111, .bounds = .{mx + 2.0, my + 2.0, 84.0, 20.0}, .label = "Cut"}) > 0 {
+                return
+    }
+    if key == 111 {
             menu_open = MenuNone
             s, e := SelectionRange()
             if e > s {
@@ -609,13 +567,15 @@ Draw :: (frame: Surface.Frame) {
                 dirty = true
                 spans_dirty = true
             }
-        }
-        if WidgetViews.DrawButton(session, .{.key = 112, .bounds = .{mx + 2.0, my + 24.0, 84.0, 20.0}, .label = "Copy"}) > 0 {
+                return
+    }
+    if key == 112 {
             menu_open = MenuNone
             s, e := SelectionRange()
             if e > s { SnarfPut(TextView(doc[s:e])) }
-        }
-        if WidgetViews.DrawButton(session, .{.key = 113, .bounds = .{mx + 2.0, my + 46.0, 84.0, 20.0}, .label = "Paste"}) > 0 {
+                return
+    }
+    if key == 113 {
             menu_open = MenuNone
             SnarfGet()
             if snarf.count > 0 {
@@ -627,43 +587,44 @@ Draw :: (frame: Surface.Frame) {
                 dirty = true
                 spans_dirty = true
             }
-        }
-    } else if menu_open == MenuSearch {
-        WidgetViews.DrawBox(session, .{.key = 120, .bounds = .{110.0, cast(float32)BarH, 168.0, 114.0}, .fill = menu_bg})
-        if WidgetViews.DrawButton(session, .{.key = 121, .bounds = .{112.0, cast(float32)BarH + 2.0, 164.0, 20.0}, .label = "Find ..."}) > 0 {
+                return
+    }
+    if key == 121 {
             OpenDialog(DialogFind, TextView(searchfor[:]))
-        }
-        if WidgetViews.DrawButton(session, .{.key = 122, .bounds = .{112.0, cast(float32)BarH + 24.0, 164.0, 20.0}, .label = "Replace with..."}) > 0 {
+                return
+    }
+    if key == 122 {
             OpenDialog(DialogReplace, TextView(replacewith[:]))
-        }
-        if WidgetViews.DrawButton(session, .{.key = 123, .bounds = .{112.0, cast(float32)BarH + 46.0, 164.0, 20.0}, .label = "Find Again"}) > 0 {
+                return
+    }
+    if key == 123 {
             menu_open = MenuNone
             unused DoSearch()
-        }
-        if WidgetViews.DrawButton(session, .{.key = 124, .bounds = .{112.0, cast(float32)BarH + 68.0, 164.0, 20.0}, .label = "Find and Replace"}) > 0 {
+                return
+    }
+    if key == 124 {
             menu_open = MenuNone
             DoReplaceCurrent()
-        }
-        if WidgetViews.DrawButton(session, .{.key = 125, .bounds = .{112.0, cast(float32)BarH + 90.0, 164.0, 20.0}, .label = "Find and Replace All"}) > 0 {
+                return
+    }
+    if key == 125 {
             menu_open = MenuNone
             DoReplaceAll()
-        }
-    } else if menu_open == MenuOptions {
-        WidgetViews.DrawBox(session, .{.key = 130, .bounds = .{176.0, cast(float32)BarH, 112.0, 48.0}, .fill = menu_bg})
-        limbo_lbl := ifx is_limbo then "[x] Limbo" else "[ ] Limbo"
-        if WidgetViews.DrawButton(session, .{.key = 131, .bounds = .{178.0, cast(float32)BarH + 2.0, 108.0, 20.0}, .label = limbo_lbl}) > 0 {
+                return
+    }
+    if key == 131 {
             menu_open = MenuNone
             is_limbo = !is_limbo
             spans_dirty = true
-        }
-        if WidgetViews.DrawButton(session, .{.key = 132, .bounds = .{178.0, cast(float32)BarH + 24.0, 108.0, 20.0}, .label = "Indent"}) > 0 {
+                return
+    }
+    if key == 132 {
             OpenDialog(DialogIndent, TextView(tab_str[:]))
-        }
+                return
     }
 }
 
-#program_export
-main :: () -> s32 {
+Run :: (draw: Surface.Draw) -> s32 {
     SetVec(*curfile, "(New)")
     SetVec(*base_dir, ".")
     SetVec(*tab_str, "\t")
@@ -674,7 +635,7 @@ main :: () -> s32 {
         if path.count > 0 { unused LoadFile(path) }
     }
 
-    rc := Surface.RunRetained(.{.title = "Edit", .width = WinW, .height = WinH}, Draw, 50)
+    rc := Surface.RunRetained(.{.title = "Edit", .width = WinW, .height = WinH}, draw, 50)
     if choice_fd >= 0 { unused IO.Close(choice_fd) }
     VecFree(doc)
     VecFree(curfile)

@@ -232,16 +232,14 @@ Stopwatch is a Kryon app. Its screen is composed in `appl/wm/stopwatch.tsx`;
 elapsed time and the three lap values live in `stopwatch_state.zi`. Clock,
 Counter, Colors, Date, Image Viewer, File Chooser, Dis Module Manager, Audio
 Player, AVI Player, Fractal Browser, Connect, Snake, Bounce, Mine Sweeper,
-Tetris, Polyhedra, Reversi, Calendar, Unicode Browser, Mail Sender, Readmail, Telnet
-and SamTerm compose their widgets
-in TSX and
-import Ziran state modules. VT and Collide compose their toolbars in TSX and
-keep terminal cell and simulation rendering in native code. The remaining
-bundled games and tools render through `widget_views.tsx`, a public TSX widget
-boundary; their layout and application
-logic still live in native Ziran. Text fields bind their caller-owned state
-through the TSX component. Rill is a separately maintained desktop package and
-its layout has not been migrated here.
+Tetris, Polyhedra, Reversi, Calendar, Unicode Browser, Mail Sender, Readmail,
+Telnet, SamTerm, Edit and Brutus compose their widgets in TSX and import Ziran
+state modules. VT and Collide compose their toolbars in TSX and keep terminal
+cell and simulation rendering in native code. Text fields bind caller-owned
+state through TSX components. The native window manager, panel and window-chrome
+services still compose their host drawing in Ziran. Rill is a separately
+maintained desktop package. The pre-existing Dis applications retain their
+legacy UI.
 Build them with Ziran's package CLI and the pinned Kryon
 revision in `appl/wm/ziran.lock`. For development, use
 `appl/wm/ziran.local.toml` with absolute paths to the canonical checkouts.

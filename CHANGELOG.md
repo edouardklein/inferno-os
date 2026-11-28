@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Compose Edit and Brutus menus, dialogs and text areas in TSX, retaining native
+  file operations, syntax spans, SGML formatting and search behavior.
+
 - Compose Calendar's clock, date grid, event marks, schedule editor and dialogs
   in TSX, retaining native date rules, schedule storage and time setting.
 
