@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Compose SamTerm's toolbars, file tabs, split text panes, scrollbars and popup
+  menus in TSX, retaining native sam wire protocol, rasp buffers and editing.
+
 - Compose Readmail's connection form, header list and message panes in TSX,
   retaining native POP3/APOP authentication, navigation and mailbox operations.
 - Compose Telnet's toolbar, connection form, transcript and edit popup in TSX,

@@ -1,0 +1,543 @@
+// Port of Inferno's Sam terminal (appl/wm/sam.b, samstub.b, samtk.b), built as sam.zx.
+// See ../../NOTICE.
+// Keeps the full Plan 9 `sam -R` binary protocol over #C (/cmd/clone), rasp section
+// buffer, split command (~~sam~~) and work flayers, Button-2 Edit menu (cut, paste,
+// snarf, look, send / search), Button-3 File menu (new, zerox, close, write, sorted
+// file list with zerox cycling), scrollbars, double-click Tdclick, /chan/snarf sync,
+// samterm.log tracing, and clean offline/local fallback when host `sam -R` is absent.
+Surface :: #import "kryon/host/surface";
+TextArea :: #import "kryon/text_area";
+Model :: #import "sam_model";
+IO :: #import "taijios_io";
+Args :: #import "taijios_args";
+Ns :: #import "taijios_namespace";
+Clock :: #import "taijios_clock";
+#import "kryon/geometry"
+#import "kryon/drawing_props"
+#import "kryon/key_input"
+#import "kryon/session"
+#import "kryon/text_align"
+#import "kryon/tree"
+#import "kryon/tree_input"
+#import "std/vec"
+
+WinW :: 720
+WinH :: 540
+MaxDoc :: 524288
+DefaultSamCmd :: "sam -R"
+
+grey: Color = .{221, 221, 221, 255};
+header_bg: Color = .{202, 212, 226, 255};
+active_bg: Color = .{152, 184, 224, 255};
+menu_bg: Color = .{245, 245, 245, 255};
+track_bg: Color = .{210, 210, 210, 255};
+thumb_bg: Color = .{112, 128, 148, 255};
+dark: Color = .{140, 140, 140, 255};
+
+st: Model.SamState;
+sam_cmd: Vec(u8);
+sam_ctl_fd: s32 = -1;
+sam_data_fd: s32 = -1;
+log_fd: s32 = -1;
+status_text: Vec(u8);
+cmd_vis_buf: Vec(u8);
+work_vis_buf: Vec(u8);
+
+// Command pane TextArea state.
+cmd_cursor: s32;
+cmd_anchor: s32;
+cmd_scroll_y: s32;
+cmd_focused: bool;
+cmd_selecting: bool;
+cmd_pref_x: s32;
+cmd_pref_x_valid: bool;
+
+// Work pane TextArea state.
+work_cursor: s32;
+work_anchor: s32;
+work_scroll_y: s32;
+work_focused: bool = true;
+work_selecting: bool;
+work_pref_x: s32;
+work_pref_x_valid: bool;
+
+// Popup menus: 0=none, 2=Button-2 Edit menu, 3=Button-3 File menu.
+popup_mode: s32;
+popup_x: float32;
+popup_y: float32;
+
+// Double-click detection (for Tdclick).
+last_click_ms: s64;
+last_click_x: float32;
+last_click_y: float32;
+
+SetStatus :: (s: string) {
+    VecClear(status_text)
+    unused BuilderAppend(status_text, s)
+}
+
+WriteLog :: () {
+    if log_fd >= 0 && st.log_buf.count > 0 {
+        unused IO.Write(log_fd, TextView(st.log_buf[:]))
+    }
+    VecClear(st.log_buf)
+}
+
+FlushWire :: () {
+    if sam_data_fd >= 0 && st.out_wire.count > 0 {
+        unused IO.Write(sam_data_fd, TextView(st.out_wire[:]))
+    }
+    VecClear(st.out_wire)
+    WriteLog()
+}
+
+CloseTransport :: () {
+    if sam_data_fd >= 0 { unused IO.Close(sam_data_fd); sam_data_fd = -1 }
+    if sam_ctl_fd >= 0 { unused IO.Close(sam_ctl_fd); sam_ctl_fd = -1 }
+}
+
+SnarfPut :: (s: string) {
+    if s.count == 0 { return }
+    Model.SetVecStr(*st.snarf_buf, s)
+    st.snarflen = Model.RuneCount(s)
+    fd := IO.Open("/chan/snarf", 1)
+    if fd >= 0 {
+        unused IO.Write(fd, s)
+        unused IO.Close(fd)
+    }
+}
+
+SnarfSyncFromChan :: () {
+    fd := IO.Open("/chan/snarf", 0)
+    if fd >= 0 {
+        buf: [4096]u8
+        n := IO.Read(fd, buf[:])
+        unused IO.Close(fd)
+        if n > 0 {
+            Model.SetVecStr(*st.snarf_buf, TextView(buf[:n]))
+            st.snarflen = Model.RuneCount(TextView(buf[:n]))
+        }
+    }
+}
+
+StartSamHost :: (cmd: string) -> bool {
+    CloseTransport()
+    unused Ns.Bind("#C", "/", Ns.After)
+    ctl := IO.Open("/cmd/clone", 2)
+    if ctl < 0 { return false }
+
+    id_buf: [32]u8
+    n := IO.Read(ctl, id_buf[:])
+    if n <= 0 {
+        unused IO.Close(ctl)
+        return false
+    }
+    id_len := cast(s64)n
+    while id_len > 0 && (id_buf[id_len - 1] == cast(u8)10 || id_buf[id_len - 1] == cast(u8)13 || id_buf[id_len - 1] == cast(u8)32) {
+        id_len -= 1
+    }
+
+    exec_cmd: Vec(u8)
+    defer VecFree(exec_cmd)
+    unused BuilderAppend(exec_cmd, "exec ")
+    unused BuilderAppend(exec_cmd, cmd)
+    if IO.Write(ctl, TextView(exec_cmd[:])) <= 0 {
+        unused IO.Close(ctl)
+        return false
+    }
+
+    data_path: Vec(u8)
+    defer VecFree(data_path)
+    unused BuilderAppend(data_path, "/cmd/")
+    unused BuilderAppend(data_path, TextView(id_buf[:id_len]))
+    unused BuilderAppend(data_path, "/data")
+    data := IO.Open(TextView(data_path[:]), 2)
+    if data < 0 {
+        unused IO.Close(ctl)
+        return false
+    }
+
+    sam_ctl_fd = ctl
+    sam_data_fd = data
+    Model.StartSession(*st)
+    FlushWire()
+
+    msg: Vec(u8)
+    defer VecFree(msg)
+    unused BuilderAppend(msg, "Connected: ")
+    unused BuilderAppend(msg, cmd)
+    SetStatus(TextView(msg[:]))
+    return true
+}
+
+PollHost :: () {
+    if sam_data_fd < 0 { return }
+    buf: [2048]u8
+    msgs: Vec(Model.SamMsg)
+    defer VecFree(msgs)
+
+    for _: 0..15 {
+        n := IO.PollRead(sam_data_fd, buf[:])
+        if n == -2 { break }
+        if n <= 0 {
+            CloseTransport()
+            st.connected = false
+            st.lock = 0
+            if st.menus.count == 0 {
+                Model.InitOffline(*st)
+            }
+            SetStatus("sam host closed (offline local mode)")
+            break
+        }
+        if !Model.FeedWire(*st, buf[:n], *msgs) {
+            CloseTransport()
+            st.connected = false
+            st.lock = 0
+            SetStatus("sam protocol framing error")
+            break
+        }
+    }
+    for i: cast(s64)0..msgs.count - 1 {
+        if Model.HandleHostMsg(*st, *msgs[i]) {
+            FlushWire()
+            CloseTransport()
+            Surface.Close()
+            return
+        }
+    }
+    FlushWire()
+}
+
+CmdFlayerId :: () -> s32 {
+    return Model.CmdFlayerId(*st)
+}
+
+ActiveFlayerId :: () -> s32 {
+    if cmd_focused {
+        cid := CmdFlayerId()
+        if cid >= 0 { return cid }
+    }
+    if st.work_flayer >= 0 { return st.work_flayer }
+    return CmdFlayerId()
+}
+
+SyncDotFromTextArea :: (fid: s32, vis: string, cur_byte: s32, anc_byte: s32) {
+    sc := Model.FlayerScope(*st, fid)
+    a := cur_byte
+    b := anc_byte
+    if a > b { t := a; a = b; b = t }
+    r0 := sc.first + Model.ByteToRune(vis, cast(s64)a)
+    r1 := sc.first + Model.ByteToRune(vis, cast(s64)b)
+    Model.SetFlayerDot(*st, fid, r0, r1)
+}
+
+ApplyTextAreaEdit :: (fid: s32, vis: string, edit: TextArea.Edit, cur_out: *s32, anc_out: *s32) {
+    if !edit.changed || st.lock > 0 { return }
+    sc := Model.FlayerScope(*st, fid)
+    r0 := sc.first + Model.ByteToRune(vis, cast(s64)edit.start)
+    r1 := sc.first + Model.ByteToRune(vis, cast(s64)edit.end)
+    Model.SetFlayerDot(*st, fid, r0, r1)
+
+    if edit.replacement.count == 0 && r1 > r0 {
+        if r1 - r0 == 1 {
+            Model.SetFlayerDot(*st, fid, r1, r1)
+            Model.Keypress(*st, fid, "\x08")
+        } else {
+            Model.Cut(*st, fid)
+        }
+    } else {
+        if r1 > r0 {
+            Model.Cut(*st, fid)
+        }
+        rep := edit.replacement
+        seg_start: s64 = 0
+        for i: cast(s64)0..rep.count - 1 {
+            if rep[i] == cast(u8)10 {
+                if i > seg_start {
+                    Model.Keypress(*st, fid, rep[seg_start:i])
+                }
+                Model.Keypress(*st, fid, "\n")
+                seg_start = i + 1
+            }
+        }
+        if seg_start < rep.count {
+            Model.Keypress(*st, fid, rep[seg_start:])
+        }
+    }
+    FlushWire()
+
+    nsc := Model.FlayerScope(*st, fid)
+    tmp: Vec(u8)
+    defer VecFree(tmp)
+    Model.FlayerVisible(*st, fid, *tmp)
+    nvis := TextView(tmp[:])
+    rel := Model.FlayerDotFirst(*st, fid) - nsc.first
+    if rel < 0 { rel = 0 }
+    cb := cast(s32)Model.RuneToByte(nvis, rel)
+    cur_out.* = cb
+    anc_out.* = cb
+}
+
+DoMenu2Action :: (act: s32) {
+    fid := ActiveFlayerId()
+    if fid < 0 || st.lock > 0 { return }
+    if act == 0 {
+        Model.Cut(*st, fid)
+        SnarfPut(TextView(st.snarf_buf[:]))
+    } else if act == 1 {
+        SnarfSyncFromChan()
+        Model.Paste(*st, fid)
+    } else if act == 2 {
+        Model.Snarf(*st, fid)
+        SnarfPut(TextView(st.snarf_buf[:]))
+    } else if act == 3 {
+        Model.Look(*st, fid)
+    } else if act == 4 {
+        cid := CmdFlayerId()
+        if fid == cid {
+            Model.Send(*st, fid)
+        } else {
+            Model.Search(*st, fid)
+        }
+    }
+    FlushWire()
+}
+
+DoMenu3Action :: (act: s32) {
+    fid := ActiveFlayerId()
+    if st.lock > 0 { return }
+    if act == 0 {
+        Model.StartNewFile(*st)
+    } else if act == 1 && fid >= 0 {
+        unused Model.Zerox(*st, fid)
+    } else if act == 2 && fid >= 0 {
+        Model.CloseFlayer(*st, fid)
+        if st.exited {
+            FlushWire()
+            CloseTransport()
+            Surface.Close()
+            return
+        }
+    } else if act == 3 && fid >= 0 {
+        Model.WriteFlayer(*st, fid)
+    }
+    FlushWire()
+}
+
+typed_bytes: [64]u8;
+Prepare :: (session: Session, w: float32, h: float32, typed: []u8) -> TextArea.Input {
+    PollHost()
+    if st.exited { return .{} }
+
+
+    text := TypedTextTake(session, typed)
+    key := KeyboardTake(session)
+    mods := KeyboardModifiers(session)
+    ta_in := TextAreaInputFor(key, mods, text)
+
+    ptr := PointerSample(session)
+    mid := TertiaryPointerSample(session)
+    sec := SecondaryPointerSample(session)
+
+    if mid.pressed && ptr.y > 54.0 {
+        popup_mode = 2
+        popup_x = ptr.x
+        popup_y = ptr.y
+        if popup_x + 110.0 > w { popup_x = w - 110.0 }
+        if popup_y + 120.0 > h { popup_y = h - 120.0 }
+    } else if sec.pressed && ptr.y > 54.0 {
+        popup_mode = 3
+        popup_x = ptr.x
+        popup_y = ptr.y
+        if popup_x + 150.0 > w { popup_x = w - 150.0 }
+        if popup_y + 180.0 > h { popup_y = h - 180.0 }
+    }
+
+    return ta_in
+}
+Exited :: () -> bool { return st.exited }
+ConnectionLabel :: () -> string {
+    return ifx st.lock > 0 then "Busy" else (ifx st.connected then "sam -R" else "Offline")
+}
+SendLabel :: () -> Text {
+    label: Vec(u8)
+    defer VecFree(label)
+    if cmd_focused { unused BuilderAppend(label, "Send") }
+    else if st.last_pat.count > 0 {
+        unused BuilderAppend(label, "/")
+        lim := ifx st.last_pat.count > 10 then cast(s64)10 else st.last_pat.count
+        unused BuilderAppend(label, TextView(st.last_pat[:lim]))
+    } else { unused BuilderAppend(label, "/") }
+    return TextCopy(TextView(label[:]))
+}
+MenuCount :: () -> s64 { return st.menus.count }
+MenuLabel :: (mi: s64, decorate: bool) -> Text {
+    name: Vec(u8)
+    label: Vec(u8)
+    defer VecFree(name)
+    defer VecFree(label)
+    Model.CopyMenuName(*st, mi, *name)
+    if decorate && Model.MenuIsCurrentWork(*st, mi) { unused BuilderAppend(label, "*") }
+    unused BuilderAppend(label, ifx name.count > 0 then TextView(name[:]) else "(unnamed)")
+    return TextCopy(TextView(label[:]))
+}
+SelectTab :: (mi: s64) {
+    Model.SelectMenuFile(*st, mi)
+    if Model.MenuTextId(*st, mi) == st.cmd_text_id { cmd_focused = true; work_focused = false }
+    else { cmd_focused = false; work_focused = true }
+    FlushWire()
+}
+SelectMenu :: (mi: s64) { Model.SelectMenuFile(*st, mi); FlushWire(); popup_mode = 0 }
+Title :: (fid: s32, fallback: string) -> Text {
+    fi := Model.FindFlayerById(*st, fid)
+    title: Vec(u8)
+    defer VecFree(title)
+    if fi >= 0 { Model.CopyFlayerTitle(*st, fi, *title) }
+    return TextCopy(ifx title.count > 0 then TextView(title[:]) else fallback)
+}
+CommandPane :: () -> s32 {
+    fid := CmdFlayerId()
+    return fid
+}
+CommandVisible :: (fid: s32) { Model.FlayerVisible(*st, fid, *cmd_vis_buf) }
+WorkPane :: (height: float32) -> s32 {
+    fid := st.work_flayer
+    if fid >= 0 { Model.ResizeFlayer(*st, fid, cast(s32)(height / 16.0)); FlushWire() }
+    return fid
+}
+WorkVisible :: (fid: s32) { Model.FlayerVisible(*st, fid, *work_vis_buf) }
+CommitCommand :: (fid: s32, visible: string, cmd_res: TextArea.Result) {
+        cmd_cursor = cmd_res.cursor
+        cmd_anchor = cmd_res.anchor
+        cmd_scroll_y = cmd_res.scroll_y
+        if cmd_res.focused && !cmd_focused {
+            cmd_focused = true
+            work_focused = false
+            if fid >= 0 { Model.CleanOut(*st); Model.NewCur(*st, fid); FlushWire() }
+        }
+        cmd_selecting = cmd_res.selecting
+        cmd_pref_x = cmd_res.preferred_x
+        cmd_pref_x_valid = cmd_res.preferred_x_valid
+        if fid >= 0 {
+            SyncDotFromTextArea(fid, visible, cmd_cursor, cmd_anchor)
+            ApplyTextAreaEdit(fid, visible, cmd_res.edit, *cmd_cursor, *cmd_anchor)
+        }
+}
+CommitWork :: (fid: s32, visible: string, work_res: TextArea.Result) {
+    work_cursor = work_res.cursor
+    work_anchor = work_res.anchor
+    work_scroll_y = work_res.scroll_y
+    if work_res.focused && !work_focused {
+        work_focused = true
+        cmd_focused = false
+        if fid >= 0 { Model.CleanOut(*st); Model.NewCur(*st, fid); FlushWire() }
+    }
+    work_selecting = work_res.selecting
+    work_pref_x = work_res.preferred_x
+    work_pref_x_valid = work_res.preferred_x_valid
+    if fid >= 0 {
+        SyncDotFromTextArea(fid, visible, work_cursor, work_anchor)
+        ApplyTextAreaEdit(fid, visible, work_res.edit, *work_cursor, *work_anchor)
+    }
+
+}
+Click :: (ptr: PointerFrame) {
+    // Double-click detection inside panes -> Tdclick (sam.b:124-127).
+    if ptr.pressed && popup_mode == 0 && ptr.x > 20.0 && ptr.y > 75.0 {
+        now_ms := Clock.MonotonicMillis()
+        dx := ptr.x - last_click_x
+        dy := ptr.y - last_click_y
+        if dx < 0.0 { dx = -dx }
+        if dy < 0.0 { dy = -dy }
+        if now_ms - last_click_ms < 350 && dx < 6.0 && dy < 6.0 && st.lock == 0 {
+            afid := ActiveFlayerId()
+            if afid >= 0 {
+                Model.DoubleClick(*st, afid, Model.FlayerDotFirst(*st, afid))
+                FlushWire()
+            }
+            last_click_ms = 0
+        } else {
+            last_click_ms = now_ms
+            last_click_x = ptr.x
+            last_click_y = ptr.y
+        }
+    }
+
+}
+ScrollGeometry :: struct { y: float32; height: float32 }
+ScrollThumb :: (fid: s32, y: float32, h: float32) -> ScrollGeometry {
+    total := Model.FlayerTotalRunes(*st, fid)
+    sc := Model.FlayerScope(*st, fid)
+    f1: float32 = 0.0
+    f2: float32 = 1.0
+    if total > 0 {
+        f1 = cast(float32)sc.first / cast(float32)total
+        f2 = cast(float32)sc.last / cast(float32)total
+        if f1 < 0.0 { f1 = 0.0 }
+        if f2 > 1.0 { f2 = 1.0 }
+        if f2 < f1 + 0.06 { f2 = f1 + 0.06 }
+        if f2 > 1.0 { f2 = 1.0 }
+    }
+    ty := y + f1 * h
+    th := (f2 - f1) * h
+    if th < 8.0 { th = 8.0 }
+    if ty + th > y + h { ty = y + h - th }
+    return .{ty, th}
+}
+ScrollCommand :: (fid: s32, action: s32, amount: s32) {
+    if st.lock != 0 { return }
+    Model.ScrollAction(*st, fid, action, amount)
+    FlushWire()
+}
+ScrollPage :: Model.ScrollPage
+ScrollMoveTo :: Model.ScrollMoveTo
+
+Run :: (draw: Surface.Draw) -> s32 {
+    Model.Init(*st)
+    unused BuilderAppend(sam_cmd, DefaultSamCmd)
+
+    log_path: Vec(u8)
+    defer VecFree(log_path)
+    unused BuilderAppend(log_path, "/tmp/samterm.log")
+
+    offline_only := false
+    argc := Args.OperandCount()
+    idx: s32 = 0
+    while idx < argc {
+        a := Args.Operand(idx)
+        if (a == "-c" || a == "-r") && idx + 1 < argc {
+            idx += 1
+            VecClear(sam_cmd)
+            unused BuilderAppend(sam_cmd, Args.Operand(idx))
+        } else if a == "-l" && idx + 1 < argc {
+            idx += 1
+            VecClear(log_path)
+            unused BuilderAppend(log_path, Args.Operand(idx))
+        } else if a == "-o" {
+            offline_only = true
+        }
+        idx += 1
+    }
+
+    log_fd = IO.Create(TextView(log_path[:]), 1, 438)
+    if log_fd >= 0 { unused IO.Write(log_fd, "Samterm started\n") }
+
+    if offline_only || !StartSamHost(TextView(sam_cmd[:])) {
+        Model.InitOffline(*st)
+        SetStatus("sam -R unavailable (offline local mode)")
+    }
+
+    rc := Surface.RunRetained(.{.title = "SamTerm", .width = WinW, .height = WinH}, draw, 16)
+    if st.connected {
+        Model.SendExit(*st)
+        FlushWire()
+    }
+    CloseTransport()
+    if log_fd >= 0 { unused IO.Close(log_fd); log_fd = -1 }
+    Model.Free(*st)
+    VecFree(sam_cmd)
+    VecFree(status_text)
+    VecFree(cmd_vis_buf)
+    VecFree(work_vis_buf)
+    return rc
+}

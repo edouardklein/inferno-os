@@ -232,7 +232,7 @@ Stopwatch is a Kryon app. Its screen is composed in `appl/wm/stopwatch.tsx`;
 elapsed time and the three lap values live in `stopwatch_state.zi`. Clock,
 Counter, Colors, Date, Image Viewer, File Chooser, Dis Module Manager, Audio
 Player, AVI Player, Fractal Browser, Connect, Snake, Bounce, Mine Sweeper,
-Tetris, Polyhedra, Reversi, Unicode Browser, Mail Sender, Readmail and Telnet compose their widgets
+Tetris, Polyhedra, Reversi, Unicode Browser, Mail Sender, Readmail, Telnet and SamTerm compose their widgets
 in TSX and
 import Ziran state modules. VT and Collide compose their toolbars in TSX and
 keep terminal cell and simulation rendering in native code. The remaining
