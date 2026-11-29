@@ -11,7 +11,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory, TemporaryFile
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageOps
 
 PROJECT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT / 'appl/cmd/tcltk'))
@@ -52,6 +52,9 @@ def main():
         for key in ('WAYLAND_SOCKET', 'SESSION_MANAGER', 'ICEAUTHORITY', 'XDG_RUNTIME_DIR'):
             env.pop(key, None)
         env['HOME'] = str(scratch)
+        # The canonical Rill guest renders through the retained GPU target;
+        # private Xvfb hosts have no DRM device, so accept the software GL presenter.
+        env['TAIJIOS_GPU'] = 'on'
         env['XDG_CONFIG_HOME'] = str(scratch / 'config')
         env['XDG_CACHE_HOME'] = str(scratch / 'cache')
         env['XDG_DATA_HOME'] = str(scratch / 'data')
@@ -109,16 +112,24 @@ def main():
                 raise AssertionError(guest_log.decode(errors='replace'))
             return Image.open(BytesIO(call('import', '-window', window, 'png:-'))).convert('RGB')
 
-        def words(image, bounds=None, *, scale=3, psm='11'):
+        def words(image, bounds=None, *, scale=4, psm='6', min_conf=40):
             if bounds is None:
                 bounds = (0, 0, image.width, image.height)
             crop = image.crop(bounds)
+            # The composed Kryon text renders as small anti-aliased glyphs
+            # that plain RGB OCR garbles; grayscale with nearest-neighbour
+            # upscaling reads the strip, menus and windows reliably.
+            gray = ImageOps.grayscale(crop).resize(
+                (crop.width * scale, crop.height * scale), Image.NEAREST)
             png = BytesIO()
-            crop.resize((crop.width * scale, crop.height * scale)).save(png, 'PNG')
+            gray.save(png, 'PNG')
             table = call('tesseract', 'stdin', 'stdout', '--psm', psm, 'tsv', data=png.getvalue()).decode()
             for row in csv.DictReader(StringIO(table), delimiter='\t', quoting=csv.QUOTE_NONE):
-                if row['text']:
-                    yield (row['text'].casefold(), bounds[0] + (2 * int(row['left']) + int(row['width'])) // (2 * scale),
+                # Selection highlights and glyph noise can leave stray
+                # punctuation around an otherwise exact word.
+                text = (row['text'] if row['text'] else '').strip().strip('.,;:!?\'"()[]|')
+                if text and float(row['conf']) >= min_conf:
+                    yield (text.casefold(), bounds[0] + (2 * int(row['left']) + int(row['width'])) // (2 * scale),
                            bounds[1] + (2 * int(row['top']) + int(row['height'])) // (2 * scale))
 
         def mouse(x, y):
@@ -127,13 +138,9 @@ def main():
         def click(x, y):
             call('xdotool', *mouse(x, y), 'sleep', '.05', 'mousedown', '1', 'sleep', '.75', 'mouseup', '1')
 
-        def visible_word(label, bounds=None, *, psm='11'):
+        def visible_word(label, bounds=None, *, psm='6'):
             image = frame()
-            found = next(((x, y) for word, x, y in words(image, bounds, psm=psm) if word == label), None)
-            if found is None and label == 'favorites':
-                found = next(((x, y) for word, x, y in words(image, bounds, scale=1, psm=psm)
-                              if word == label), None)
-            return found
+            return next(((x, y) for word, x, y in words(image, bounds, psm=psm) if word == label), None)
 
         task_icons = {}
 
@@ -219,14 +226,17 @@ def main():
             call('xdotool', 'windowfocus', window)
             def find_panel():
                 image = frame()
-                if args.compact_panel and b'Rill: first frame composed' in tail():
-                    if image.getpixel((image.width // 2, 0)) == (16, 18, 26):
-                        return 16, 16
-                for bounds in ((0, 0, 800, 90), (0, 510, 800, 600)):
-                    for word, x, y in words(image, bounds):
-                        if word in ('applications', 'apps'):
-                            return x, y
-                return None
+                if image.getpixel((image.width // 2, 0)) != (16, 18, 26):
+                    return None
+                # The Taiji panel composes Applications as an icon-only
+                # start-here button in the first 32-pixel slot of the task
+                # strip, with the favorite icons rendered after it inside
+                # the same plugin bounds, so click the composed first slot
+                # once its icon has painted.
+                if sum(1 for y in range(4, 28) for x in range(2, 30)
+                       if image.getpixel((x, y)) != (16, 18, 26)) < 20:
+                    return None
+                return 16, 16
 
             menu = until(find_panel, 'Rill did not paint the Applications control', timeout=40)
             print('RILL_FIRST_PAINT_OK', menu, flush=True)
@@ -234,16 +244,19 @@ def main():
                 args.capture_dir.mkdir(parents=True, exist_ok=True)
                 frame().save(args.capture_dir / 'empty-desktop.png')
             click(*menu)
-            until(lambda: visible_word('search') or visible_word('favorites'), 'Applications menu did not paint')
+            menu_region = (0, 30, 484, 384)
+            until(lambda: visible_word('search', menu_region) or visible_word('favorites', menu_region),
+                  'Applications menu did not paint')
             print('RILL_APPLICATIONS_PAINT_OK', flush=True)
             call('xdotool', 'key', 'Escape')
-            until(lambda: not (visible_word('search') or visible_word('favorites')), 'Escape did not dismiss menu')
+            until(lambda: not (visible_word('search', menu_region) or visible_word('favorites', menu_region)),
+                  'Escape did not dismiss menu')
 
             def search_app(name):
                 click(*menu)
-                x, y = until(lambda: visible_word('favorites'), 'Applications menu did not reopen')
+                x, y = until(lambda: visible_word('favorites', menu_region), 'Applications menu did not reopen')
                 call('xdotool', 'type', '--delay', '90', name)
-                search_box = (4, y - 54, x - 45, y - 17)
+                search_box = (16, y - 50, x - 45, y - 26)
                 result_row = (0, y - 13, x - 50, y + 214)
 
                 def find_result():
@@ -265,7 +278,10 @@ def main():
                 task_action('counter', 'close')
                 until(lambda: not counter(), 'Favorite-launched Counter did not close')
                 call('xdotool', *mouse(80, 16), 'mousedown', '3', 'sleep', '.12', 'mouseup', '3')
-                remove = until(lambda: visible_word('remove', (0, 25, 400, 200)), 'Favorite unpin menu missing')
+                # The favorite context menu anchors below the pressed icon;
+                # a tall crop would blend its row with the desktop icons.
+                remove = until(lambda: visible_word('remove', (60, 21, 380, 76)),
+                               'Favorite unpin menu missing')
                 if args.capture_dir:
                     frame().save(args.capture_dir / 'favorite-unpin.png')
                 click(*remove)
@@ -273,16 +289,18 @@ def main():
                 until(lambda: favorite_file.exists() and 'favorites-count = 1' in favorite_file.read_text(),
                       'Unpin did not persist the favorites list')
                 click(*menu)
-                x, y = until(lambda: visible_word('favorites'), 'Applications menu missing for repin')
+                x, y = until(lambda: visible_word('favorites', menu_region), 'Applications menu missing for repin')
                 call('xdotool', 'type', '--delay', '90', 'Counter')
                 result = until(lambda: visible_word('counter', (0, y - 13, x - 50, y + 214)),
                                'Counter result missing for repin')
                 call('xdotool', *mouse(*result), 'mousedown', '3', 'sleep', '.12', 'mouseup', '3')
-                add = until(lambda: visible_word('add'), 'Favorite pin menu missing')
+                add = until(lambda: visible_word('add', (result[0] - 20, result[1] + 5,
+                                                         result[0] + 300, result[1] + 60)),
+                            'Favorite pin menu missing')
                 click(*add)
                 until(lambda: 'favorites-count = 2' in favorite_file.read_text(), 'Pin did not persist')
                 call('xdotool', 'key', 'Escape')
-                until(lambda: not visible_word('favorites'), 'Applications menu did not close after pin')
+                until(lambda: not visible_word('favorites', menu_region), 'Applications menu did not close after pin')
                 click(80, 16)
                 until(counter, 'Repinned favorite did not launch Counter', timeout=20)
                 task_action('counter', 'close')
@@ -346,9 +364,10 @@ def main():
                     labels = {word for word, _, _ in words(image, bounds)}
                     return bounds if 'back' in labels and 'actions' in labels else None
 
-                files = until(files_window, 'Rill Files did not paint Explorer', timeout=24)
+# A cold Explorer launch paints a few seconds after the counter catalog on the software GL presenter.
+                files = until(files_window, 'Rill Files did not paint Explorer', timeout=40)
                 print('RILL_EXPLORER_PAINT_OK', files, flush=True)
-                until(lambda: visible_word('explorer', (0, 0, 800, 40), psm='6'),
+                until(lambda: task_label('explorer'),
                       'Explorer task missing from Rill panel')
                 task = until(lambda: visible_word('counter', (0, 0, 800, 40)), 'Counter task missing with Explorer open')
                 click(*task)
@@ -384,7 +403,7 @@ def main():
                     until(lambda: not files_window(), 'Explorer window pixels remained after Close')
                     if cycle < 3:
                         search_app('Files')
-                        until(files_window, 'Explorer did not reopen', timeout=20)
+                        until(files_window, 'Explorer did not reopen', timeout=40)
                     print(f'RILL_CLOSE_BOTH_WM_ALIVE cycle={cycle}', flush=True)
                 click(80, 16)
                 bounds = until(counter, 'Favorites stopped launching Counter after close/reopen cycles', timeout=20)

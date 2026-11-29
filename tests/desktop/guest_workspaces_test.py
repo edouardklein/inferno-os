@@ -87,27 +87,89 @@ def exercise(env, emulator, staging, guest, log):
         return found
 
     panel = (0, 0, WIDTH, 40)
-    pager_strip = (430, 0, 620, 40)
     tasks = (95, 0, 450, 40)
+
+    # Kryon panel tasks render the focused window as a (34, 37, 48) chip with
+    # a bright title and unfocused windows as plain dim-blue titles on the
+    # strip. OCR the task strip as plain grayscale text at 4x: binarizing the
+    # strip (the old pipeline) garbles the small anti-aliased glyphs in both
+    # styles even though the composed panel is correct.
+    def task_labels():
+        left, top, right, bottom = 95, 0, 470, 34
+        scale = 4
+        image = ImageOps.grayscale(frame().crop((left, top, right, bottom))).resize(
+            ((right - left) * scale, (bottom - top) * scale), Image.NEAREST)
+        packed = io.BytesIO()
+        image.save(packed, format="PNG")
+        result = subprocess.run(["tesseract", "stdin", "stdout", "--psm", "6", "tsv"],
+                                input=packed.getvalue(), env=env, check=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=6)
+        rows = csv.DictReader(io.StringIO(result.stdout.decode()), delimiter="\t", quoting=csv.QUOTE_NONE)
+        labels = {}
+        for row in rows:
+            text = row["text"].strip().upper()
+            if text and float(row["conf"]) > 40:
+                x = left + (int(row["left"]) + int(row["width"]) // 2) // scale
+                y = top + (int(row["top"]) + int(row["height"]) // 2) // scale
+                if tasks[0] <= x < tasks[2] and tasks[1] <= y < tasks[3]:
+                    labels[text] = (x, y)
+        return labels
 
     def task(expected, excluded=None):
         def found():
-            labels = dict(words(tasks, crop=panel))
+            labels = task_labels()
             if expected is None:
                 return excluded not in labels
             return labels.get(expected) if excluded not in labels else None
         return until(found, f"task list expected {expected}, excluded {excluded}")
 
+    # The Taiji panel hosts Kryon WorkspacePager: a rows=2 miniature grid left
+    # of the clock. Cells paint fill 0x0c0e14 with border 0x252834 and active
+    # border 0xc50ed2, and Cell() puts index at row = index // columns,
+    # column = index % columns, separated by 1px gaps, so index 0 is top-left.
+    PAGER_ACTIVE = (197, 14, 210)
+    PAGER_BORDER = (37, 40, 52)
+    pager_region = (WIDTH - 220, 0, WIDTH - 84, 32)
+
     def pager(index):
-        def buttons():
-            items = sorted((int(text), xy) for text, xy in words(pager_strip, crop=panel)
-                           if text in ("1", "2", "3", "4"))
-            for cell, (x, y) in items:
-                for next_cell, (next_x, next_y) in items:
-                    if next_cell == cell + 1 and 28 <= next_x - x <= 34 and abs(y - next_y) <= 3:
-                        return x + (index + 1 - cell) * (next_x - x), y
-            return None
-        click(until(buttons, "the Rill pager buttons did not paint"))
+        def locate():
+            image = frame()
+            region_x0, region_y0, region_x1, region_y1 = pager_region
+            points = [(x, y) for y in range(region_y0, region_y1)
+                      for x in range(region_x0, region_x1)
+                      if image.getpixel((x, y)) == PAGER_ACTIVE]
+            if not points:
+                return None
+            active_x0 = min(x for x, _ in points)
+            active_y0 = min(y for _, y in points)
+            pitch_x = max(x for x, _ in points) + 1 - active_x0 + 1
+            pitch_y = max(y for _, y in points) + 1 - active_y0 + 1
+            cell_w, cell_h = pitch_x - 1, pitch_y - 1
+
+            def painted(x, y):
+                if x < 0 or y < 0 or x + cell_w >= WIDTH or y + cell_h >= panel[3]:
+                    return False
+                ring = ([(x + i, y) for i in range(cell_w)]
+                        + [(x + i, y + cell_h - 1) for i in range(cell_w)]
+                        + [(x, y + j) for j in range(cell_h)]
+                        + [(x + cell_w - 1, y + j) for j in range(cell_h)])
+                hits = sum(image.getpixel(p) in (PAGER_ACTIVE, PAGER_BORDER) for p in ring)
+                return hits >= (len(ring) * 19) // 20
+
+            grid = [(row, col) for row in range(-1, 2) for col in range(-2, 3)
+                    if painted(active_x0 + col * pitch_x, active_y0 + row * pitch_y)]
+            if not grid:
+                return None
+            row_min = min(row for row, _ in grid)
+            col_min = min(col for _, col in grid)
+            rows = max(row for row, _ in grid) - row_min + 1
+            columns = max(col for _, col in grid) - col_min + 1
+            if rows != 2 or columns != 2 or index > 3:
+                return None
+            x = active_x0 + (col_min + index % columns) * pitch_x
+            y = active_y0 + (row_min + index // columns) * pitch_y
+            return x + cell_w // 2, y + cell_h // 2
+        click(until(locate, "the Rill pager workspace tiles did not paint"))
 
     def task_action(title, verb):
         click(task(title), 3)
@@ -224,6 +286,9 @@ def main():
             os.environ.pop(key, None)
         with private_display() as env, (staging / "guest.log").open("w+b") as log:
             env["HOME"] = str(staging / "home")
+            # The canonical Rill guest renders through the retained GPU target;
+            # private Xvfb hosts have no DRM device, so accept the software GL presenter.
+            env["TAIJIOS_GPU"] = "on"
             exercise(env, args.emulator.resolve(), staging, guest, log)
 
 
