@@ -318,7 +318,7 @@ MkTree :: (r: *Reader, me: *PFile, rec: bool, filesonly: bool) {
     CopyPFile(*child, me);
     for i: 0..dl.entries.count - 1 {
         if filesonly && (Util.EntryMode(*dl, i) & Stat.Directory) != 0 { continue }
-        ename_t := Util.EntryName(*dl, i);
+        ename_t: Text = Util.EntryName(*dl, i);
         ename := TextView(ename_t);
         np_buf: Vec(u8);
         Util.MkPath(TextView(me.new_p), ename, *np_buf);
