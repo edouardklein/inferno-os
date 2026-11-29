@@ -35,9 +35,7 @@ def write_fixture(name, source):
 
 def compile_image(module, image, *flags):
     FIXTURES.mkdir(parents=True, exist_ok=True)
-    command("ziran", "bundle", "--project", "--root", SOURCES, "--module-path", SOURCES,
-            "--module-path", ROOT / "appl/cmd",
-            "--module-path", FIXTURES,
+    command("ziran", "bundle", "--project", "--module-path", FIXTURES,
             *flags, "--entry", f"{module}:main", "-o", image, SOURCES / f"{module}.zi", check=True)
 
 

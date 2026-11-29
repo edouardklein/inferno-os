@@ -23,24 +23,24 @@
 # Lines starting with # and blank lines are ignored.
 #
 # Sizes and digests below were read from the bundles installed in this tree on
-# 2026-11-24. Re-read them whenever a bundle is rebuilt.
+# 2026-11-29. Re-read them whenever a bundle is rebuilt.
 #
 # repo	bundle	desktop id	name	icon	categories	size	sha256	first-run
-taijios	/zx/wm/rill.zx	org.taijiosnet.wm-rill	Rill Desktop	system	System	11443403	0efb7dd49071a06b0e88ac86b0a67e75c0b90c582d620bde7b81a0590a2a9daf	root
-taijios	/zx/wm/desktop_panel.zx	org.taijiosnet.wm-desktop_panel	Panel	system	System	119448	776e382bfd576bee47dfa49fc03b2bccb98b47823e2f6ed8400c41f39cf77c39	root
-taijios	/zx/wm/about.zx	org.taijiosnet.wm-about	About	help	Utility	3294890	778c7c93dba48de1911031a5f852b07409c37ef9d618c5db4a3ebaef20b2d02d	lazy
-taijios	/zx/wm/calendar.zx	org.taijiosnet.wm-calendar	Calendar	office	Office	7530244	8a70208b81530d5cf2d62442e48313dccc0c920bf92e01ff08144858360997a6	lazy
-taijios	/zx/wm/clock.zx	org.taijiosnet.wm-clock	Clock	clock	Utility	4136324	68e25506463e51a2708d49b6b4cb0fb5ecafb1f072819ead6616130d715cf6b3	lazy
-taijios	/zx/wm/counter.zx	org.taijiosnet.wm-counter	Counter	clock	Utility	5912669	e2d152a8690ea3d385aeec73ce9ae04445093df5bea2868fd5e59e01af79481c	lazy
-taijios	/zx/wm/dir.zx	org.taijiosnet.wm-dir	Directory Browser	files	Utility	4857208	42659db487949495bc9a66ca225baa18f9237a9bb7518f79da1f5f18d6588e1b	lazy
-taijios	/zx/wm/explorer.zx	org.taijiosnet.wm-explorer	Explorer	files	Utility	9053624	232368ab0ea9d33c50191422bfde3eb5fe46c68a8d1d53966dca02a730c3fc4f	lazy
-taijios	/zx/wm/filename.zx	org.taijiosnet.wm-filename	Filename	files	Utility	7438797	fa0307c18dfa7eb8f9257f22fddbad6e7e760d02548f136602295fde057eba24	lazy
-taijios	/zx/wm/logwindow.zx	org.taijiosnet.wm-logwindow	Log Window	development	Development	3741286	cbe8fdf7b3ee252e1c8243b4834c9709445605fcd80fa6c52b7934d11ec53425	lazy
-taijios	/zx/wm/memory.zx	org.taijiosnet.wm-memory	Memory	utilities	Utility	3745842	08b409bf952184bdae68c7d2f9c347861871d222093f6f9ecb0d212051487293	lazy
-taijios	/zx/wm/polyhedra.zx	org.taijiosnet.wm-polyhedra	Polyhedra	game-polyhedra	Game	5693733	4b9e13d514dfc7e271cd100abcb20cea48cd6a3f0e4d1984fb46f6ecac0a122a	lazy
-taijios	/zx/wm/snake.zx	org.taijiosnet.wm-snake	Snake	game-snake	Game	5513632	43c5fb9d7a21485378649574ae2957f18c1c1d88decfc439c7599cfb7cc42c6b	lazy
-taijios	/zx/wm/stopwatch.zx	org.taijiosnet.wm-stopwatch	Stopwatch	clock	Utility	5927783	04beb38625b991c7250d1ef2bf1e9725323646d854a48aac3c9fcbeccd0fec5c	lazy
-taijios	/zx/wm/sweeper.zx	org.taijiosnet.wm-sweeper	Mine Sweeper	game-sweeper	Game	5473741	70094d146794e4503d53e47142d60bd52305be18e6ef9785a05679e0df397651	lazy
-taijios	/zx/wm/taskmgr.zx	org.taijiosnet.wm-taskmgr	Task Manager	system	System	7550378	109c2314690c0ecd19624119aa9a3229a91245b3ec91e883e6f4997b2a6be200	lazy
-taijios	/zx/wm/tetris.zx	org.taijiosnet.wm-tetris	Tetris	game-tetris	Game	5532305	00656d09b3f0b7b8a4e26232daf5c6423097a6809c47909f8125aa85686528d1	lazy
-taijios	/zx/wm/view.zx	org.taijiosnet.wm-view	Image Viewer	graphics	Graphics	8468771	fe515b22c5d278077e2ae934e8493f75be27d196699f2d4351075f6a0b22ef45	lazy
+kryonlabs/rill	/zx/wm/rill.zx	org.taijiosnet.wm-rill	Rill Desktop	system	System	11817879	cc867ebe4656561453b32f8550814d8e5a80d77f3338c3746d589222759424ae	root
+taijios	/zx/wm/desktop_panel.zx	org.taijiosnet.wm-desktop_panel	Panel	system	System	130671	399f0e08b088ecfe65bd1a61892281de3d8a8bc7180175c1354247266f59ed94	root
+taijios	/zx/wm/about.zx	org.taijiosnet.wm-about	About	help	Utility	3295343	2d50a748686c9dddf2f3ae93905bab5a9b862e0aa1a7ad29cf8630fafa53a65b	lazy
+taijios	/zx/wm/calendar.zx	org.taijiosnet.wm-calendar	Calendar	office	Office	7683017	2403955f5dd09d3d890862f4150ed9263e6b9aa1b5cdb9707ad31555da7506ad	lazy
+taijios	/zx/wm/clock.zx	org.taijiosnet.wm-clock	Clock	clock	Utility	4134490	e8c493f2596271bc9022178ef12cd6fa2a0cda4f135dcedea3eb67d2382dd08b	lazy
+taijios	/zx/wm/counter.zx	org.taijiosnet.wm-counter	Counter	clock	Utility	5948076	ccaf4cd028a222c293d610f41ac31de6d5dfbfe6dfd279fdc27d7662124f97c4	lazy
+taijios	/zx/wm/dir.zx	org.taijiosnet.wm-dir	Directory Browser	files	Utility	4865260	5bb5b943c1205d6cd9da8dde794fd4dc5859c682784ba51561bd5b85ac236fd7	lazy
+kryonlabs/explorer	/zx/wm/explorer.zx	org.taijiosnet.wm-explorer	Explorer	files	Utility	9742771	31260edd173bdbe9bfab61e4651ac601444d96ed8e8e8b70733f20dd6207d42d	lazy
+taijios	/zx/wm/filename.zx	org.taijiosnet.wm-filename	Filename	files	Utility	7551827	529c53de8f6e3d850e075a1c9dd16ebc38589c8be32a8784c0207506785c829c	lazy
+taijios	/zx/wm/logwindow.zx	org.taijiosnet.wm-logwindow	Log Window	development	Development	3748995	819dd0e755a69f1e6589e87f0b27957c9670e5216149910bd982da52d98e58c8	lazy
+taijios	/zx/wm/memory.zx	org.taijiosnet.wm-memory	Memory	utilities	Utility	3753551	0544756d63fbefd00cafd47d8129f2d12e63aac613d2280083f33f0d26786fd7	lazy
+taijios	/zx/wm/polyhedra.zx	org.taijiosnet.wm-polyhedra	Polyhedra	game-polyhedra	Game	5689019	558c748dccf1fbe9ef2025fa8f442b4d1d4d6c442fb76ecf580cd82e76a4e327	lazy
+taijios	/zx/wm/snake.zx	org.taijiosnet.wm-snake	Snake	game-snake	Game	5763242	b468f5d98d928aa09ea1740669178f0f845905f99b0bb4daec650034ff8ebadc	lazy
+taijios	/zx/wm/stopwatch.zx	org.taijiosnet.wm-stopwatch	Stopwatch	clock	Utility	5966352	c457ef6a5e0abf34ff86a8a7b4b582925fefb6dc2f145f782d1841b39a7992fd	lazy
+taijios	/zx/wm/sweeper.zx	org.taijiosnet.wm-sweeper	Mine Sweeper	game-sweeper	Game	5452847	76bbd9c1ef61bf6c968bcfbc213feb66ef0d18734fcac07195c3891faa8bf67a	lazy
+kryonlabs/taskmgr	/zx/wm/taskmgr.zx	org.taijiosnet.wm-taskmgr	Task Manager	system	System	8489464	8734015eb109f75bf919c64373c6b89b77a644f4668e0e8b65d8e1af256053aa	lazy
+taijios	/zx/wm/tetris.zx	org.taijiosnet.wm-tetris	Tetris	game-tetris	Game	5670620	99c090e9fff13cb0b5ec87f9b2498ca4b1be9166905c764de0b12d86c2c2052f	lazy
+taijios	/zx/wm/view.zx	org.taijiosnet.wm-view	Image Viewer	graphics	Graphics	8636107	7dd95aae72a30bdf42dbcdc1d13725fda998a51b2f34d35691a0dd0fe9567be4	lazy

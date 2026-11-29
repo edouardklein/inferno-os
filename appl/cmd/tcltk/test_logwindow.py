@@ -122,8 +122,11 @@ def visible(image):
 
 
 def is_tasked(image):
-    # The toolbar draws its task labels in near-black text.
-    return not visible(image) and any(max(color) < 32 for _, color in image.crop(TASK_LABEL).getcolors())
+    # The toolbar's own short "Log" task appears before the tested window
+    # registers. Both fixture titles extend beyond it; wait for that text
+    # before recording the label used by the task/restore assertions.
+    registered = (TASK_LABEL[0] + 45, TASK_LABEL[1], TASK_LABEL[2], TASK_LABEL[3])
+    return not visible(image) and any(max(color) < 32 for _, color in image.crop(registered).getcolors())
 
 
 def exercise_window(env, guest_command):

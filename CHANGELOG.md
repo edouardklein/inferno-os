@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Build the WM TSX consumers with published Ziran `f065682d` and Kryon
+  `55a24a22`. Recognize the Task Manager PID column and resized action control
+  separately in the private GUI integration test.
+  Check preinstall bundles against ZX revision 29 and the existing hosted
+  surface close and GPU bindings.
+
+- Build the maintained About, Directory Browser, Log Window and Memory ports
+  with the published Ziran toolchain, using the package's declared module
+  roots instead of adding duplicate source paths. Apply the same build fix
+  to the shared Tcl/Tk runner and remaining Tcl/Tk recipes. Wait for the
+  fixture's own task label in the Log Window integration test.
+  Refresh all 18 preinstall bundle sizes and digests and identify the
+  maintained upstream repositories.
+
 - Create and retain portable GPU targets in the Dis window host before painting,
   and rebind resized targets without routing GPU frames through CPU uploads.
 

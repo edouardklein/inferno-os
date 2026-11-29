@@ -628,6 +628,17 @@ running ZX processes instead, named after their bundles, with CPU time from
 each process's thread clock. Process memory is not estimated there. Ending
 one uses the same stop request as `taijios_process.Kill`.
 
+The maintained guest profile composes `src/app.tsx` through
+`src/taiji_host.zi`; the native host supplies guest tasks, drawing and input.
+Installing this bundle makes Task Manager available in the direct ZX catalog.
+
+The remaining Dis catalog entries are CPU Profiler (`cprof`), Debugger (`deb`),
+Authentication (`getauthinfo`), Keyboard, Login (`logon`), Mash Shell, Memory
+Profiler (`mprof`), Pen, Profiler (`prof`), Remote Login (`remotelogon`), Remote
+Files (`rmtdir`) and Shell (`sh`). These are Limbo/Tk applications with Dis
+entry points and no maintained native ZX profile. Their existing Dis desktop
+contract remains separate from the TSX consumer migration.
+
 The integration test uses Xvfb, `xdotool`, ImageMagick, Pillow, and Tesseract
 to read and interact with the private guest display.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check every preinstall bundle exists, is ZX revision 28, and is granted.
+"""Check every preinstall bundle exists, is ZX revision 29, and is granted.
 
 `lib/preinstall.list` names the apps TaijiOS ships. The web root builder and
 `tools/generate-app-catalog.py --preinstall` both read it, so a row that names
@@ -22,7 +22,7 @@ Usage: preinstall_test.py [MANIFEST] [--root DIR]
 
 Checks:
   1. every bundle the manifest names as present exists and matches its size
-  2. every bundle is ZX format revision 28
+  2. every bundle is ZX format revision 29
   3. every declared capability names a granted module and function
   4. a fixture declaring an ungranted capability fails, as does a wrong
      revision and a missing bundle
@@ -36,7 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = ROOT / 'lib/preinstall.list'
 
-ZX_REVISION = 28
+ZX_REVISION = 29
 ZX_MAGIC = b'ZX\0\0'
 ZX_HEADER_SIZE = 64
 ZX_RECORD_SIZE = 32
@@ -67,7 +67,8 @@ GRANTED = {
     'taijios_wm': {'Launch', 'Resize', 'SetCursor'},
     'zx_surface': {
         'Open', 'Event', 'Present', 'PresentOpaqueRows', 'PresentOpaqueStrip',
-        'PresentRGBStrip', 'Close', 'SetTasked', 'SetTitle', 'PointerMillis'},
+        'PresentRGBStrip', 'Close', 'CloseHost', 'SetTasked', 'SetTitle', 'PointerMillis'},
+    'zx_surface_gpu': {'PaintOpen', 'PaintTexture', 'PaintDraw', 'PaintPresent', 'PaintClose'},
     'taijios_panel': {'Snapshot', 'Row', 'Popup', 'Choose', 'Paint', 'Flush'},
     'taijios_namespace': {
         'Pipe', 'Mount', 'Bind', 'Unmount', 'Fork', 'ForkEnv', 'NewNs', 'NoDevs',
@@ -320,7 +321,7 @@ def check_manifest(manifest, root):
 
 
 def fixture(directory):
-    """A bundle that declares guest_window, and a revision-27 copy."""
+    """A bundle that declares guest_window, and a previous-revision copy."""
     source = directory / 'probe.zi'
     source.write_text(
         'using Win :: #import "std/guest_window";\n\n'
@@ -354,7 +355,7 @@ def check_fixtures(directory):
     stale.write_bytes(bytes(data))
     found = check_bundle(stale)
     if not any('ZX format' in problem for problem in found):
-        problems.append('fixture: a revision-27 bundle was accepted')
+        problems.append('fixture: a previous-revision bundle was accepted')
 
     found = check_bundle(directory / 'absent.zx')
     if not any('does not exist' in problem for problem in found):

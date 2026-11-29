@@ -23,7 +23,7 @@ zx_surface = "appl/cmd/tcltk/zx_surface.zi"
 
 [toolchain]
 git = "https://git.waozi.xyz/ziranlang/ziran.git"
-ref = "7e56396c5c9d6519091d7151fcc6683e3944689e"
+ref = "f065682d0dd8def8cb411d1362694d7378f7c172"
 
 [dependencies.tcl]
 git = "https://git.waozi.xyz/ziranlang/tcl.git"

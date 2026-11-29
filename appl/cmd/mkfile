@@ -433,34 +433,34 @@ tclsh.zx: tclsh_shell.zi tclsh_lines.zi taijios_args.zi taijios_stdin.zi taijios
 	ziran bundle --project --root . --bind-host taijios_args --bind-host taijios_stdin --bind-host taijios_files --bind-host taijios_io --bind-host taijios_clock --entry tclsh_shell:main -o $target tclsh_shell.zi
 
 coffee.zx: tcltk/coffee_app.zi tcltk/coffee_art.zi tcltk/tcltk.zi tcltk/zx_surface.zi taijios_files.zi taijios_stdin.zi $TKZX mkfile
-	ziran bundle --project --root tcltk --module-path . --define TK_NO_CANVAS --bind-host zx_surface --bind-host taijios_files --entry coffee_app:main -o $target tcltk/coffee_app.zi
+	ziran bundle --project --define TK_NO_CANVAS --bind-host zx_surface --bind-host taijios_files --entry coffee_app:main -o $target tcltk/coffee_app.zi
 
 man.zx: tcltk/man_app.zi tcltk/man_pages.zi tcltk/man_roff.zi tcltk/tcltk.zi tcltk/zx_surface.zi taijios_stdin.zi taijios_files.zi $TKZX mkfile
-	ziran bundle --project --root tcltk --module-path . --define TK_NO_CANVAS --bind-host zx_surface --bind-host taijios_files --entry man_app:main -o $target tcltk/man_app.zi
+	ziran bundle --project --define TK_NO_CANVAS --bind-host zx_surface --bind-host taijios_files --entry man_app:main -o $target tcltk/man_app.zi
 
 logwindow.zx: tcltk/logwindow_app.zi tcltk/logwindow_input.zi tcltk/logwindow_stream.zi tcltk/tcltk.zi tcltk/zx_surface.zi taijios_args.zi taijios_files.zi taijios_stdin.zi $TKZX mkfile
-	ziran bundle --project --root tcltk --module-path . --bind-host zx_surface --bind-host taijios_args --bind-host taijios_files --bind-host taijios_stdin --entry logwindow_app:main -o $target tcltk/logwindow_app.zi
+	ziran bundle --project --bind-host zx_surface --bind-host taijios_args --bind-host taijios_files --bind-host taijios_stdin --entry logwindow_app:main -o $target tcltk/logwindow_app.zi
 
 memory.zx: tcltk/memory_app.zi tcltk/memory_model.zi tcltk/tcltk.zi tcltk/zx_surface.zi taijios_stdin.zi taijios_files.zi taijios_clock.zi $TKZX mkfile
-	ziran bundle --project --root tcltk --module-path . --bind-host zx_surface --bind-host taijios_files --bind-host taijios_clock --entry memory_app:main -o $target tcltk/memory_app.zi
+	ziran bundle --project --bind-host zx_surface --bind-host taijios_files --bind-host taijios_clock --entry memory_app:main -o $target tcltk/memory_app.zi
 
 about.zx: tcltk/about_app.zi tcltk/tcltk.zi tcltk/zx_surface.zi taijios_stdin.zi taijios_files.zi $TKZX mkfile
-	ziran bundle --project --root tcltk --module-path . --define TK_BITMAP --define TK_NO_CANVAS --bind-host zx_surface --bind-host taijios_files --entry about_app:main -o $target tcltk/about_app.zi
+	ziran bundle --project --define TK_BITMAP --define TK_NO_CANVAS --bind-host zx_surface --bind-host taijios_files --entry about_app:main -o $target tcltk/about_app.zi
 
 dir.zx: tcltk/dir_app.zi tcltk/dir_model.zi tcltk/tk_cursor.zi tcltk/tk_window_cursor.zi tcltk/tcltk.zi tcltk/zx_surface.zi taijios_stdin.zi ls.zi taijios_stat.zi taijios_files.zi taijios_wm.zi $UTILZX $NAMEZX $RUNESZX $TKZX mkfile
-	ziran bundle --project --root tcltk --module-path . --define TK_MENU --define TK_BITMAP --bind-host zx_surface --bind-host taijios_files --bind-host taijios_args --bind-host taijios_io --bind-host taijios_wm --entry dir_app:main -o $target tcltk/dir_app.zi
+	ziran bundle --project --define TK_MENU --define TK_BITMAP --bind-host zx_surface --bind-host taijios_files --bind-host taijios_args --bind-host taijios_io --bind-host taijios_wm --entry dir_app:main -o $target tcltk/dir_app.zi
 
 tcltk.zx: tcltk/tcltk.zi tcltk/zx_surface.zi taijios_stdin.zi taijios_files.zi $TKZX mkfile
-	ziran bundle --project --root tcltk --module-path . --define TK_LISTBOX --define TK_MENU --define TK_BITMAP --define TK_PACKAGES --bind-host zx_surface --bind-host taijios_stdin --bind-host taijios_files --entry tcltk:main -o $target tcltk/tcltk.zi
+	ziran bundle --project --define TK_LISTBOX --define TK_MENU --define TK_BITMAP --define TK_PACKAGES --bind-host zx_surface --bind-host taijios_stdin --bind-host taijios_files --entry tcltk:main -o $target tcltk/tcltk.zi
 
 wish.zx: tcltk/wish_app.zi tcltk/tcltk.zi tcltk/zx_surface.zi tclsh_lines.zi taijios_args.zi taijios_stdin.zi taijios_files.zi $TKZX mkfile
-	ziran bundle --project --root tcltk --module-path . --define TK_LISTBOX --define TK_MENU --define TK_BITMAP --define TK_PACKAGES --bind-host zx_surface --bind-host taijios_args --bind-host taijios_stdin --bind-host taijios_files --entry wish_app:main -o $target tcltk/wish_app.zi
+	ziran bundle --project --define TK_LISTBOX --define TK_MENU --define TK_BITMAP --define TK_PACKAGES --bind-host zx_surface --bind-host taijios_args --bind-host taijios_stdin --bind-host taijios_files --entry wish_app:main -o $target tcltk/wish_app.zi
 
 linbench.zx: tcltk/linbench_app.zi tcltk/linbench_model.zi tcltk/tcltk.zi tcltk/zx_surface.zi taijios_stdin.zi taijios_files.zi taijios_clock.zi $TKZX mkfile
-	ziran bundle --project --root tcltk --module-path . --module-path ../wm --define TK_LISTBOX --define TK_NO_CANVAS --bind-host zx_surface --bind-host taijios_files --bind-host taijios_clock --entry linbench_app:main -o $target tcltk/linbench_app.zi
+	ziran bundle --project --module-path ../wm --define TK_LISTBOX --define TK_NO_CANVAS --bind-host zx_surface --bind-host taijios_files --bind-host taijios_clock --entry linbench_app:main -o $target tcltk/linbench_app.zi
 
 graph0.zx: tcltk/graph0_app.zi tcltk/graph0_model.zi tcltk/tcltk.zi tcltk/zx_surface.zi taijios_stdin.zi taijios_args.zi taijios_files.zi $TKZX mkfile
-	ziran bundle --project --root tcltk --module-path . --define TK_BANDED --bind-host taijios_args --bind-host taijios_files --bind-host zx_surface --entry graph0_app:main -o $target tcltk/graph0_app.zi
+	ziran bundle --project --define TK_BANDED --bind-host taijios_args --bind-host taijios_files --bind-host zx_surface --entry graph0_app:main -o $target tcltk/graph0_app.zi
 
 fs.zx: fs.zi fs/fs_eval.zi fs/fs_types.zi fs/fs_trees.zi fs/fs_ops.zi sh/shell_parse.zi taijios_args.zi taijios_io.zi taijios_stat.zi taijios_files.zi taijios_time.zi taijios_namespace.zi taijios_process.zi mkfile
 	zi2zx --root . --module-path fs --module-path sh --bind-host taijios_args --bind-host taijios_io --bind-host taijios_stat --bind-host taijios_files --bind-host taijios_time --bind-host taijios_namespace --bind-host taijios_process --entry fs:main -o $target fs.zi

@@ -4,29 +4,29 @@
     {
       "commit": "3c8f80944ac5b6249d4febb3af667aef3789653f",
       "dependencies": {},
-      "id": "pcba78e68ef3f35a7",
+      "id": "waozi_xyz_ziranlang_tcl_3c8f80944ac5",
       "name": "tcl",
       "ref": "3c8f80944ac5b6249d4febb3af667aef3789653f",
       "url": "https://git.waozi.xyz/ziranlang/tcl.git"
     },
     {
       "commit": "4e792756eb0f0e8b84aedcc42aec789a37eff0c4",
-      "dependencies": {"tcl": "pcba78e68ef3f35a7"},
+      "dependencies": {"tcl": "waozi_xyz_ziranlang_tcl_3c8f80944ac5"},
       "dependency_refs": {"tcl": "3c8f80944ac5b6249d4febb3af667aef3789653f"},
-      "id": "pd24e127eadcb20ef",
+      "id": "waozi_xyz_ziranlang_tk_4e792756eb0f",
       "name": "tk",
       "ref": "4e792756eb0f0e8b84aedcc42aec789a37eff0c4",
       "url": "https://git.waozi.xyz/ziranlang/tk.git"
     }
   ],
   "root": {
-    "dependencies": {"tcl": "pcba78e68ef3f35a7", "tk": "pd24e127eadcb20ef"},
+    "dependencies": {"tcl": "waozi_xyz_ziranlang_tcl_3c8f80944ac5", "tk": "waozi_xyz_ziranlang_tk_4e792756eb0f"},
     "dependency_refs": {"tcl": "3c8f80944ac5b6249d4febb3af667aef3789653f", "tk": "4e792756eb0f0e8b84aedcc42aec789a37eff0c4"},
     "name": "taijios"
   },
   "toolchain": {
-    "commit": "7e56396c5c9d6519091d7151fcc6683e3944689e",
-    "ref": "7e56396c5c9d6519091d7151fcc6683e3944689e",
+    "commit": "f065682d0dd8def8cb411d1362694d7378f7c172",
+    "ref": "f065682d0dd8def8cb411d1362694d7378f7c172",
     "url": "https://git.waozi.xyz/ziranlang/ziran.git"
   }
 }

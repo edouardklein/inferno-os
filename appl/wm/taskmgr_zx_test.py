@@ -208,18 +208,31 @@ def check_gui(emu, overlay, sleeper_command, legacy, resize):
             data = command('import', '-window', window, 'png:-')
             return Image.open(BytesIO(data)).convert('RGB')
 
-        def words():
-            image = capture()
+        def recognize(image, scale=2, psm='11', offset=(0, 0), digits=False):
             png = BytesIO()
-            image.resize((image.width * 2, image.height * 2)).save(png, 'PNG')
-            tsv = command('tesseract', 'stdin', 'stdout', '--psm', '11', 'tsv', data=png.getvalue())
+            image.resize((image.width * scale, image.height * scale)).save(png, 'PNG')
+            options = ('-c', 'tessedit_char_whitelist=0123456789') if digits else ()
+            tsv = command('tesseract', 'stdin', 'stdout', '--psm', psm, *options,
+                          'tsv', data=png.getvalue())
             items = []
             for line in tsv.decode().splitlines()[1:]:
                 cells = line.split('\t')
                 if len(cells) == 12 and cells[11]:
                     x, y, width, height = (int(value) for value in cells[6:10])
-                    items.append((cells[11].lower().strip('.,:'), (x + width // 2) // 2,
-                                  (y + height // 2) // 2))
+                    items.append((cells[11].lower().strip('.,:'), offset[0] + (x + width // 2) // scale,
+                                  offset[1] + (y + height // 2) // scale))
+            return items
+
+        def words():
+            image = capture()
+            items = recognize(image)
+            # Sparse full-window OCR omits isolated single-digit PIDs. Read the
+            # actual column as a text block, retaining each number's row position
+            # for sorting, selection and termination assertions.
+            items = [word for word in items if not
+                     (word[0].isdigit() and 158 <= word[1] < 197 and 143 <= word[2] < 416)]
+            items.extend(recognize(image.crop((158, 143, 197, 416)), scale=4, psm='6',
+                                   offset=(158, 143), digits=True))
             return items
 
         def taskmgr_visible():
@@ -280,7 +293,14 @@ def check_gui(emu, overlay, sleeper_command, legacy, resize):
                 end_y += dy
 
                 def reflowed():
-                    return bounds() == expected and find(words(), 'end', end_y - 3, end_y + 4)
+                    if bounds() != expected:
+                        return False
+                    # The disabled control is low contrast and sparse OCR can
+                    # merge it with the status message beside it after resizing.
+                    left, top = expected[2] - 141, end_y - 12
+                    control = capture().crop((left, top, expected[2] - 12, end_y + 12))
+                    return find(recognize(control, scale=4, psm='7', offset=(left, top)),
+                                'end', end_y - 3, end_y + 4)
 
                 try:
                     until(reflowed, f'Task Manager did not reflow at {expected}')
