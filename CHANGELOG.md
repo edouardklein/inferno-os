@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Create and retain portable GPU targets in the Dis window host before painting,
+  and rebind resized targets without routing GPU frames through CPU uploads.
+
 - Build a dedicated Dis sleeper for the Task Manager integration test and
   recognize the current guest title bar and menu positions.
 

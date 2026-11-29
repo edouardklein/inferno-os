@@ -358,7 +358,7 @@ serve(ctxt: ref Draw->Context, bridge: ref ZX->Window, done: chan of Zxresult, w
 					ctl = w.ctxt.ctl;
 					title = w.ctl;
 				}
-			ZX->Buffer or ZX->OpaqueBuffer =>
+			ZX->Buffer or ZX->OpaqueBuffer or ZX->GpuBuffer =>
 				ok = w != nil && !closed;
 				if(ok){
 					if(stripimage != nil){
@@ -372,6 +372,9 @@ serve(ctxt: ref Draw->Context, bridge: ref ZX->Window, done: chan of Zxresult, w
 					if(bridge.image == nil || bridge.image.chans.desc != format.desc || !bridge.image.r.size().eq(size))
 						bridge.image = w.display.newimage(((0, 0), size), format, 0, Draw->Nofill);
 					ok = bridge.image != nil;
+					# The native painter resolves the server image before drawing.
+					if(ok && op == ZX->GpuBuffer)
+						bridge.image.flush(Draw->Flushnow);
 				}else if(closed)
 					ok = 2;
 			ZX->StripBuffer =>
@@ -390,7 +393,7 @@ serve(ctxt: ref Draw->Context, bridge: ref ZX->Window, done: chan of Zxresult, w
 						bridge.image = stripimage;
 				}else if(closed)
 					ok = 2;
-			ZX->Present or ZX->PresentStrip =>
+			ZX->Present or ZX->PresentStrip or ZX->PresentGpu =>
 				ok = w != nil && !closed;
 				if(ok && w.image == nil){
 					w.onscreen(nil);
@@ -413,7 +416,7 @@ serve(ctxt: ref Draw->Context, bridge: ref ZX->Window, done: chan of Zxresult, w
 						continue;
 					}
 				}
-				if(ok && w.image != nil && bounds.size().eq(bridge.image.r.size())){
+				if(ok && w.image != nil && bridge.image != nil && bounds.size().eq(bridge.image.r.size())){
 					region := bounds;
 					if(op == ZX->PresentStrip && presented == stripimage){
 						region.min.y += bridge.input.y;
@@ -423,7 +426,10 @@ serve(ctxt: ref Draw->Context, bridge: ref ZX->Window, done: chan of Zxresult, w
 						paintchrome(desk, bounds, region, bridge.image);
 					ok = paintregion(w, bridge.image, region);
 					if(ok){
-						(presented, bridge.image) = (bridge.image, nil);
+						presented = bridge.image;
+						# GPU updates keep the same bound image between commits.
+						if(op != ZX->PresentGpu)
+							bridge.image = nil;
 						if(desk != nil && !panelready){
 							panelready = 1;
 							panelstate.ready <-= 1;

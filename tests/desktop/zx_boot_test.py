@@ -579,7 +579,12 @@ def check_desktop_shell(emulator, root, env):
             click(360, 134, 'ZX_TITLE_MINIMIZED')
             until(lambda: title_visible(150, 150), 'restored title bar did not return')
             click(424, 134, 'ZX_DESKTOP_PROTOCOL_OK')
-            assert shell.wait(timeout=8) == 0 and not shell.stderr.read(1024)
+            assert shell.wait(timeout=8) == 0
+            diagnostics = shell.stderr.read().splitlines()
+            assert all(line == b'emu: GPU screen composition active' or
+                       (line.startswith(b'emu: OpenGL presenter: ') and
+                        line.endswith(b' (GPU screen compositor)'))
+                       for line in diagnostics), diagnostics
             assert b'Initial Dis:' not in transcript
             assert transcript.count(b'ZX_DESKTOP_CHILD_CLOSED\n') == 2
             assert b'ZX_DESKTOP_CHILD_RESIZED\n' in transcript

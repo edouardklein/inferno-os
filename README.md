@@ -208,9 +208,11 @@ All twelve unmasked Draw composition operators use OpenGL on an XRGB32 screen.
 Portable windows can also submit typed triangles, glyph-atlas updates and image
 textures through the native `host_api.PaintOpen`, `PaintTexture`, `PaintDraw`,
 `PaintPresent` and `PaintClose` capabilities. Each window owns an independent GPU
-target; the native window manager binds it to the current Draw image and samples
+target; both window hosts bind it to the current Draw image and sample
 its committed texture directly. Resize preserves the last complete frame until
-the next commit. Paint calls borrow their slices synchronously; closing the
+the next commit. The Dis window host creates its image before opening the painter
+and retains it across GPU commits, rebinding it when the viewport changes.
+Paint calls borrow their slices synchronously; closing the
 window releases its textures. A paint failure stops that GPU surface.
 
 When native drawing reads or masks a portable window image, the host synchronizes

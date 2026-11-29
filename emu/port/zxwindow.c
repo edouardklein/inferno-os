@@ -633,6 +633,24 @@ zxpaintkey(ZX_Window *win)
 	return zxpaintimage(image->display->dirno, image->id);
 }
 
+static void *
+zxpaintbuffer(ZX_Window *win, int width, int height)
+{
+	Image *image;
+
+	if(width <= 0 || height <= 0 || width > ZX_Maxside ||
+	   height > ZX_Maxside || width > ZX_Maxpixels / height)
+		return nil;
+	image = zxpaintimageof(win);
+	if(image == nil || Dx(image->r) != width || Dy(image->r) != height){
+		win->width = width;
+		win->height = height;
+		if(!zxrequest(win, ZX_GpuBuffer))
+			return nil;
+	}
+	return zxpaintkey(win);
+}
+
 static int
 zxpaintcomponent(const HostValue *value, unsigned char *out)
 {
@@ -696,7 +714,7 @@ zxpaintopen(const void *key, ZX_Window *classic, HostValue *result,
 		return zxpaints32(result, 0);
 	side = args[0].integer;
 	if(classic != nil){
-		image = zxpaintkey(classic);
+		image = zxpaintbuffer(classic, classic->width, classic->height);
 		bound = image != nil;
 	}else
 		bound = zxpaintbound(key);
@@ -809,6 +827,7 @@ static int
 zxpaintpresent(const void *key, ZX_Window *classic, ZxNativeWindow *native,
 	HostValue *result, const HostValue *args, int n)
 {
+	void *image;
 	int height, ok, width;
 
 	if(n != 2 || !integer(args) || !integer(args+1))
@@ -817,12 +836,17 @@ zxpaintpresent(const void *key, ZX_Window *classic, ZxNativeWindow *native,
 	height = args[1].integer;
 	ok = key != nil && width > 0 && height > 0 &&
 		taijigpupaintpresent(key, width, height);
+	if(ok && classic != nil){
+		/* Keep the previously presented image bound while composing a resize. */
+		image = zxpaintbuffer(classic, width, height);
+		ok = image != nil && zxpaintbind(key, image);
+	}
 	if(ok){
 		/* Publish before the recomposite so the manager's screen draw of
 		 * this exact image samples the retained texture, never CPU bytes. */
 		zxpaintmarkpresent(key);
 		if(classic != nil)
-			ok = zxrequest(classic, ZX_Present);
+			ok = zxrequest(classic, ZX_PresentGpu);
 		else
 			ok = zxwindowsubmit(native,
 				(ZxNativeRequest){.kind = ZxnGpuFrame, .width = width, .height = height});

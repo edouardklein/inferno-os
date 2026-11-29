@@ -4029,6 +4029,10 @@ zxrun(String *s, List *args, ZX_Window *win)
 	}
 	release();
 	result = zxexecute(path, &surface, &command);
+#ifdef __linux__
+	if(win != H)
+		zxpaintuntrack(win);
+#endif
 	free(path);
 	zxfreeargs(&command);
 	acquire();
