@@ -5,6 +5,8 @@
 
 	.file	"setfcr-Linux-386.S"
 FN(setfcr):
+	/* gcc passes the argument on the stack (cdecl), not in AX as 8c does */
+	movl	4(%esp), %eax
 	ENT
 	xorb	$0x3f, %al
 	movl	%eax, (%esp)
