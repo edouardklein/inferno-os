@@ -1,0 +1,24 @@
+<../../mkconfig
+
+TARG=\
+	agent.dis\
+	view.dis\
+
+MODULES=\
+
+SYSMODULES=\
+	arg.m\
+	bufio.m\
+	dial.m\
+	draw.m\
+	json.m\
+	keyring.m\
+	llm9p.m\
+	readdir.m\
+	string.m\
+	tview.m\
+	sys.m\
+
+DISBIN=$ROOT/dis
+
+<$ROOT/mkfiles/mkdis

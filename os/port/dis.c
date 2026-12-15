@@ -611,6 +611,139 @@ killgrp(Prog *p, char *msg)
 	return 1;
 }
 
+
+static int
+grptreedescendant(Progs *g, Progs *root)
+{
+	for(; g != nil; g = g->parent)
+		if(g == root)
+			return 1;
+	return 0;
+}
+
+static void
+cleargrptreekilled(int *gids, int n)
+{
+	int i;
+	Prog *f;
+
+	for(f = isched.head; f != nil; f = f->next)
+		for(i = 0; i < n; i++)
+			if(f->group != nil && f->group->id == gids[i]){
+				f->group->flags &= ~Pkilled;
+				break;
+			}
+}
+
+static int
+grptreekilled(Progs *g)
+{
+	Prog *f;
+
+	for(f = isched.head; f != nil; f = f->next)
+		if(grptreedescendant(f->group, g) && (f->group->flags & Pkilled))
+			return 1;
+	return 0;
+}
+
+static int
+killable(Prog *f)
+{
+	if((f->flags & Pkilled) != 0 || f->state == Pexiting)
+		return 0;
+	if(f->state == Pbroken && ((Osenv*)f->osenv)->debug != nil)
+		return 0;
+	return 1;
+}
+
+enum
+{
+	Killershift	= 8,
+	Killermax	= 1<<22,
+};
+
+static void
+clearkiller(int k)
+{
+	Prog *f;
+
+	for(f = isched.head; f != nil; f = f->next)
+		if(f->group != nil && (f->group->flags >> Killershift) == k)
+			f->group->flags &= (1<<Killershift)-1 & ~Pkilled;
+}
+
+/* Kill a cleanup domain, including groups made with NEWPGRP below it. */
+int
+killgrptree(Prog *p, char *msg)
+{
+	int i, n, k, pid, *gids, *pids;
+	Prog *f;
+	Progs *g;
+	static int killer;
+
+	g = p->group;
+	if(g == nil)
+		return 0;
+	pid = p->pid;
+	while(grptreekilled(g)){
+		release();
+		acquire();
+		if((p = progpid(pid)) == nil || (g = p->group) == nil)
+			return 0;
+	}
+	n = 0;
+	for(f = isched.head; f != nil; f = f->next)
+		if(grptreedescendant(f->group, g))
+			n++;
+	pids = malloc(2*n*sizeof(int));
+	if(pids == nil){
+		if(++killer >= Killermax)
+			killer = 1;
+		k = killer;
+		for(f = isched.head; f != nil; f = f->next)
+			if(grptreedescendant(f->group, g))
+				f->group->flags |= Pkilled | (k << Killershift);
+		if(waserror()){
+			clearkiller(k);
+			nexterror();
+		}
+		for(i = 0; i < n; i++){
+			for(f = isched.head; f != nil; f = f->next)
+				if(f != currun() && f->group != nil &&
+				   (f->group->flags >> Killershift) == k && killable(f))
+					break;
+			if(f == nil)
+				break;
+			killprog(f, msg);
+		}
+		poperror();
+		clearkiller(k);
+		return 0;
+	}
+	gids = pids+n;
+	n = 0;
+	for(f = isched.head; f != nil; f = f->next)
+		if(grptreedescendant(f->group, g)){
+			f->group->flags |= Pkilled;
+			pids[n] = f->pid;
+			gids[n++] = f->group->id;
+		}
+	if(waserror()){
+		cleargrptreekilled(gids, n);
+		free(pids);
+		nexterror();
+	}
+	for(i = 0; i < n; i++){
+		f = progpid(pids[i]);
+		if(f != nil && f != currun())
+			killprog(f, msg);
+	}
+	poperror();
+	cleargrptreekilled(gids, n);
+	free(pids);
+	return 0;
+}
+
 char	changup[] = "channel hangup";
 
 void

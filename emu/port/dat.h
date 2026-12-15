@@ -124,6 +124,7 @@ struct Chan
 	QLock	umqlock;		/* serialize unionreads */
 	int	uri;			/* union read index */
 	int	dri;			/* devdirread index */
+	int	mflag;			/* flags of the mount entry that reached this Chan */
 	ulong	mountid;
 	Mntcache *mcp;			/* Mount cache pointer */
 	Mnt		*mux;		/* Mnt for clients using me for messages */
@@ -139,6 +140,9 @@ struct Cname
 	int	alen;			/* allocated length */
 	int	len;			/* strlen(s) */
 	char	*s;
+	int	mlen;			/* mount-point slots in use */
+	int	malen;			/* slots allocated */
+	Chan	**mtpt;			/* mount point crossed per element; [0] is the root pin */
 };
 
 struct Dev

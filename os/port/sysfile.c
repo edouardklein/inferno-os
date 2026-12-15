@@ -153,16 +153,39 @@ fdclose(Fgrp *f, int fd)
 int
 kchdir(char *path)
 {
-	Chan *c;
+	Chan *c, *old;
 	Pgrp *pg;
 
 	if(waserror())
 		return -1;
 
-	c = namec(path, Atodir, 0, 0);
 	pg = up->env->pgrp;
-	cclose(pg->dot);
+	if(strcmp(path, "..") == 0 && pg->dot->name != nil &&
+	   strcmp(pg->dot->name->s, "/") == 0)
+		return 0;	/* already at the root; ".." is a no-op */
+	c = namec(path, Atodir, 0, 0);
+	/*
+	 * A dot that lands on the root gets a fresh root pin.  The walk's
+	 * stack may have been consumed by the clamp; pinning the channel
+	 * ourselves keeps the next ".." at the root too.
+	 */
+	if(c->name != nil && strcmp(c->name->s, "/") == 0){
+		Cname *cn;
+
+		cn = newcname("/");
+		cnamepush(cn, c);
+		cnameclose(c->name);
+		c->name = cn;
+	}
+	pg = up->env->pgrp;
+	wlock(&pg->ns);
+	old = pg->dot;
 	pg->dot = c;
+	wunlock(&pg->ns);
+	/* If the clamp returned dot itself, walk consumed its old reference;
+	 * cclose would drop the only one left. */
+	if(c != old)
+		cclose(old);
 	poperror();
 	return 0;
 }
@@ -436,8 +459,13 @@ bindmount(Chan *c, char *old, int flag, char *spec)
 	int ret;
 	Chan *c1;
 
-	if(flag>MMASK || (flag&MORDER) == (MBEFORE|MAFTER))
+	if((flag & ~MMASK) != 0 || (flag&MORDER) == (MBEFORE|MAFTER) ||
+	   (flag&(MCREATE|MREADONLY)) == (MCREATE|MREADONLY))
 		error(Ebadarg);
+	if(c->mflag & MREADONLY){
+		flag &= ~MCREATE;
+		flag |= MREADONLY;
+	}
 
 	c1 = namec(old, Amount, 0, 0);
 	if(waserror()){
@@ -848,6 +876,7 @@ rwrite(int fd, void *va, long n, vlong *offp)
 		cclose(c);
 		nexterror();
 	}
+	checkwritable(c);
 	if(c->qid.type & QTDIR)
 		error(Eisdir);
 
@@ -910,6 +939,7 @@ kwstat(char *path, uchar *buf, int n)
 
 	validstat(buf, n);
 	c = namec(path, Aaccess, 0, 0);
+	checkwritable(c);
 	if(waserror()){
 		cclose(c);
 		nexterror();

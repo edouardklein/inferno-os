@@ -1,0 +1,291 @@
+.TH AGENT 1
+.SH NAME
+agent \- run OpenAI-compatible agents in isolated namespaces
+.SH SYNOPSIS
+.B agent
+[
+.B -v
+]
+[
+.B -c
+.I config
+]
+[
+.B -s
+.I srcdir
+]
+[
+.B -t
+.I task
+]
+[
+.B -n
+.I name
+]
+[
+.B -l
+.I llm
+]
+[
+.B -m
+.I model
+]
+[
+.B -L
+.I llm9p.dis
+]
+[
+.B -D
+.I statedir
+]
+[
+.B -x
+.I steps
+]
+[
+.B -o
+.I outdir
+]
+[
+.B -S
+]
+.SH DESCRIPTION
+.I Agent
+runs one or more language-model agents against a private copy of a
+working directory.
+Each agent is a separate Limbo process with its own name space,
+made by
+.B pctl(NEWNS)
+(see
+.IR sys-pctl (2)).
+The current directory at the moment of the call becomes the root, so
+the agent sees only what the supervisor placed there:
+.TP
+.B /work
+A 9P mount of the copied source tree, exported by the supervisor with
+.IR sys-export (2).
+All tool calls operate through this mount.
+.TP
+.B /n/llm
+A 9P mount of an OpenAI-compatible model service
+(see
+.IR llm9p (4)).
+.TP
+.B /tmp
+A private, empty directory.
+.TP
+.B /dis
+.B /lib
+A toolchain and its data, exported from the supervisor and mounted read-only
+.RB ( MREADONLY ),
+so the shell can run but cannot modify it.
+.TP
+.TP
+.B /dev/null
+.B /fd
+.B /env
+The minimum devices a command needs.
+.PP
+After the mounts, the process calls
+.B NODEVS
+and drops every descriptor but standard input, output, error and its
+transcript.
+There is no
+.BR /net
+or
+.B /n/host
+in the resulting namespace; the toolchain in
+.B /dis
+and
+.B /lib
+is present so the shell can run.
+Modules used by the agent are loaded before the switch, so the absence
+of
+.B /dis
+does not stop the tool loop.
+.PP
+Before the switch the supervisor copies
+.I srcdir
+into
+.IR state / name /work
+and records a SHA-1 manifest.
+The source may itself be a 9P mount, for example
+.B /n/host/project
+in a 9vm guest.
+.SH OPTIONS
+.TF "-l llm"
+.TP
+.B -c
+Read agents and defaults from
+.I config
+(see
+.B CONFIG
+).
+.TP
+.BI -s " srcdir"
+Source directory for a single agent.
+.TP
+.BI -t " task"
+Task text for a single agent.
+.TP
+.BI -n " name"
+Agent name; also the state subdirectory.
+.TP
+.BI -l " llm"
+Model service address.
+.B ns
+opens
+.BR #~/ns ,
+a path beginning with
+.B #
+is opened directly, and anything else is dialled
+(for example
+.BR tcp!127.0.0.1!15642 ).
+A path beginning with
+.B /
+is an already-mounted service, typically
+.BR /n/llm ;
+it is re-exported and mounted at
+.B /n/llm
+in the agent's namespace.
+.TP
+.BI -m " model"
+Model identifier passed to the service.
+.TP
+.BI -L " llm9p.dis"
+Load the
+.B Llm9p
+client from this file when the image's
+.B /dis
+does not carry it.  Without it, the module is loaded from
+.B Llm9p->PATH
+and then from
+.BR /n/host/dis/lib/llm9p.dis .
+.TP
+.BI -D " statedir"
+Directory for per-agent state
+.RB ( /tmp/agents
+by default).  Set it to a host-mounted path to watch a run with
+.IR view (1).
+.TP
+.BI -x " steps"
+Maximum model turns.
+.TP
+.BI -o " outdir"
+After the agent finishes, copy its whole
+.B /work
+tree to
+.IR outdir .
+With several agents, each is placed in
+.IR outdir / name .
+.TP
+.B -S
+Self test: copy, enter the namespace, list the root, try to open host
+paths, write one file, print the result and stop.
+.TP
+.B -v
+Report copying and skipped files.
+.SH CONFIG
+A configuration file is a sequence of
+.I key value
+lines.
+Keys before the first section are defaults:
+.BR llm ,
+.BR model ,
+.BR baseurl ,
+.BR apikey ,
+.BR state ,
+.BR outdir ,
+.BR steps
+and
+.BR exclude .
+A section starts with
+.B [agent \fIname\fP]
+and accepts
+.BR source ,
+.BR task ,
+.BR model ,
+.BR baseurl ,
+.BR apikey
+and
+.BR steps .
+Lines beginning with
+.B #
+and blank lines are ignored.
+.PP
+.B baseurl
+and
+.B apikey
+are passed in each request to the model service; the service, not the
+guest, holds the network connection and the TLS session.
+.SH TOOLS
+The model is offered
+.BR read ,
+.BR write ,
+.BR edit ,
+.BR list ,
+.BR stat ,
+.BR remove ,
+.BR search
+and
+.BR exec .
+Every path is interpreted relative to
+.BR /work ;
+absolute paths and
+.B ..
+are refused.
+.B exec
+runs the Inferno shell in a child process with
+.B /work
+as the working directory and returns stdout, stderr and the exit status.
+The child opens its private
+.B #p/<pid>/wait
+and
+.B #p/<pid>/ctl
+before it forks the namespace and applies
+.BR NODEVS ;
+the shell waits through
+.BR Sh->systemfd ,
+not
+.BR /prog .
+It takes an optional
+.B timeout
+in seconds (default 120, maximum 3600); at the deadline the command's process
+group is killed and the partial output returned.
+.B edit
+replaces exact text in a file.
+.SH EXAMPLES
+Run one agent against a local model service:
+.IP
+.EX
+agent -s /n/host/proj -t 'Fix the failing test' \e
+	-n fix1 -l tcp!127.0.0.1!15642 -m local-model
+.EE
+.PP
+Run two agents from a configuration file:
+.IP
+.EX
+agent -c /lib/agent/agents.conf
+.EE
+.SH FILES
+.TF /tmp/agents/name/transcript.jsonl
+.TP
+.B /tmp/agents/\fIname\fP/work
+the private copy
+.TP
+.B /tmp/agents/\fIname\fP/transcript.jsonl
+model turns, tool calls and results
+.TP
+.B /tmp/agents/\fIname\fP/manifest.before
+SHA-1 of every copied file
+.TP
+.B /tmp/agents/\fIname\fP/result
+the agent's final message
+.SH SOURCE
+.B /appl/agent
+.SH SEE ALSO
+.IR llm9p (4),
+.IR sys-pctl (2),
+.IR sys-export (2),
+.IR sys-mount (2),
+.IR json (2)

@@ -96,6 +96,8 @@ init(nil: ref Draw->Context, args: list of string)
 	info.cert = oldauth->sign(info.mysk, owner, expire, state, "sha1");
 	(info.alpha, info.p) = crypt->dhparams(DHmodlen);
 
+	if((err = private(filename)) != nil)
+		error(err);
 	if(oldauth->writeauthinfo(filename, info) < 0)
 		error(sys->sprint("can't write signerkey file %s: %r", filename));
 }
@@ -104,6 +106,32 @@ error(s: string)
 {
 	sys->fprint(sys->fildes(2), "createsignerkey: %s\n", s);
 	raise "fail:error";
+}
+
+#
+# A file that already exists keeps its mode when a key is written to it.
+# Make it private before the secret goes in; a non-file (pipe, device,
+# file2chan) is left alone.
+#
+private(file: string): string
+{
+	fd := sys->open(file, Sys->OREAD);
+	if(fd == nil)
+		fd = sys->open(file, Sys->OWRITE);
+	if(fd == nil)
+		return nil;
+	(ok, d) := sys->fstat(fd);
+	if(ok < 0 || (d.mode & Sys->DMDIR))
+		return nil;
+	if(d.dtype != 0 && d.dtype != 'U' && d.dtype != 'M')
+		return nil;
+	if((d.mode & 8r077) == 0)
+		return nil;
+	nd := sys->nulldir;
+	nd.mode = d.mode & ~8r077;
+	if(sys->fwstat(fd, nd) < 0)
+		return sys->sprint("%s is open to other users (mode %uo) and its mode cannot be changed: %r", file, d.mode & 8r777);
+	return nil;
 }
 
 checkdate(word: string): (string, int)
@@ -115,17 +143,21 @@ checkdate(word: string): (string, int)
 
 	now := daytime->now();
 
+	for(i := 0; i < len word; i++)
+		if(word[i] < '0' || word[i] > '9')
+			return ("!date must be in form ddmmyyyy", 0);
+
 	tm := daytime->local(now);
 	tm.sec = 59;
 	tm.min = 59;
-	tm.hour = 24;
+	tm.hour = 23;
 
 	tm.mday = int word[0:2];
 	if(tm.mday > 31 || tm.mday < 1)
 		return ("!bad day of month", 0);
 
 	tm.mon = int word[2:4] - 1;
-	if(tm.mon > 11 || tm.mday < 0)
+	if(tm.mon > 11 || tm.mon < 0)
 		return ("!bad month", 0);
 
 	tm.year = int word[4:8] - 1900;
@@ -133,6 +165,12 @@ checkdate(word: string): (string, int)
 		return ("!bad year", 0);
 
 	newdate := daytime->tm2epoch(tm);
+	back := daytime->gmt(newdate + tm.tzoff);
+	if(back.year != tm.year)
+		return ("!year too late: an expiry time ends in January 2038", 0);
+	if(back.mon != tm.mon || back.mday != tm.mday)
+		return ("!no such day in that month", 0);
+	newdate -= daytime->local(newdate).tzoff - tm.tzoff;
 	if(newdate < now)
 		return ("!expiration date must be in the future", 0);
 

@@ -15,9 +15,16 @@ statcheck(uchar *buf, uint nbuf)
 	buf += STATFIXLEN - 4 * BIT16SZ;
 
 	for(i = 0; i < 4; i++){
+		uint n;
 		if(buf + BIT16SZ > ebuf)
 			return -1;
-		buf += BIT16SZ + GBIT16(buf);
+		n = GBIT16(buf);
+		buf += BIT16SZ;
+		if(buf + n > ebuf)
+			return -1;
+		if(n != 0 && memchr(buf, 0, n) != nil)
+			return -1;
+		buf += n;
 	}
 
 	if(buf != ebuf)
@@ -67,6 +74,8 @@ convM2D(uchar *buf, uint nbuf, Dir *d, char *strs)
 		ns = GBIT16(p);
 		p += BIT16SZ;
 		if(p + ns > ebuf)
+			return 0;
+		if(ns != 0 && memchr(p, 0, ns) != nil)
 			return 0;
 		if(strs){
 			sv[i] = strs;

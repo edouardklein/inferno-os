@@ -72,6 +72,7 @@ TARG=\
 	libc.dis\
 	libc0.dis\
 	lists.dis\
+	llm9p.dis\
 	lock.dis\
 	login.dis\
 	man.dis\
@@ -147,6 +148,7 @@ TARG=\
 	tcl_core.dis\
 	tcl_calc.dis\
 	tkclient.dis\
+	tview.dis\
 	titlebar.dis\
 	translate.dis\
 	ubfa.dis\
@@ -189,6 +191,7 @@ SYSMODULES= \
 	inflate.m\
 	ir.m\
 	keyring.m\
+	llm9p.m\
 	lock.m\
 	man.m\
 	mpeg.m\
@@ -212,6 +215,7 @@ SYSMODULES= \
 	styx.m\
 	styxservers.m\
 	sys.m\
+	tview.m\
 	tables.m\
 	url.m\
 	venti.m\

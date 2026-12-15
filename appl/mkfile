@@ -2,6 +2,7 @@
 
 DIRS=\
 	acme\
+	agent\
 #	alphabet\
 	charon\
 	cmd\

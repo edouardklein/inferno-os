@@ -1,0 +1,68 @@
+.TH VIEW 1
+.SH NAME
+view \- display agent transcripts and results with tview
+.SH SYNOPSIS
+.B view
+[
+.B -d
+.I statedir
+]
+[
+.B -n
+.I name
+]
+[
+.B -t
+]
+.SH DESCRIPTION
+.I View
+shows the state of agents written by
+.IR agent (1).
+The left pane lists the directories under
+.I statedir
+(default
+.BR /tmp/agents )
+that hold a
+.B result
+or
+.BR transcript.jsonl .
+The right pane shows the selected agent's result and transcript, refreshed
+once a second.
+.PP
+The interface is built with the tview widget library
+.RB ( /dis/lib/tview.dis ,
+source in
+.BR /appl/lib/tview.b ).
+The TUI needs a
+.B Draw
+context, as when run under
+.IR wm (1)
+or a graphical
+.IR emu (1).
+If there is no window, or Wmlib cannot be loaded,
+.I view
+prints the same text on standard output instead.
+.SH OPTIONS
+.TF "-d statedir"
+.TP
+.BI -d " statedir"
+Agent state directory.
+.TP
+.BI -n " name"
+Preselect an agent.
+.TP
+.B -t
+Print the result and transcript and exit; no window is opened.
+.SH FILES
+.TF /tmp/agents/name/transcript.jsonl
+.TP
+.B /tmp/agents/\fIname\fP/result
+the agent's final message
+.TP
+.B /tmp/agents/\fIname\fP/transcript.jsonl
+model turns and tool calls
+.SH SOURCE
+.B /appl/agent/view.b
+.SH SEE ALSO
+.IR agent (1),
+.IR tview (2)

@@ -88,3 +88,6 @@ os/boot/pc/ld.com
 os/boot/pc/mbr
 os/boot/pc/pbs
 os/boot/pc/pbslba
+
+# host llm9p bridge binary
+appl/agent/host/llm9p

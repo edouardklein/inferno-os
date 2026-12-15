@@ -1,0 +1,174 @@
+.TH LLM9P 4
+.SH NAME
+llm9p \- OpenAI-compatible chat completions as a 9P file tree
+.SH SYNOPSIS
+.B llm9p
+.B -l
+.I address
+[
+.B -b
+.I baseurl
+]
+[
+.B -k
+.I apikey
+]
+[
+.B -m
+.I model
+]
+[
+.B -t
+.I seconds
+]
+[
+.B --allow-host
+.I host
+]...
+[
+.B --allow-any
+]
+[
+.B --mock
+]
+[
+.B -v
+]
+.SH DESCRIPTION
+.I Llm9p
+is a host-side 9P2000 server that turns an OpenAI-compatible HTTP
+endpoint into files.
+It is built on libixp for 9P, libcurl for HTTP and TLS, and cJSON for
+the request fields.
+The guest needs neither a network stack nor a TLS implementation.
+.PP
+Addresses are
+.BI tcp! host ! port
+or
+.BI unix! path .
+For 9vm, run it on a Unix socket and give 9vm
+.BI -ns " unix!path" ;
+the guest then mounts
+.BR #~/ns .
+.SH FILES
+.TF /ctl
+.TP
+.B /ask
+Opened
+.BR ORDWR .
+Write one JSON object, terminated by a newline, then read the reply.
+The write may be split into several 9P writes at increasing offsets; a
+write whose last byte is a newline submits the request.
+.TP
+.B /models
+The backend's
+.B GET
+.I baseurl/models
+body.
+.TP
+.B /status
+Configuration, request count and error count.
+.TP
+.B /version
+The server version.
+.TP
+.B /ctl
+Write
+.BR "model name" ,
+.BR "baseurl url" ,
+.BR "apikey key"
+or
+.BR "timeout seconds" .
+.SH REQUEST
+The object written to
+.B /ask
+may contain:
+.TP
+.B messages
+The OpenAI
+.B messages
+array (required).
+.TP
+.B tools
+The OpenAI
+.B tools
+array.
+.TP
+.B model
+Overrides the server default.
+.TP
+.B baseurl
+Overrides the server default; its host must be allowed.
+.TP
+.B apikey
+Overrides the server default.
+.TP
+.B temperature
+.TP
+.B maxtokens
+Sent as
+.BR max_tokens .
+.PP
+The server adds
+.B model
+and forwards
+.BR messages ,
+.B tools
+and the parameters to
+.IB baseurl /chat/completions.
+The reply body is the backend's JSON, unmodified.
+.SH REPLY
+A reply begins with one header line:
+.IP
+.EX
+ok \fIn\fP
+.EE
+.PP
+or
+.IP
+.EX
+err \fIn\fP
+.EE
+.PP
+followed by exactly
+.I n
+bytes.
+Reads at increasing offsets return the header and then the body; a read
+at or beyond the end returns zero bytes.
+A read that arrives before the model answers waits, and is answered
+from its own thread so other connections keep being served.
+An
+.B err
+body is a diagnostic string (an HTTP status and a snippet, a curl
+error, or a policy refusal).
+.SH SECURITY
+By default only
+.BR localhost ,
+.B 127.0.0.1
+and
+.B ::1
+are accepted as request targets, plus any host named with
+.BR --allow-host .
+The API key is taken from the environment
+.RB ( LLM9P_APIKEY
+or
+.BR OPENAI_API_KEY )
+or from the request, and is never logged.
+.SH EXAMPLES
+.IP
+.EX
+llm9p -l unix!/tmp/llm9p.sock -b https://api.openai.com/v1 \e
+	-m gpt-4o-mini -v
+.EE
+.PP
+in the guest:
+.IP
+.EX
+mount -A '#~/ns' /n/llm
+cat /n/llm/version
+.EE
+.SH SOURCE
+.B /appl/agent/host
+.SH SEE ALSO
+.IR agent (1),
+.IR styx (2)

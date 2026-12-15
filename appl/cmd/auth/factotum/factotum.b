@@ -17,6 +17,9 @@ include "keyring.m";
 
 include "authio.m";
 
+include "secstore2.m";
+	sc: Secstore2;
+
 include "arg.m";
 
 include "readdir.m";
@@ -43,6 +46,8 @@ authio: Authio;
 
 keymanc: chan of (list of ref Attr, int, chan of (list of ref Key, string));
 
+seedlines: list of string;	# decrypted secstore2 key lines (-k)
+
 init(nil: ref Draw->Context, args: list of string)
 {
 	sys = load Sys Sys->PATH;
@@ -51,15 +56,17 @@ init(nil: ref Draw->Context, args: list of string)
 
 	svcname := "#sfactotum";
 	mntpt := "/mnt/factotum";
+	kdir := "";
 	arg := load Arg Arg->PATH;
 	if(arg != nil){
 		arg->init(args);
-		arg->setusage("auth/factotum [-d] [-m /mnt/factotum] [-s factotum]");
+		arg->setusage("auth/factotum [-d] [-m /mnt/factotum] [-s factotum] [-k secstore2-root]");
 		while((o := arg->opt()) != 0)
 			case o {
 			'd' =>	debug++;
 			'm' =>	mntpt = arg->earg();
 			's' =>		svcname = "#s"+arg->earg();
+			'k' =>		kdir = arg->earg();
 			* =>	arg->usage();
 			}
 		args = arg->argv();
@@ -67,6 +74,8 @@ init(nil: ref Draw->Context, args: list of string)
 			arg->usage();
 		arg = nil;
 	}
+	if(kdir != "")
+		loadstore(kdir);
 	sys->unmount(nil, mntpt);
 	if(sys->bind(svcname, mntpt, Sys->MREPL) < 0)
 		err(sys->sprint("can't bind %s on %s: %r", svcname, mntpt));
@@ -78,6 +87,100 @@ init(nil: ref Draw->Context, args: list of string)
 		err(sys->sprint("can't create %s/*: %r", mntpt));
 	keymanc = chan of (list of ref Attr, int, chan of (list of ref Key, string));
 	spawn factotumsrv();
+}
+
+# Read a whole file, nil on any failure.  Store blobs are small
+# (the Secstore2 library caps them at MAXFILE).
+readstore(path: string): array of byte
+{
+	fd := sys->open(path, Sys->OREAD);
+	if(fd == nil)
+		return nil;
+	out := array[0] of byte;
+	buf := array[16*1024] of byte;
+	for(;;){
+		n := sys->read(fd, buf, len buf);
+		if(n <= 0)
+			break;
+		tmp := array[len out+n] of byte;
+		tmp[0:] = out;
+		tmp[len out:] = buf[0:n];
+		out = tmp;
+	}
+	return out;
+}
+
+# Password prompt on the console with echo off, the same shape
+# auth/secstore2 uses.  Nothing is recorded and the caller wipes
+# what it gets.
+readpassword(prompt: string): string
+{
+	cons := sys->open("/dev/cons", Sys->ORDWR);
+	if(cons == nil)
+		return nil;
+	ctl := sys->open("/dev/consctl", Sys->OWRITE);
+	if(ctl != nil)
+		sys->fprint(ctl, "rawon");
+	sys->fprint(cons, "%s", prompt);
+	s := "";
+	b := array[1] of byte;
+	for(;;){
+		n := sys->read(cons, b, 1);
+		if(n <= 0)
+			break;
+		c := int b[0];
+		if(c == '\n' || c == '\r')
+			break;
+		if(c == 8 || c == 127){
+			if(len s > 0)
+				s = s[0:len s-1];
+			continue;
+		}
+		if(c == 21){
+			s = "";
+			continue;
+		}
+		s[len s] = c;
+	}
+	if(ctl != nil)
+		sys->fprint(ctl, "rawoff");
+	sys->fprint(cons, "\n");
+	return s;
+}
+
+# Load the secstore2 store: root/user/factotum holds the key
+# lines, sealed under one password exactly as the C and Limbo
+# secstore2 tools write them.  Any failure is fatal -- factotum
+# starting keyless by accident is worse than not starting; the
+# decrypted lines are seeded into the key table by factotumsrv.
+loadstore(dir: string)
+{
+	u := user();
+	if(u == nil || u == "")
+		err("factotum: secstore2: no user");
+	path := dir+"/"+u+"/factotum";
+	blob := readstore(path);
+	if(blob == nil)
+		err(sys->sprint("factotum: secstore2: cannot read %s: %r", path));
+	sc = load Secstore2 Secstore2->PATH;
+	if(sc == nil)
+		err("factotum: secstore2: cannot load module");
+	sc->init();
+	pass := readpassword("secstore2 password: ");
+	if(pass == nil)
+		err("factotum: secstore2: no console for password prompt");
+	pb := array of byte pass;
+	pass = "";
+	(plain, hd0, e) := sc->open(blob, pb);
+	hd0 = nil;
+	sc->wipe(pb);
+	blob = nil;
+	if(plain == nil)
+		err(sys->sprint("factotum: secstore2: cannot open %s: %s", path, e));
+	(nl, lines) := sys->tokenize(string plain, "\n");
+	plain = nil;
+	if(nl > 0)
+		seedlines = lines;
 }
 
 user(): string
@@ -106,6 +209,19 @@ factotumsrv()
 	if(debug == 0)
 		privacy();
 	allkeys := array[0] of ref Key;
+	# Seed the key table from the secstore2 store, if -k
+	# loaded one.  Each line goes through the same parse as a
+	# ctl "key" write; bad lines are ignored, as there.
+	for(sl := seedlines; sl != nil; sl = tl sl){
+		ks := hd sl;
+		if(ks == "" || ks[0] == '#')
+			continue;
+		kk := Key.mk(parseline(ks));
+		if(kk == nil || lookattrval(kk.attrs, "proto") == nil)
+			continue;
+		allkeys = addkey(allkeys, kk);
+	}
+	seedlines = nil;
 	pidc := chan of int;
 	donec := chan of ref Fid;
 #	keyc := chan of (list of ref Attr, chan of (ref Key, string));

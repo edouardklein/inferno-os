@@ -528,7 +528,8 @@ fswstat(Chan *c, uchar *buf, int nb)
 	Cname *volatile ph;
 	struct stat st;
 	struct utimbuf utbuf;
-	int tsync;
+	int tsync, same;
+	char uidbuf[NUMSIZE];
 
 	if(FS(c)->fd >= 0){
 		if(fstat(FS(c)->fd, &st) < 0)
@@ -548,6 +549,29 @@ fswstat(Chan *c, uchar *buf, int nb)
 	nb = convM2D(buf, nb, d, (char*)&d[1]);
 	if(nb == 0)
 		error(Eshortstat);
+	/*
+	 * The owner cannot be changed through a host file wstat.  Naming
+	 * the owner the file has is no change; anything else is refused
+	 * before the rest of the wstat is done.
+	 */
+	if(!emptystr(d->uid)){
+		qlock(&idl);
+		if(waserror()){
+			qunlock(&idl);
+			nexterror();
+		}
+		p = id2user(uidmap, st.st_uid, newuid);
+		if(p != nil)
+			same = strcmp(p->name, d->uid) == 0;
+		else{
+			snprint(uidbuf, sizeof(uidbuf), "#%lud", (long)st.st_uid);
+			same = strcmp(uidbuf, d->uid) == 0;
+		}
+		if(!same)
+			error(Eperm);
+		poperror();
+		qunlock(&idl);
+	}
 	if(!emptystr(d->name) && strcmp(d->name, fslastelem(FS(c)->name)) != 0) {
 		tsync = 0;
 		validname(d->name, 0);

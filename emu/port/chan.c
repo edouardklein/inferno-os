@@ -210,7 +210,108 @@ newcname(char *s)
 	n->s = smalloc(n->alen);
 	memmove(n->s, s, i+1);
 	n->r.ref = 1;
+	n->mlen = 0;
+	n->malen = 0;
+	n->mtpt = nil;
 	incref(&ncname);
+	return n;
+}
+
+/*
+ * Cname is Plan 9 Fourth Edition's Path: the textual path plus, for each
+ * element, the mount point crossed to reach it (nil where none was).
+ * mtpt[0] pins the namespace root and is never popped, so a walk cannot
+ * rise above it however many ".." elements are supplied.
+ */
+enum { MTPTSLOP = 4 };
+
+static void
+mtptfree(Cname *n)
+{
+	int i;
+
+	if(n->mtpt == nil)
+		return;
+	for(i = 0; i < n->mlen; i++)
+		if(n->mtpt[i] != nil)
+			cclose(n->mtpt[i]);
+	free(n->mtpt);
+	n->mtpt = nil;
+	n->mlen = 0;
+	n->malen = 0;
+}
+
+static void
+mtptgrow(Cname *n, int want)
+{
+	Chan **t;
+	int a;
+
+	if(want <= n->malen)
+		return;
+	a = want + MTPTSLOP;
+	t = smalloc(a * sizeof(Chan*));
+	memset(t, 0, a * sizeof(Chan*));
+	if(n->mtpt != nil){
+		memmove(t, n->mtpt, n->mlen * sizeof(Chan*));
+		free(n->mtpt);
+	}
+	n->mtpt = t;
+	n->malen = a;
+}
+
+/* Duplicate the stack into a fresh Cname, taking a reference on each entry. */
+static void
+mtptcopy(Cname *dst, Cname *src)
+{
+	int i;
+
+	if(src->mlen == 0)
+		return;
+	mtptgrow(dst, src->mlen);
+	for(i = 0; i < src->mlen; i++){
+		dst->mtpt[i] = src->mtpt[i];
+		if(dst->mtpt[i] != nil)
+			incref(&dst->mtpt[i]->r);
+	}
+	dst->mlen = src->mlen;
+}
+
+/* Push the mount point crossed for one new path element (nil if none). */
+void
+cnamepush(Cname *n, Chan *mp)
+{
+	mtptgrow(n, n->mlen + 1);
+	n->mtpt[n->mlen] = mp;
+	if(mp != nil)
+		incref(&mp->r);
+	n->mlen++;
+}
+
+/*
+ * Record a mount crossed at the current path element.  A crossing at the
+ * start of a walk iteration consumes no name, so it replaces the most recent
+ * slot rather than adding one.
+ */
+static Cname*
+cnamecross(Cname *n, Chan *mp)
+{
+	Cname *new;
+	int i;
+
+	if(mp == nil || n->mlen == 0)
+		return n;
+	if(n->r.ref > 1){
+		new = newcname(n->s);
+		mtptcopy(new, n);
+		cnameclose(n);
+		n = new;
+	}
+	i = n->mlen - 1;
+	if(n->mtpt[i] != nil)
+		cclose(n->mtpt[i]);
+	n->mtpt[i] = mp;
+	incref(&mp->r);
 	return n;
 }
 
@@ -222,6 +323,7 @@ cnameclose(Cname *n)
 	if(decref(&n->r))
 		return;
 	decref(&ncname);
+	mtptfree(n);
 	free(n->s);
 	free(n);
 }
@@ -237,8 +339,9 @@ addelem(Cname *n, char *s)
 		return n;
 
 	if(n->r.ref > 1){
-		/* copy on write */
+		/* copy on write — the mount-point stack copies with the string */
 		new = newcname(n->s);
+		mtptcopy(new, n);
 		cnameclose(n);
 		n = new;
 	}
@@ -256,8 +359,17 @@ addelem(Cname *n, char *s)
 		n->s[n->len++] = '/';
 	memmove(n->s+n->len, s, i+1);
 	n->len += i;
-	if(isdotdot(s))
+	if(isdotdot(s)){
 		cleancname(n);
+		/* Drop the child before undomount() examines the parent slot. */
+		if(n->mlen > 1){
+			n->mlen--;
+			if(n->mtpt[n->mlen] != nil){
+				cclose(n->mtpt[n->mlen]);
+				n->mtpt[n->mlen] = nil;
+			}
+		}
+	}
 	return n;
 }
 
@@ -460,13 +572,13 @@ if(old->umh)
 		/*
 		 *  copy a union when binding it onto a directory
 		 */
-		flg = order;
+		flg = order | (flag&MREADONLY);
 		if(order == MREPL)
-			flg = MAFTER;
+			flg = MAFTER | (flag&MREADONLY);
 		h = &nm->next;
 		um = mh->mount;
 		for(um = um->next; um; um = um->next) {
-			f = newmount(m, um->to, flg, um->spec);
+			f = newmount(m, um->to, flg | (um->mflag&MREADONLY), um->spec);
 			*h = f;
 			h = &f->next;
 		}
@@ -584,7 +696,37 @@ cclone(Chan *c)
 	nc->name = c->name;
 	if(c->name)
 		incref(&c->name->r);
+	nc->mflag = c->mflag;
 	return nc;
+}
+
+int
+mheadflag(Mhead *m)
+{
+	int flag;
+
+	if(m == nil)
+		return 0;
+	rlock(&m->lock);
+	flag = m->mount != nil ? m->mount->mflag : 0;
+	runlock(&m->lock);
+	return flag;
+}
+
+int
+mutatingmode(int mode)
+{
+	int rwmode;
+
+	rwmode = mode & 3;
+	return rwmode == OWRITE || rwmode == ORDWR || (mode & (OTRUNC|ORCLOSE));
+}
+
+void
+checkwritable(Chan *c)
+{
+	if(c->mflag & MREADONLY)
+		error(Eperm);
 }
 
 int
@@ -634,44 +776,27 @@ Chan*
 undomount(Chan *c, Cname *name)
 {
 	Chan *nc;
-	Pgrp *pg;
-	Mount *t;
-	Mhead **h, **he, *f;
 
-	pg = up->env->pgrp;
-	rlock(&pg->ns);
-	if(waserror()) {
-		runlock(&pg->ns);
-		nexterror();
+	/*
+	 * Plan 9 4e semantics: the stack records the channel actually crossed.
+	 * Slot 0 pins the namespace root and is never popped.
+	 */
+	if(name->mlen == 0)
+		return c;
+	if(name->mlen == 1){
+		nc = name->mtpt[0];
+		if(nc == nil || nc == c)
+			return c;
+		incref(&nc->r);
+		cclose(c);
+		return nc;
 	}
-
-	he = &pg->mnthash[MNTHASH];
-	for(h = pg->mnthash; h < he; h++) {
-		for(f = *h; f; f = f->hash) {
-			if(strcmp(f->from->name->s, name->s) != 0)
-				continue;
-			for(t = f->mount; t; t = t->next) {
-				if(eqchan(c, t->to, 1)) {
-					/*
-					 * We want to come out on the left hand side of the mount
-					 * point using the element of the union that we entered on.
-					 * To do this, find the element that has a from name of
-					 * c->name->s.
-					 */
-					if(strcmp(t->head->from->name->s, name->s) != 0)
-						continue;
-					nc = t->head->from;
-					incref(&nc->r);
-					cclose(c);
-					c = nc;
-					break;
-				}
-			}
-		}
-	}
-	poperror();
-	runlock(&pg->ns);
-	return c;
+	nc = name->mtpt[name->mlen-1];
+	name->mtpt[name->mlen-1] = nil;
+	if(nc == nil)
+		return c;	/* no mount crossed at this element */
+	cclose(c);
+	return nc;		/* inherit the slot's reference */
 }
 
 /*
@@ -682,7 +807,7 @@ static char Edoesnotexist[] = "does not exist";
 int
 walk(Chan **cp, char **names, int nnames, int nomount, int *nerror)
 {
-	int dev, dotdot, i, n, nhave, ntry, type;
+	int dev, dotdot, i, mflag, n, nhave, ntry, type;
 	Chan *c, *nc;
 	Cname *cname;
 	Mount *f;
@@ -694,6 +819,22 @@ walk(Chan **cp, char **names, int nnames, int nomount, int *nerror)
 	cname = c->name;
 	incref(&cname->r);
 	mh = nil;
+
+	/*
+	 * Pin the origin of this walk. A channel that has never been walked
+	 * has an empty stack; slot 0 records where it started and is never
+	 * popped, so ".." cannot rise above it.
+	 */
+	if(cname->mlen == 0){
+		if(cname->r.ref > 1){
+			Cname *pinned;
+
+			pinned = newcname(cname->s);
+			cnameclose(cname);
+			cname = pinned;
+		}
+		cnamepush(cname, c);
+	}
 
 	/*
 	 * While we haven't gotten all the way down the path:
@@ -731,8 +872,10 @@ walk(Chan **cp, char **names, int nnames, int nomount, int *nerror)
 			}
 		}
 
-		if(!dotdot && !nomount)
+		if(!dotdot && !nomount){
 			domount(&c, &mh);
+			mflag = mheadflag(mh);
+		}
 
 		type = c->type;
 		dev = c->dev;
@@ -751,6 +894,7 @@ walk(Chan **cp, char **names, int nnames, int nomount, int *nerror)
 				if(f != nil){
 					type = f->to->type;
 					dev = f->to->dev;
+					mflag = f->mflag;
 				}
 			}
 			if(wq == nil){
@@ -771,6 +915,7 @@ walk(Chan **cp, char **names, int nnames, int nomount, int *nerror)
 
 			cname = addelem(cname, "..");
 			nc = undomount(wq->clone, cname);
+			nc->mflag = mflag;
 			n = 1;
 		} else {
 			nc = nil;
@@ -798,15 +943,23 @@ walk(Chan **cp, char **names, int nnames, int nomount, int *nerror)
 				}
 				n = wq->nqid;
 				nc = wq->clone;
+				nc->mflag = mflag;
 			}else{		/* stopped early, at a mount point */
 				if(wq->clone != nil){
 					cclose(wq->clone);
 					wq->clone = nil;
 				}
+				nc->mflag = mheadflag(nmh);
 				n = i+1;
 			}
-			for(i=0; i<n; i++)
+			for(i=0; i<n; i++){
 				cname = addelem(cname, names[nhave+i]);
+				/* one slot per element; a mount crossed at the last one is recorded */
+				if(i == n-1 && nmh != nil)
+					cnamepush(cname, nmh->from);
+				else
+					cnamepush(cname, nil);
+			}
 		}
 		cclose(c);
 		c = nc;
@@ -818,6 +971,7 @@ walk(Chan **cp, char **names, int nnames, int nomount, int *nerror)
 	putmhead(mh);
 
 	c = cunique(c);
+	c->mflag = mflag;
 
 	if(c->umh != nil){	/* BUG */
 		print("walk umh\n");
@@ -850,7 +1004,7 @@ createdir(Chan *c, Mhead *m)
 		nexterror();
 	}
 	for(f = m->mount; f; f = f->next) {
-		if(f->mflag&MCREATE) {
+		if((f->mflag&(MCREATE|MREADONLY)) == MCREATE) {
 			nc = cclone(f->to);
 			runlock(&m->lock);
 			poperror();
@@ -1110,8 +1264,14 @@ namec(char *aname, int amode, int omode, ulong perm)
 
 	switch(amode){
 	case Aaccess:
+		m = nil;
 		if(!nomount)
-			domount(&c, nil);
+			domount(&c, &m);
+		if(m != nil){
+			c = cunique(c);
+			c->mflag = mheadflag(m);
+		}
+		putmhead(m);
 		break;
 
 	case Abind:
@@ -1132,9 +1292,13 @@ namec(char *aname, int amode, int omode, ulong perm)
 		m = nil;
 		if(!nomount)
 			domount(&c, &m);
+		if(m != nil)
+			cname = cnamecross(cname, m->from);
 
 		/* our own copy to open or remove */
 		c = cunique(c);
+		if(m != nil)
+			c->mflag = mheadflag(m);
 
 		/* now it's our copy anyway, we can put the name back */
 		cnameclose(c->name);
@@ -1142,11 +1306,19 @@ namec(char *aname, int amode, int omode, ulong perm)
 
 		switch(amode){
 		case Aremove:
+			if(c->mflag & MREADONLY){
+				putmhead(m);
+				error(Eperm);
+			}
 			putmhead(m);
 			break;
 
 		case Aopen:
 		case Acreate:
+			if((c->mflag & MREADONLY) && mutatingmode(omode)){
+				putmhead(m);
+				error(Eperm);
+			}
 if(c->umh != nil){
 	print("cunique umh\n");
 	putmhead(c->umh);
