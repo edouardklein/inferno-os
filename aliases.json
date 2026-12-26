@@ -1,0 +1,1077 @@
+{
+ "forks/8l/inferno/master": [
+  "8l-inferno/master"
+ ],
+ "forks/9mine/inferno-os/changelogin_noninteractive": [
+  "9mine-inferno-os/changelogin_noninteractive"
+ ],
+ "forks/9mine/inferno-os/focal": [
+  "9mine-inferno-os/focal"
+ ],
+ "forks/9mine/inferno-os/getauth": [
+  "9mine-inferno-os/getauth"
+ ],
+ "forks/9mine/inferno-os/getauthinfo_noninteractive": [
+  "9mine-inferno-os/getauthinfo_noninteractive"
+ ],
+ "forks/9mine/inferno-os/master": [
+  "9mine-inferno-os/master"
+ ],
+ "forks/9mirrors/9ferno/master": [
+  "9mirrors-9ferno/master",
+  "armeye-9ferno/master",
+  "9ferno/master"
+ ],
+ "forks/Dinsmoor/Inferno64/ilp64": [
+  "Dinsmoor-Inferno64/ilp64"
+ ],
+ "forks/Dinsmoor/Inferno64/master": [
+  "Dinsmoor-Inferno64/master"
+ ],
+ "forks/EEmeka33/inferno-os/master": [
+  "EEmeka33-inferno-os/master"
+ ],
+ "forks/EchoCog/inferno-os/feat/wm-welcome": [
+  "EchoCog-inferno-os/feat/wm-welcome"
+ ],
+ "forks/EchoCog/inferno-os/fix/bootable-bugbot-followups": [
+  "EchoCog-inferno-os/fix/bootable-bugbot-followups"
+ ],
+ "forks/EchoCog/inferno-os/fix/bootable-docker-hd-myspace": [
+  "EchoCog-inferno-os/fix/bootable-docker-hd-myspace"
+ ],
+ "forks/EchoCog/inferno-os/fix/pbs-volid-root-lba": [
+  "EchoCog-inferno-os/fix/pbs-volid-root-lba"
+ ],
+ "forks/EchoCog/inferno-os/fix/peerbot-env-pin-unlock": [
+  "EchoCog-inferno-os/fix/peerbot-env-pin-unlock"
+ ],
+ "forks/EchoCog/inferno-os/fix/try-allow-and-ports": [
+  "EchoCog-inferno-os/fix/try-allow-and-ports"
+ ],
+ "forks/EchoCog/inferno-os/master": [
+  "EchoCog-inferno-os/master"
+ ],
+ "forks/GroszekProGraSe/inferno64-custom/main": [
+  "GroszekProGraSe-inferno64-custom/main"
+ ],
+ "forks/Krush206/inferno64/android": [
+  "Krush206-inferno64/android"
+ ],
+ "forks/Krush206/inferno64/main": [
+  "Krush206-inferno64/main"
+ ],
+ "forks/Leimy/9ferno-leimy/MacOS64": [
+  "Leimy-9ferno-leimy/MacOS64",
+  "opless-inferno64/MacOS64"
+ ],
+ "forks/NicBrito/inferno-os/fix-emu-g-gkscanid": [
+  "NicBrito-inferno-os/fix-emu-g-gkscanid"
+ ],
+ "forks/Notgnoshi/inferno-os/ads/dev/odroid-cluster/armv7": [
+  "Notgnoshi-inferno-os/ads/dev/odroid-cluster/armv7"
+ ],
+ "forks/Notgnoshi/inferno-os/dev/docker-arm": [
+  "Notgnoshi-inferno-os/dev/docker-arm"
+ ],
+ "forks/Notgnoshi/inferno-os/dev/docker-i386": [
+  "Notgnoshi-inferno-os/dev/docker-i386"
+ ],
+ "forks/Notgnoshi/inferno-os/dev/docker-pls": [
+  "Notgnoshi-inferno-os/dev/docker-pls"
+ ],
+ "forks/Notgnoshi/inferno-os/dev/hosted-i386": [
+  "Notgnoshi-inferno-os/dev/hosted-i386"
+ ],
+ "forks/Notgnoshi/inferno-os/dev/native-arm": [
+  "Notgnoshi-inferno-os/dev/native-arm"
+ ],
+ "forks/Notgnoshi/inferno-os/master": [
+  "Notgnoshi-inferno-os/master",
+  "aahud-inferno-os/master",
+  "floren-hellaphone/master",
+  "aahud-inferno-os/amd64-support"
+ ],
+ "forks/Plan9-Archive/aaron-inferno-os/master": [
+  "Plan9-Archive-aaron-inferno-os/master"
+ ],
+ "forks/Plan9-Archive/hellaphone/master": [
+  "Plan9-Archive-hellaphone/master"
+ ],
+ "forks/Plan9-Archive/inferno-openmoko/front": [
+  "Plan9-Archive-inferno-openmoko/front",
+  "szhilkin-inferno-openmoko/master"
+ ],
+ "forks/Plan9-Archive/inferno-os-sdl/master": [
+  "Plan9-Archive-inferno-os-sdl/master"
+ ],
+ "forks/Plan9-Archive/yk-inferno-os/cocoa": [
+  "Plan9-Archive-yk-inferno-os/cocoa"
+ ],
+ "forks/Plan9-Archive/yk-inferno-os/docker": [
+  "Plan9-Archive-yk-inferno-os/docker"
+ ],
+ "forks/Plan9-Archive/yk-inferno-os/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822": [
+  "Plan9-Archive-yk-inferno-os/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822"
+ ],
+ "forks/Plan9-Archive/yk-inferno-os/master": [
+  "Plan9-Archive-yk-inferno-os/master"
+ ],
+ "forks/aahud/inferno-os/community-changes": [
+  "aahud-inferno-os/community-changes"
+ ],
+ "forks/aahud/inferno-os/fix-pointer-addressing": [
+  "aahud-inferno-os/fix-pointer-addressing"
+ ],
+ "forks/anton2920/inferno-os/inferno-20150328": [
+  "anton2920-inferno-os/inferno-20150328"
+ ],
+ "forks/anton2920/inferno-os/master": [
+  "anton2920-inferno-os/master"
+ ],
+ "forks/armeye/9ferno/fixup": [
+  "armeye-9ferno/fixup"
+ ],
+ "forks/bhgv/Inferno-OS-bhgv/android-arm64-awm": [
+  "bhgv-Inferno-OS-bhgv/android-arm64-awm"
+ ],
+ "forks/bhgv/Inferno-OS-bhgv/backports/dis64-fixed-gc-23b07d8": [
+  "bhgv-Inferno-OS-bhgv/backports/dis64-fixed-gc-23b07d8"
+ ],
+ "forks/bhgv/Inferno-OS-bhgv/experiment": [
+  "bhgv-Inferno-OS-bhgv/experiment"
+ ],
+ "forks/bhgv/Inferno-OS-bhgv/fix/vm-integer-arithmetic": [
+  "bhgv-Inferno-OS-bhgv/fix/vm-integer-arithmetic"
+ ],
+ "forks/bhgv/Inferno-OS-bhgv/flashvm/rune32-compare": [
+  "bhgv-Inferno-OS-bhgv/flashvm/rune32-compare"
+ ],
+ "forks/bhgv/Inferno-OS-bhgv/master": [
+  "bhgv-Inferno-OS-bhgv/master"
+ ],
+ "forks/bhgv/inferno-os_gfx-engn/master": [
+  "bhgv-inferno-os_gfx-engn/master"
+ ],
+ "forks/caerwynj/acme-sac/arm64": [
+  "caerwynj-acme-sac/arm64"
+ ],
+ "forks/caerwynj/acme-sac/master": [
+  "caerwynj-acme-sac/master"
+ ],
+ "forks/caerwynj/inferno-pico/audioboard": [
+  "caerwynj-inferno-pico/audioboard"
+ ],
+ "forks/caerwynj/inferno-pico/breadboard": [
+  "caerwynj-inferno-pico/breadboard"
+ ],
+ "forks/caerwynj/inferno-pico/dockerize": [
+  "caerwynj-inferno-pico/dockerize"
+ ],
+ "forks/caerwynj/inferno-pico/houseboy": [
+  "caerwynj-inferno-pico/houseboy"
+ ],
+ "forks/caerwynj/inferno-pico/master": [
+  "caerwynj-inferno-pico/master",
+  "lfdebrux-inferno-os/master",
+  "nbuwe-inferno-os/master"
+ ],
+ "forks/caerwynj/inferno-pico/pico": [
+  "caerwynj-inferno-pico/pico"
+ ],
+ "forks/caerwynj/inferno-pico/picocalc": [
+  "caerwynj-inferno-pico/picocalc"
+ ],
+ "forks/caerwynj/inferno-pico/picocalc-usb-mouse": [
+  "caerwynj-inferno-pico/picocalc-usb-mouse"
+ ],
+ "forks/caerwynj/inferno-pico/picoterm": [
+  "caerwynj-inferno-pico/picoterm"
+ ],
+ "forks/caerwynj/inferno-pico/picow": [
+  "caerwynj-inferno-pico/picow"
+ ],
+ "forks/caerwynj/inferno-pico/vgaboard": [
+  "caerwynj-inferno-pico/vgaboard"
+ ],
+ "forks/caerwynj/inferno64/ILP64": [
+  "caerwynj-inferno64/ILP64",
+  "ndrew222-inferno64/ILP64",
+  "neonfuz-inferno64/ILP64",
+  "npe9-inferno64/ILP64",
+  "pkreyenhop-inferno64sdl/ILP64"
+ ],
+ "forks/caerwynj/inferno64/MinGW": [
+  "caerwynj-inferno64/MinGW",
+  "neonfuz-inferno64/MinGW",
+  "npe9-inferno64/MinGW",
+  "pkreyenhop-inferno64sdl/MinGW"
+ ],
+ "forks/caerwynj/inferno64/amd64": [
+  "caerwynj-inferno64/amd64",
+  "ndrew222-inferno64/amd64",
+  "neonfuz-inferno64/amd64",
+  "npe9-inferno64/amd64",
+  "pkreyenhop-inferno64sdl/amd64"
+ ],
+ "forks/caerwynj/inferno64/amd64jit": [
+  "caerwynj-inferno64/amd64jit",
+  "ndrew222-inferno64/amd64jit",
+  "neonfuz-inferno64/amd64jit",
+  "npe9-inferno64/amd64jit",
+  "pkreyenhop-inferno64sdl/amd64jit"
+ ],
+ "forks/caerwynj/inferno64/hb": [
+  "caerwynj-inferno64/hb"
+ ],
+ "forks/caerwynj/inferno64/main": [
+  "caerwynj-inferno64/main"
+ ],
+ "forks/caerwynj/inferno64/master": [
+  "caerwynj-inferno64/master",
+  "caerwynj-inferno64/arm64",
+  "ndrew222-inferno64/master",
+  "neonfuz-inferno64/master",
+  "npe9-inferno64/master",
+  "pkreyenhop-inferno64sdl/master",
+  "ndrew222-inferno64/arm64",
+  "neonfuz-inferno64/arm64",
+  "npe9-inferno64/arm64",
+  "pkreyenhop-inferno64sdl/arm64"
+ ],
+ "forks/caerwynj/inferno64/resize": [
+  "caerwynj-inferno64/resize",
+  "neonfuz-inferno64/resize",
+  "npe9-inferno64/resize",
+  "pkreyenhop-inferno64sdl/resize"
+ ],
+ "forks/caerwynj/inferno64/termux": [
+  "caerwynj-inferno64/termux",
+  "ndrew222-inferno64/termux",
+  "neonfuz-inferno64/termux",
+  "npe9-inferno64/termux",
+  "pkreyenhop-inferno64sdl/termux"
+ ],
+ "forks/caerwynj/inferno64/tls": [
+  "caerwynj-inferno64/tls",
+  "ndrew222-inferno64/tls",
+  "neonfuz-inferno64/tls",
+  "npe9-inferno64/tls",
+  "pkreyenhop-inferno64sdl/tls"
+ ],
+ "forks/dboddie/inferno-os-bitbucket/Linux/spim": [
+  "dboddie-inferno-os-bb/Linux/spim"
+ ],
+ "forks/dboddie/inferno-os-bitbucket/a7000+": [
+  "dboddie-inferno-os-bb/a7000+"
+ ],
+ "forks/dboddie/inferno-os-bitbucket/efikamx": [
+  "dboddie-inferno-os-bb/efikamx"
+ ],
+ "forks/dboddie/inferno-os-bitbucket/fix-armv3": [
+  "dboddie-inferno-os-bb/fix-armv3"
+ ],
+ "forks/dboddie/inferno-os-bitbucket/fix-outlstring-in-tc": [
+  "dboddie-inferno-os-bb/fix-outlstring-in-tc",
+  "dboddie-inferno-os/fix-outlstring-in-tc"
+ ],
+ "forks/dboddie/inferno-os-bitbucket/fix-string-module-check-in-gunzip": [
+  "dboddie-inferno-os-bb/fix-string-module-check-in-gunzip"
+ ],
+ "forks/dboddie/inferno-os-bitbucket/master": [
+  "dboddie-inferno-os-bb/master",
+  "unofficial-mirror-inferno-os/master"
+ ],
+ "forks/dboddie/inferno-os-bitbucket/nanonote": [
+  "dboddie-inferno-os-bb/nanonote"
+ ],
+ "forks/dboddie/inferno-os-bitbucket/thumb2-fp": [
+  "dboddie-inferno-os-bb/thumb2-fp"
+ ],
+ "forks/dboddie/inferno-os-bitbucket/thumb2-fp-to-disinit": [
+  "dboddie-inferno-os-bb/thumb2-fp-to-disinit"
+ ],
+ "forks/dboddie/inferno-os/2024-12": [
+  "dboddie-inferno-os/2024-12"
+ ],
+ "forks/dboddie/inferno-os/2024-12-9load-vbe": [
+  "dboddie-inferno-os/2024-12-9load-vbe"
+ ],
+ "forks/dboddie/inferno-os/2025-01-usb-mouse": [
+  "dboddie-inferno-os/2025-01-usb-mouse"
+ ],
+ "forks/dboddie/inferno-os/acme-changes": [
+  "dboddie-inferno-os/acme-changes"
+ ],
+ "forks/dboddie/inferno-os/add-data2texts": [
+  "dboddie-inferno-os/add-data2texts"
+ ],
+ "forks/dboddie/inferno-os/apollo3": [
+  "dboddie-inferno-os/apollo3"
+ ],
+ "forks/dboddie/inferno-os/apollo3-fp": [
+  "dboddie-inferno-os/apollo3-fp"
+ ],
+ "forks/dboddie/inferno-os/apollo3-jit": [
+  "dboddie-inferno-os/apollo3-jit"
+ ],
+ "forks/dboddie/inferno-os/check-string-null-termination": [
+  "dboddie-inferno-os/check-string-null-termination"
+ ],
+ "forks/dboddie/inferno-os/cortexm": [
+  "dboddie-inferno-os/cortexm"
+ ],
+ "forks/dboddie/inferno-os/fix-freetype-build": [
+  "dboddie-inferno-os/fix-freetype-build"
+ ],
+ "forks/dboddie/inferno-os/fix-string-module-check-in-gunzip": [
+  "dboddie-inferno-os/fix-string-module-check-in-gunzip"
+ ],
+ "forks/dboddie/inferno-os/master": [
+  "dboddie-inferno-os/master"
+ ],
+ "forks/dboddie/inferno-os/minibook": [
+  "dboddie-inferno-os/minibook"
+ ],
+ "forks/dboddie/inferno-os/rp2350": [
+  "dboddie-inferno-os/rp2350"
+ ],
+ "forks/dboddie/inferno-os/rp2350-picoplus2-usb": [
+  "dboddie-inferno-os/rp2350-picoplus2-usb"
+ ],
+ "forks/dboddie/inferno-os/samd51": [
+  "dboddie-inferno-os/samd51"
+ ],
+ "forks/dboddie/inferno-os/samd51-debian-10": [
+  "dboddie-inferno-os/samd51-debian-10"
+ ],
+ "forks/dboddie/inferno-os/separate-thumb-and-thumb2": [
+  "dboddie-inferno-os/separate-thumb-and-thumb2"
+ ],
+ "forks/dboddie/inferno-os/stm32f405": [
+  "dboddie-inferno-os/stm32f405"
+ ],
+ "forks/dboddie/inferno-os/stm32f405-fp": [
+  "dboddie-inferno-os/stm32f405-fp"
+ ],
+ "forks/dboddie/inferno-os/teensy41mm": [
+  "dboddie-inferno-os/teensy41mm"
+ ],
+ "forks/dboddie/inferno-os/thumb2-compiler-changes": [
+  "dboddie-inferno-os/thumb2-compiler-changes"
+ ],
+ "forks/dboddie/inferno-os/ubuntu-22-10-fixes": [
+  "dboddie-inferno-os/ubuntu-22-10-fixes"
+ ],
+ "forks/dboddie/inferno-os/update-freetype": [
+  "dboddie-inferno-os/update-freetype"
+ ],
+ "forks/doublec/inferno/20100120": [
+  "doublec-inferno/20100120"
+ ],
+ "forks/doublec/inferno/hellaphone": [
+  "doublec-inferno/hellaphone"
+ ],
+ "forks/doublec/inferno/inferno": [
+  "doublec-inferno/inferno"
+ ],
+ "forks/doublec/inferno/master": [
+  "doublec-inferno/master"
+ ],
+ "forks/dufresnep/inferno-os/master": [
+  "dufresnep-inferno-os/master"
+ ],
+ "forks/ec1oud/inferno64/main": [
+  "ec1oud-inferno64/main"
+ ],
+ "forks/edouardklein/inferno-os/master": [
+  "edouardklein-inferno-os/master"
+ ],
+ "forks/ericvh/inferno-os/auth-v2": [
+  "ericvh-inferno-os/auth-v2"
+ ],
+ "forks/ericvh/inferno-os/crypto-primitives": [
+  "ericvh-inferno-os/crypto-primitives"
+ ],
+ "forks/ericvh/inferno-os/dinsmoor-hybrid-auth": [
+  "ericvh-inferno-os/dinsmoor-hybrid-auth"
+ ],
+ "forks/ericvh/inferno-os/dinsmoor-macos-arm64-jit": [
+  "ericvh-inferno-os/dinsmoor-macos-arm64-jit"
+ ],
+ "forks/ericvh/inferno-os/emu-linux386-fixes": [
+  "ericvh-inferno-os/emu-linux386-fixes"
+ ],
+ "forks/ericvh/inferno-os/export-stat-msize": [
+  "ericvh-inferno-os/export-stat-msize"
+ ],
+ "forks/ericvh/inferno-os/fix-venti-cerf405": [
+  "ericvh-inferno-os/fix-venti-cerf405"
+ ],
+ "forks/ericvh/inferno-os/hybrid-auth": [
+  "ericvh-inferno-os/hybrid-auth"
+ ],
+ "forks/ericvh/inferno-os/jit-exceptions": [
+  "ericvh-inferno-os/jit-exceptions"
+ ],
+ "forks/ericvh/inferno-os/jt-linux-fallback": [
+  "ericvh-inferno-os/jt-linux-fallback"
+ ],
+ "forks/ericvh/inferno-os/jt-linux-unpinned": [
+  "ericvh-inferno-os/jt-linux-unpinned"
+ ],
+ "forks/ericvh/inferno-os/lethe": [
+  "ericvh-inferno-os/lethe"
+ ],
+ "forks/ericvh/inferno-os/lethe-upstream": [
+  "ericvh-inferno-os/lethe-upstream"
+ ],
+ "forks/ericvh/inferno-os/login-v2": [
+  "ericvh-inferno-os/login-v2"
+ ],
+ "forks/ericvh/inferno-os/login-wrong-secret": [
+  "ericvh-inferno-os/login-wrong-secret"
+ ],
+ "forks/ericvh/inferno-os/macos-arm64-caerwynj": [
+  "ericvh-inferno-os/macos-arm64-caerwynj"
+ ],
+ "forks/ericvh/inferno-os/macos-arm64-dinsmoor": [
+  "ericvh-inferno-os/macos-arm64-dinsmoor"
+ ],
+ "forks/ericvh/inferno-os/macos-arm64-opless": [
+  "ericvh-inferno-os/macos-arm64-opless"
+ ],
+ "forks/ericvh/inferno-os/pc-multiboot-fixes": [
+  "ericvh-inferno-os/pc-multiboot-fixes"
+ ],
+ "forks/ericvh/inferno-os/pqc": [
+  "ericvh-inferno-os/pqc"
+ ],
+ "forks/ericvh/inferno-os/random-sources": [
+  "ericvh-inferno-os/random-sources"
+ ],
+ "forks/finleyd-jpg/inferno64/converge": [
+  "finleyd-jpg-inferno64/converge"
+ ],
+ "forks/finleyd-jpg/inferno64/master": [
+  "finleyd-jpg-inferno64/master"
+ ],
+ "forks/floren/hellaphone/hellaphone": [
+  "floren-hellaphone/hellaphone"
+ ],
+ "forks/fr1tz/aid/master": [
+  "fr1tz-aid/master"
+ ],
+ "forks/gitppc/inferno-os/master": [
+  "gitppc-inferno-os/master"
+ ],
+ "forks/gitppc/inferno-os/working": [
+  "gitppc-inferno-os/working"
+ ],
+ "forks/hall/ananta/master": [
+  "hall-ananta/master"
+ ],
+ "forks/henesy/purgatorio/front": [
+  "henesy-purgatorio/front"
+ ],
+ "forks/ianprime0509/inferno-os/linux-fixes": [
+  "ianprime0509-inferno-os/linux-fixes"
+ ],
+ "forks/ianprime0509/inferno-os/master": [
+  "ianprime0509-inferno-os/master"
+ ],
+ "forks/inferno-os/inferno-os/AIX-power": [
+  "origin/AIX-power",
+  "caerwynj-inferno-pico/AIX-power",
+  "dboddie-inferno-os-bb/AIX-power",
+  "EchoCog-inferno-os/AIX-power",
+  "Plan9-Archive-yk-inferno-os/AIX-power",
+  "aahud-inferno-os/AIX-power",
+  "ericvh-inferno-os/AIX-power",
+  "gitppc-inferno-os/AIX-power",
+  "kalkins-inferno-os/AIX-power",
+  "nbuwe-inferno-os/AIX-power",
+  "snegovick-inferno-os/AIX-power",
+  "taijiosnet-taijios/AIX-power"
+ ],
+ "forks/inferno-os/inferno-os/NetBSD/powerpc": [
+  "origin/NetBSD/powerpc",
+  "caerwynj-inferno-pico/NetBSD/powerpc",
+  "dboddie-inferno-os-bb/NetBSD/powerpc",
+  "EchoCog-inferno-os/NetBSD/powerpc",
+  "Plan9-Archive-yk-inferno-os/NetBSD/powerpc",
+  "aahud-inferno-os/NetBSD/powerpc",
+  "ericvh-inferno-os/NetBSD/powerpc",
+  "gitppc-inferno-os/NetBSD/powerpc",
+  "kalkins-inferno-os/NetBSD/powerpc",
+  "snegovick-inferno-os/NetBSD/powerpc",
+  "taijiosnet-taijios/NetBSD/powerpc"
+ ],
+ "forks/inferno-os/inferno-os/NetBSD/pthreads": [
+  "origin/NetBSD/pthreads",
+  "caerwynj-inferno-pico/NetBSD/pthreads",
+  "dboddie-inferno-os-bb/NetBSD/pthreads",
+  "EchoCog-inferno-os/NetBSD/pthreads",
+  "aahud-inferno-os/NetBSD/pthreads",
+  "ericvh-inferno-os/NetBSD/pthreads",
+  "gitppc-inferno-os/NetBSD/pthreads",
+  "kalkins-inferno-os/NetBSD/pthreads",
+  "snegovick-inferno-os/NetBSD/pthreads",
+  "taijiosnet-taijios/NetBSD/pthreads"
+ ],
+ "forks/inferno-os/inferno-os/auth": [
+  "origin/auth",
+  "caerwynj-inferno-pico/auth",
+  "dboddie-inferno-os-bb/auth",
+  "8l-inferno/auth",
+  "EchoCog-inferno-os/auth",
+  "Notgnoshi-inferno-os/auth",
+  "Plan9-Archive-aaron-inferno-os/auth",
+  "Plan9-Archive-hellaphone/auth",
+  "Plan9-Archive-inferno-os-sdl/auth",
+  "Plan9-Archive-yk-inferno-os/auth",
+  "aahud-inferno-os/auth",
+  "ericvh-inferno-os/auth",
+  "gitppc-inferno-os/auth",
+  "jayduhon-caerwynj-inferno-ae/auth",
+  "kalkins-inferno-os/auth",
+  "mjl--inferno-os-mjl/auth",
+  "nbuwe-inferno-os/auth",
+  "npe9-inferno/auth",
+  "snegovick-inferno-arm7tdmi/auth",
+  "snegovick-inferno-os/auth",
+  "taijiosnet-taijios/auth",
+  "unofficial-mirror-inferno-os/auth",
+  "xjix-tomo-el-fuego/auth"
+ ],
+ "forks/inferno-os/inferno-os/forse": [
+  "origin/forse",
+  "caerwynj-inferno-pico/forse",
+  "dboddie-inferno-os-bb/forse",
+  "8l-inferno/forse",
+  "EchoCog-inferno-os/forse",
+  "Notgnoshi-inferno-os/forse",
+  "Plan9-Archive-aaron-inferno-os/forse",
+  "Plan9-Archive-hellaphone/forse",
+  "Plan9-Archive-inferno-os-sdl/forse",
+  "Plan9-Archive-yk-inferno-os/forse",
+  "aahud-inferno-os/forse",
+  "gitppc-inferno-os/forse",
+  "jayduhon-caerwynj-inferno-ae/forse",
+  "kalkins-inferno-os/forse",
+  "mjl--inferno-os-mjl/forse",
+  "nbuwe-inferno-os/forse",
+  "npe9-inferno/forse",
+  "snegovick-inferno-arm7tdmi/forse",
+  "snegovick-inferno-os/forse",
+  "unofficial-mirror-inferno-os/forse"
+ ],
+ "forks/inferno-os/inferno-os/hosted-devds": [
+  "origin/hosted-devds",
+  "caerwynj-inferno-pico/hosted-devds",
+  "dboddie-inferno-os-bb/hosted-devds",
+  "EchoCog-inferno-os/hosted-devds",
+  "aahud-inferno-os/hosted-devds",
+  "ericvh-inferno-os/hosted-devds",
+  "gitppc-inferno-os/hosted-devds",
+  "kalkins-inferno-os/hosted-devds",
+  "nbuwe-inferno-os/hosted-devds",
+  "snegovick-inferno-os/hosted-devds",
+  "taijiosnet-taijios/hosted-devds"
+ ],
+ "forks/inferno-os/inferno-os/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822": [
+  "origin/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822",
+  "caerwynj-inferno-pico/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822",
+  "dboddie-inferno-os-bb/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822",
+  "EchoCog-inferno-os/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822",
+  "Notgnoshi-inferno-os/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822",
+  "Plan9-Archive-aaron-inferno-os/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822",
+  "aahud-inferno-os/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822",
+  "ericvh-inferno-os/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822",
+  "gitppc-inferno-os/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822",
+  "kalkins-inferno-os/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822",
+  "nbuwe-inferno-os/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822",
+  "snegovick-inferno-os/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822",
+  "taijiosnet-taijios/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822",
+  "unofficial-mirror-inferno-os/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822"
+ ],
+ "forks/infernode-os/infernode/caldavfs": [
+  "infernode-os-infernode/caldavfs"
+ ],
+ "forks/infernode-os/infernode/feat/bt-hci-transport": [
+  "infernode-os-infernode/feat/bt-hci-transport"
+ ],
+ "forks/infernode-os/infernode/feat/cellnet": [
+  "infernode-os-infernode/feat/cellnet"
+ ],
+ "forks/infernode-os/infernode/feat/devhci": [
+  "infernode-os-infernode/feat/devhci"
+ ],
+ "forks/infernode-os/infernode/feat/dis-multivm": [
+  "infernode-os-infernode/feat/dis-multivm",
+  "kiljoy001-infernode/feat/dis-multivm"
+ ],
+ "forks/infernode-os/infernode/feat/ios-phase-b": [
+  "infernode-os-infernode/feat/ios-phase-b",
+  "kiljoy001-infernode/feat/ios-phase-b"
+ ],
+ "forks/infernode-os/infernode/feat/js-interp": [
+  "infernode-os-infernode/feat/js-interp",
+  "kiljoy001-infernode/feat/js-interp"
+ ],
+ "forks/infernode-os/infernode/feat/pi5-camera": [
+  "infernode-os-infernode/feat/pi5-camera",
+  "kiljoy001-infernode/feat/pi5-camera"
+ ],
+ "forks/infernode-os/infernode/feat/pi5-port": [
+  "infernode-os-infernode/feat/pi5-port",
+  "kiljoy001-infernode/feat/pi5-port"
+ ],
+ "forks/infernode-os/infernode/integ/pi5-all": [
+  "infernode-os-infernode/integ/pi5-all",
+  "kiljoy001-infernode/integ/pi5-all"
+ ],
+ "forks/infernode-os/infernode/master": [
+  "infernode-os-infernode/master"
+ ],
+ "forks/infernode-os/infernode/sdrfs-finish": [
+  "infernode-os-infernode/sdrfs-finish",
+  "kiljoy001-infernode/sdrfs-finish"
+ ],
+ "forks/jayduhon/caerwynj-inferno-ae/master": [
+  "jayduhon-caerwynj-inferno-ae/master"
+ ],
+ "forks/kabbi/wonderland/master": [
+  "kabbi-wonderland/master"
+ ],
+ "forks/kabbi/wonderland/programs": [
+  "kabbi-wonderland/programs"
+ ],
+ "forks/kabbi/wonderland/vk": [
+  "kabbi-wonderland/vk"
+ ],
+ "forks/kalkins/inferno-os/master": [
+  "kalkins-inferno-os/master"
+ ],
+ "forks/kalkins/inferno-os/riscv": [
+  "kalkins-inferno-os/riscv"
+ ],
+ "forks/kalkins/inferno-os/riscv-jit": [
+  "kalkins-inferno-os/riscv-jit"
+ ],
+ "forks/kiljoy001/infernode/9vm-display": [
+  "kiljoy001-infernode/9vm-display"
+ ],
+ "forks/kiljoy001/infernode/9vm-ring": [
+  "kiljoy001-infernode/9vm-ring"
+ ],
+ "forks/kiljoy001/infernode/amd64-9vm": [
+  "kiljoy001-infernode/amd64-9vm"
+ ],
+ "forks/kiljoy001/infernode/amd64-jit": [
+  "kiljoy001-infernode/amd64-jit"
+ ],
+ "forks/kiljoy001/infernode/amd64-virtionet": [
+  "kiljoy001-infernode/amd64-virtionet"
+ ],
+ "forks/kiljoy001/infernode/master": [
+  "kiljoy001-infernode/master"
+ ],
+ "forks/kiljoy001/infernode/osport-vm": [
+  "kiljoy001-infernode/osport-vm"
+ ],
+ "forks/kiljoy001/purgatorio/dp9ik": [
+  "kiljoy001-purgatorio/dp9ik"
+ ],
+ "forks/kiljoy001/purgatorio/emu-m": [
+  "kiljoy001-purgatorio/emu-m"
+ ],
+ "forks/kiljoy001/purgatorio/front": [
+  "kiljoy001-purgatorio/front"
+ ],
+ "forks/kiljoy001/purgatorio/purgatorio-agent": [
+  "kiljoy001-purgatorio/purgatorio-agent"
+ ],
+ "forks/kiljoy001/purgatorio/purgatorio64": [
+  "kiljoy001-purgatorio/purgatorio64"
+ ],
+ "forks/kiljoy001/purgatorio/secstore2": [
+  "kiljoy001-purgatorio/secstore2"
+ ],
+ "forks/kimshrier/inferno-os/devcons": [
+  "kimshrier-inferno-os/devcons"
+ ],
+ "forks/kimshrier/inferno-os/fpimem": [
+  "kimshrier-inferno-os/fpimem"
+ ],
+ "forks/kimshrier/inferno-os/guiwm": [
+  "kimshrier-inferno-os/guiwm"
+ ],
+ "forks/kimshrier/inferno-os/ic": [
+  "kimshrier-inferno-os/ic"
+ ],
+ "forks/kimshrier/inferno-os/regexutils": [
+  "kimshrier-inferno-os/regexutils"
+ ],
+ "forks/kimshrier/inferno-os/taslock": [
+  "kimshrier-inferno-os/taslock"
+ ],
+ "forks/kimshrier/inferno-os/uarti8250": [
+  "kimshrier-inferno-os/uarti8250"
+ ],
+ "forks/kuroneko/inferno-os/master": [
+  "kuroneko-inferno-os/master"
+ ],
+ "forks/laurasia99/inferno-os/master": [
+  "laurasia99-inferno-os/master"
+ ],
+ "forks/lfdebrux/inferno-os/Linux/amd64--wip": [
+  "lfdebrux-inferno-os/Linux/amd64--wip"
+ ],
+ "forks/madlambda/inferno-os/master": [
+  "madlambda-inferno-os/master"
+ ],
+ "forks/madlambda/inferno-os/port-nt-amd64": [
+  "madlambda-inferno-os/port-nt-amd64"
+ ],
+ "forks/metacoma/purgatorio/github-actions": [
+  "metacoma-purgatorio/github-actions"
+ ],
+ "forks/metacoma/purgatorio/master": [
+  "metacoma-purgatorio/master"
+ ],
+ "forks/mingodad/inferno64/dad-fixes": [
+  "mingodad-inferno64/dad-fixes"
+ ],
+ "forks/mingodad/inferno64/main": [
+  "mingodad-inferno64/main"
+ ],
+ "forks/mjl-/inferno-os-mjl/master": [
+  "mjl--inferno-os-mjl/master"
+ ],
+ "forks/mjl-/inferno-os-mjl/screennofill": [
+  "mjl--inferno-os-mjl/screennofill"
+ ],
+ "forks/mjl-/inferno-os-mjl/secstoreput": [
+  "mjl--inferno-os-mjl/secstoreput"
+ ],
+ "forks/mjl-/inferno-os-mjl/titlebar-maxfull": [
+  "mjl--inferno-os-mjl/titlebar-maxfull"
+ ],
+ "forks/mjl-/inferno-os-mjl/vac": [
+  "mjl--inferno-os-mjl/vac"
+ ],
+ "forks/mjl-/inferno-os-mjl/vacinit": [
+  "mjl--inferno-os-mjl/vacinit"
+ ],
+ "forks/nbuwe/inferno-os/NetBSD/sparc": [
+  "nbuwe-inferno-os/NetBSD/sparc"
+ ],
+ "forks/nbuwe/inferno-os/bugfix/arm-jit-callee-saved": [
+  "nbuwe-inferno-os/bugfix/arm-jit-callee-saved"
+ ],
+ "forks/nbuwe/inferno-os/bugfix/fix-raise-disasm": [
+  "nbuwe-inferno-os/bugfix/fix-raise-disasm"
+ ],
+ "forks/nbuwe/inferno-os/bugfix/power-jit-exceptions": [
+  "nbuwe-inferno-os/bugfix/power-jit-exceptions"
+ ],
+ "forks/nbuwe/inferno-os/wip/netbsd": [
+  "nbuwe-inferno-os/wip/netbsd"
+ ],
+ "forks/ndrew222/inferno64/MinGW": [
+  "ndrew222-inferno64/MinGW",
+  "sphynkx-inferno64ng/MinGW"
+ ],
+ "forks/ndrew222/inferno64/main": [
+  "ndrew222-inferno64/main"
+ ],
+ "forks/ndrew222/inferno64/worktree-build-fix": [
+  "ndrew222-inferno64/worktree-build-fix"
+ ],
+ "forks/neonfuz/inferno64/main": [
+  "neonfuz-inferno64/main"
+ ],
+ "forks/nobuyuki/inferno-os/amd64-port": [
+  "nobuyuki-inferno-os/amd64-port"
+ ],
+ "forks/nobuyuki/inferno-os/upstream-fixes": [
+  "nobuyuki-inferno-os/upstream-fixes"
+ ],
+ "forks/npe9/inferno/inferno-linuxppc": [
+  "npe9-inferno/inferno-linuxppc"
+ ],
+ "forks/npe9/inferno/inferno-os": [
+  "npe9-inferno/inferno-os"
+ ],
+ "forks/npe9/inferno/inferno-power": [
+  "npe9-inferno/inferno-power"
+ ],
+ "forks/npe9/inferno/inferno-ut": [
+  "npe9-inferno/inferno-ut"
+ ],
+ "forks/npe9/inferno/master": [
+  "npe9-inferno/master"
+ ],
+ "forks/npe9/inferno/prospero": [
+  "npe9-inferno/prospero"
+ ],
+ "forks/npe9/inferno64/ci/add-smoketests": [
+  "npe9-inferno64/ci/add-smoketests"
+ ],
+ "forks/npe9/inferno64/ci/add-smoketests-gh": [
+  "npe9-inferno64/ci/add-smoketests-gh"
+ ],
+ "forks/npe9/inferno64/cloud-port": [
+  "npe9-inferno64/cloud-port"
+ ],
+ "forks/npe9/inferno64/emu-defaults-bigger-pools": [
+  "npe9-inferno64/emu-defaults-bigger-pools"
+ ],
+ "forks/npe9/inferno64/emu-defaults-on-inferno-rio": [
+  "npe9-inferno64/emu-defaults-on-inferno-rio"
+ ],
+ "forks/npe9/inferno64/genesize": [
+  "npe9-inferno64/genesize"
+ ],
+ "forks/npe9/inferno64/hobbit-kenc": [
+  "npe9-inferno64/hobbit-kenc"
+ ],
+ "forks/npe9/inferno64/inferno-bt": [
+  "npe9-inferno64/inferno-bt"
+ ],
+ "forks/npe9/inferno64/inferno-rio": [
+  "npe9-inferno64/inferno-rio"
+ ],
+ "forks/npe9/inferno64/integration/dinsmoor": [
+  "npe9-inferno64/integration/dinsmoor"
+ ],
+ "forks/npe9/inferno64/integration/infernode": [
+  "npe9-inferno64/integration/infernode"
+ ],
+ "forks/npe9/inferno64/main": [
+  "npe9-inferno64/main",
+  "npe9-inferno64/fs-doc",
+  "npe9-inferno64/inferno-vanadium"
+ ],
+ "forks/npe9/inferno64/multicore": [
+  "npe9-inferno64/multicore"
+ ],
+ "forks/npe9/inferno64/nixos": [
+  "npe9-inferno64/nixos"
+ ],
+ "forks/npe9/inferno64/osprey-port": [
+  "npe9-inferno64/osprey-port"
+ ],
+ "forks/npe9/inferno64/pr/appl-wm-cocoa": [
+  "npe9-inferno64/pr/appl-wm-cocoa"
+ ],
+ "forks/npe9/inferno64/pr/bluetooth": [
+  "npe9-inferno64/pr/bluetooth"
+ ],
+ "forks/npe9/inferno64/pr/ember": [
+  "npe9-inferno64/pr/ember"
+ ],
+ "forks/npe9/inferno64/pr/kenc-riscv64": [
+  "npe9-inferno64/pr/kenc-riscv64"
+ ],
+ "forks/npe9/inferno64/pr/linux-riscv64-emu": [
+  "npe9-inferno64/pr/linux-riscv64-emu"
+ ],
+ "forks/npe9/inferno64/pr/llp64-foundations": [
+  "npe9-inferno64/pr/llp64-foundations"
+ ],
+ "forks/npe9/inferno64/pr/macosx-arm64-cocoa": [
+  "npe9-inferno64/pr/macosx-arm64-cocoa"
+ ],
+ "forks/npe9/inferno64/pr/riscv-native-boards": [
+  "npe9-inferno64/pr/riscv-native-boards"
+ ],
+ "forks/npe9/inferno64/raspi3b-port": [
+  "npe9-inferno64/raspi3b-port"
+ ],
+ "forks/npe9/inferno64/rio-pi-tk": [
+  "npe9-inferno64/rio-pi-tk"
+ ],
+ "forks/npe9/inferno64/templeos-apps": [
+  "npe9-inferno64/templeos-apps"
+ ],
+ "forks/npe9/inferno64/xip": [
+  "npe9-inferno64/xip"
+ ],
+ "forks/opless/inferno64/master": [
+  "opless-inferno64/master",
+  "opless-inferno64/linux-amd64"
+ ],
+ "forks/opless/inferno64/osx-amd64": [
+  "opless-inferno64/osx-amd64"
+ ],
+ "forks/opless/inferno64/osx-arm": [
+  "opless-inferno64/osx-arm"
+ ],
+ "forks/opless/inferno64/osx-merge": [
+  "opless-inferno64/osx-merge"
+ ],
+ "forks/pahihu/inferno-os/hosted-64bit": [
+  "pahihu-inferno-os/hosted-64bit"
+ ],
+ "forks/pahihu/inferno-os/master": [
+  "pahihu-inferno-os/master"
+ ],
+ "forks/pete/inferno/add-uniq-c": [
+  "pete-inferno/add-uniq-c"
+ ],
+ "forks/pete/inferno/add-whois": [
+  "pete-inferno/add-whois"
+ ],
+ "forks/pete/inferno/master": [
+  "pete-inferno/master"
+ ],
+ "forks/pete/inferno/multiple-small-fixes": [
+  "pete-inferno/multiple-small-fixes"
+ ],
+ "forks/pete/inferno/pete": [
+  "pete-inferno/pete"
+ ],
+ "forks/pkreyenhop/inferno64sdl/main": [
+  "pkreyenhop-inferno64sdl/main"
+ ],
+ "forks/rdesaintleger/inferno-os/fix-x11": [
+  "rdesaintleger-inferno-os/fix-x11"
+ ],
+ "forks/rdesaintleger/inferno-os/master": [
+  "rdesaintleger-inferno-os/master"
+ ],
+ "forks/saderuuu/inferno-os/master": [
+  "saderuuu-inferno-os/master"
+ ],
+ "forks/snegovick/inferno-arm7tdmi/dev": [
+  "snegovick-inferno-arm7tdmi/dev"
+ ],
+ "forks/snegovick/inferno-arm7tdmi/inferno-vendor": [
+  "snegovick-inferno-arm7tdmi/inferno-vendor"
+ ],
+ "forks/snegovick/inferno-arm7tdmi/master": [
+  "snegovick-inferno-arm7tdmi/master"
+ ],
+ "forks/snegovick/inferno-os/main": [
+  "snegovick-inferno-os/main"
+ ],
+ "forks/snegovick/inferno-os/master": [
+  "snegovick-inferno-os/master"
+ ],
+ "forks/snegovick/inferno-os/native_hw_restructure": [
+  "snegovick-inferno-os/native_hw_restructure"
+ ],
+ "forks/snegovick/inferno-os/support_armv7m-e": [
+  "snegovick-inferno-os/support_armv7m-e"
+ ],
+ "forks/sphynkx/inferno64ng/ansi-lite": [
+  "sphynkx-inferno64ng/ansi-lite"
+ ],
+ "forks/sphynkx/inferno64ng/console-ekeyboard": [
+  "sphynkx-inferno64ng/console-ekeyboard"
+ ],
+ "forks/sphynkx/inferno64ng/emu-g": [
+  "sphynkx-inferno64ng/emu-g"
+ ],
+ "forks/sphynkx/inferno64ng/ic01": [
+  "sphynkx-inferno64ng/ic01"
+ ],
+ "forks/sphynkx/inferno64ng/ic02": [
+  "sphynkx-inferno64ng/ic02"
+ ],
+ "forks/sphynkx/inferno64ng/ic03": [
+  "sphynkx-inferno64ng/ic03"
+ ],
+ "forks/sphynkx/inferno64ng/ic03_refactor": [
+  "sphynkx-inferno64ng/ic03_refactor"
+ ],
+ "forks/sphynkx/inferno64ng/icurses": [
+  "sphynkx-inferno64ng/icurses"
+ ],
+ "forks/sphynkx/inferno64ng/icurses_doc01": [
+  "sphynkx-inferno64ng/icurses_doc01"
+ ],
+ "forks/sphynkx/inferno64ng/main": [
+  "sphynkx-inferno64ng/main"
+ ],
+ "forks/sphynkx/inferno64ng/msys2": [
+  "sphynkx-inferno64ng/msys2"
+ ],
+ "forks/szhilkin/inferno-openmoko/inferno-reference": [
+  "szhilkin-inferno-openmoko/inferno-reference"
+ ],
+ "forks/szhilkin/inferno-openmoko/inferno-reference-aio": [
+  "szhilkin-inferno-openmoko/inferno-reference-aio"
+ ],
+ "forks/szhilkin/inferno-openmoko/inferno-reference-stackless": [
+  "szhilkin-inferno-openmoko/inferno-reference-stackless"
+ ],
+ "forks/taijiosnet/taijios/master": [
+  "taijiosnet-taijios/master"
+ ],
+ "forks/xjix/tomo-el-fuego/feature/degrowth-opt": [
+  "xjix-tomo-el-fuego/feature/degrowth-opt"
+ ],
+ "forks/xjix/tomo-el-fuego/feature/hosted-linux-build": [
+  "xjix-tomo-el-fuego/feature/hosted-linux-build"
+ ],
+ "forks/xjix/tomo-el-fuego/feature/offs": [
+  "xjix-tomo-el-fuego/feature/offs"
+ ],
+ "forks/xjix/tomo-el-fuego/feature/pull-from-upstream": [
+  "xjix-tomo-el-fuego/feature/pull-from-upstream"
+ ],
+ "forks/xjix/tomo-el-fuego/improve-svc-httpd": [
+  "xjix-tomo-el-fuego/improve-svc-httpd"
+ ],
+ "forks/xjix/tomo-el-fuego/master": [
+  "xjix-tomo-el-fuego/master"
+ ],
+ "forks/xjix/tomo-el-fuego/trunk": [
+  "xjix-tomo-el-fuego/trunk"
+ ],
+ "forks/xplshn/inferno64/main": [
+  "xplshn-inferno64/main"
+ ],
+ "forks/yshurik/inferno-rpi/master": [
+  "yshurik-inferno-rpi/master"
+ ],
+ "forks/yshurik/inferno-rpi/master-new": [
+  "yshurik-inferno-rpi/master-new"
+ ],
+ "inferno-bls": [
+  "Plan9-Archive-inferno-bls/master"
+ ],
+ "inferno-devtls": [
+  "DIDIer5454-inferno/main"
+ ],
+ "inferno-ds": [
+  "mjl--inferno-ds/master"
+ ],
+ "inferno-fb": [
+  "santucco-inferno-fb/master"
+ ],
+ "inferno-gec6410": [
+  "commshare-inferno-gec6410/master"
+ ],
+ "inferno-gec6410-tutorial": [
+  "commshare-inferno-gec6410/tutorial"
+ ],
+ "inferno-kirkwood": [
+  "mjl--inferno-kirkwood/master"
+ ],
+ "master": [
+  "origin/master",
+  "NicBrito-inferno-os/master",
+  "ericvh-inferno-os/master",
+  "kimshrier-inferno-os/master",
+  "nobuyuki-inferno-os/master"
+ ],
+ "octopus": [
+  "Plan9-Archive-octopus/master",
+  "dspearson-octopus/master",
+  "fjballest-octopus/master"
+ ]
+}

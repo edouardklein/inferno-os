@@ -1,0 +1,1662 @@
+{
+ "miller/inferno/linksys/README": [
+  231,
+  false,
+  "b9ad3beab833ddc7f616c6702e9ff66b27fb3062a4f1612fdf234cf7f2e06c94"
+ ],
+ "miller/inferno/linksys/wrt54g-src.tar.gz": [
+  31025,
+  false,
+  "9e39f8dec0f8a97e351c5df7c59b75dcc99d6f533d50fcf27dcf851932b304b4"
+ ],
+ "miller/inferno/linksys/wrt54g.tar.gz": [
+  703160,
+  false,
+  "6b7492bbb93d15b22f9b39a48530304bb53d17abf4cb63636aa796cfad98221b"
+ ],
+ "miller/inferno/Plan9-arm/src.tgz": [
+  6802,
+  false,
+  "b4a07636014498079f6b5fb2ff2768ad78f47b48386f4484d37688ab32682c33"
+ ],
+ "nemo/octopus/9octopus.tgz": [
+  86020,
+  false,
+  "50859e3ce95b120d7720be4d5c630b5aa02702e3db9478ae98fa4597f586e03c"
+ ],
+ "nemo/octopus/INSTALL": [
+  7227,
+  false,
+  "2623f1d9021cdfaa33acb1aca21c51005d8290d3538d4159bd70f3348f4e0364"
+ ],
+ "nemo/octopus/MacOSX/guide": [
+  450,
+  false,
+  "a2f57a800509588f239484a98a7f0b1d852f6e1b753982ec23eb9e2d4ab1af76"
+ ],
+ "nemo/octopus/MacOSX/mkfile": [
+  135,
+  false,
+  "5f9ca4a4ea4aa52ca5366e45e284c9c61fa9c76f7f91c2d12862147be1afd373"
+ ],
+ "nemo/octopus/MacOSX/mvoice.b": [
+  1414,
+  false,
+  "532f3ea82e331722a7545571ad9af3489a3315333316bea2169c85ad3a15d41f"
+ ],
+ "nemo/octopus/MacOSX/print.b": [
+  1900,
+  false,
+  "4424053a2561340d2284879241cfa119796a53b5148b320f578e5b0fc3c9a566"
+ ],
+ "nemo/octopus/Plan9/mkfile": [
+  134,
+  false,
+  "cb94126095b06073f47113b42accdcbd08d891e0ed5735cac51b60b314cc409e"
+ ],
+ "nemo/octopus/Plan9/mvoice.b": [
+  680,
+  false,
+  "267aaaae6d026909265e7538f7fd4c584599385527c037db0068db11ae75b44c"
+ ],
+ "nemo/octopus/Plan9/print.b": [
+  1367,
+  false,
+  "2fe72e5a5f0eb93b005d0ac2ddc179ac03ff98017e036eb61c13862e58ea3a08"
+ ],
+ "nemo/octopus/README": [
+  633,
+  false,
+  "bf3842b721e282e4ea7f6f0277a7adafd0b7ca34005229403c91e5872d63a24d"
+ ],
+ "nemo/octopus/man/1/0intro": [
+  4044,
+  false,
+  "ba09f71e3c8d8748519a2e225a1253d8b42a409dcc2ae3abff5b57235cbae0a1"
+ ],
+ "nemo/octopus/man/1/INDEX.html": [
+  1366,
+  false,
+  "1277c2c9f2175c19b8404247146b8731f071d80bb15f91424ff7d92a0171ddd2"
+ ],
+ "nemo/octopus/man/1/copyserver": [
+  6605,
+  false,
+  "1f218953113d2af04234d89137e50bd740efcbaba441460afdb50add9c8108ed"
+ ],
+ "nemo/octopus/man/1/lmount": [
+  717,
+  false,
+  "970ce9d66e76af3e1a6dacf30a35873f32164e287b0e8a2f280dc93a06b140bc"
+ ],
+ "nemo/octopus/man/1/netget": [
+  2162,
+  false,
+  "11398b7ae2bb47196263341e7170bf886254fbf446fdb6b4eb9782bdf7e92a03"
+ ],
+ "nemo/octopus/man/1/olive": [
+  227,
+  false,
+  "5a7786861b8f1d0f787a254c6a1c47754ea1e564324875d70c5fd0ef2563adeb"
+ ],
+ "nemo/octopus/man/1/pcns": [
+  471,
+  false,
+  "0af6a2f6a3f30ccf285c6dd0c491d2f2071d17ecf53b0987e588c04391bc4572"
+ ],
+ "nemo/octopus/man/1/pcrc": [
+  1797,
+  false,
+  "864e44950cf465e6ae7674456a673cce8c53b13d028a150019411266a4d3977e"
+ ],
+ "nemo/octopus/man/1/plumbing": [
+  913,
+  false,
+  "4b3b81b732ecfabec14ee09491dc26100725c66f49cc523a7efe97864337bd62"
+ ],
+ "nemo/octopus/man/1/query": [
+  1392,
+  false,
+  "0734626b7cb880dc6d15207557a7a0ce6a4626fd868a772544e70c750460e66b"
+ ],
+ "nemo/octopus/man/1/watcher": [
+  1847,
+  false,
+  "545201bbce05a9507893d4dd7aa133d8b4fe7580cf5e13fb9f175b1323bd5d24"
+ ],
+ "nemo/octopus/man/2/INDEX.html": [
+  1706,
+  false,
+  "e0d5045262a4e928f50eae41008c8538810c8927c3634b7dafdc4578ced1d7df"
+ ],
+ "nemo/octopus/man/2/error": [
+  1253,
+  false,
+  "2808000dba43f7094954aa2e91bcaa0d02f50dd1cbb7fd0f9595bcdbf76d5fb9"
+ ],
+ "nemo/octopus/man/2/io": [
+  570,
+  false,
+  "438913f99f0ce00ad125a0384aa63bdcdb30643cd76ba10fbf55b2c68c7188c9"
+ ],
+ "nemo/octopus/man/2/mvoice": [
+  837,
+  false,
+  "127886407bb9686d2635b837b91b01442b8e6e42a132bc7658641240a6f35a14"
+ ],
+ "nemo/octopus/man/2/netget": [
+  1339,
+  false,
+  "4885fb1d8dda5d0277546a6fb57415f07f72e6542847bc96fbf3fc6147927f14"
+ ],
+ "nemo/octopus/man/2/netutil": [
+  1190,
+  false,
+  "c7a729de8385169472f457aef1f4ec7120423008580276c8f9e7602b47a19bbc"
+ ],
+ "nemo/octopus/man/2/op": [
+  4554,
+  false,
+  "b324b7d99af2c7ab38ac6edb9e6021f724c94bf283ecc6c819a5eb0d7d6c25d4"
+ ],
+ "nemo/octopus/man/2/opmux": [
+  2164,
+  false,
+  "adb3df5553996cdc6f285cff69cbce046d731d4de3278bfdb0a901912b9743fc"
+ ],
+ "nemo/octopus/man/2/os": [
+  1048,
+  false,
+  "1056bf02398773656f321b96638f8159e0ce8f5708eceea2e7e4caceadd6950a"
+ ],
+ "nemo/octopus/man/2/panels": [
+  4722,
+  false,
+  "ee0f0f6fbc7d339a37d17e4b1e6e4246a351b23291632433234cb7009378c967"
+ ],
+ "nemo/octopus/man/2/query": [
+  684,
+  false,
+  "e8b2869c1c114d4c8d7dd64321c86091bde42e7dea0062b2efea02b409f0598d"
+ ],
+ "nemo/octopus/man/2/spooler": [
+  1861,
+  false,
+  "b32334dfa0482f5871fae3b56c5d86c51c31379bc3afb8baad62c1bf0ae5a68e"
+ ],
+ "nemo/octopus/man/2/tbl": [
+  1266,
+  false,
+  "5d8b357b6d3d196f68a387838717f38d1e939f572a55051952d588bd70401720"
+ ],
+ "nemo/octopus/man/4/INDEX.html": [
+  1071,
+  false,
+  "9587fa70aeb6b1306c9d44b038ee4d7f9f5cac8847942aaee0742bead45561b4"
+ ],
+ "nemo/octopus/man/4/mux": [
+  2090,
+  false,
+  "2c5d8dcf9d44420a45244222c9f42ce303e96dd5c73cafdcc93d45b5103b5d20"
+ ],
+ "nemo/octopus/man/4/namespace": [
+  1609,
+  false,
+  "fe22d6892364067b1f3dfaaa5a8ea22a9087882ad6b6f209d0c39a2afec5045f"
+ ],
+ "nemo/octopus/man/4/ofs": [
+  3958,
+  false,
+  "0c68559437c5b6ea5bb45f7e3ae7008fa59a0eea4eef1b15be62cb17abad480a"
+ ],
+ "nemo/octopus/man/4/omero": [
+  225,
+  false,
+  "66d370196b5367592fb516ea39b7c7c59ab2ad88615c04791f7730fe68ff6948"
+ ],
+ "nemo/octopus/man/4/oxport": [
+  2546,
+  false,
+  "f694848580959524fb62f5b75150bdd8dc5831a127dc7bec515143f712ba4c36"
+ ],
+ "nemo/octopus/man/4/ports": [
+  2227,
+  false,
+  "9b0eedd659637bbe78db27a8ef45b1f9d11bb4d32fb6b9bbb166a7860d59c8a4"
+ ],
+ "nemo/octopus/man/4/spool": [
+  2396,
+  false,
+  "7572494c00d3802fe8b1d6bbb7a38d44abe61449a068f1bc91969d2240433006"
+ ],
+ "nemo/octopus/man/4/voice": [
+  768,
+  false,
+  "21bc1d487e4b5eeba8b10058e223e01cfc05063f372624da4375264c2eea3187"
+ ],
+ "nemo/octopus/man/O/0intro": [
+  10531,
+  false,
+  "af8890789e5b3e0cc54aa1d79e47d608977b12db6b1e62c2808dea24bb95cc39"
+ ],
+ "nemo/octopus/man/O/INDEX.html": [
+  3434,
+  false,
+  "a66ac6b53770802ecf884a446e19978409860c4ced6cac546e4f52547aa9f719"
+ ],
+ "nemo/octopus/man/O/attach": [
+  1157,
+  false,
+  "b447a4e939b45671ee1de534e28fad54ce39219b23f864bb5078fda4cb8b4299"
+ ],
+ "nemo/octopus/man/O/flush": [
+  2639,
+  false,
+  "18f2f4d25bba96f0775c2aeda47776358aa5485eff094d72cda8c38d922b384f"
+ ],
+ "nemo/octopus/man/O/get": [
+  5683,
+  false,
+  "862564812a4543e0dce2c9f6fe2ae191b35476ed51e2cf988251401809ec619f"
+ ],
+ "nemo/octopus/man/O/put": [
+  4984,
+  false,
+  "510344da3fa52725e70d64c6f52d24b1f8f470e15a212fdb909b5e9ba718a9ab"
+ ],
+ "nemo/octopus/man/O/remove": [
+  919,
+  false,
+  "3a0fc6f89dd2c54588f4bb75399f896873fbd9390325e74dfe713fde81fa5228"
+ ],
+ "nemo/octopus/man/index.html": [
+  496,
+  false,
+  "e38240e536480224c9d91e1bd3f87a49ca2bd92c2184c69768efd296b6c067b9"
+ ],
+ "nemo/octopus/man/man.pdf": [
+  0,
+  false,
+  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ ],
+ "nemo/octopus/man/mkfile": [
+  280,
+  false,
+  "a006701378c9081cb1665677a92cc2f80736e926548fd843116630c537751ef1"
+ ],
+ "nemo/octopus/man/mkhtmlindex": [
+  897,
+  false,
+  "961578f0869b06ff4e6a90ef9861d14463ab8d1eea5d0b377c94797687902fe5"
+ ],
+ "nemo/octopus/man/mkman": [
+  178,
+  false,
+  "7e4a97744004e554c6b6211b0060f7f95ae46cf673e50c9e6239e2766b246374"
+ ],
+ "nemo/octopus/module/error.m": [
+  214,
+  false,
+  "ad13b751534b62953f75360935c90be8e4aeb4eecaa872862d33ba74348e9c40"
+ ],
+ "nemo/octopus/module/io.m": [
+  154,
+  false,
+  "f6657a8ae92ddb26f6e9986171748314229f8dc7226a0957af7e3211ded1334f"
+ ],
+ "nemo/octopus/module/mvoice.m": [
+  145,
+  false,
+  "735495bc939981022ec2c4d65d8640b2db48c8d55625d9f8f208c309aafd81c8"
+ ],
+ "nemo/octopus/module/netget.m": [
+  202,
+  false,
+  "3997489ee6956e9a368eb672be33bcf5517c4bb61e54386010b9384af1c9ace1"
+ ],
+ "nemo/octopus/module/netutil.m": [
+  221,
+  false,
+  "8602ad38ff9e18e71109538a1641f068b4149bbbe5f0a5889bf6a3527d241a9c"
+ ],
+ "nemo/octopus/module/op.m": [
+  2988,
+  false,
+  "3d8acf534e196abfc6570d787ef691f78278950bdea85528784e44db5b09ee0d"
+ ],
+ "nemo/octopus/module/opmux.m": [
+  235,
+  false,
+  "0536aad396358da89c70967dee41f0cd9f86d6a95acd6a41d30df461772ae84f"
+ ],
+ "nemo/octopus/module/os.m": [
+  188,
+  false,
+  "a91e7f229a0f0530bc5bf0590ac67cefb94f4884874f716246b9aba340024f65"
+ ],
+ "nemo/octopus/module/panel.m": [
+  597,
+  false,
+  "b7d5b03e27dfb31c8b3bc29113b098bac188d6b9d2f8f1df3bbb909ccc81dc75"
+ ],
+ "nemo/octopus/module/query.m": [
+  170,
+  false,
+  "cb7b919025bead9773e5748d61993952cac8524cf297e3ae986b86909cc29854"
+ ],
+ "nemo/octopus/module/spooler.m": [
+  385,
+  false,
+  "f336fda6bb73edf2cd21ce3b3ebf1f3ea71cab00b1c6bccbcf26e1f26fc4b012"
+ ],
+ "nemo/octopus/module/tbl.m": [
+  332,
+  false,
+  "1e96a29c1ae15ec87d50ab465a2e3e3b3eac9abc47c93878a481bd599f3a8f9a"
+ ],
+ "nemo/octopus/module/tblks.m": [
+  1083,
+  false,
+  "5a14f49d922a86c1171dbf0693b18d22816ecc7046b0cc177808827287c494c5"
+ ],
+ "nemo/octopus/octopus.tgz": [
+  6307840,
+  false,
+  "d02da03769334d42361c639f72fb6829ad687f006942ef8e4b1d917f503979a4"
+ ],
+ "nemo/octopus/omero.dis.tgz": [
+  297990,
+  false,
+  "ac7a9cb1e9cfad0fcf937654c2cb6e035cc4bcda109ee3e3ef0b7c6bd0bcc864"
+ ],
+ "nemo/octopus/omero.src.tgz": [
+  166709,
+  false,
+  "4966ad7425fafc1ca0874c9a948213f2338433bc3fe9c6d12ae7cac452397a57"
+ ],
+ "nemo/octopus/op.dis.tgz": [
+  72788,
+  false,
+  "489d017369bf4a2d9bc981801ab4ca0f361271d4b3651e6f954d327aafd248e3"
+ ],
+ "nemo/octopus/op.src.tgz": [
+  41577,
+  false,
+  "d16fd74a10f40b4467ac76da99fd4e21dead23a0a037686d858ce2ac4f7c3447"
+ ],
+ "nemo/octopus/port/copyserver.b": [
+  15982,
+  false,
+  "41f0cfd00bd35e253f20d23e6528783f08d012390091127aa9a4924c00b6a4c2"
+ ],
+ "nemo/octopus/port/dis/o/LOCAL": [
+  0,
+  false,
+  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ ],
+ "nemo/octopus/port/dis/o/MacOSX/mvoice.dis": [
+  918,
+  false,
+  "95bd70aee836b036657079fb374ef6a69d181ad3f24ec107b231a22912303a6a"
+ ],
+ "nemo/octopus/port/dis/o/MacOSX/mvoice.sbl": [
+  1706,
+  false,
+  "7e6075b90524c74296c4300e275c0c3f7ce2db89b1efbafdd8ae127af17f3947"
+ ],
+ "nemo/octopus/port/dis/o/MacOSX/print.dis": [
+  952,
+  false,
+  "0d52bf043ac2361365cd9970e73aaf4f17ed84fdfec7c0f4768140728c229fac"
+ ],
+ "nemo/octopus/port/dis/o/MacOSX/print.sbl": [
+  2013,
+  false,
+  "5b14ffa88edd325f611dd7a071ae04f38da32c073fa2d165aae2a0d2464cf020"
+ ],
+ "nemo/octopus/port/dis/o/Plan9/mvoice.dis": [
+  374,
+  false,
+  "1b0192c73043d581f7f692ece96317027588242fc509a3bee117dd966b241072"
+ ],
+ "nemo/octopus/port/dis/o/Plan9/mvoice.sbl": [
+  825,
+  false,
+  "d54682fb980e045f8fd0ba76b4c2d431e761cc8b156d674ac808cd2d614b6414"
+ ],
+ "nemo/octopus/port/dis/o/Plan9/print.dis": [
+  562,
+  false,
+  "fa6d4ec62a30ba226051999819f41e39dca3349bc4860ed9eac39acbdd9afa71"
+ ],
+ "nemo/octopus/port/dis/o/Plan9/print.sbl": [
+  1394,
+  false,
+  "9fdd1d24ded07270d40fe1a4bb559c8bf7b64f5908c7d42663854b04a78a87a5"
+ ],
+ "nemo/octopus/port/dis/o/Plan9/watcher.dis": [
+  3437,
+  false,
+  "c582ec1e740f21545374403bcc3e6dbaba9b02935d8c780316f7caeb6ff987ef"
+ ],
+ "nemo/octopus/port/dis/o/error.dis": [
+  522,
+  false,
+  "4292fb1ae2239cb7542f929b4f7f218c2d3c6f7a55f5a2b420ab10532b676bd3"
+ ],
+ "nemo/octopus/port/dis/o/error.sbl": [
+  1051,
+  false,
+  "c70b9ad43f11f10040ce9abc5b4fd7490f0cacb35b6e45e84c7eb407cabad604"
+ ],
+ "nemo/octopus/port/dis/o/frame.dis": [
+  15096,
+  false,
+  "a5f89f75888fc8c2b50615eb1bbcf71612ae762a804df353d8db05870d6caef9"
+ ],
+ "nemo/octopus/port/dis/o/frame.sbl": [
+  36682,
+  false,
+  "6da6dfdfa69cbcf1d66a5e70eef53dec3dc32c7acd395c8c8471b24977810ca7"
+ ],
+ "nemo/octopus/port/dis/o/gui.dis": [
+  10543,
+  false,
+  "3db48b084f1a30cbab51b0effab7d7e93fe72f1ffca676922f1f822a3b2ab4a7"
+ ],
+ "nemo/octopus/port/dis/o/gui.sbl": [
+  22888,
+  false,
+  "5481d9ac9f327cbc90306fdbba8a5a5087597954b4b23fc699ceebb606106690"
+ ],
+ "nemo/octopus/port/dis/o/layout.dis": [
+  3265,
+  false,
+  "7cffdf50daf104271754e35cca5bf0f0752f5e6bb1cc81d4b2818d82f2930e90"
+ ],
+ "nemo/octopus/port/dis/o/layout.sbl": [
+  10738,
+  false,
+  "e7cdd8dd1a100867adbfe83480a8dd3312fcfeee4a7719c2f3c8aa0f91f534d2"
+ ],
+ "nemo/octopus/port/dis/o/live.dis": [
+  3993,
+  false,
+  "f3ba699b576cbd1ddd5bd05b99bbad948a0bb17bd1f3855878f4ea42877b365e"
+ ],
+ "nemo/octopus/port/dis/o/live.sbl": [
+  9290,
+  false,
+  "1a11e519e9d60ecbac365f7b9ec76d10399b5de91af7ebd92027e10829fba143"
+ ],
+ "nemo/octopus/port/dis/o/livedat.dis": [
+  4734,
+  false,
+  "1f70df599c17c106af59361b388cd57c3e175d77547f6e2686e89b06e0bbd9a8"
+ ],
+ "nemo/octopus/port/dis/o/livedat.sbl": [
+  5166,
+  false,
+  "e81a15c59c9d134ff1775ea92650d522539a1684396196438e9cde1488b2677e"
+ ],
+ "nemo/octopus/port/dis/o/lmount.dis": [
+  6181,
+  false,
+  "c121b6270a5da08a3d543a351c55fdb221af006ddc9cab7352195b5253c58db5"
+ ],
+ "nemo/octopus/port/dis/o/lmount.sbl": [
+  13963,
+  false,
+  "7a2e4095852d0926cf3c952d7185d8dd47dc4c857553031c40e411d300105eac"
+ ],
+ "nemo/octopus/port/dis/o/mcache.dis": [
+  11569,
+  false,
+  "5980ef264769b1c3ac5edfc26d400769e0996c01262152f086a38a9eb8939d70"
+ ],
+ "nemo/octopus/port/dis/o/menus.dis": [
+  4434,
+  false,
+  "c1fd9d4baf8560ed1171cb48e763bead32cd9df29bd60aa501c3a9fcda619233"
+ ],
+ "nemo/octopus/port/dis/o/menus.sbl": [
+  12524,
+  false,
+  "6660d8563de8fef184788090871b748aa6d8bbaac64c4fac008f3c563bd2c6d2"
+ ],
+ "nemo/octopus/port/dis/o/mero.dis": [
+  12802,
+  false,
+  "eeb3b920fc17060a375b71a61e6c2baf16f86179f2d05a819dc49145065376a4"
+ ],
+ "nemo/octopus/port/dis/o/mero.sbl": [
+  23450,
+  false,
+  "b8b33a502834cc7710899fa5d38c075b85fe55208e65fc718eceb1e49d1a30c3"
+ ],
+ "nemo/octopus/port/dis/o/merotree.dis": [
+  10100,
+  false,
+  "179e6b5a4d4e75fe0ce7321f41829b5f2e7ab3e21a174ecfe98e7349da48d335"
+ ],
+ "nemo/octopus/port/dis/o/merotree.sbl": [
+  24680,
+  false,
+  "2954bf1427914a3caaab96fe9ca1585aba1b399b0bf0adfbdd35228015cf355a"
+ ],
+ "nemo/octopus/port/dis/o/mpanel.dis": [
+  5729,
+  false,
+  "ec9ed9a6d6894d65b96feb7d7e8245fbfb787c2b462853c9146855e7c8e345a6"
+ ],
+ "nemo/octopus/port/dis/o/mpanel.sbl": [
+  14151,
+  false,
+  "f5f370be3ffffe88935264cffabf616e2d4e52c85b8775f011d63abf69ebc203"
+ ],
+ "nemo/octopus/port/dis/o/mux.dis": [
+  8796,
+  false,
+  "55df3309e2a82528719647a6d2c8b4cff11249acee2af47d509e9f1a05c1074b"
+ ],
+ "nemo/octopus/port/dis/o/mux.sbl": [
+  17410,
+  false,
+  "f98e7966b36467834406820b6f49ae2bd1056be5d794b68b51b1ca3512cc5c95"
+ ],
+ "nemo/octopus/port/dis/o/muxdat.dis": [
+  2803,
+  false,
+  "4045836a4ccf5bf620a522145f6c541da679d7def28ff46a124834776924b136"
+ ],
+ "nemo/octopus/port/dis/o/muxdat.sbl": [
+  6408,
+  false,
+  "c725d768592e6798f84e0620ab30d88a8a08d7095686886b1806d8158b2b3ee8"
+ ],
+ "nemo/octopus/port/dis/o/netget.dis": [
+  3787,
+  false,
+  "74ac9d43dbeb8bc79a79f9a123805ccbe63f89bfedcda84b8924e0f69d10c6ba"
+ ],
+ "nemo/octopus/port/dis/o/netget.sbl": [
+  7575,
+  false,
+  "3a82fb3d6c9b6120466026ccd081f0e70890e6d7d1ce58f947482961c04597e4"
+ ],
+ "nemo/octopus/port/dis/o/netutil.dis": [
+  1394,
+  false,
+  "0db8b34f021dc6811814db862cefedaa120e9e25468cdbb3e88fa39e31dba7a2"
+ ],
+ "nemo/octopus/port/dis/o/netutil.sbl": [
+  2869,
+  false,
+  "f566a4c2075d4118f14ff6659a9ad02cfccfe7936f69575434ee83af039660a9"
+ ],
+ "nemo/octopus/port/dis/o/newterm": [
+  76,
+  false,
+  "d557c2e49aa64d546c8c719be8cc9e128205e68946cfbeadad80254301ee9317"
+ ],
+ "nemo/octopus/port/dis/o/ofs.dis": [
+  10722,
+  false,
+  "4cbf2d17f09777ba859685c4249483bc8e4fbdf6148c0c15856bd666f15d364f"
+ ],
+ "nemo/octopus/port/dis/o/ofs.sbl": [
+  20170,
+  false,
+  "89e94a2d4a59872bc07444f3d9ac1d8fc4e1716803ea593f010f3605271cad42"
+ ],
+ "nemo/octopus/port/dis/o/ofsnotify.dis": [
+  815,
+  false,
+  "f4fafa7c174cf05cd6ed7f82e5c2b397939e03eb9a95fc4edaf119ff937294bc"
+ ],
+ "nemo/octopus/port/dis/o/ofsnotify.sbl": [
+  1725,
+  false,
+  "dfef6ec528b6076cfba8bcb76fd0babd5f7575d9ce5d2de0c1a39036280bada2"
+ ],
+ "nemo/octopus/port/dis/o/ofsstyx.dis": [
+  9465,
+  false,
+  "d8a6a130560f69e6f905d58ae304a3086b02f0d2c9dd9c57f5f92d0cebfbc30a"
+ ],
+ "nemo/octopus/port/dis/o/ofsstyx.sbl": [
+  21407,
+  false,
+  "ab90a98042f30d533821476e9da51c23bcebb07eb2b6d47e7c9c9d8928f8a168"
+ ],
+ "nemo/octopus/port/dis/o/ofstree.dis": [
+  8040,
+  false,
+  "79ebfd5249bc6db1469676dabf43973861b98f660aa01723374e6d005546bad8"
+ ],
+ "nemo/octopus/port/dis/o/ofstree.sbl": [
+  15435,
+  false,
+  "fd678c4b20bc66c6ad5a3cb01f945a6e0b75ec1ad2d982b85f293173527317d6"
+ ],
+ "nemo/octopus/port/dis/o/ompdraw.dis": [
+  3122,
+  false,
+  "920e71ba4ed073f47be57d86a9aa60c87981bca0f7a2ac73f2cc1f7165637088"
+ ],
+ "nemo/octopus/port/dis/o/ompdraw.sbl": [
+  8102,
+  false,
+  "a732ca55c4b2adcb1517454ff5591e39af5e8b632890baf15c2685cd918275fa"
+ ],
+ "nemo/octopus/port/dis/o/ompgauge.dis": [
+  528,
+  false,
+  "3e5c8427fa0a4858d125444272af3dd24ecd3fe191402f194de4051ebababebe"
+ ],
+ "nemo/octopus/port/dis/o/ompgauge.sbl": [
+  4326,
+  false,
+  "70c4ff4af59078297a467e3b09b6cc147e94029e7f4ef1fb3858debe4345ea96"
+ ],
+ "nemo/octopus/port/dis/o/ompimage.dis": [
+  277,
+  false,
+  "bc53b1a6c10ca74dd5299ec62f1ce30366c64bf1ffcec7ca3585e96be8669fe3"
+ ],
+ "nemo/octopus/port/dis/o/ompimage.sbl": [
+  3786,
+  false,
+  "6db5bd349cd9b1c56eeb58e23207a8549c2fef0bb26b62c908433c86ea5c5e97"
+ ],
+ "nemo/octopus/port/dis/o/omprowcol.dis": [
+  1100,
+  false,
+  "2942c1ae10a875309105741113d0472cf097eb7a097e54aab23ba4424b2b2160"
+ ],
+ "nemo/octopus/port/dis/o/omprowcol.sbl": [
+  5219,
+  false,
+  "fdd63abd66ef947b44462cec19f412926dca410f199ca688a5348b0167e7bc27"
+ ],
+ "nemo/octopus/port/dis/o/omptext.dis": [
+  2976,
+  false,
+  "773da0ef3c4f2bc41d1e8e580888d43ff29129b4c58a76d0744f05c488d3f848"
+ ],
+ "nemo/octopus/port/dis/o/omptext.sbl": [
+  9138,
+  false,
+  "4d238e3d9d9634b27aeb6f7bf4c90ec31c9c5e6d94613574d2cd9f474b6d12e9"
+ ],
+ "nemo/octopus/port/dis/o/ons": [
+  726,
+  false,
+  "fcf92db8bd5a03ef133be156c8e795e02d990a4e8a3719518e544660187bd404"
+ ],
+ "nemo/octopus/port/dis/o/op.dis": [
+  12835,
+  false,
+  "d0ea7116e5f144cc87851a02de59c5da44dc5fc28a1a39ef4509afcb657ba0fd"
+ ],
+ "nemo/octopus/port/dis/o/op.sbl": [
+  25059,
+  false,
+  "6b505b1fec291e011a4d4d367525ab9a3dc0883e62aaa0ce02df15c6710cfdc0"
+ ],
+ "nemo/octopus/port/dis/o/opmux.dis": [
+  4555,
+  false,
+  "49acf535601a5cfac66f4828831f54cb550c8ef402208b9af3712eb4e0f67988"
+ ],
+ "nemo/octopus/port/dis/o/opmux.sbl": [
+  8880,
+  false,
+  "bd3b8ce2aec1f7f0e421a8c3d7e8607e0ac981740ffa1e2a5354771e1b0b0743"
+ ],
+ "nemo/octopus/port/dis/o/opsh.dis": [
+  3879,
+  false,
+  "842274a2fbb71bd6b1eeb7d303382f2a824ad66168d2fb20fcdf3110fcf425f2"
+ ],
+ "nemo/octopus/port/dis/o/os.dis": [
+  1243,
+  false,
+  "a23f894c57300f33fc7570695f33f0ac601e92f2881b5514db91432f5e52d106"
+ ],
+ "nemo/octopus/port/dis/o/os.sbl": [
+  2235,
+  false,
+  "f6cb664a612b51c4043a0b2c453a3c3b2722a9ff165ba510e538259908d0fb81"
+ ],
+ "nemo/octopus/port/dis/o/owpdraw.dis": [
+  7785,
+  false,
+  "7c3da8e8fb3874a569902fa7b75a8ad0117ded208af045573a7ad83791b13dc4"
+ ],
+ "nemo/octopus/port/dis/o/owpdraw.sbl": [
+  18821,
+  false,
+  "929e1892fbe99f7c58ce495ce51bac53d050bc359b2b4234a157cfc12818d91c"
+ ],
+ "nemo/octopus/port/dis/o/owpgauge.dis": [
+  2321,
+  false,
+  "80a18a366b1e3477e20e45acc90da89296d3b334e5cca44af5f0ebe49d97a46e"
+ ],
+ "nemo/octopus/port/dis/o/owpgauge.sbl": [
+  9486,
+  false,
+  "503ca05ae9d01d8d25569f520150e50c228e3ba0c03281278b57a1e0eb677c33"
+ ],
+ "nemo/octopus/port/dis/o/owpimage.dis": [
+  3250,
+  false,
+  "466d53990cad802fb712fd9f86cf15b942d304dde196f866bbe163e9b84c4568"
+ ],
+ "nemo/octopus/port/dis/o/owpimage.sbl": [
+  11361,
+  false,
+  "a1f732e324710b1f7efe3814bdca540aeb3587049ce65aaa017741e949b43346"
+ ],
+ "nemo/octopus/port/dis/o/owprowcol.dis": [
+  5530,
+  false,
+  "35ecc8e97ea1f1d946c7c61094b75976b584c7fd646263e59fce40fb897fe2a1"
+ ],
+ "nemo/octopus/port/dis/o/owprowcol.sbl": [
+  13939,
+  false,
+  "a0fae0d35eeae4a58643097fbe86ec2428f66424014cf6af89606acd1f82282b"
+ ],
+ "nemo/octopus/port/dis/o/owptext.dis": [
+  19509,
+  false,
+  "174ab7f2ac34012d9e2f4a3ff046849f7f626de2e5ea7285d37df577d97f640c"
+ ],
+ "nemo/octopus/port/dis/o/owptext.sbl": [
+  41867,
+  false,
+  "b593733dcbdc008a508ee9f760ce8277b53964e99492976ec76a5a9578513cc6"
+ ],
+ "nemo/octopus/port/dis/o/oxport.dis": [
+  7810,
+  false,
+  "517d89ebc8121072a41e897e23842cbef726dc4fa33c70d8f3ea17d89af60ed4"
+ ],
+ "nemo/octopus/port/dis/o/oxport.sbl": [
+  15850,
+  false,
+  "dec22a60ff6075c34bbe2a8a4268a6de48efd7254beda3abf36301090a885c6e"
+ ],
+ "nemo/octopus/port/dis/o/panel.dis": [
+  3436,
+  false,
+  "1e40b641c505a4bab1993dfdba5c50745d9262a5c4de8d42393094ab43e7d78b"
+ ],
+ "nemo/octopus/port/dis/o/panel.sbl": [
+  6209,
+  false,
+  "b107118911dbd2ee8720c32a076b6fc176a11bbf005fb4f666d81e5abfdf765a"
+ ],
+ "nemo/octopus/port/dis/o/pcns": [
+  164,
+  false,
+  "89d3ed226e14e3ffd9aa817e6c123a34e8da548cd0fd56c98231ebd24a29ebea"
+ ],
+ "nemo/octopus/port/dis/o/pcrc": [
+  2040,
+  false,
+  "ade0f1f813e84b15c21fe840e024fd381463d69761b9366f3beb464e22f9bfae"
+ ],
+ "nemo/octopus/port/dis/o/plumbing.dis": [
+  1982,
+  false,
+  "77a9bc547ab7dbe442edc671b96d5bdf6ccdcc21a0570817938412f1aa6a496f"
+ ],
+ "nemo/octopus/port/dis/o/plumbing.sbl": [
+  4415,
+  false,
+  "81ac00a636b7babedf91d6b34e8986dd4f60b288869df1283d7b321802f0a061"
+ ],
+ "nemo/octopus/port/dis/o/ports.dis": [
+  7209,
+  false,
+  "c8029c0bfd600b4bf6492a7740efc3301d2e77838e9c44b2ce427669fc83ef1e"
+ ],
+ "nemo/octopus/port/dis/o/ports.sbl": [
+  15544,
+  false,
+  "d13270d25deb7f839decf4ba74058fc389e2e194176e697546e89f52be944197"
+ ],
+ "nemo/octopus/port/dis/o/query.dis": [
+  2415,
+  false,
+  "0818dad50584850bfc148880ed55d3c1f53fd991fa30d782072c42ee2368250f"
+ ],
+ "nemo/octopus/port/dis/o/query.sbl": [
+  5207,
+  false,
+  "679b348bf6e7fdffb27856c3c1c9c3afef33a345b5f6fbde2578586c08f55598"
+ ],
+ "nemo/octopus/port/dis/o/spool.dis": [
+  6437,
+  false,
+  "782292592662084d4872e42e0341f39e779198a32c98d0dcfca506c71561a5bd"
+ ],
+ "nemo/octopus/port/dis/o/spool.sbl": [
+  12888,
+  false,
+  "4f500cfabdcccb229329cdfa5382d70e40077d7e803da799d917fa7effed2b3b"
+ ],
+ "nemo/octopus/port/dis/o/stop.dis": [
+  19726,
+  false,
+  "4c8c9c30caa7be745b9bd587e4a7065da5c5acb142cd9210131dd30d121880bd"
+ ],
+ "nemo/octopus/port/dis/o/stop.sbl": [
+  37172,
+  false,
+  "4eac3ddcaedfff8caa9b7ea35a91281687dd6e8797b15e063270cb30dc9b45f9"
+ ],
+ "nemo/octopus/port/dis/o/tbl.dis": [
+  563,
+  false,
+  "2c24509f24980a13ae0b4be22866dd14a4b4339f65ba0c0fbf91706e5b651c5c"
+ ],
+ "nemo/octopus/port/dis/o/tbl.sbl": [
+  1626,
+  false,
+  "64eaa95d26bc9b161474abe7d6b4ccd509b8555663b6b26f1874db11d2eb0578"
+ ],
+ "nemo/octopus/port/dis/o/tblks.dis": [
+  2176,
+  false,
+  "0eea61c319b1c0157bb5d37566cd0e93f0f477dd30563bbac6700fa1f9e44422"
+ ],
+ "nemo/octopus/port/dis/o/tblks.sbl": [
+  5373,
+  false,
+  "5e94e028337e92de94ac8b8f0ba975251e6d7c8c29522790ca91da9e05685618"
+ ],
+ "nemo/octopus/port/dis/o/termrc": [
+  2411,
+  false,
+  "4e02e3e7e6f667f51749ad092c0f4841011474e2c7b8018cc434960df1eed1ab"
+ ],
+ "nemo/octopus/port/dis/o/text.dis": [
+  3077,
+  false,
+  "d512f3fd1a3650995dbe0f7e170bf05cd0cfc83dcb7987887075e24e1a2de66c"
+ ],
+ "nemo/octopus/port/dis/o/text.sbl": [
+  12248,
+  false,
+  "145b33995b1c95c44708bff6bb7baef27dce48ae30bb0346e10bc4286556f80e"
+ ],
+ "nemo/octopus/port/dis/o/tundo.dis": [
+  2759,
+  false,
+  "11f512c9955f5ea077950261e8303a178ed02178f6d889d9d9cc6808d17f966a"
+ ],
+ "nemo/octopus/port/dis/o/tundo.sbl": [
+  5648,
+  false,
+  "93119e0c58047cb78383c072918d8b167de2186456f878f2caa34fe28753fedc"
+ ],
+ "nemo/octopus/port/dis/o/view.dis": [
+  1592,
+  false,
+  "6532efc667d4d8d43b35913264af26e8404c3b6703e69fee7c91c89bee107019"
+ ],
+ "nemo/octopus/port/dis/o/view.sbl": [
+  2869,
+  false,
+  "d828e0f34ba6bb968e733bd75276e5b08f282889807b8b4c02b1b21f15947dee"
+ ],
+ "nemo/octopus/port/dis/o/viewer.dis": [
+  5146,
+  false,
+  "8f4da980270771d8f325588c3f4a3df5ed248f6339e7de1f613e9dd7c1970bda"
+ ],
+ "nemo/octopus/port/dis/o/voice.dis": [
+  4142,
+  false,
+  "6914c57ee605ae54f1e261dd42601551dee01ad7b983b99a49de53148f8ac793"
+ ],
+ "nemo/octopus/port/dis/o/voice.sbl": [
+  9217,
+  false,
+  "598fa014aec7573c9eb3edf603ff0d783dc4c0ab4567d40058793b0fd7449bec"
+ ],
+ "nemo/octopus/port/dis/o/watcher.dis": [
+  3914,
+  false,
+  "d9354a4622c6832b5f384bab41799bfde179439164fa7e525ff515a57a7223c0"
+ ],
+ "nemo/octopus/port/dis/o/watcher.sbl": [
+  7961,
+  false,
+  "6bc287ae4b4cb756e9578a0692ab888b46b181301b2c57bb6874ca095df98d2a"
+ ],
+ "nemo/octopus/port/dis/o/wpanel.dis": [
+  3376,
+  false,
+  "93372d4a34bcb8fc3d4c4acad87e20225713a08127058912ef706e72459d964b"
+ ],
+ "nemo/octopus/port/dis/o/wpanel.sbl": [
+  10892,
+  false,
+  "b59db552159049b7efe24127019ba94952ac729e6a260a5930369e1cde60fc9d"
+ ],
+ "nemo/octopus/port/dis/o/wtree.dis": [
+  12589,
+  false,
+  "a9a6c4283d9cb4a68f8963f6ba974cc3d59b5d635c8709829bad1bc8884fbab5"
+ ],
+ "nemo/octopus/port/dis/o/wtree.sbl": [
+  30465,
+  false,
+  "2ac9829e255d243cfb475e61e44bac3d2d14c38ede50439e0683d177876cec06"
+ ],
+ "nemo/octopus/port/dis/o/x.dis": [
+  9149,
+  false,
+  "aed6b72df1def7faddd40362556fc2ff6f62e063d7b46502bca34177c7052de8"
+ ],
+ "nemo/octopus/port/dis/o/x.sbl": [
+  16391,
+  false,
+  "c80d80f7399e88f2b323b9a8ab4de8b3921b9fc16a219f5463afaaf433185635"
+ ],
+ "nemo/octopus/port/dis/o/xedit.dis": [
+  8323,
+  false,
+  "f01b3b11b1659aeaf2b26af8160df26ce0a59acfe841d891be9d600c8c093e7c"
+ ],
+ "nemo/octopus/port/dis/o/xedit.sbl": [
+  15945,
+  false,
+  "d385c60d1a26cc9705ad24ba195d987f37802ddaafc027b8b31ce438efc9c149"
+ ],
+ "nemo/octopus/port/guide": [
+  284,
+  false,
+  "62f6419ab897b6f4035d38b198e926bf321eaaaf79c882e44916dc83b4a1c17c"
+ ],
+ "nemo/octopus/port/lib/error.b": [
+  564,
+  false,
+  "17979a423592f8d38a5f0890c4b9598ff4f9ffd1133fde921ec8456b012fa456"
+ ],
+ "nemo/octopus/port/lib/io.b": [
+  793,
+  false,
+  "147417c8b2b2ad62807bbf78bbe5099d7b9327d51ec28f8ec5f280f40be2efd3"
+ ],
+ "nemo/octopus/port/lib/mkfile": [
+  307,
+  false,
+  "26f01f70f4933d86ded478db4ddcf84bef8e67dbde4b78ac3418c580f2570097"
+ ],
+ "nemo/octopus/port/lib/netget.b": [
+  4780,
+  false,
+  "f04562e895fc2f3bfbe480714ae290209469ecabac00573ff591945d8e8b1717"
+ ],
+ "nemo/octopus/port/lib/netutil.b": [
+  1805,
+  false,
+  "54531938b52c23a1e6291372be988e0edf07012938335d18ad885bdf3bd73118"
+ ],
+ "nemo/octopus/port/lib/op.b": [
+  16806,
+  false,
+  "cd4e18d3656f6a11da7cbd95be4ea30e63147107f710f4f04ecb7581f21adf6f"
+ ],
+ "nemo/octopus/port/lib/opmux.b": [
+  6068,
+  false,
+  "e054f7e9e7256641df4597c0f6e30a3232d41191ef705dbb9b66d67f60fa01fb"
+ ],
+ "nemo/octopus/port/lib/os.b": [
+  1965,
+  false,
+  "4e026267b815df15caa6da6508c6b19e05b40f6db51ae92be0eadab8b6ceb713"
+ ],
+ "nemo/octopus/port/lib/panel.b": [
+  4788,
+  false,
+  "15261f5e0076055c41720ea0fd31e12dbc6339f3a84643dad15d864cccbb29c1"
+ ],
+ "nemo/octopus/port/lib/query.b": [
+  3402,
+  false,
+  "e60964be95b4300861632f932772bfe3fde7aecef26b8e1fb20d928b7c406531"
+ ],
+ "nemo/octopus/port/lib/tbl.b": [
+  1148,
+  false,
+  "65532870798a16678b82483e51c0e547793e208080f0d7d727d049612492f446"
+ ],
+ "nemo/octopus/port/lib/tblks.b": [
+  4037,
+  false,
+  "e0f06e563df937da73ab580dc9f4c11c7acec94c133c49e432d4a6913477e292"
+ ],
+ "nemo/octopus/port/lib/view.b": [
+  2466,
+  false,
+  "219818bf81e48d2339f991a5a02918b6e0a31c8a561eb994fb0da9d5cfdd633d"
+ ],
+ "nemo/octopus/port/live/NEWFRAME": [
+  0,
+  false,
+  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ ],
+ "nemo/octopus/port/live/R": [
+  1505,
+  false,
+  "8f2f615f8ead95297ddf5ca71052d1e5c9d8910a0703a2d8f9e7c5dba8b6bdbb"
+ ],
+ "nemo/octopus/port/live/gui.b": [
+  14766,
+  false,
+  "10f74e4c7f3bfa02a6946dfa55c94c57f38fdb0b4fcce6cc5cf9cd23f79fbd68"
+ ],
+ "nemo/octopus/port/live/gui.m": [
+  2310,
+  false,
+  "0608874451b8b3eb7e805fee775e6897f8fdd2a7ef0df43b527ae4f2cce239ed"
+ ],
+ "nemo/octopus/port/live/guide": [
+  361,
+  false,
+  "0d309ace918bd42e0ca7110a933f6a81211d89fcc5e5d021cd9fcd4a15274660"
+ ],
+ "nemo/octopus/port/live/layout.b": [
+  6603,
+  false,
+  "d00005963cd2f27094b593d9e8c8c98218058e2c252ae7b4e7344f3ee3c658f3"
+ ],
+ "nemo/octopus/port/live/layout.m": [
+  112,
+  false,
+  "c8616d4ec387e920f1757efa3176bbbaaed65cd32dba1dd559076aaab9f7e769"
+ ],
+ "nemo/octopus/port/live/live.b": [
+  3911,
+  false,
+  "078bf8b57cff93b33e70b353ea19f712db8a8da73c407ce431b8b3bf5c124f73"
+ ],
+ "nemo/octopus/port/live/livedat.b": [
+  907,
+  false,
+  "304526296a43722c6d4ce55a0c728dd3c492422755964676bc1ef387208d322f"
+ ],
+ "nemo/octopus/port/live/livedat.m": [
+  562,
+  false,
+  "0f1a0ca23356204bb7dbda28e7e4ad151acab7fae27ede60aec35734a6cb0055"
+ ],
+ "nemo/octopus/port/live/menus.b": [
+  4915,
+  false,
+  "be1284a574f720804fa1dc8f65bababfbabcfacdb88005ba359c05de33b3cc37"
+ ],
+ "nemo/octopus/port/live/menus.m": [
+  989,
+  false,
+  "380474cd22fa873a18038e9a6cf5782a3938abc2c9a7bce525be9dd489d63aef"
+ ],
+ "nemo/octopus/port/live/mkfile": [
+  363,
+  false,
+  "392632084f2d335036c2c8c14830d9f0c32b25d87d748b8e4af59344a4323598"
+ ],
+ "nemo/octopus/port/live/mods.m": [
+  1329,
+  false,
+  "e1121a558112fd03dd88af9ebf5efdbc8142097007938301f9f1c9b449f715dd"
+ ],
+ "nemo/octopus/port/live/numbers": [
+  81,
+  false,
+  "4becb4afc4bbb0706eb8df24e32b8924925961ef48a2ac0e4a95cd7da10e97a5"
+ ],
+ "nemo/octopus/port/live/octopus.img": [
+  16060,
+  false,
+  "ef8d45cfbda0d6ba70c2304a996d5898f49978a5066960ed2f509a4fd21ff03b"
+ ],
+ "nemo/octopus/port/live/omeroimg.gif": [
+  31491,
+  false,
+  "835d08ce5febcadbf30d2099e644acdd27bf625a6a66f92e8af042402d0787fa"
+ ],
+ "nemo/octopus/port/live/owpdraw.b": [
+  9359,
+  false,
+  "905e963b936187eb137b1bb87e26c6f056306631eef6adc5ed0eadc3fffaac84"
+ ],
+ "nemo/octopus/port/live/owpgauge.b": [
+  3496,
+  false,
+  "c8199a7164cb5e2720901d7ff9e3c5f4450abab3f0d78f9aaa7ba15d631bb7c0"
+ ],
+ "nemo/octopus/port/live/owpimage.b": [
+  4745,
+  false,
+  "2caff5612e723625ad6e071eec5190bff6d39df60c749e31b8ce25298c3b154d"
+ ],
+ "nemo/octopus/port/live/owprowcol.b": [
+  6922,
+  false,
+  "d530985a4fa81d118b5f36a46924aa062b212ce2bb4305ed15f27de365e98540"
+ ],
+ "nemo/octopus/port/live/owptext.b": [
+  26764,
+  false,
+  "398b107be127c40d3a8c9a491fad6ce9cc4f670f19b60aa379b3ed167f9862c7"
+ ],
+ "nemo/octopus/port/live/owptext.b.frame": [
+  24308,
+  false,
+  "485fd1158944b4a8012ab696b57e1c16e8983b8a778cbb868e243b4ce8d7f6b8"
+ ],
+ "nemo/octopus/port/live/tframe.b": [
+  25867,
+  false,
+  "e7d6c20c115a4bf69ddf3aeb78512fe876002d82db7f8e7e8f98b870279ef8c8"
+ ],
+ "nemo/octopus/port/live/tframe.m": [
+  3140,
+  false,
+  "7fd889c5bb0814badd29e801fb1dec400d8ccd7766c213245a2f309449bdc49f"
+ ],
+ "nemo/octopus/port/live/tundo.b": [
+  5040,
+  false,
+  "5af4bad778dd7a74a31e826199beb4d46262d7aa1de214c6a5a7f839b385b00c"
+ ],
+ "nemo/octopus/port/live/tundo.m": [
+  841,
+  false,
+  "3a061f10588be605ba85294ece592a89005e35803ab1d7671f400034a734975b"
+ ],
+ "nemo/octopus/port/live/wpanel.b": [
+  5784,
+  false,
+  "58ee0a2ea594e6d5291ecf88b3287dc580f4e5e838d11f9f971bd91ed2298bf4"
+ ],
+ "nemo/octopus/port/live/wpanel.m": [
+  2900,
+  false,
+  "8f845d2429971d5770ef1591f5101a5d19982dd2062328e91217723f78499e9a"
+ ],
+ "nemo/octopus/port/live/wtree.b": [
+  23042,
+  false,
+  "b358a8c5f1d36c76a698ed2f402588b94997ceaaf73d702706a1922a85fd2453"
+ ],
+ "nemo/octopus/port/live/wtree.m": [
+  2028,
+  false,
+  "23375276e632a5657391beb2c28a740334f2dd9c2928a4cbc4f68116935c229b"
+ ],
+ "nemo/octopus/port/lmount.b": [
+  8057,
+  false,
+  "beac1cdff8540733a73d06ef01816686e8b1cf8a7faf2319c2f5abd0ddb95e81"
+ ],
+ "nemo/octopus/port/mero/Chk0": [
+  1030,
+  false,
+  "00b2973858376737e2a56a3ca179cf3616722a778c279726ba6fad388574f825"
+ ],
+ "nemo/octopus/port/mero/Chk1": [
+  563,
+  false,
+  "2dfacaf43e2fbb63f2fff7b4b188fbb8044f597cdd65f5714daa1a31fb98bed9"
+ ],
+ "nemo/octopus/port/mero/Chk2": [
+  308,
+  false,
+  "e47ff374441fc73a94a037f854941c706483f929e54d8015cca986bdca9a05a4"
+ ],
+ "nemo/octopus/port/mero/clock": [
+  470,
+  false,
+  "a3f964bba1768fadc99b3d6347e602735c73d1d94f6fcd4647175e5fa3454f01"
+ ],
+ "nemo/octopus/port/mero/dat.m": [
+  496,
+  false,
+  "38738b5119ad820b1dbd95d1adfc12c7dff9430a75a8c6395c83575b836aaf30"
+ ],
+ "nemo/octopus/port/mero/guide": [
+  2708,
+  false,
+  "385f41a7bb3f91f2853a86d72032969f0990bc236eb58af69b8ac1517a2452e2"
+ ],
+ "nemo/octopus/port/mero/mero.b": [
+  18025,
+  false,
+  "14161d776035fd628791feebef2cc2c26c785084bcbe894821fa19abf5ee01aa"
+ ],
+ "nemo/octopus/port/mero/meroox.b": [
+  1382,
+  false,
+  "e45f1f7d3e32ac2d8c5970bf89340cc889c6da6aa6174c1d4316333ebc58a01c"
+ ],
+ "nemo/octopus/port/mero/meroox.m": [
+  169,
+  false,
+  "ba98b6aedf87ffc23523051b19cf271a7de7dd3fecd0e3c2ad6f261918781aa1"
+ ],
+ "nemo/octopus/port/mero/merotree.b": [
+  15814,
+  false,
+  "26f6cd15f6cee9ac4f65a2776240b25b689b0f28742b1423c61a96ed2024a102"
+ ],
+ "nemo/octopus/port/mero/merotree.m": [
+  770,
+  false,
+  "70c7e0b9bce7a6482cc5c4cc0fa0c12ec6020020e87783d784bdd60b5fcfa2fc"
+ ],
+ "nemo/octopus/port/mero/mkfile": [
+  241,
+  false,
+  "eb2bb53d3a8fe396fcecd305a041f815e18acfa43a9ba10aa15862d05965a45e"
+ ],
+ "nemo/octopus/port/mero/mpanel.b": [
+  8968,
+  false,
+  "cc0c673f2f0d0103363fd00081e1089dde2b2205d906e9d7c86da04462ab347c"
+ ],
+ "nemo/octopus/port/mero/mpanel.m": [
+  2650,
+  false,
+  "5529e344741af741cf922ccd22a8f9bc924051c2827754629432a638260b5a75"
+ ],
+ "nemo/octopus/port/mero/ompdraw.b": [
+  4394,
+  false,
+  "5febce9fba0926d7bc8d09453fce14b19e71bfbafdbb7e07a3651dd7e1e2da5d"
+ ],
+ "nemo/octopus/port/mero/ompgauge.b": [
+  1438,
+  false,
+  "74ee94dc9f45e94a89121a644358c59fd1dc136005d10800a6b1554785ed644e"
+ ],
+ "nemo/octopus/port/mero/ompimage.b": [
+  1114,
+  false,
+  "e9dccde6c55e26bae1e2683db904b2d26b93c3613ad10e325e5cd3111fde22ca"
+ ],
+ "nemo/octopus/port/mero/omprowcol.b": [
+  2296,
+  false,
+  "42949f59e7272da05f8e784bf0b18cca4d739e13167e48e9757912c0e36685ea"
+ ],
+ "nemo/octopus/port/mero/ui.tar": [
+  92160,
+  false,
+  "3337d48d73fe9084c539e3ab70cc9e8c4294582ab4d9b51bae6015246c073397"
+ ],
+ "nemo/octopus/port/mkdis": [
+  560,
+  false,
+  "3bc1a2454f03f9361102629068ab3f46f659d1b39d949f30175d9b0666011c82"
+ ],
+ "nemo/octopus/port/mkfile": [
+  762,
+  false,
+  "7062b32f6ff979f0adb50f6187ac155a3a3afb59dbb7867320b12787be4e0d39"
+ ],
+ "nemo/octopus/port/mksubdirs": [
+  178,
+  false,
+  "a214b8f636d6425bf5640d0036b777d339535bb3d66d47f79f0f65cac6cfa6aa"
+ ],
+ "nemo/octopus/port/mux/check": [
+  19,
+  false,
+  "461ac27660c85c1f09dc1dcd584001a7733bdfac9b492264f36591e34dddc666"
+ ],
+ "nemo/octopus/port/mux/mkfile": [
+  143,
+  false,
+  "bdc585a885db841a8f920cd2124d6ad2af17c175a4ba04629c8dcfea1bebf6dc"
+ ],
+ "nemo/octopus/port/mux/mux.b": [
+  11302,
+  false,
+  "b16c78f678cdd8c5e208ae0dc2f65e978741666ce9b61f73701a7114af36092f"
+ ],
+ "nemo/octopus/port/mux/muxdat.b": [
+  4980,
+  false,
+  "d2ceb90e385e55d7b1e86be9ae18a573e0eb00911bc5b184c1508ff367f04e0f"
+ ],
+ "nemo/octopus/port/mux/muxdat.m": [
+  872,
+  false,
+  "92f82dacead5ac41b19c648184ef909effe7cd87b2d47014ddd2449af7cdef75"
+ ],
+ "nemo/octopus/port/newterm": [
+  76,
+  false,
+  "d557c2e49aa64d546c8c719be8cc9e128205e68946cfbeadad80254301ee9317"
+ ],
+ "nemo/octopus/port/ofs/.DS_Store": [
+  6148,
+  false,
+  "010f5e3f5f56cce2a5f9a4ccb47eaa81a53f382e50c2d8ea112e31c1d3e646a7"
+ ],
+ "nemo/octopus/port/ofs/BUGS": [
+  178,
+  false,
+  "15987a329ff6b1c6e45fc4c20f633851bbfd00d8bce82ed6999c5b3493e2c893"
+ ],
+ "nemo/octopus/port/ofs/K": [
+  200,
+  false,
+  "17df858d3c1e12aa05b1cb59fd50596536fb3d6000487d0ee9f0973a6309e0b7"
+ ],
+ "nemo/octopus/port/ofs/O": [
+  103,
+  false,
+  "258bb676762c3a92be37f458891f3f2f40ddb864d479a3b0568366b724c2f885"
+ ],
+ "nemo/octopus/port/ofs/X": [
+  72,
+  false,
+  "f962fa051eb6456ada2c044b7c2471801d624231f0db3ce10b4061833ea44779"
+ ],
+ "nemo/octopus/port/ofs/guide": [
+  39,
+  false,
+  "50b5f4e4ecd1219a552067a55670f652424912e01924b6effa2441181c67eafa"
+ ],
+ "nemo/octopus/port/ofs/mkfile": [
+  216,
+  false,
+  "9665d7ab734b079ef5bc8dfe0e678eb61f98f24c84bd3c6224696677f7b69980"
+ ],
+ "nemo/octopus/port/ofs/ofs.b": [
+  12654,
+  false,
+  "19893131ff7d4ad2783b4399eaabb7297aab03ac6c60722c89bc7188bf3628b5"
+ ],
+ "nemo/octopus/port/ofs/ofsnotify.b": [
+  1097,
+  false,
+  "91dbe7848e80d540511e296f3cf1b1ab7a4730e517bdc653ff456ee43f2e6aaf"
+ ],
+ "nemo/octopus/port/ofs/ofsnotify.m": [
+  186,
+  false,
+  "513138f4948807677afb4a56600db504299f45a347b30047bb7b5ed04c0df1aa"
+ ],
+ "nemo/octopus/port/ofs/ofsstyx.b": [
+  16165,
+  false,
+  "80da847586a9acde50dff20c2befb94efa9a2aebc75a1b662c8539d22eb4093a"
+ ],
+ "nemo/octopus/port/ofs/ofsstyx.m": [
+  4832,
+  false,
+  "a5d1709d971fd9702afdaa6fec8a7ed8e3f96f389dff96a18d5bec6053d5154b"
+ ],
+ "nemo/octopus/port/ofs/ofstree.b": [
+  13899,
+  false,
+  "5712490514588e56ff333eaa377c59db8d472974460d418f62f7d6b5274fad22"
+ ],
+ "nemo/octopus/port/ofs/ofstree.m": [
+  1556,
+  false,
+  "ff9361c12863f8e19bc4c610245948794c6489eae5a84e55f99e689de9e86bb7"
+ ],
+ "nemo/octopus/port/ofs/stop.b": [
+  26755,
+  false,
+  "b89e4fe1e60f21f7c95f51a662ec78d46d944e2f3aa327486f721cad86603206"
+ ],
+ "nemo/octopus/port/ofs/stop.m": [
+  1864,
+  false,
+  "71cc27e3e4d4f22db4bf7bc62a358a7d9bd8d67f88f9804e79892fdd66753e0a"
+ ],
+ "nemo/octopus/port/ofs/test": [
+  0,
+  false,
+  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ ],
+ "nemo/octopus/port/ons": [
+  726,
+  false,
+  "fcf92db8bd5a03ef133be156c8e795e02d990a4e8a3719518e544660187bd404"
+ ],
+ "nemo/octopus/port/oxport.b": [
+  13872,
+  false,
+  "3517eda7252f7d22a86d329f0b14f8633a0a64b5784ddf7cfb81bcaa24b372c1"
+ ],
+ "nemo/octopus/port/pcns": [
+  164,
+  false,
+  "89d3ed226e14e3ffd9aa817e6c123a34e8da548cd0fd56c98231ebd24a29ebea"
+ ],
+ "nemo/octopus/port/pcrc": [
+  2040,
+  false,
+  "ade0f1f813e84b15c21fe840e024fd381463d69761b9366f3beb464e22f9bfae"
+ ],
+ "nemo/octopus/port/plumbing.b": [
+  1970,
+  false,
+  "45019da27550398286823d55780fe71711411d03926b718c71ea50a82767ab45"
+ ],
+ "nemo/octopus/port/ports.b": [
+  9361,
+  false,
+  "c09ab54195ebc4f7049d4f9f9b13fd8940e668b57118510b7d08d54865676eed"
+ ],
+ "nemo/octopus/port/spool.b": [
+  7399,
+  false,
+  "61933678b328863bac5377d663b49ae38918e8b1a9ac583d4724aadfecbaa9b3"
+ ],
+ "nemo/octopus/port/termrc": [
+  2411,
+  false,
+  "4e02e3e7e6f667f51749ad092c0f4841011474e2c7b8018cc434960df1eed1ab"
+ ],
+ "nemo/octopus/port/voice.b": [
+  4712,
+  false,
+  "cec50c811dc7e8894edb9c8199ce0144081a2a60ebe8a294798aa05db7836dbb"
+ ],
+ "nemo/octopus/port/watcher.b": [
+  5113,
+  false,
+  "022674613a94157356c4e84868f7ef6cf6046267f55f64fc936ff3d9328151b2"
+ ],
+ "nemo/octopus/port/x/Evs": [
+  2896,
+  false,
+  "38812b9c4966c75234f2142973e2a53673f341dc7070a9aaaaaa1ee3c0237666"
+ ],
+ "nemo/octopus/port/x/R": [
+  354,
+  false,
+  "0ca56e9a008eb936adaca626336a5f77efc3382a60572af90283af17625278c1"
+ ],
+ "nemo/octopus/port/x/mkfile": [
+  242,
+  false,
+  "c280f2e3e6cc987c83f8708fba738539b76b48fca37ac1a8d416b19c1f4a6e7b"
+ ],
+ "nemo/octopus/port/x/mods.m": [
+  1431,
+  false,
+  "501389a46c54f70aa4097fa5d6779d7619e4da2c44b16c7405ea97b9e03de570"
+ ],
+ "nemo/octopus/port/x/regx.b": [
+  21687,
+  false,
+  "9ec65c0ee4d50020ae6ffa7b759cbd52bca599f45033d0285f28c14423d4ed66"
+ ],
+ "nemo/octopus/port/x/regx.dis": [
+  11844,
+  false,
+  "383e63a628222692c241d1644fd9c92763eb7bcd1a129087dc525392a03bce1a"
+ ],
+ "nemo/octopus/port/x/regx.m": [
+  661,
+  false,
+  "bffe95c7bc02c13e1a007e766529c3b641703e16bc04f7ad62dd45c57dde8d1a"
+ ],
+ "nemo/octopus/port/x/regx.sbl": [
+  26372,
+  false,
+  "e2bd97dea8248b06ac5cdbea261c7fd7b490b8d95880c439ce05c729ae3baef7"
+ ],
+ "nemo/octopus/port/x/sam.b": [
+  11021,
+  false,
+  "7a08feaaff52e0f39f72f3b4802998f1935ba6671922f947ed8da9261c639624"
+ ],
+ "nemo/octopus/port/x/sam.dis": [
+  6140,
+  false,
+  "b9d9e6b3ccf8d6945b7009d101bf24b4f8e06c5cca5af91f2bfa2f5fd07a5468"
+ ],
+ "nemo/octopus/port/x/sam.m": [
+  1763,
+  false,
+  "7a90966a18c521b00b538f23f26e214b14194527277577a6f11f904b1819364d"
+ ],
+ "nemo/octopus/port/x/sam.sbl": [
+  14591,
+  false,
+  "57113b1f31c472d1c953bbc7e9e809d61d26546963807a1a13a5a504738e299e"
+ ],
+ "nemo/octopus/port/x/samcmd.b": [
+  17272,
+  false,
+  "bb736bf0d0efbacf0d002307b095662c773b211e5374dcea75910fc912717d7a"
+ ],
+ "nemo/octopus/port/x/samcmd.dis": [
+  10680,
+  false,
+  "6902f05a099f10a75536f08240b9ae18ac2833929edf06162a6961a99c389412"
+ ],
+ "nemo/octopus/port/x/samcmd.m": [
+  419,
+  false,
+  "54d6d067f5aeb97faa6582376ca0f53ba38464dfc9541eb80f50912dda4077fc"
+ ],
+ "nemo/octopus/port/x/samcmd.sbl": [
+  25778,
+  false,
+  "1f7139a3a6229431283f8134271118e5cf3e5db703a4dea7dd876cd0263ef532"
+ ],
+ "nemo/octopus/port/x/samlog.b": [
+  4038,
+  false,
+  "1f5401119e258fa2412614d303ddc389899667298195a6739fd6ad44dfa0805e"
+ ],
+ "nemo/octopus/port/x/samlog.dis": [
+  2162,
+  false,
+  "0d553f6489b18fc64f14e9b073a7a85e79a280e52e49a53abee6ed1ae45ed6ba"
+ ],
+ "nemo/octopus/port/x/samlog.m": [
+  348,
+  false,
+  "c9eee0b619dcaf0dfe9c2da7c221d9f2eadd713824f8acb32c846ee1624b5347"
+ ],
+ "nemo/octopus/port/x/samlog.sbl": [
+  7689,
+  false,
+  "a1c1e7b4ee89cfdc8107d584d2e2e2de7828f9f6c095e2482e4a05168e1e7770"
+ ],
+ "nemo/octopus/port/x/x.b": [
+  5708,
+  false,
+  "2340951373975eb0407eb275f5e7cd865e73bcf89767d15b90e3826f8de98a93"
+ ],
+ "nemo/octopus/port/x/x.dis": [
+  6349,
+  false,
+  "e100f94ab8aa85aaaf29718709af0368adb8c1a293845d0c3dd27e3ccc2be14d"
+ ],
+ "nemo/octopus/port/x/x.sbl": [
+  13865,
+  false,
+  "ea3e4ab8cdae54ebd408200e467d5eff51a9be55aa6bb8890d1f8db6771471f4"
+ ],
+ "nemo/octopus/port/x/xdat.b": [
+  1094,
+  false,
+  "660eed1e58e378738b64d6ea1854ee0bdca0ed33d3fc17c39ca1dbbb83cdfef2"
+ ],
+ "nemo/octopus/port/x/xdat.dis": [
+  3116,
+  false,
+  "893139104ca4909dba168b99d18adf479b9b64e61aa307a238b1e0be69e35290"
+ ],
+ "nemo/octopus/port/x/xdat.m": [
+  392,
+  false,
+  "c5271b295bb00d3cbe257cd3e5011c41845155deb14545bf0b09067ca7874871"
+ ],
+ "nemo/octopus/port/x/xdat.sbl": [
+  4576,
+  false,
+  "7d6503b447832ae676e075454707e056399c33acc76fbb82959d85a7090dba42"
+ ],
+ "nemo/octopus/port/x/xedit.b": [
+  10573,
+  false,
+  "42a74ab934f62a9abfb0681a5c289c84808078c08b2444c8952336e2abeb0f9a"
+ ],
+ "nemo/octopus/port/x/xedit.dis": [
+  8652,
+  false,
+  "6b939af9dcc40a9b5781c1699f4cd2a44ad04d527cba5070715c07eb6c84a84d"
+ ],
+ "nemo/octopus/port/x/xedit.m": [
+  2406,
+  false,
+  "9f83fa0a483fbad958676cb24e1b9ffc0986514c2762e2a4f8557829cda78a7a"
+ ],
+ "nemo/octopus/port/x/xedit.sbl": [
+  19055,
+  false,
+  "0ad2804b7bd587184b8b070afb79372f5d57375490f82b664455492a666f92c7"
+ ],
+ "nemo/octopus/port/x/xex.b": [
+  6012,
+  false,
+  "5a395d66a284b9c07e6a0f1e2cdadcf1a326b7a28a4cbb77ee269e5dae3d7060"
+ ],
+ "nemo/octopus/port/x/xex.dis": [
+  4185,
+  false,
+  "207b7c2d370cb420b67120be71af1842c2ab671f048bffb364d01c8184c8c2f9"
+ ],
+ "nemo/octopus/port/x/xex.m": [
+  798,
+  false,
+  "21be3a440f98742f30ec01e912cc48a4487874e857c71c974e7c439c2c6e246e"
+ ],
+ "nemo/octopus/port/x/xex.sbl": [
+  13529,
+  false,
+  "717ad14b3287acfaf1e4c0bd149ed15b36d9b5443f71e389839751b4edea4c71"
+ ]
+}

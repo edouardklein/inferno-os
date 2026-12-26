@@ -1,0 +1,330 @@
+{
+  "henesy-purgatorio": [
+    "henesy/purgatorio",
+    "git://shithub.us/henesy/purgatorio"
+  ],
+  "9mirrors-9ferno": [
+    "9mirrors/9ferno",
+    "https://github.com/9mirrors/9ferno"
+  ],
+  "caerwynj-acme-sac": [
+    "caerwynj/acme-sac",
+    "https://github.com/caerwynj/acme-sac"
+  ],
+  "caerwynj-inferno64": [
+    "caerwynj/inferno64",
+    "https://github.com/caerwynj/inferno64"
+  ],
+  "caerwynj-inferno-pico": [
+    "caerwynj/inferno-pico",
+    "https://github.com/caerwynj/inferno-pico"
+  ],
+  "dboddie-inferno-os": [
+    "dboddie/inferno-os",
+    "https://github.com/dboddie/inferno-os"
+  ],
+  "dboddie-inferno-os-bb": [
+    "dboddie/inferno-os",
+    "https://bitbucket.org/dboddie/inferno-os"
+  ],
+  "doublec-inferno": [
+    "doublec/inferno",
+    "https://github.com/doublec/inferno"
+  ],
+  "edouardklein-inferno-os": [
+    "edouardklein/inferno-os",
+    "https://github.com/edouardklein/inferno-os"
+  ],
+  "xjix-tomo-el-fuego": [
+    "xjix/tomo-el-fuego",
+    "https://codeberg.org/xjix/tomo-el-fuego.git"
+  ],
+  "8l-inferno": [
+    "8l/inferno",
+    "https://github.com/8l/inferno"
+  ],
+  "9mine-inferno-os": [
+    "9mine/inferno-os",
+    "https://github.com/9mine/inferno-os"
+  ],
+  "anton2920-inferno-os": [
+    "anton2920/inferno-os",
+    "https://github.com/anton2920/inferno-os"
+  ],
+  "armeye-9ferno": [
+    "armeye/9ferno",
+    "https://github.com/armeye/9ferno"
+  ],
+  "bhgv-Inferno-OS-bhgv": [
+    "bhgv/Inferno-OS-bhgv",
+    "https://github.com/bhgv/Inferno-OS-bhgv"
+  ],
+  "bhgv-inferno-os_gfx-engn": [
+    "bhgv/inferno-os_gfx-engn",
+    "https://github.com/bhgv/inferno-os_gfx-engn"
+  ],
+  "commshare-inferno-gec6410": [
+    "commshare/inferno-gec6410",
+    "https://github.com/commshare/inferno-gec6410"
+  ],
+  "ec1oud-inferno64": [
+    "ec1oud/inferno64",
+    "https://github.com/ec1oud/inferno64"
+  ],
+  "floren-hellaphone": [
+    "floren/hellaphone",
+    "https://github.com/floren/hellaphone"
+  ],
+  "EchoCog-inferno-os": [
+    "EchoCog/inferno-os",
+    "https://github.com/EchoCog/inferno-os"
+  ],
+  "EEmeka33-inferno-os": [
+    "EEmeka33/inferno-os",
+    "https://github.com/EEmeka33/inferno-os"
+  ],
+  "ericvh-inferno-os": [
+    "ericvh/inferno-os",
+    "https://github.com/ericvh/inferno-os"
+  ],
+  "finleyd-jpg-inferno64": [
+    "finleyd-jpg/inferno64",
+    "https://github.com/finleyd-jpg/inferno64"
+  ],
+  "fr1tz-aid": [
+    "fr1tz/aid",
+    "https://github.com/fr1tz/aid"
+  ],
+  "gitppc-inferno-os": [
+    "gitppc/inferno-os",
+    "https://github.com/gitppc/inferno-os"
+  ],
+  "GroszekProGraSe-inferno64-custom": [
+    "GroszekProGraSe/inferno64-custom",
+    "https://github.com/GroszekProGraSe/inferno64-custom"
+  ],
+  "ianprime0509-inferno-os": [
+    "ianprime0509/inferno-os",
+    "https://github.com/ianprime0509/inferno-os"
+  ],
+  "jayduhon-caerwynj-inferno-ae": [
+    "jayduhon/caerwynj-inferno-ae",
+    "https://github.com/jayduhon/caerwynj-inferno-ae"
+  ],
+  "kabbi-wonderland": [
+    "kabbi/wonderland",
+    "https://github.com/kabbi/wonderland"
+  ],
+  "kalkins-inferno-os": [
+    "kalkins/inferno-os",
+    "https://github.com/kalkins/inferno-os"
+  ],
+  "kiljoy001-purgatorio": [
+    "kiljoy001/purgatorio",
+    "https://github.com/kiljoy001/purgatorio"
+  ],
+  "kimshrier-inferno-os": [
+    "kimshrier/inferno-os",
+    "https://github.com/kimshrier/inferno-os"
+  ],
+  "Krush206-inferno64": [
+    "Krush206/inferno64",
+    "https://github.com/Krush206/inferno64"
+  ],
+  "kuroneko-inferno-os": [
+    "kuroneko/inferno-os",
+    "https://github.com/kuroneko/inferno-os"
+  ],
+  "laurasia99-inferno-os": [
+    "laurasia99/inferno-os",
+    "https://github.com/laurasia99/inferno-os"
+  ],
+  "mingodad-inferno64": [
+    "mingodad/inferno64",
+    "https://github.com/mingodad/inferno64"
+  ],
+  "Notgnoshi-inferno-os": [
+    "Notgnoshi/inferno-os",
+    "https://github.com/Notgnoshi/inferno-os"
+  ],
+  "Leimy-9ferno-leimy": [
+    "Leimy/9ferno-leimy",
+    "https://github.com/Leimy/9ferno-leimy"
+  ],
+  "lfdebrux-inferno-os": [
+    "lfdebrux/inferno-os",
+    "https://github.com/lfdebrux/inferno-os"
+  ],
+  "madlambda-inferno-os": [
+    "madlambda/inferno-os",
+    "https://github.com/madlambda/inferno-os"
+  ],
+  "metacoma-purgatorio": [
+    "metacoma/purgatorio",
+    "https://github.com/metacoma/purgatorio"
+  ],
+  "mjl--inferno-os-mjl": [
+    "mjl-/inferno-os-mjl",
+    "https://github.com/mjl-/inferno-os-mjl"
+  ],
+  "ndrew222-inferno64": [
+    "ndrew222/inferno64",
+    "https://github.com/ndrew222/inferno64"
+  ],
+  "neonfuz-inferno64": [
+    "neonfuz/inferno64",
+    "https://github.com/neonfuz/inferno64"
+  ],
+  "npe9-inferno": [
+    "npe9/inferno",
+    "https://github.com/npe9/inferno"
+  ],
+  "nbuwe-inferno-os": [
+    "nbuwe/inferno-os",
+    "https://github.com/nbuwe/inferno-os"
+  ],
+  "NicBrito-inferno-os": [
+    "NicBrito/inferno-os",
+    "https://github.com/NicBrito/inferno-os"
+  ],
+  "opless-inferno64": [
+    "opless/inferno64",
+    "https://github.com/opless/inferno64"
+  ],
+  "pete-inferno": [
+    "pete/inferno",
+    "https://github.com/pete/inferno"
+  ],
+  "pkreyenhop-inferno64sdl": [
+    "pkreyenhop/inferno64sdl",
+    "https://github.com/pkreyenhop/inferno64sdl"
+  ],
+  "Plan9-Archive-aaron-inferno-os": [
+    "Plan9-Archive/aaron-inferno-os",
+    "https://github.com/Plan9-Archive/aaron-inferno-os"
+  ],
+  "Plan9-Archive-hellaphone": [
+    "Plan9-Archive/hellaphone",
+    "https://github.com/Plan9-Archive/hellaphone"
+  ],
+  "Plan9-Archive-inferno-openmoko": [
+    "Plan9-Archive/inferno-openmoko",
+    "https://github.com/Plan9-Archive/inferno-openmoko"
+  ],
+  "Plan9-Archive-inferno-os-sdl": [
+    "Plan9-Archive/inferno-os-sdl",
+    "https://github.com/Plan9-Archive/inferno-os-sdl"
+  ],
+  "Plan9-Archive-yk-inferno-os": [
+    "Plan9-Archive/yk-inferno-os",
+    "https://github.com/Plan9-Archive/yk-inferno-os"
+  ],
+  "rdesaintleger-inferno-os": [
+    "rdesaintleger/inferno-os",
+    "https://github.com/rdesaintleger/inferno-os"
+  ],
+  "saderuuu-inferno-os": [
+    "saderuuu/inferno-os",
+    "https://github.com/saderuuu/inferno-os"
+  ],
+  "snegovick-inferno-arm7tdmi": [
+    "snegovick/inferno-arm7tdmi",
+    "https://github.com/snegovick/inferno-arm7tdmi"
+  ],
+  "snegovick-inferno-os": [
+    "snegovick/inferno-os",
+    "https://github.com/snegovick/inferno-os"
+  ],
+  "sphynkx-inferno64ng": [
+    "sphynkx/inferno64ng",
+    "https://github.com/sphynkx/inferno64ng"
+  ],
+  "szhilkin-inferno-openmoko": [
+    "szhilkin/inferno-openmoko",
+    "https://github.com/szhilkin/inferno-openmoko"
+  ],
+  "taijiosnet-taijios": [
+    "taijiosnet/taijios",
+    "https://github.com/taijiosnet/taijios"
+  ],
+  "unofficial-mirror-inferno-os": [
+    "unofficial-mirror/inferno-os",
+    "https://github.com/unofficial-mirror/inferno-os"
+  ],
+  "xplshn-inferno64": [
+    "xplshn/inferno64",
+    "https://github.com/xplshn/inferno64"
+  ],
+  "yshurik-inferno-rpi": [
+    "yshurik/inferno-rpi",
+    "https://github.com/yshurik/inferno-rpi"
+  ],
+  "hall-ananta": [
+    "hall/ananta",
+    "https://github.com/hall/ananta"
+  ],
+  "aahud-inferno-os": [
+    "aahud/inferno-os",
+    "https://gitlab.com/aahud/inferno-os"
+  ],
+  "dufresnep-inferno-os": [
+    "dufresnep/inferno-os",
+    "https://gitlab.com/dufresnep/inferno-os"
+  ],
+  "Dinsmoor-Inferno64": [
+    "Dinsmoor/Inferno64",
+    "https://github.com/Dinsmoor/Inferno64"
+  ],
+  "infernode-os-infernode": [
+    "infernode-os/infernode",
+    "https://github.com/infernode-os/infernode"
+  ],
+  "kiljoy001-infernode": [
+    "kiljoy001/infernode",
+    "https://github.com/kiljoy001/infernode"
+  ],
+  "npe9-inferno64": [
+    "npe9/inferno64",
+    "https://github.com/npe9/inferno64"
+  ],
+  "nobuyuki-inferno-os": [
+    "nobuyuki/inferno-os",
+    "https://github.com/nobuyuki/inferno-os"
+  ],
+  "pahihu-inferno-os": [
+    "pahihu/inferno-os",
+    "https://github.com/pahihu/inferno-os"
+  ],
+  "fjballest-octopus": [
+    "fjballest/octopus",
+    "https://github.com/fjballest/octopus"
+  ],
+  "dspearson-octopus": [
+    "dspearson/octopus",
+    "https://github.com/dspearson/octopus"
+  ],
+  "mjl--inferno-ds": [
+    "mjl-/inferno-ds",
+    "https://github.com/mjl-/inferno-ds"
+  ],
+  "mjl--inferno-kirkwood": [
+    "mjl-/inferno-kirkwood",
+    "https://github.com/mjl-/inferno-kirkwood"
+  ],
+  "santucco-inferno-fb": [
+    "santucco/inferno-fb",
+    "https://github.com/santucco/inferno-fb"
+  ],
+  "Plan9-Archive-inferno-bls": [
+    "Plan9-Archive/inferno-bls",
+    "https://github.com/Plan9-Archive/inferno-bls"
+  ],
+  "DIDIer5454-inferno": [
+    "DIDIer5454/inferno",
+    "https://github.com/DIDIer5454/inferno"
+  ],
+  "Plan9-Archive-octopus": [
+    "Plan9-Archive/octopus",
+    "https://github.com/Plan9-Archive/octopus"
+  ]
+}
