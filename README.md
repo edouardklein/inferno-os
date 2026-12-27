@@ -20,6 +20,25 @@ Graphviz `dot` places parents to the left of their descendants. Both explorer.ht
 
 For a first tour, inspect octopus for distributed desktops, inferno-ds and inferno-kirkwood for native ARM systems, inferno-wrt54g for a small hosted system, forks/henesy/purgatorio/front for Purgatorio and forks/caerwynj/inferno64/main for 64-bit development. Compare an individual fork with master using Git's merge-base where one exists. Dates and descriptions are historical clues. The original source notices and licenses apply separately to each tree.
 
+## Source remotes
+
+[provenance.json](provenance.json) records every curated tip, its reconstruction method and its sources. The first source is primary. Additional records identify aliases, verified mirrors and archival evidence. Git tips are original hashes. Mercurial and Subversion records distinguish the native revision from the raw converted Git tip. The [commit map](mapping.json) and historical notes explain the replays.
+
+From the root of a central clone, extract the script and manifest from the same catalog revision. Review the URLs and preview the changes.
+
+    mkdir -p .git/inferno-sources
+    git show origin/fork-catalog:restore-remotes.py > .git/inferno-sources/restore-remotes.py
+    git show origin/fork-catalog:provenance.json > .git/inferno-sources/provenance.json
+    python3 .git/inferno-sources/restore-remotes.py --dry-run
+
+Remove `--dry-run` to add all listed Git sources with the prefix `source-`. This preserves the central clone's `origin`. Repeated runs reuse matching remotes. A conflicting URL or fetch rule stops installation. Archive links and pull requests remain evidence only.
+
+    python3 .git/inferno-sources/restore-remotes.py --only caerwynj-inferno64 --fetch
+
+Repeat `--only KEY` to select several entries from `remotes`. The key `origin` denotes official Inferno. Fetching contacts live servers, which may have changed or disappeared. Fetch failures are reported after trying the remaining sources. No historical pins are updated.
+
+Optional `--track` sets upstreams only for existing local direct branches without an upstream when both tips still equal the recorded hash. It never creates branches or tracks replayed histories. A preview uses locally available refs. Without flags the script adds remotes only.
+
 ## Reproduction
 
 Run from the root of a fresh full official clone, with this directory inside it as ./inferno-history. Place the separately supplied inferno-hg.bundle under inferno-history/mercurial-new-finds/. Supply o.zip at the clone root, the Shithub clone at tmp/purgatorio, and the original 9ferno remote at b548687a8e. Use Python 3.11 or later, Git, curl, Perl 5 and Graphviz. The component replay uses Perl for five pinned versions of the CJSON and RE2 installers in temporary directories. Keep original copies of the inventories before refreshing. The fetch script follows live heads, so future runs may discover different versions. The scripts are intended for this collection and assume its original remote names.
