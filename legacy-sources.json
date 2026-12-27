@@ -1,0 +1,114 @@
+{
+  "acme-sac": {
+    "description": "acme stand alone complex: programmer's editor, shell, and user interface",
+    "sha256": "7ab9079a60d8f6c0b1e3169a63db116462668c490f07741e5389fa1494ffbab3",
+    "strategy": "existing",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/acme-sac/source-archive.zip",
+    "vcs": "hg"
+  },
+  "caerwynj-inferno-ae": {
+    "description": "Inferno Archive Edition",
+    "sha256": "f2ca87a84b01dfe12dd5634a90d2e05abc117aab7af24c5bb45d3787e2b06ae1",
+    "strategy": "existing",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/caerwynj-inferno-ae/source-archive.zip",
+    "vcs": "hg"
+  },
+  "inferno-bin": {
+    "description": "Emulator binaries collection for the big here long now.",
+    "sha256": "a6c46976aab666b38279c6ce9128fcd6d334191ea369f8f3e978f6ccf963552c",
+    "strategy": "standalone",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/inferno-bin/repo.svndump.gz",
+    "vcs": "svn"
+  },
+  "inferno-bls": {
+    "description": "A Collection of Enhancements and Applications for Inferno",
+    "sha256": "88125673421bbc0e097f0f787395c4930e212966994e99ea606461ee517c16f1",
+    "strategy": "existing",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/inferno-bls/source-archive.zip",
+    "vcs": "hg"
+  },
+  "inferno-ds": {
+    "description": "Inferno Kernel for the Nintendo DS",
+    "sha256": "13b0fba0bafb307bf85936d4ad2f1520f8664973927be883ba10ecd282fff6da",
+    "strategy": "existing",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/inferno-ds/repo.svndump.gz",
+    "vcs": "svn"
+  },
+  "inferno-j2d": {
+    "description": "Infrastructure to convert Java to Dis to run on Inferno's Dis virtual machine",
+    "sha256": "44cdce77aba9443825e6bb36c44de7dafa7c053380487820c9cba9a37e2d03fd",
+    "strategy": "standalone",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/inferno-j2d/source-archive.zip",
+    "vcs": "hg"
+  },
+  "inferno-java": {
+    "description": "The Inferno experimental clone for the 'java on dis' GSoC project",
+    "sha256": "9cf3aef930483091e373f9d01ab56d7714038a9985076030be56d77700be423b",
+    "strategy": "fork",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/inferno-java/source-archive.zip",
+    "vcs": "hg"
+  },
+  "inferno-kirkwood": {
+    "description": "Inferno for the Marvell Kirkwood/Sheevaplug",
+    "sha256": "e863a398b853cc23e3326398cf4ee4cd6065eceee3a3329d8e83b1913118a93e",
+    "strategy": "existing",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/inferno-kirkwood/source-archive.zip",
+    "vcs": "hg"
+  },
+  "inferno-lab": {
+    "description": "Inferno Programmer's Notebook",
+    "sha256": "c3d98afbc1243566f01280ebb5924a609e1c60515063d4e560ea19f6bc8e9dd7",
+    "strategy": "standalone",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/inferno-lab/source-archive.zip",
+    "vcs": "hg"
+  },
+  "inferno-npe": {
+    "description": "A public Inferno branch",
+    "sha256": "0353cc79c7c78a00b77379349fcc6a5a38499204ad24fae4a6bd970578e02c0d",
+    "strategy": "existing",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/inferno-npe/source-archive.zip",
+    "vcs": "hg"
+  },
+  "inferno-openmoko": {
+    "description": "inferno for openmoko neo freerunner",
+    "sha256": "8d7082c052b4b6f9c73a157ac34f7f372ba9e766051af978ed670faabbbdac14",
+    "strategy": "existing",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/inferno-openmoko/repo.svndump.gz",
+    "vcs": "svn"
+  },
+  "inferno-os": {
+    "description": "Inferno Distributed Operating System",
+    "sha256": "2418eea598749830c0f31dae6e3fd8aa196dcbde1d40060187d784706af7da0e",
+    "strategy": "existing",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/inferno-os/source-archive.zip",
+    "vcs": "hg"
+  },
+  "inferno-plugin": {
+    "description": "supporting code to allow Inferno to act as a plugin in various browsers",
+    "sha256": "d52ea053486f34bdb46d7440106c74320a04fdcddc8c6307b65368f69dc671e0",
+    "strategy": "standalone",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/inferno-plugin/repo.svndump.gz",
+    "vcs": "svn"
+  },
+  "inferno-rpi": {
+    "description": "Port of native Inferno OS to Raspberry Pi device",
+    "sha256": "c4dfc1fddd6d714f7bfab305f5d7143f39cc265df3acfc9ecf5bc516b1c333f6",
+    "strategy": "existing",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/inferno-rpi/source-archive.zip",
+    "vcs": "hg"
+  },
+  "inferno-scheme": {
+    "description": "Scheme interpreter for Inferno",
+    "sha256": "abfef7953d7ac2e030e67e29a5f729ca9ecd8ed240c19a2fd6b6d4db5ab2ffda",
+    "strategy": "standalone",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/inferno-scheme/repo.svndump.gz",
+    "vcs": "svn"
+  },
+  "inferno-spki": {
+    "description": "Inferno authentication extended to use SPKI authentication",
+    "sha256": "70934cde3d9ce7957423034be9f81f1b746bab86a3ef268cdedf8367df3cb51c",
+    "strategy": "standalone",
+    "url": "https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/inferno-spki/repo.svndump.gz",
+    "vcs": "svn"
+  }
+}

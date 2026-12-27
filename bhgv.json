@@ -1,0 +1,32 @@
+{
+  "original": {
+    "forks/bhgv/Inferno-OS-bhgv/android-arm64-awm": "868dcab085345ea145f5057d0b8b1691458044b6",
+    "forks/bhgv/Inferno-OS-bhgv/backports/dis64-fixed-gc-23b07d8": "22d7ff87f5b077d36092e3a973567075eae1e2fc",
+    "forks/bhgv/Inferno-OS-bhgv/experiment": "24e4623d6ea54b7f50798f5210e6615e853720cd",
+    "forks/bhgv/Inferno-OS-bhgv/fix/vm-integer-arithmetic": "d6971802adec69b0158d5ed77d8609f0df6d60da",
+    "forks/bhgv/Inferno-OS-bhgv/flashvm/rune32-compare": "de4c567bf50da14447e8fd926d4d45d82686c6ee",
+    "forks/bhgv/Inferno-OS-bhgv/master": "07d6fc8d2a71e7b91b2217dccfcdd835fcf0c30a"
+  },
+  "apps": {
+    "forks/bhgv/Inferno-OS_Android/experiment-arm64-gui": {
+      "ref": "refs/imports/bhgv/android/experiment-arm64-gui",
+      "tip": "9a66bbdb41c0b7e97471c491f0e49cd8645aca8a",
+      "description": "ARM64 Android GUI and ARMv7 tools"
+    },
+    "forks/bhgv/Inferno-OS_Android/experiment-arm64-series0087": {
+      "ref": "refs/imports/bhgv/android/experiment-arm64-series0087",
+      "tip": "dc8073e9b8ec558e399ca4ff8a409abd9066ce7a",
+      "description": "Bionic ARM64 build checks"
+    },
+    "forks/bhgv/Inferno-OS_Android/master": {
+      "ref": "refs/imports/bhgv/android/master",
+      "tip": "e595632476ce7d545ef8c6b076c32760d2ab77e8",
+      "description": "Android AWM and native runtime"
+    },
+    "forks/bhgv/Inferno-OS_Android-Clutter3d/master": {
+      "ref": "refs/imports/bhgv/clutter/master",
+      "tip": "2322da779e869cd8c0fa5832daefa27f9eb8b5af",
+      "description": "Clutter3D Android GLES windows"
+    }
+  }
+}

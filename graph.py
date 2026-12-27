@@ -1,34 +1,48 @@
 from build import *
-import itertools,math,html
+import itertools
 read=lambda p:json.loads((D/(p+'.json')).read_text())
-B=read('publish');aliases=read('aliases');src=read('sources');src['origin']=['inferno-os',''];src['9ferno']=['plan9front/9ferno','']
-tips={v:k for k,v in B.items()}
-P={};T={};A={};S={};kids=collections.defaultdict(list)
-for l in git('log','--topo-order','--reverse','--format=%H %ct %P%x09%an%x09%s',*tips).splitlines():
+import wonderland, bhgv
+catalog=read('publish')
+sweep_heads=read('sweep')['branches']
+legacy_heads=read('legacy-heads')
+legacy_sources=read('legacy-sources')
+B={k:h for k,h in catalog.items() if k not in wonderland.SOURCES}
+aliases=read('aliases');src=read('sources');src['origin']=['inferno-os',''];src['9ferno']=['plan9front/9ferno','']
+heads=set(B.values())
+P={};T={};A={};S={};
+for l in git('log','--topo-order','--reverse','--format=%H %ct %P%x09%an%x09%s',*sorted(heads)).splitlines():
  meta,a,m=l.split('\t',2);h,t,*p=meta.split();P[h]=p;T[h]=int(t);A[h]=a;S[h]=m
- for q in p:kids[q].append(h)
 def date(h):return datetime.datetime.fromtimestamp(T[h],datetime.timezone.utc).date().isoformat()
 def names(k):
+ if k in sweep_heads or k in legacy_heads or k in bhgv.apps:return [k.removeprefix("forks/")]
  ns=[]
  for r in aliases.get(k,[]):
   n,b=r.split('/',1);ns.append(src[n][0]+(' [BB]' if n.endswith('-bb') else '')+'/'+b)
  if not k.startswith('forks/') and k!='master':return [k]+ns
  return ns
-short={'master':'Official Inferno','octopus':'Octopus distributed desktop','inferno-ds':'Nintendo DS','inferno-kirkwood':'Kirkwood / SheevaPlug','inferno-fb':'Linux framebuffer emu','inferno-gec6410':'Samsung GEC6410','inferno-gec6410-tutorial':'GEC6410 tutorial','inferno-bls':'USB, VGA and lapfs','inferno-devtls':'Experimental TLS device','inferno-wrt54g':'OpenWrt MIPS emulator','inferno-n800':'N800 X11 adaptation','inferno-plan9-arm':'Plan 9 ARM host'}
-family={'9ferno':'Experimental amd64 emulator','acme-sac':'Standalone Acme','purgatorio':'Purgatorio lineage','inferno64':'64-bit port','inferno64-custom':'Custom 64-bit build','inferno64sdl':'64-bit SDL port','inferno64ng':'Console and icurses','infernode':'64-bit Infernode runtime','hellaphone':'Android phone system','inferno-openmoko':'Openmoko phone','inferno-arm7tdmi':'ARM7TDMI native port','ananta':'Ananta modernization','inferno-rpi':'Raspberry Pi kernel','aid':'Host application launcher','wonderland':'Pipe files and RUDP','inferno-os-sdl':'SDL display backend','taijios':'Taijios guest desktop','tomo-el-fuego':'Nix build experiments','inferno-os_gfx-engn':'Graphics engine'}
-owners={'8l':'Android compiler support','9mine':'Docker and login automation','EchoCog':'Docker and PC boot changes','Notgnoshi':'Container build baseline','dboddie':'Debian build and ARM work','caerwynj':'Pico port baseline','Dinsmoor':'64-bit ARM and x86','edouardklein':'Modern GCC compatibility','pahihu':'Portable C host routines','snegovick':'Upstream baseline','doublec':'Android and phone support','npe9':'Code review tools','opless':'macOS and Linux amd64','neonfuz':'Apple Silicon port','bhgv':'Android ARM and VM changes','gitppc':'PowerPC host work','ianprime0509':'Linux build fixes','mjl-':'2011 upstream snapshot','Plan9-Archive':'Archived upstream import','madlambda':'2017 upstream snapshot','jayduhon':'Inferno AE fork','dufresnep':'C compiler compatibility','kalkins':'MIT licensing snapshot','metacoma':'Purgatorio mirror','kiljoy001':'9vm and dp9ik','xplshn':'64-bit integration','finleyd-jpg':'64-bit convergence'}
+short={'dried-dung':'Dried Dung · Acme SAC baseline','master':'Official Inferno','octopus':'Octopus distributed desktop','inferno-ds':'Nintendo DS','inferno-kirkwood':'Kirkwood / SheevaPlug','inferno-fb':'Linux framebuffer emu','inferno-gec6410':'Samsung GEC6410','inferno-gec6410-tutorial':'GEC6410 tutorial','inferno-bls':'USB, VGA and lapfs','inferno-devtls':'Experimental TLS device','inferno-wrt54g':'OpenWrt MIPS emulator','inferno-n800':'N800 X11 adaptation','inferno-plan9-arm':'Plan 9 ARM host'}
+family={'9ferno':'Experimental amd64 emulator','acme-sac':'Standalone Acme','purgatorio':'Purgatorio lineage','inferno64':'64-bit port','inferno64-custom':'Custom 64-bit build','inferno64sdl':'64-bit SDL port','inferno64ng':'Console and icurses','infernode':'64-bit Infernode runtime','hellaphone':'Android phone system','inferno-openmoko':'Openmoko phone','inferno-arm7tdmi':'ARM7TDMI native port','ananta':'Ananta modernization','inferno-rpi':'Raspberry Pi kernel','aid':'Host application launcher','inferno-os-sdl':'SDL display backend','taijios':'Taijios guest desktop','tomo-el-fuego':'Nix build experiments','inferno-os_gfx-engn':'Graphics engine'}
+owners={'8l':'Android compiler support','9mine':'Docker and login automation','EchoCog':'Docker and PC boot changes','Notgnoshi':'Container build baseline','dboddie':'Debian build and ARM work','caerwynj':'Pico port baseline','Dinsmoor':'64-bit ARM and x86','edouardklein':'Modern GCC compatibility','pahihu':'Portable C host routines','snegovick':'Upstream baseline','doublec':'Android and phone support','npe9':'Code review tools','opless':'macOS and Linux amd64','neonfuz':'Apple Silicon port','bhgv':'Android ARM and VM changes','gitppc':'PowerPC host work','ianprime0509':'Linux build fixes','mjl-':'2011 upstream snapshot','Plan9-Archive':'Archived upstream import','madlambda':'2017 upstream snapshot','jayduhon':'Archive Edition · EPUB and Acme SAC','dufresnep':'C compiler compatibility','kalkins':'MIT licensing snapshot','metacoma':'Purgatorio mirror','kiljoy001':'9vm and dp9ik','xplshn':'64-bit integration','finleyd-jpg':'64-bit convergence'}
 def desc(k):
+ if k in bhgv.apps:return bhgv.apps[k]["description"]
+ if k in sweep_heads:return sweep_heads[k]["description"]
+ if k in legacy_heads:
+  project=legacy_heads[k][0]
+  return {'floren/acme-sac':'amd64 build and plumbing','MrSparc/acme-sac':'Linux multilib fix','inferno-java':'Java on Dis','inferno-j2d':'Java class to Dis tools','inferno-lab':'Inferno programming labs','inferno-plugin':'Browser hosting','inferno-scheme':'Scheme interpreter','inferno-spki':'SPKI authentication'}.get(project,legacy_sources.get(project,{}).get('description','')[:44])
+ if k in wonderland.SOURCES:
+  return {'master':'Pipe files and RUDP','programs':'Distributed programs','vk':'VK filesystem'}[k.split('/')[-1]]
  if k in short:return short[k]
  _,o,r,b=k.split('/',3)
  if b not in ['master','main','front']:
   if b.startswith('jessopher'):return 'Windows mkdir fix'
-  return {'auth':'Authentication work','forse':'Forse drafts','hb':'Voice and clawfs','resize':'Window resizing','hosted-devds':'Hosted devds','ILP64':'64-bit integers and pointers','amd64jit':'x86-64 JIT','tls':'TLS support','pico':'RP2040 port','picow':'Pico W networking','pqc':'Post-quantum experiments'}.get(b,b.replace('feat/','').replace('-',' ').replace('_',' ')[:44])
+  return {'auth':'Authentication work', 'forse':"Forsyth's Chan redesign and SSH experiments",'hb':'Voice and clawfs','resize':'Window resizing','hosted-devds':'Hosted devds','ILP64':'64-bit integers and pointers','amd64jit':'x86-64 JIT','tls':'TLS support','pico':'RP2040 port','picow':'Pico W networking','pqc':'Post-quantum experiments'}.get(b,b.replace('feat/','').replace('-',' ').replace('_',' ')[:44])
  if r=='inferno-pico':return 'Upstream baseline for Pico'
  if r=='inferno64' and o=='caerwynj':return '64-bit port' if b=='main' else 'ARM64 Raspberry Pi 5'
  if r=='inferno-os-bitbucket':return 'Bitbucket upstream snapshot'
  return family.get(r,owners.get(o,S[B[k]][:44]))
-marked=set(git('log','-i','--extended-regexp','--grep=(co-authored-by:.*(claude|copilot|codex|anthropic)|generated (with|by) (claude|codex))','--format=%H',*tips).split())
-force={'703dc4c94a','60e10379c4','443e0173f2','e94a675faa','2a86588898'}
+marked=set(git('log','-i','--extended-regexp','--grep=(co-authored-by:.*(claude|copilot|codex|anthropic)|generated (with|by) (claude|codex))','--format=%H',*sorted(heads)).split())
+npe_boundary=read('mapping')['2a86588898b149790098ffb15f51f0bbf0772a4f'][:10]
+force={'703dc4c94a','60e10379c4','443e0173f2','e94a675faa',npe_boundary}
 heavy={'Dinsmoor','infernode-os','kiljoy001','npe9','nobuyuki','pahihu'}
 mask=collections.defaultdict(int);red=0;colors={};evidence=[]
 for i,(k,h) in enumerate(B.items()):
@@ -44,76 +58,53 @@ for h,p in P.items():
  if c and (not p or c!=colors[p[0]]):evidence.append(h+' '+date(h)+' '+['','orange','red'][c]+' '+A[h]+' '+S[h][:80])
  colors[h]=c
 (D/'ai-boundaries.txt').write_text('\n'.join(evidence)+'\n')
-# Collapse merged side work that has exactly the same surviving branch audience.
-fixed={h for h in P if h in tips or not P[h] or len({mask[q] for q in kids[h]})>1}
-anc=collections.defaultdict(set)
-units={};members=collections.defaultdict(list);edges=set()
-for h,ps in P.items():
- same=[units[p] for p in ps if p not in fixed and mask[p]==mask[h] and colors[p]==colors[h]]
- u=h if h in fixed or not same else same[0]
- if any(u in anc[units[p]] or mask[h]!=mask[p] for p in ps):u=h
- for p in ps:
-  if units[p]!=u:anc[u].update(anc[units[p]]|{units[p]})
- units[h]=u;members[u].append(h)
- for p in ps:
-  if units[p]!=u:edges.add((units[p],u))
-# Merge-only groups remain count nodes. Eliminate redundant parallel paths.
-before=collections.defaultdict(list);after=collections.defaultdict(list)
-for p,h in sorted(edges):before[h].append(p);after[p].append(h)
-def weight(h):return (bool(mask[h] & (1<<list(B).index('master'))),mask[h].bit_count(),-T[h],h)
-primary={h:max(before[h],key=weight) for h in members if before[h]}
-rows={};lanes=[]
-def visit(h,row=None):
- if h in rows:return
- if row is None:row=len(lanes);lanes.append([])
- rows[h]=row;lanes[row].append(h)
- for j,q in enumerate(sorted([q for q in after[h] if primary[q]==h],key=weight,reverse=True)):visit(q,None if j else row)
-import sys
-sys.setrecursionlimit(100000)
-for h in sorted(members,key=weight,reverse=True):
- if not before[h]:visit(h)
-assert len(rows)==len(members),(len(rows),len(members))
-labels={h:names(k)+[desc(k)] for h,k in tips.items()}
-stamp={h:T[h] if h in fixed else sorted(T[v] for v in m)[len(m)//2] for h,m in members.items()}
-import graphlib
-list(graphlib.TopologicalSorter(before).static_order())
-new=[]
-for lane in lanes:
- tracks=[]
- for h in lane:
-  j=next((i for i,l in enumerate(tracks) if stamp[h] not in {stamp[q] for q in l}),len(tracks))
-  if j==len(tracks):tracks.append([])
-  tracks[j].append(h);rows[h]=len(new)+j
- new.extend(tracks)
-lanes=new
-x={};y={};last=collections.defaultdict(int);cursor=0
-for t,batch in itertools.groupby(sorted(members,key=stamp.get),stamp.get):
- batch=list(batch);cursor+=10
- for h in batch:
-  w=max(map(len,labels.get(h,[''])))*7
-  cursor=max(cursor,last[rows[h]]+max(65,w//2+12 if after[h] else 0))
- for h in batch:
-  x[h]=cursor;w=max(map(len,labels.get(h,[''])))*7
-  last[rows[h]]=cursor+max(58,w//2 if after[h] else 65+w)
-yy=0
-for lane in lanes:
- yy+=max([len(labels.get(h,[]))*14 for h in lane]+[0])+76
- for h in lane:y[h]=-yy
-dot=['digraph Inferno {','graph [rankdir=LR, bgcolor="#fafbfc", outputorder=edgesfirst, pad=0.4, splines=line];','node [fontname="DejaVu Sans Mono",fontsize=10,style=filled,penwidth=1.6];','edge [arrowsize=0.55,penwidth=1.2];']
-def quote(t):return json.dumps(t,ensure_ascii=False)
-palette=['#255675','#d56500','#c21c30']
-for h,items in members.items():
- color=palette[colors[h]];bg=['#eef6fb','#fff2dd','#ffeaee'][colors[h]]
- lab=h[:10]+'\n'+date(h) if h in fixed else '+'+str(len(items))
- shape='box' if h in fixed else 'ellipse'
- tooltip=(S[h] if h in fixed else f'{len(items)} commits from {date(items[0])} to {date(items[-1])}')
- dot.append(f'n{h} [pos="{x[h]},{y[h]}!",shape={shape},color="{color}",fillcolor="{bg}",fontcolor="{color}",label={quote(lab)},tooltip={quote(tooltip)}];')
- if h in labels:
-  lines=labels[h];right=not after[h];xx=x[h]+62+max(map(len,lines))*3.1 if right else x[h];dy=0 if right else 34+len(lines)*7
-  label='\\l'.join(t.replace('"','\\"') for t in lines)+'\\l'
-  dot.append(f'l{h} [pos="{xx},{y[h]+dy}!",shape=box,style=filled,color="#fafbfc",fillcolor="#fafbfc",fontcolor="{color}",label="{label}"];')
-for p,h in sorted(edges):
- dot.append(f'n{p} -> n{h} [color="{palette[colors[h]]}"];')
-(D/'inferno-forks.dot').write_text('\n'.join(dot+['}'])+'\n')
-print(len(P),len(members),len(fixed),len(lanes),cursor,yy,len(evidence))
+from simplify import simplify, display_times
+# Pin the two snapshots for display only. Never feed code transfers into P.
+sac_source='91895b1ef012f06be8b541ebf1f6997301a2dec5'
+ae_import='ad5416b9e57241a31528fe2cefd8d4e2181f0856'
+transfer_labels={sac_source:'Acme SAC',ae_import:'Archive Edition'}
+assert S[ae_import]=='add acme from acme-sac' and len(P[ae_import])==1
+tips,fixed,units,members,edges=simplify(P,heads,{B["master"],*transfer_labels})
+assert tips==set(git('merge-base','--independent',*sorted(heads)).split())
+assert collections.Counter(itertools.chain.from_iterable(members.values()))==collections.Counter(P.keys())
+master=B['master']
+trunk=list(dict.fromkeys(units[h] for h in git('rev-list','--first-parent','--reverse',master).split()))
+main_edges=set(zip(trunk,trunk[1:]))
+assert main_edges<=edges
+labels={h:names(k)+[desc(k)] for k,h in B.items() if h in tips and h!=master}
+clock=display_times(P,T)
+def utc(t):return datetime.datetime.fromtimestamp(t,datetime.timezone.utc).isoformat()
 (D/'groups.json').write_text(json.dumps({h:m for h,m in members.items() if h not in fixed}))
+palette=['#255675','#d56500','#c21c30']
+green='#007960'
+def render():
+ settings='nodesep=0.25,ranksep=0.42,splines=polyline'
+ dot=['digraph Inferno {',f'graph [rankdir=LR, bgcolor="#fafbfc", outputorder=edgesfirst, pad=0.4,{settings}];','node [fontname="DejaVu Sans Mono",fontsize=10,style=filled,penwidth=1.6];','edge [arrowsize=0.55,penwidth=1.2];']
+ for h,items in members.items():
+  counts=collections.Counter(colors[v] for v in items)
+  level=max(counts)
+  color=palette[level];bg=['#eef6fb','#fff2dd','#ffeaee'][level]
+  lab=h[:10]+'\n'+utc(clock[h])[:10] if h in fixed else '+'+str(len(items))
+  if h in transfer_labels:lab=transfer_labels[h]+'\n'+lab
+  shape='box' if h in fixed else 'ellipse'
+  tooltip=S[h]
+  if h not in fixed:
+   breakdown=', '.join(f'{counts[i]} {kind}' for i,kind in enumerate(('neutral','limited AI','heavy AI')) if counts[i])
+   dates=[clock[v] for v in items]
+   tooltip=f'{len(items)} commits from {utc(min(dates))[:10]} to {utc(max(dates))[:10]} · {breakdown}'
+  for v in items:
+   if clock[v]!=T[v]:tooltip+=f' | {v[:10]} recorded {utc(T[v])}, layout {utc(clock[v])}'
+  if h in trunk:color=green;bg='#daf6ec'
+  if h==master:lab='inferno-os/master\n'+lab;color='white';bg=green
+  dot.append(f'n{h} [shape={shape},color="{green if h==master else color}",fillcolor="{bg}",fontcolor="{color}",label={json.dumps(lab)},tooltip={json.dumps(tooltip,ensure_ascii=False)}];')
+  if h in labels:
+   lines=labels[h]
+   label='\\l'.join(t.replace('"','\\"') for t in lines)+'\\l'
+   dot.append(f'l{h} [shape=box,style=filled,color="#fafbfc",fillcolor="#fafbfc",fontcolor="{color}",label="{label}"];')
+   dot.append(f'n{h} -> l{h} [style=dotted,arrowhead=none,color="#8097a8",weight=500,minlen=1];')
+ for p,h in sorted(edges):
+  main=(p,h) in main_edges
+  dot.append(f'n{p} -> n{h} [color="{green if main else palette[colors[h]]}",weight={100 if main else 1},penwidth={3.5 if main else 1.2}];')
+ # Keep the direction left-to-right while leaving the trunk's weight intact.
+ dot.append(f'n{sac_source} -> n{ae_import} [class="transfer",style=dashed,color="#1464ed",penwidth=2.2,arrowhead=vee,arrowsize=0.85,weight=30,tooltip="Selective import of Acme SAC into Archive Edition · source revision inferred · no Git merge"];')
+ return '\n'.join(dot+['}'])+'\n'

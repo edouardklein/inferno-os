@@ -1,0 +1,135 @@
+{
+  "forks/google-code/inferno-j2d/default": {
+    "tip": "0e8295720574d965e51745c923854daa87b7219a",
+    "root": "92d1fbc80194f1f3da8ef31f1d63bd85c52792de",
+    "base": "bd2d0217cb2b3fd15623144ddba5666769817f8f",
+    "prefix": "",
+    "count": 3
+  },
+  "forks/google-code/inferno-plugin/trunk": {
+    "tip": "56bd6556902bd35239720313de22b455812e0999",
+    "root": "3679dcc59da3dffbb6edac465fa99d805bc2d130",
+    "base": "fc305a9baea57f31070f44c5041f24927072e81e",
+    "prefix": "",
+    "count": 4
+  },
+  "forks/google-code/inferno-scheme/trunk": {
+    "tip": "306f15e1b93999a29f6c2e279963d71a7c992412",
+    "root": "0df15e7c8781740cc7027b8e8eb6542a9c082f5b",
+    "base": "80d37f0354719bff43701e943eda467741ecee1a",
+    "prefix": "",
+    "count": 45
+  },
+  "forks/google-code/inferno-spki/trunk": {
+    "tip": "9e586cd739e30dc99ccb7a372567991eaea8f7fc",
+    "root": "c7759a9cab5cd5d6a3b7c0c1a6ea2d8ab240af3f",
+    "base": "d512a949c6449d8b38b5d49a17efa6414c75f753",
+    "prefix": "",
+    "count": 42
+  },
+  "forks/inferno-os/owen/master": {
+    "tip": "8b110a4cb11ba843b8016348bc2b4def1613c326",
+    "root": "c05eeffeb733589e1bff459c071b2e447937893b",
+    "base": "bf712df18834247f080a60fd5646d40b7cc5ae8b",
+    "prefix": "",
+    "count": 5
+  },
+  "forks/powerman/inferno-cjson/master": {
+    "tip": "98bb298c72081c9713c992505d2b58c62e77ea54",
+    "root": "180b722cf08835e40f142c0479b6eb69cc6818c3",
+    "base": "e298470b5d2cb0c548b54651337f21ac8641f187",
+    "prefix": "",
+    "count": 22
+  },
+  "forks/powerman/inferno-contrib-growing/master": {
+    "tip": "6ace43c78673e685b7a4efe34894b0e5a4622a57",
+    "root": "e0fa78bebce889db3c1372abcc2ea1d606e2b5ec",
+    "base": "ec1969577fc04566d68ec6257fd3451f84c4de2f",
+    "prefix": "opt/powerman/growing/",
+    "count": 21
+  },
+  "forks/powerman/inferno-contrib-hashtable/master": {
+    "tip": "9e20e7be4e65bf0012540fdf0f7bd0127e6ad123",
+    "root": "0c133a6f4736a1db5ec944b69994fd87d0e83e72",
+    "base": "5d1ea71a9f825862284589cbb5ef5d6e6a9bd48e",
+    "prefix": "opt/powerman/hashtable/",
+    "count": 13
+  },
+  "forks/powerman/inferno-contrib-iobuf/master": {
+    "tip": "31787a7de34099fb7440d47cf9de4b5cff3ec09e",
+    "root": "764954cdc07885eec0e0f7fc843a2803f4eeb24a",
+    "base": "d728e3107d7ae935bc511e72efc8a0c43fdbf0a0",
+    "prefix": "opt/powerman/iobuf/",
+    "count": 25
+  },
+  "forks/powerman/inferno-contrib-logger/master": {
+    "tip": "f74b43df48eeada3004c6fe12e35aa0715f00d27",
+    "root": "2a44210917461ce80bbce1cbb75c0f155be8c4f3",
+    "base": "d0e1d143ef6f03c75c008c7ec648859dd260cbab",
+    "prefix": "opt/powerman/logger/",
+    "count": 13
+  },
+  "forks/powerman/inferno-contrib-register/master": {
+    "tip": "e714ce7e075c597002cd4630bf6706dd23a5eeec",
+    "root": "6cf42b7bf02220f8bdaa8f88052f40c8b0738fd6",
+    "base": "d728e3107d7ae935bc511e72efc8a0c43fdbf0a0",
+    "prefix": "opt/powerman/register/",
+    "count": 6
+  },
+  "forks/powerman/inferno-contrib-regmonitor/master": {
+    "tip": "9802ef13dbf4d3e28be01ec837cbdb8e82d9bc23",
+    "root": "24dd70bd4d209c96efc53573ef8b589e4c9e5a16",
+    "base": "d0e1d143ef6f03c75c008c7ec648859dd260cbab",
+    "prefix": "opt/powerman/regmonitor/",
+    "count": 7
+  },
+  "forks/powerman/inferno-contrib-retrymount/master": {
+    "tip": "50f0fe1db9773f1a6af1ec81e00244069e8d3951",
+    "root": "ffdb874d5ccc2f89a02053caf95679c83e560900",
+    "base": "d0e1d143ef6f03c75c008c7ec648859dd260cbab",
+    "prefix": "opt/powerman/retrymount/",
+    "count": 9
+  },
+  "forks/powerman/inferno-contrib-tap/master": {
+    "tip": "e572331828042b509df2303dfb1c249f8cd6662e",
+    "root": "563dd581ffa735dc7fcd5ec4ab225b08acf51cd2",
+    "base": "d0e1d143ef6f03c75c008c7ec648859dd260cbab",
+    "prefix": "opt/powerman/tap/",
+    "count": 13
+  },
+  "forks/powerman/inferno-contrib-watchdog/master": {
+    "tip": "034c68457f3522917d6acf85093d9069808d2eb9",
+    "root": "3dac60a40db3b7b5c088a442841e1f97362be4e5",
+    "base": "d728e3107d7ae935bc511e72efc8a0c43fdbf0a0",
+    "prefix": "opt/powerman/watchdog/",
+    "count": 4
+  },
+  "forks/powerman/inferno-opt-mkfiles/master": {
+    "tip": "559c4a63190a63ae41789b70a81fa4ebcc05cbe7",
+    "root": "ae830d84bd333c7b6c5e6d8c487523f3f1272e86",
+    "base": "4c570e7afcbfd8f6e672fc5594fb08d76626b473",
+    "prefix": "opt/mkfiles/",
+    "count": 4
+  },
+  "forks/powerman/inferno-opt-setup/master": {
+    "tip": "ac82818fbde338fb69a3f69d318a1aa28d4679ab",
+    "root": "bca425d9c55709d9a37fcf0968bf15ee42fb628b",
+    "base": "4c570e7afcbfd8f6e672fc5594fb08d76626b473",
+    "prefix": "opt/setup/",
+    "count": 3
+  },
+  "forks/powerman/inferno-opt-skel/master": {
+    "tip": "7549832e9786af80f61668d567ab96f741083ca8",
+    "root": "f986bf28d834c384c75858afbb7ff53b15f45c1f",
+    "base": "4c570e7afcbfd8f6e672fc5594fb08d76626b473",
+    "prefix": "opt/skel/",
+    "count": 4
+  },
+  "forks/powerman/inferno-re2/master": {
+    "tip": "86eabf151b1b55e4692f1b243f6e294d6f8cffde",
+    "root": "c7c7c100387edf9d27a099e4fb21e3bf6211aa7c",
+    "base": "d0e1d143ef6f03c75c008c7ec648859dd260cbab",
+    "prefix": "",
+    "count": 55
+  }
+}

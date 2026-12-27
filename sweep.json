@@ -1,0 +1,419 @@
+{
+ "branches": {
+  "forks/aaomidi/inferno-os/poolalloc": {
+   "description": "Pool allocation flag parentheses",
+   "source": "hg/aaomidi-poolalloc",
+   "url": "https://bitbucket-archive.softwareheritage.org/projects/aa/aaomidi/inferno-os.html"
+  },
+  "forks/caerwynj/inferno-lab/master": {
+   "description": "Labs through RDF and SPARQL",
+   "source": "inferno-lab/master",
+   "url": "https://github.com/caerwynj/inferno-lab"
+  },
+  "forks/cdddr/inferno-os/windows": {
+   "description": "Windows drawing and Acme cursors",
+   "source": "hg/cdddr-windows",
+   "url": "https://bitbucket-archive.softwareheritage.org/projects/cd/cdddr/inferno-os.html"
+  },
+  "forks/dboddie/limbo-packager/master": {
+   "description": "Limbo application bootstraps and packager",
+   "source": "limbo-packager/master",
+   "url": "https://gitlab.com/dboddie/limbo-packager"
+  },
+  "forks/dboddie/limbo-programs/master": {
+   "description": "Limbo applications and libraries",
+   "source": "limbo-programs/master",
+   "url": "https://gitlab.com/dboddie/limbo-programs"
+  },
+  "forks/dboddie/limbo-qt-bridge/master": {
+   "description": "Qt bridge for hosted Limbo",
+   "source": "limbo-qt-bridge/master",
+   "url": "https://gitlab.com/dboddie/limbo-qt-bridge"
+  },
+  "forks/g-g/inferno-os/bugfix/newer-gcc": {
+   "description": "Linux 386 on newer GCC",
+   "source": "pr/17",
+   "url": "https://bitbucket.org/inferno-os/inferno-os/pull-requests/17"
+  },
+  "forks/inferno-os/owen/master": {
+   "description": "Owen distributed grid scheduler",
+   "source": "owen/master",
+   "url": "https://bitbucket.org/inferno-os/owen"
+  },
+  "forks/kimhg/inferno-os/freebsd": {
+   "description": "FreeBSD/386 support",
+   "source": "hg/kimhg-freebsd",
+   "url": "https://bitbucket-archive.softwareheritage.org/projects/ki/kimhg/inferno-os.html"
+  },
+  "forks/linuxuser27/inferno-os/norm2": {
+   "description": "norm2 via __ieee754_sqrt",
+   "source": "hg/aaron-norm2",
+   "url": "https://bitbucket-archive.softwareheritage.org/projects/li/linuxuser27/inferno-os.html"
+  },
+  "forks/linuxuser27/inferno-os/stubs-alt": {
+   "description": "Alternate exception stub handling",
+   "source": "hg/aaron-stubs-alt",
+   "url": "https://bitbucket-archive.softwareheritage.org/projects/li/linuxuser27/inferno-os.html"
+  },
+  "forks/matthewsalim/inferno-os/amd64": {
+   "description": "Linux amd64 experiment",
+   "source": "hg/matthewsalim-amd64",
+   "url": "https://bitbucket-archive.softwareheritage.org/projects/ma/matthewsalim/inferno-os.html"
+  },
+  "forks/matthewsalim/inferno/android": {
+   "description": "Moto E4 reflash work",
+   "source": "hg/matthewsalim-android",
+   "url": "https://bitbucket-archive.softwareheritage.org/projects/ma/matthewsalim/inferno.html"
+  },
+  "forks/nbuwe/inferno-os-bitbucket/bugfix/man-wm-sh-name": {
+   "description": "wm/sh manual and index",
+   "source": "nbuwe/bugfix/man-wm-sh-name",
+   "url": "https://bitbucket.org/nbuwe/inferno-os"
+  },
+  "forks/nbuwe/inferno-os-hg/devel": {
+   "description": "NetBSD PowerPC and alignment",
+   "source": "hg/nbuwe-devel",
+   "url": "https://bitbucket-archive.softwareheritage.org/projects/nb/nbuwe/inferno-os-hg.html"
+  },
+  "forks/paul-anokhin/inferno-os/auth": {
+   "description": "Signer selection and login namespace",
+   "source": "hg/paul-anokhin-auth",
+   "url": "https://bitbucket-archive.softwareheritage.org/projects/pa/paul-anokhin/inferno-os.html"
+  },
+  "forks/powerman/inferno-cjson/master": {
+   "description": "Native JSON tokenizer",
+   "source": "inferno-cjson/master",
+   "url": "https://github.com/powerman/inferno-cjson"
+  },
+  "forks/powerman/inferno-contrib-growing/master": {
+   "description": "Growing arrays",
+   "source": "inferno-contrib-growing/master",
+   "url": "https://github.com/powerman/inferno-contrib-growing"
+  },
+  "forks/powerman/inferno-contrib-hashtable/master": {
+   "description": "Polymorphic hash tables",
+   "source": "inferno-contrib-hashtable/master",
+   "url": "https://github.com/powerman/inferno-contrib-hashtable"
+  },
+  "forks/powerman/inferno-contrib-iobuf/master": {
+   "description": "Buffered Limbo I/O",
+   "source": "inferno-contrib-iobuf/master",
+   "url": "https://github.com/powerman/inferno-contrib-iobuf"
+  },
+  "forks/powerman/inferno-contrib-logger/master": {
+   "description": "Limbo logging",
+   "source": "inferno-contrib-logger/master",
+   "url": "https://github.com/powerman/inferno-contrib-logger"
+  },
+  "forks/powerman/inferno-contrib-register/master": {
+   "description": "Service registration",
+   "source": "inferno-contrib-register/master",
+   "url": "https://github.com/powerman/inferno-contrib-register"
+  },
+  "forks/powerman/inferno-contrib-regmonitor/master": {
+   "description": "Registry monitoring",
+   "source": "inferno-contrib-regmonitor/master",
+   "url": "https://github.com/powerman/inferno-contrib-regmonitor"
+  },
+  "forks/powerman/inferno-contrib-retrymount/master": {
+   "description": "Retry unavailable mounts",
+   "source": "inferno-contrib-retrymount/master",
+   "url": "https://github.com/powerman/inferno-contrib-retrymount"
+  },
+  "forks/powerman/inferno-contrib-tap/master": {
+   "description": "TAP testing for Limbo",
+   "source": "inferno-contrib-tap/master",
+   "url": "https://github.com/powerman/inferno-contrib-tap"
+  },
+  "forks/powerman/inferno-contrib-watchdog/master": {
+   "description": "Service watchdog",
+   "source": "inferno-contrib-watchdog/master",
+   "url": "https://github.com/powerman/inferno-contrib-watchdog"
+  },
+  "forks/powerman/inferno-opt-mkfiles/master": {
+   "description": "Inferno /opt build rules",
+   "source": "inferno-opt-mkfiles/master",
+   "url": "https://github.com/powerman/inferno-opt-mkfiles"
+  },
+  "forks/powerman/inferno-opt-setup/master": {
+   "description": "Inferno /opt setup",
+   "source": "inferno-opt-setup/master",
+   "url": "https://github.com/powerman/inferno-opt-setup"
+  },
+  "forks/powerman/inferno-opt-skel/master": {
+   "description": "Example /opt package",
+   "source": "inferno-opt-skel/master",
+   "url": "https://github.com/powerman/inferno-opt-skel"
+  },
+  "forks/powerman/inferno-re2/master": {
+   "description": "Native RE2 regular expressions",
+   "source": "inferno-re2/master",
+   "url": "https://github.com/powerman/inferno-re2"
+  },
+  "forks/sindreas/inferno-os/fix-gcc10-linker-error": {
+   "description": "GCC 10 multiple definitions",
+   "source": "pr/7",
+   "url": "https://bitbucket.org/inferno-os/inferno-os/pull-requests/7"
+  },
+  "forks/sunukun/inferno-os/macos": {
+   "description": "macOS x86-64 port",
+   "source": "hg/sunukun-macos",
+   "url": "https://bitbucket-archive.softwareheritage.org/projects/su/sunukun/inferno-os.html"
+  }
+ },
+ "bundle": {
+  "aaomidi-poolalloc": [
+   "aaomidi/inferno-os",
+   "https://bitbucket-archive.softwareheritage.org/projects/aa/aaomidi/inferno-os.html"
+  ],
+  "aaron-norm2": [
+   "linuxuser27/inferno-os",
+   "https://bitbucket-archive.softwareheritage.org/projects/li/linuxuser27/inferno-os.html"
+  ],
+  "aaron-stubs": [
+   "linuxuser27/inferno-os",
+   "https://bitbucket-archive.softwareheritage.org/projects/li/linuxuser27/inferno-os.html"
+  ],
+  "aaron-stubs-alt": [
+   "linuxuser27/inferno-os",
+   "https://bitbucket-archive.softwareheritage.org/projects/li/linuxuser27/inferno-os.html"
+  ],
+  "cdddr-windows": [
+   "cdddr/inferno-os",
+   "https://bitbucket-archive.softwareheritage.org/projects/cd/cdddr/inferno-os.html"
+  ],
+  "floren-android": [
+   "floren/inferno",
+   "https://bitbucket-archive.softwareheritage.org/projects/fl/floren/inferno.html"
+  ],
+  "googlecode-hg": [
+   "inferno-os",
+   "https://code.google.com/archive/p/inferno-os/"
+  ],
+  "googlecode-npe": [
+   "inferno-npe",
+   "https://code.google.com/archive/p/inferno-npe/"
+  ],
+  "googlecode-rpi": [
+   "inferno-rpi",
+   "https://code.google.com/archive/p/inferno-rpi/"
+  ],
+  "infpi-rpi": [
+   "infpi/inferno-rpi",
+   "https://bitbucket-archive.softwareheritage.org/projects/in/infpi/inferno-rpi.html"
+  ],
+  "kimhg-freebsd": [
+   "kimhg/inferno-os",
+   "https://bitbucket-archive.softwareheritage.org/projects/ki/kimhg/inferno-os.html"
+  ],
+  "matthewsalim-amd64": [
+   "matthewsalim/inferno-os",
+   "https://bitbucket-archive.softwareheritage.org/projects/ma/matthewsalim/inferno-os.html"
+  ],
+  "matthewsalim-android": [
+   "matthewsalim/inferno",
+   "https://bitbucket-archive.softwareheritage.org/projects/ma/matthewsalim/inferno.html"
+  ],
+  "nbuwe-devel": [
+   "nbuwe/inferno-os-hg",
+   "https://bitbucket-archive.softwareheritage.org/projects/nb/nbuwe/inferno-os-hg.html"
+  ],
+  "npe-auth": [
+   "inferno-npe",
+   "https://code.google.com/archive/p/inferno-npe/"
+  ],
+  "npe-inferno-linuxppc": [
+   "inferno-npe",
+   "https://code.google.com/archive/p/inferno-npe/"
+  ],
+  "npe-inferno-power": [
+   "inferno-npe",
+   "https://code.google.com/archive/p/inferno-npe/"
+  ],
+  "npe-inferno-ut": [
+   "inferno-npe",
+   "https://code.google.com/archive/p/inferno-npe/"
+  ],
+  "npe-prospero": [
+   "inferno-npe",
+   "https://code.google.com/archive/p/inferno-npe/"
+  ],
+  "paul-anokhin-auth": [
+   "paul-anokhin/inferno-os",
+   "https://bitbucket-archive.softwareheritage.org/projects/pa/paul-anokhin/inferno-os.html"
+  ],
+  "pete-sdl": [
+   "1337p337/inferno-os",
+   "https://bitbucket-archive.softwareheritage.org/projects/13/1337p337/inferno-os.html"
+  ],
+  "sunukun-macos": [
+   "sunukun/inferno-os",
+   "https://bitbucket-archive.softwareheritage.org/projects/su/sunukun/inferno-os.html"
+  ],
+  "upstream-forse": [
+   "inferno-os/inferno-os-hg",
+   "https://bitbucket-archive.softwareheritage.org/projects/in/inferno-os/inferno-os-hg.html"
+  ],
+  "upstream-hg": [
+   "inferno-os/inferno-os-hg",
+   "https://bitbucket-archive.softwareheritage.org/projects/in/inferno-os/inferno-os-hg.html"
+  ],
+  "yk-cocoa": [
+   "yk/inferno-os",
+   "https://bitbucket-archive.softwareheritage.org/projects/yk/yk/inferno-os.html"
+  ],
+  "yk-docker": [
+   "yk/inferno-os",
+   "https://bitbucket-archive.softwareheritage.org/projects/yk/yk/inferno-os.html"
+  ],
+  "yk-jessopher": [
+   "yk/inferno-os",
+   "https://bitbucket-archive.softwareheritage.org/projects/yk/yk/inferno-os.html"
+  ]
+ },
+ "raw": {
+  "bb64/AIX-power": "b743441fb25b17bc7b81d3fb599b4ff5f149368b",
+  "bb64/NetBSD/powerpc": "af364d9265f84faf807f5db6b8db6936a92124c6",
+  "bb64/NetBSD/pthreads": "e09f600591d16a8badf8678ab7606eb00bca98c2",
+  "bb64/auth": "e180c7a8d641f931fd0187a4e8b5bd54dc270af6",
+  "bb64/forse": "b50e399d6959269c3001ffd8b8d7f3c1c70c25a3",
+  "bb64/hosted-devds": "5be4ead0a7930b82adb10355cbac13d84869e0cb",
+  "bb64/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822": "9f9e2f3813cfd0e3003b165bc7e0003d2525996e",
+  "bb64/master": "206fe115321515fd30686e46f830e26205053831",
+  "boot/master": "a293f6aa9a1ac6bd824caf81c6815ad0fcedd69a",
+  "db/AIX-power": "b743441fb25b17bc7b81d3fb599b4ff5f149368b",
+  "db/Linux/spim": "c6b7177527d6244e733dd51c900028140d0dc947",
+  "db/NetBSD/powerpc": "af364d9265f84faf807f5db6b8db6936a92124c6",
+  "db/NetBSD/pthreads": "e09f600591d16a8badf8678ab7606eb00bca98c2",
+  "db/a7000+": "1c8fd1dd13bb1acb1035592382f0640409d6f285",
+  "db/auth": "e180c7a8d641f931fd0187a4e8b5bd54dc270af6",
+  "db/efikamx": "fd484963b168377fda53f177e1130ffd0683337b",
+  "db/fix-armv3": "83beab8bbcbec5a219996d2118aa15bebc108e91",
+  "db/fix-outlstring-in-tc": "de44e51cd15d508aa8339df6bbe5fb0a80c8ab64",
+  "db/fix-string-module-check-in-gunzip": "c43b652e5243bff25bbd85ea326c1f55a300a447",
+  "db/forse": "b50e399d6959269c3001ffd8b8d7f3c1c70c25a3",
+  "db/hosted-devds": "5be4ead0a7930b82adb10355cbac13d84869e0cb",
+  "db/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822": "9f9e2f3813cfd0e3003b165bc7e0003d2525996e",
+  "db/master": "75323f4992b2b4e593bd2f548db9ac6897e894d3",
+  "db/nanonote": "9c5294b73613ff3298ccf2e471e460e68647425e",
+  "db/thumb2-fp": "13eb0ee3f781afd2b36c30f23c25313fda33f86e",
+  "db/thumb2-fp-to-disinit": "e09dfc2928e068ae33c9c526a00393755cf799b3",
+  "hg/aaomidi-poolalloc": "a74b7cfb8c6fc23845d466e5ae14609ddd46d717",
+  "hg/aaron-norm2": "74f24ea5e4f5a27fb2dc940a5f56a8e8b006d9ed",
+  "hg/aaron-stubs": "9d691809145fc8d129f577962976f2f855263859",
+  "hg/aaron-stubs-alt": "279ecf036e7cc16b7a3b25848f9102809c520671",
+  "hg/cdddr-windows": "f0486b6b10587eb153a599ee296bca1407ab61b2",
+  "hg/floren-android": "1a3c3b98221386b8f8c190b0ae40cc57e2035a0b",
+  "hg/googlecode-hg": "c0c8d9b0e56aa20479f9ed31bf5b4aa9898415e7",
+  "hg/googlecode-npe": "f02145b71ae68b62b319ccf7e46e888a5a493506",
+  "hg/googlecode-rpi": "be0f2c73e784ed3445fdc1258b46b837d835a57f",
+  "hg/infpi-rpi": "b1272e3c8e0b3678857792871dd64df379487143",
+  "hg/kimhg-freebsd": "2b25bc5917c8238cd3cbbdc4ee7d8cb58eba4d78",
+  "hg/matthewsalim-amd64": "4c9b7de473c46bfa2c147a8ce971cc118e06f1ab",
+  "hg/matthewsalim-android": "149478ddd661d37740424846edfd8dca91640a0c",
+  "hg/nbuwe-devel": "31f64e82408e639cdf90e0cce92695581829165b",
+  "hg/npe-auth": "ac308227fd9fe2826cbc489e9ab6b4a91ceda928",
+  "hg/npe-inferno-linuxppc": "aa7dff3a72a08cb33004375089d7f7fddb030d6b",
+  "hg/npe-inferno-power": "c58f57885e288ad1ddb68c2bf0c65980861750db",
+  "hg/npe-inferno-ut": "4f18afc373aa65674f107aed18602494402465dd",
+  "hg/npe-prospero": "17c53c8bed31e73d0df0a9a28054ed8c61c80f55",
+  "hg/paul-anokhin-auth": "9d9add8c0d7dd9ef49b54f1b3c2273eeba227921",
+  "hg/pete-sdl": "5662e55695929d651f6f76ded76a74c331a3c472",
+  "hg/sunukun-macos": "bcfa7ea234abfe41fb19b0b8717f5adb458d785f",
+  "hg/upstream-forse": "44e13a3ef542eb435f2ecf14dc1d3897ce646398",
+  "hg/upstream-hg": "adb0bb6641f3646db1f35c12d2a5bea489306c6a",
+  "hg/yk-cocoa": "02915ef8921397533a4770a9fc270ee55e367106",
+  "hg/yk-docker": "46d564536912cbe6539149100956fc3fc519834e",
+  "hg/yk-jessopher": "adec9b206b5d98b866dcb3e8e02b57238f815234",
+  "inferno-bls/master": "4b746adbc2e69ab6a284cb3c13b66b53c764b46e",
+  "inferno-cjson/master": "98bb298c72081c9713c992505d2b58c62e77ea54",
+  "inferno-contrib-growing/master": "6ace43c78673e685b7a4efe34894b0e5a4622a57",
+  "inferno-contrib-hashtable/master": "9e20e7be4e65bf0012540fdf0f7bd0127e6ad123",
+  "inferno-contrib-iobuf/master": "31787a7de34099fb7440d47cf9de4b5cff3ec09e",
+  "inferno-contrib-logger/master": "f74b43df48eeada3004c6fe12e35aa0715f00d27",
+  "inferno-contrib-register/master": "e714ce7e075c597002cd4630bf6706dd23a5eeec",
+  "inferno-contrib-regmonitor/master": "9802ef13dbf4d3e28be01ec837cbdb8e82d9bc23",
+  "inferno-contrib-retrymount/master": "50f0fe1db9773f1a6af1ec81e00244069e8d3951",
+  "inferno-contrib-tap/master": "e572331828042b509df2303dfb1c249f8cd6662e",
+  "inferno-contrib-watchdog/master": "034c68457f3522917d6acf85093d9069808d2eb9",
+  "inferno-lab/master": "170ee7f4d15642af61a436d2ed1124d4e03e0877",
+  "inferno-lab/wiki": "1c728048453fbb0120ea742db755cb1b2d2017aa",
+  "inferno-opt-mkfiles/master": "559c4a63190a63ae41789b70a81fa4ebcc05cbe7",
+  "inferno-opt-setup/master": "ac82818fbde338fb69a3f69d318a1aa28d4679ab",
+  "inferno-opt-skel/master": "7549832e9786af80f61668d567ab96f741083ca8",
+  "inferno-re2/master": "86eabf151b1b55e4692f1b243f6e294d6f8cffde",
+  "inferno-scheme/master": "bdc4f44dfab2608f47458e1c1f29fdfdb0a0b7a9",
+  "inferno-spki/master": "7506e97b003d3931a9a50fe486203d378c4a276a",
+  "inferno-spki/wiki": "275d33471cab34174c616e05dd4d014021ffc22a",
+  "j2d/master": "ef33bd23666b3fa80ebfcc9c1cd4e5f0ac56902c",
+  "kabbi/auth": "ecbb91d4fd8c97b5af9f455cba4c70b81503f7ca",
+  "kabbi/forse": "5bfd1745cf27f95ba6864619d3e579b73c3599f4",
+  "kabbi/gh-pages": "603a46796773fde344635bcd6517eb6ee9000650",
+  "kabbi/master": "0ac0f2841b4d46e8ed7d48f690e03ba98ea1edef",
+  "kabbi/wiki": "1682ede1c8b105bcb2556db85ea0bf9705da2a29",
+  "limbo-packager/master": "432477fb276ad9f87997e2a9e9bd386e2e498e76",
+  "limbo-programs/master": "a488e9d8059c2463779002370f31043585454b0c",
+  "limbo-qt-bridge/master": "bb20f6d38e53c07f7cb50bdc82956d61a7dcbb78",
+  "nbuwe/AIX-power": "b743441fb25b17bc7b81d3fb599b4ff5f149368b",
+  "nbuwe/NetBSD/powerpc": "af364d9265f84faf807f5db6b8db6936a92124c6",
+  "nbuwe/NetBSD/pthreads": "e09f600591d16a8badf8678ab7606eb00bca98c2",
+  "nbuwe/auth": "e180c7a8d641f931fd0187a4e8b5bd54dc270af6",
+  "nbuwe/bugfix/gnome-copied-files": "c82cb0a62100fbcab34a1466b49fc687fc570af6",
+  "nbuwe/bugfix/locale-Moscow": "5d0c4cf3fc288434c41cba52dd998ab1d7375a7b",
+  "nbuwe/bugfix/man-fixes": "9ad194e071285f14c3d7a9f3aa9f72735e9d3c37",
+  "nbuwe/bugfix/man-wm-sh-name": "6e6c5338e712ffc7e97de0b502adb11a3c520065",
+  "nbuwe/bugfix/netbsd-aligned-alloc": "83732701fa28f6cae7c64b48a368f6d770e96be0",
+  "nbuwe/bugfix/parseman-space-escapes": "63be372595c5ccdf1108543a075027eb070d484b",
+  "nbuwe/delete-generated-headers": "1c493b630eaa66251f1d077a85568891a2b26cc4",
+  "nbuwe/feature/NetBSD/arm": "e273317811820976dda632b0893960646d6e1119",
+  "nbuwe/forse": "b50e399d6959269c3001ffd8b8d7f3c1c70c25a3",
+  "nbuwe/hosted-devds": "5be4ead0a7930b82adb10355cbac13d84869e0cb",
+  "nbuwe/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822": "9f9e2f3813cfd0e3003b165bc7e0003d2525996e",
+  "nbuwe/master": "a16105fcd317041a3d8014c1a97d21c7d3babf56",
+  "owen/master": "8b110a4cb11ba843b8016348bc2b4def1613c326",
+  "plugin/master": "cdecc36ccc612260d1e28c609bafc1daa49bc8b1",
+  "pr/17": "06312b1fa0df09aa0e3bd32ba2e07d4f06c8f55d",
+  "pr/7": "18f74a9cdc03f49cefa0313f081ce33a8e46022a",
+  "upstream/AIX-power": "b743441fb25b17bc7b81d3fb599b4ff5f149368b",
+  "upstream/NetBSD/powerpc": "af364d9265f84faf807f5db6b8db6936a92124c6",
+  "upstream/NetBSD/pthreads": "e09f600591d16a8badf8678ab7606eb00bca98c2",
+  "upstream/auth": "e180c7a8d641f931fd0187a4e8b5bd54dc270af6",
+  "upstream/forse": "b50e399d6959269c3001ffd8b8d7f3c1c70c25a3",
+  "upstream/hosted-devds": "5be4ead0a7930b82adb10355cbac13d84869e0cb",
+  "upstream/jessopher/changed-mkdirsnt-to-use-cmd-c-type-inste-1430629268822": "9f9e2f3813cfd0e3003b165bc7e0003d2525996e",
+  "upstream/master": "1acfc925c1ab17e400f630f017155ac4316930a4"
+ },
+ "sources": {
+  "bb64": "https://bitbucket.org/inferno-os/inferno64-os.git",
+  "boot": "https://gitlab.com/dboddie/inferno-rpi-boot.git",
+  "db": "https://bitbucket.org/dboddie/inferno-os.git",
+  "inferno-bls": "https://github.com/Plan9-Archive/inferno-bls.git",
+  "inferno-cjson": "https://github.com/powerman/inferno-cjson.git",
+  "inferno-contrib-growing": "https://github.com/powerman/inferno-contrib-growing.git",
+  "inferno-contrib-hashtable": "https://github.com/powerman/inferno-contrib-hashtable.git",
+  "inferno-contrib-iobuf": "https://github.com/powerman/inferno-contrib-iobuf.git",
+  "inferno-contrib-logger": "https://github.com/powerman/inferno-contrib-logger.git",
+  "inferno-contrib-register": "https://github.com/powerman/inferno-contrib-register.git",
+  "inferno-contrib-regmonitor": "https://github.com/powerman/inferno-contrib-regmonitor.git",
+  "inferno-contrib-retrymount": "https://github.com/powerman/inferno-contrib-retrymount.git",
+  "inferno-contrib-tap": "https://github.com/powerman/inferno-contrib-tap.git",
+  "inferno-contrib-watchdog": "https://github.com/powerman/inferno-contrib-watchdog.git",
+  "inferno-lab": "https://github.com/caerwynj/inferno-lab.git",
+  "inferno-opt-mkfiles": "https://github.com/powerman/inferno-opt-mkfiles.git",
+  "inferno-opt-setup": "https://github.com/powerman/inferno-opt-setup.git",
+  "inferno-opt-skel": "https://github.com/powerman/inferno-opt-skel.git",
+  "inferno-re2": "https://github.com/powerman/inferno-re2.git",
+  "inferno-scheme": "https://github.com/Plan9-Archive/inferno-scheme.git",
+  "inferno-spki": "https://github.com/forsyth/inferno-spki.git",
+  "j2d": "https://bitbucket.org/inferno-os/java2dis.git",
+  "kabbi": "https://github.com/kabbi/inferno-java.git",
+  "limbo-packager": "https://gitlab.com/dboddie/limbo-packager.git",
+  "limbo-programs": "https://gitlab.com/dboddie/limbo-programs.git",
+  "limbo-qt-bridge": "https://gitlab.com/dboddie/limbo-qt-bridge.git",
+  "nbuwe": "https://bitbucket.org/nbuwe/inferno-os.git",
+  "owen": "https://bitbucket.org/inferno-os/owen.git",
+  "plugin": "https://bitbucket.org/inferno-os/browser-plugin.git",
+  "pr": "https://bitbucket.org/inferno-os/inferno-os.git",
+  "upstream": "https://bitbucket.org/inferno-os/inferno-os.git"
+ }
+}

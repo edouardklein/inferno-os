@@ -1,13 +1,13 @@
 6f507122a431fbde0baad2bd116b713a74ae0b91 2026-01-05 red Inferno history reconstruction TLS: alternate device source preserved in f9a68ee9a
 60e10379c4688a14f010c4ae34d303bfcf6dd4ed 2026-01-20 red pdfinn feat: Add Infernode 64-bit ARM64 support to MIT-licensed Inferno
-1d9fb3854c7efc794d0393475a1c148b32776cca 2026-03-29 orange Caerwyn Jones add TLS 1.2 record layer device and supporting crypto
+a670951fe2cf3d2b15259d1d7761f6b73751adf2 2026-03-29 orange Caerwyn Jones add TLS 1.2 record layer device and supporting crypto
 703dc4c94a9367bfc67b31899a1ce7b27108711d 2026-06-01 red Dinsmoor add aarch64 port, reliable build system, and agent documentation
-2a86588898b149790098ffb15f51f0bbf0772a4f 2026-07-19 red Noah Evans Add MacOSX/arm64 mkfile for hosted builds.
-b5b37761107c8f6f0d5453cf6f60cfb75f3ffe3f 2026-07-07 orange Caerwyn Jones add TLS 1.2 record layer device and supporting crypto
+68b6e7751456399b3a998fc18f52b88a4d03f362 2026-07-19 red Noah Evans Add MacOSX/arm64 mkfile for hosted builds.
+7794f890f78ec0d650c8e5d690089e1f213e7f3a 2026-07-07 orange Caerwyn Jones add TLS 1.2 record layer device and supporting crypto
 bfd0b693c6d5b965599574cd322371463f8d7c0f 2026-10-30 orange Rodolphe de Saint Léger lock: new opaque synchronization API and its pthread  backend
 2702b3ef7b9d14303808d47e8546f3f0d9f877e2 2026-11-15 red Nobuyuki TOMIZAWA math/factor: do not trap on large or negative numbers
 49158d3d0ddd12335dd5ed7bc0c67fb66a865ab3 2026-11-18 orange Eric Van Hensbergen 8l: pad Plan 9 a.out text to the data address
-4e8073d6afe12450ab3e5b6ef18bc83fa16bd315 2026-11-18 orange Eric Van Hensbergen emu/MacOSX: make the headless emu-g link on arm64
+383e8720187b7774d2627d88837503dc92ecfc08 2026-11-18 orange Eric Van Hensbergen emu/MacOSX: make the headless emu-g link on arm64
 fdf8ab79baca5e4a7f24d1170395a63b6971c5fc 2026-11-19 orange Eric Van Hensbergen exportfs: do not let the Rstat buffer size wrap at large msize
 5c2685c13afdf0b20761b41b2f6c550cfb0d0d46 2026-11-18 orange Eric Van Hensbergen emu-g: define gkscanid so the headless emu links
 d4089c47e791e694abb6e94c20466ee30d08966a 2026-11-19 orange Eric Van Hensbergen lethefs, lethed: Lethe's clear mode in Limbo

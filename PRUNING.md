@@ -1,12 +1,12 @@
 # How to read the omissions
 
-Of 1124 remote heads, 661 were left out of the public branch list. Together they reach 661 original commit IDs outside the selected histories. This counts IDs, including rewritten equivalents. Every original ref remains local. [Aliases](aliases.json) account for duplicate heads and sources represented by reconstructions.
+Of 1124 remote heads, 661 were left out of the public branch list. Together they reach 2503 original commit IDs outside the selected histories. This counts IDs, including rewritten equivalents. Every original ref remains local. [Aliases](aliases.json) account for duplicate heads and sources represented by reconstructions.
 
 The two Infernode repositories advertised 673 heads. Hundreds record individual fixes, repeated generated test campaigns, store assets, instrumentation or successive stages of the same feature. The collection follows the main development lines and keeps examples of distinct work including Raspberry Pi 5, Bluetooth, cellular support, 9vm, amd64, multiple VMs and JavaScript. Some unmerged ideas survive only in the originals. The choices below are editorial and use branch families and ancestry. They are not individual code reviews.
 
 ## Color evidence
 
-Red follows the six supplied heavy-use classifications from the first evidenced or inferred fork-specific series. Infernode has explicit Claude credits at 60e10379c4. Dinsmoor starts with agent documentation in 703dc4c94a, with explicit credits by 4e6a7c5077. For npe9 the July boundary 2a86588898 is approximate, preceding extensive explicit credits in August. Nobuyuki has credits in e94a675faa. For pahihu the December LP64 series beginning 443e0173f2 is a low-confidence estimate. The January compiler fixes are unclassified. DIDIer5454 credits AI for the device in the README. Its red marker flags a new AI-assisted experiment with no earlier independent track record. The proportion is unknown.
+Red follows the six supplied heavy-use classifications from the first evidenced or inferred fork-specific series. Infernode has explicit Claude credits at 60e10379c4. Dinsmoor starts with agent documentation in 703dc4c94a, with explicit credits by 4e6a7c5077. For npe9 the July boundary 68b6e77514 is approximate, preceding extensive explicit credits in August. Nobuyuki has credits in e94a675faa. For pahihu the December LP64 series beginning 443e0173f2 is a low-confidence estimate. The January compiler fixes are unclassified. DIDIer5454 credits AI for the device in the README. Its red marker flags a new AI-assisted experiment with no earlier independent track record. The proportion is unknown.
 
 Orange indicates explicit assistance in established lineages, with extent and human review unverified. First-parent propagation keeps side merges from automatically recoloring an upstream line. Author names and trailers supply markers, with manual boundaries as above. Neutral includes unknown cases. See [transition commits](ai-boundaries.txt).
 
@@ -16,7 +16,7 @@ Counts below overlap between groups. “Covered” checks exact reachability in 
 
 ### Agent task branch
 
-Named agent workspace, omitted in favor of project and feature branches in the same repository. 11 heads and 18 outside commit IDs.
+Named agent workspace, omitted in favor of project and feature branches in the same repository. 11 heads and 1860 outside commit IDs.
 
 Ref | Original tip | Coverage
 ---|---|---
@@ -28,9 +28,9 @@ EchoCog-inferno-os/cursor/setup-dev-environment-9ad4 | 7a666dacb40d | Separate t
 EchoCog-inferno-os/devin/1779085772-verify-env | 85682bcc6877 | Covered
 EchoCog-inferno-os/devin/1779815627-cluster-deployment-infra | a5a45be90882 | Separate tip
 EchoCog-inferno-os/devin/1787835645.39798-inferno-agent-skills | 4ec4794f4558 | Covered
-bhgv-Inferno-OS-bhgv/codex/native64-ci-recovery | 58e18dfcc82f | Covered
+bhgv-Inferno-OS-bhgv/codex/native64-ci-recovery | 58e18dfcc82f | Separate tip
 sphynkx-inferno64ng/copilot/ic03-add-keyboard-modifier-support | 40469b2e83f2 | Separate tip
-sphynkx-inferno64ng/copilot/ic03-research-text-field-unification | 249f902d1915 | Covered
+sphynkx-inferno64ng/copilot/ic03-research-text-field-unification | 249f902d1915 | Separate tip
 ### Infernode task series
 
 Task or intermediate branch outside the selected technical lines. Compare the two Infernode master branches and selected subsystem tips. 647 heads and 640 outside commit IDs.

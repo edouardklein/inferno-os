@@ -1,0 +1,34 @@
+{
+ "forks/MrSparc/acme-sac/master": [
+  "MrSparc/acme-sac",
+  "master"
+ ],
+ "forks/floren/acme-sac/master": [
+  "floren/acme-sac",
+  "master"
+ ],
+ "forks/google-code/inferno-j2d/default": [
+  "inferno-j2d",
+  "default"
+ ],
+ "forks/google-code/inferno-java/default": [
+  "inferno-java",
+  "default"
+ ],
+ "forks/google-code/inferno-lab/default": [
+  "inferno-lab",
+  "default"
+ ],
+ "forks/google-code/inferno-plugin/trunk": [
+  "inferno-plugin",
+  "trunk"
+ ],
+ "forks/google-code/inferno-scheme/trunk": [
+  "inferno-scheme",
+  "trunk"
+ ],
+ "forks/google-code/inferno-spki/trunk": [
+  "inferno-spki",
+  "trunk"
+ ]
+}
