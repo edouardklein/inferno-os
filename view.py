@@ -2,11 +2,12 @@ from graph import *
 import xml.etree.ElementTree as ET
 
 
-def generate():
-    source=render()
+def generate(neutral):
+    source=render(neutral=neutral)
+    stem='inferno-forks-neutral' if neutral else 'inferno-forks'
     raw=s.run(['dot','-Tsvg'],input=source.encode(),check=True,stdout=s.PIPE).stdout.decode()
-    (D/'inferno-forks.dot').write_text(source)
-    (D/'inferno-forks.svg').write_text(raw)
+    (D/f"{stem}.dot").write_text(source)
+    (D/f"{stem}.svg").write_text(raw)
     svg=raw[raw.index('<svg'):]
     coords={}
     labs=set()
@@ -25,10 +26,12 @@ def generate():
     return svg
 
 
-page='''<!doctype html><meta charset="utf-8"><title>Inferno · development history</title>
+def explorer(neutral):
+    legend='' if neutral else '<span style="color:#d56500">● Limited AI</span><span style="color:#c21c30">● Heavy AI</span>'
+    return '''<!doctype html><meta charset="utf-8"><title>Inferno · development history</title>
 <style>body{overflow:hidden;height:100vh;display:flex;flex-direction:column;margin:0;color:#153d57;font:15px system-ui}header{display:flex;align-items:center;gap:14px;padding:12px;background:white;flex-wrap:wrap;border-bottom:1px solid #ddd}select,input,button{padding:7px;max-width:40vw}svg{display:block;width:100vw;flex:1;min-height:0;cursor:grab}svg.overview .edge path{vector-effect:non-scaling-stroke;stroke-width:0.75;opacity:0.65}svg.overview .edge path[stroke="#007960"]{stroke-width:2.5;opacity:1}svg.overview .edge.transfer path{stroke-width:2;opacity:1}#transfer{color:#1454c3;background:white;border:1px dashed currentColor;cursor:pointer}svg.overview .node polygon,svg.overview .node ellipse{vector-effect:non-scaling-stroke;stroke-width:1.9}svg.overview .node.tip polygon{stroke-width:4}g.node{cursor:pointer}footer{padding:6px 12px}.off{visibility:hidden}g.node:hover text{font-weight:bold}</style>
-<header><strong>INFERNO / HISTORY</strong><input placeholder="Filter forks or commits" id="filter"><select id="branch"></select><button id="go">Go to tip</button><button id="fit">Fit</button><label><input id="focusOnly" type="checkbox"> Ancestry only</label><button id="transfer" title="Zoom to Acme SAC → Archive Edition">┄➤ Selective import</button><span style="color:#007960">━ Master</span><span style="color:#d56500">● Limited AI</span><span style="color:#c21c30">● Heavy AI</span></header>
-'''+generate()+'''<footer>Drag to pan · Wheel to zoom · Click a node to trace its ancestry · Ellipses count grouped commits · Layout dates in UTC · Hover for recorded dates</footer>
+<header><strong>INFERNO / HISTORY</strong><input placeholder="Filter forks or commits" id="filter"><select id="branch"></select><button id="go">Go to tip</button><button id="fit">Fit</button><label><input id="focusOnly" type="checkbox"> Ancestry only</label><button id="transfer" title="Zoom to Acme SAC → Archive Edition">┄➤ Selective import</button><span style="color:#007960">━ Master</span>'''+legend+'''</header>
+'''+generate(neutral)+'''<footer>Drag to pan · Wheel to zoom · Click a node to trace its ancestry · Ellipses count grouped commits · Layout dates in UTC · Hover for recorded dates</footer>
 <script>
 const data='''+json.dumps({k:[h,' '.join(names(k)),desc(k)] for k,h in B.items() if h in tips or h==master}).replace('<','\\u003c')+''';
 const get=id=>document.getElementById(id),sel=get('branch');
@@ -85,5 +88,7 @@ if(initial==='acme-sac-to-ae')showTransfer();
 else if(Object.hasOwn(contained,initial)){trace(contained[initial]);center(contained[initial])}
 else {sel.value=Object.hasOwn(data,initial)?initial:'';go()}
 </script>'''
+page=explorer(neutral=False)
 for filename in ('explore.html','explorer.html'):
     (D/filename).write_text(page)
+(D/'explorer-neutral.html').write_text(explorer(neutral=True))

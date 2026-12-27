@@ -2,6 +2,8 @@
 
 Start with the [branch guide](FORKS.md) or download [the interactive graph](explore.html) and open it locally. Search by owner, branch, description or tip hash. Select a line of development and use the wheel to zoom, drag to move and click a node to trace its ancestry. The viewer opens on 221 independent tips and the official master, highlighted in green along its first-parent line. Choose **All 221 tips + master** to return to the overview.
 
+The [neutral explorer](explorer-neutral.html) keeps the official mainline green and uses blue for all forks. It omits AI classifications from the legend and group tooltips. Download the [neutral SVG](inferno-forks-neutral.svg) or [Graphviz source](inferno-forks-neutral.dot).
+
 Use **Selective import** to zoom to the [Acme SAC → Archive Edition transfer](explorer.html#acme-sac-to-ae). The dashed blue arrow marks copied code. **Ancestry only** follows Git parents and hides that arrow. See the [evidence for the inferred source](HISTORY.md#selective-import-from-acme-sac).
 
 Graphviz `dot` places parents to the left of their descendants. Both explorer.html and explore.html work offline. Catalog links for contained branches center on their commit or the group containing it. The [SVG](inferno-forks.svg) and [Graphviz source](inferno-forks.dot) are also available.

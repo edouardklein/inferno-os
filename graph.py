@@ -77,11 +77,12 @@ def utc(t):return datetime.datetime.fromtimestamp(t,datetime.timezone.utc).isofo
 (D/'groups.json').write_text(json.dumps({h:m for h,m in members.items() if h not in fixed}))
 palette=['#255675','#d56500','#c21c30']
 green='#007960'
-def render():
+def render(*, neutral=False):
+ def level_for(h):return 0 if neutral else colors[h]
  settings='nodesep=0.25,ranksep=0.42,splines=polyline'
  dot=['digraph Inferno {',f'graph [rankdir=LR, bgcolor="#fafbfc", outputorder=edgesfirst, pad=0.4,{settings}];','node [fontname="DejaVu Sans Mono",fontsize=10,style=filled,penwidth=1.6];','edge [arrowsize=0.55,penwidth=1.2];']
  for h,items in members.items():
-  counts=collections.Counter(colors[v] for v in items)
+  counts=collections.Counter(level_for(v) for v in items)
   level=max(counts)
   color=palette[level];bg=['#eef6fb','#fff2dd','#ffeaee'][level]
   lab=h[:10]+'\n'+utc(clock[h])[:10] if h in fixed else '+'+str(len(items))
@@ -91,7 +92,8 @@ def render():
   if h not in fixed:
    breakdown=', '.join(f'{counts[i]} {kind}' for i,kind in enumerate(('neutral','limited AI','heavy AI')) if counts[i])
    dates=[clock[v] for v in items]
-   tooltip=f'{len(items)} commits from {utc(min(dates))[:10]} to {utc(max(dates))[:10]} · {breakdown}'
+   tooltip=f'{len(items)} commits from {utc(min(dates))[:10]} to {utc(max(dates))[:10]}'
+   if not neutral:tooltip+=f' · {breakdown}'
   for v in items:
    if clock[v]!=T[v]:tooltip+=f' | {v[:10]} recorded {utc(T[v])}, layout {utc(clock[v])}'
   if h in trunk:color=green;bg='#daf6ec'
@@ -104,7 +106,7 @@ def render():
    dot.append(f'n{h} -> l{h} [style=dotted,arrowhead=none,color="#8097a8",weight=500,minlen=1];')
  for p,h in sorted(edges):
   main=(p,h) in main_edges
-  dot.append(f'n{p} -> n{h} [color="{green if main else palette[colors[h]]}",weight={100 if main else 1},penwidth={3.5 if main else 1.2}];')
+  dot.append(f'n{p} -> n{h} [color="{green if main else palette[level_for(h)]}",weight={100 if main else 1},penwidth={3.5 if main else 1.2}];')
  # Keep the direction left-to-right while leaving the trunk's weight intact.
  dot.append(f'n{sac_source} -> n{ae_import} [class="transfer",style=dashed,color="#1464ed",penwidth=2.2,arrowhead=vee,arrowsize=0.85,weight=30,tooltip="Selective import of Acme SAC into Archive Edition · source revision inferred · no Git merge"];')
  return '\n'.join(dot+['}'])+'\n'
